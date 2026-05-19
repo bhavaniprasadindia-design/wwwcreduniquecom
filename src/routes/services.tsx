@@ -34,6 +34,35 @@ export const Route = createFileRoute("/services")({
         content:
           "Consultation-oriented financial guidance for businesses, professionals and individuals across India.",
       },
+      { property: "og:url", content: "https://www.credunique.com/services" },
+    ],
+    links: [{ rel: "canonical", href: "https://www.credunique.com/services" }],
+    scripts: [
+      {
+        type: "application/ld+json",
+        children: JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "ItemList",
+          name: "CredUnique Services",
+          itemListElement: [
+            "Business & Commercial Funding",
+            "Professional Loans",
+            "Property & Mortgage Solutions",
+            "Personal Financial Solutions",
+            "Vehicle & Asset Finance",
+          ].map((name, i) => ({
+            "@type": "Service",
+            position: i + 1,
+            name,
+            provider: {
+              "@type": "Organization",
+              name: "CredUnique",
+              url: "https://www.credunique.com/",
+            },
+            areaServed: "IN",
+          })),
+        }),
+      },
     ],
   }),
   component: ServicesPage,

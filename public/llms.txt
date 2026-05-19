@@ -1,0 +1,16 @@
+# CredUnique
+
+> CredUnique is a professional financial consultancy offering structured, advisor-first loan guidance for businesses and professionals across India. Powered by Gouranga Technologies LLP.
+
+## Pages
+
+- [Home](/): Strategic loan guidance and financial consultation overview.
+- [Services](/services): Business, professional, property, personal and vehicle loan guidance categories.
+- [About](/about): Our advisory approach, values and team.
+- [Contact](/contact): Talk to an advisor via WhatsApp, phone, or email; Ameerpet, Hyderabad office.
+
+## Optional
+
+- [Privacy Policy](/privacy): How we collect and protect personal information.
+- [Terms & Conditions](/terms): Terms governing use of the site and services.
+- [Disclaimer](/disclaimer): Advisory role and lender decision disclaimers.
