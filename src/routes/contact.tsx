@@ -32,6 +32,7 @@ import {
   validateIndianMobile,
 } from "@/lib/validation/phone";
 import { validateEmailSyntax } from "@/lib/validation/email";
+import { validateFullName } from "@/lib/validation/name";
 
 const WA_MESSAGE =
   "Hello CredUnique, I would like to discuss my financial and loan requirement.";
@@ -115,11 +116,8 @@ export const Route = createFileRoute("/contact")({
 });
 
 function validateName(v: string): string | null {
-  const t = v.trim();
-  if (!t) return "Please enter your full name";
-  if (t.length < 2) return "Please enter your full name";
-  if (!/^[\p{L}\p{M}'.\- ]+$/u.test(t)) return "Name contains invalid characters";
-  return null;
+  const r = validateFullName(v);
+  return r.ok ? null : r.error ?? "Please enter your full name";
 }
 function validatePhoneField(raw: string): string | null {
   const result = validateIndianMobile(raw);
