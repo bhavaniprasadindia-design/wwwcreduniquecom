@@ -9,12 +9,12 @@ import {
   MapPin,
   MessageCircle,
   ShieldCheck,
-  User,
 } from "lucide-react";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { Button } from "@/components/ui/button";
 import { OFFICE_ADDRESS_LINES, waLink } from "@/lib/contact";
+import founderPhoto from "@/assets/founder.jpg";
 
 export const Route = createFileRoute("/about")({
   head: () => ({
