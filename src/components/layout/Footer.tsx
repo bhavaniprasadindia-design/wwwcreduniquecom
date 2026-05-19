@@ -109,10 +109,23 @@ export function Footer() {
           </div>
         </div>
 
-        <div className="mt-12 flex flex-col gap-2 border-t border-primary-foreground/15 pt-6 text-xs text-primary-foreground/55 sm:flex-row sm:justify-between">
+        <div className="mt-12 flex flex-col gap-4 border-t border-primary-foreground/15 pt-6 text-xs text-primary-foreground/55 sm:flex-row sm:items-center sm:justify-between">
           <p>© {new Date().getFullYear()} CredUnique. All rights reserved.</p>
-          <p>Loans are subject to lender approval and applicable T&amp;Cs.</p>
+          <div className="flex flex-wrap gap-x-5 gap-y-2">
+            <Link to="/privacy" className="hover:text-primary-foreground">
+              Privacy Policy
+            </Link>
+            <Link to="/terms" className="hover:text-primary-foreground">
+              Terms &amp; Conditions
+            </Link>
+            <Link to="/disclaimer" className="hover:text-primary-foreground">
+              Disclaimer
+            </Link>
+          </div>
         </div>
+        <p className="mt-4 text-xs text-primary-foreground/45">
+          Loans are subject to lender approval and applicable T&amp;Cs.
+        </p>
       </div>
     </footer>
   );
