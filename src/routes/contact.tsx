@@ -289,9 +289,9 @@ function MainContact({
   interestSlug?: string;
 }) {
   return (
-    <section className="border-b border-border bg-background">
-      <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
-        <div className="grid gap-12 lg:grid-cols-2 lg:gap-16">
+    <section className="relative border-b border-border bg-gradient-to-b from-[var(--surface)] via-background to-background">
+      <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-24">
+        <div className="grid gap-12 lg:grid-cols-[1fr_1.05fr] lg:gap-16">
           <div>
             <p className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
               Reach us directly
