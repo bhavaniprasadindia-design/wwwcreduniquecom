@@ -367,7 +367,7 @@ function ServicesPage() {
                   <MessageCircle /> Talk on WhatsApp
                 </Button>
               </a>
-              <Link to="/contact">
+              <Link to="/contact" search={{}}>
                 <Button
                   size="lg"
                   variant="outline"
