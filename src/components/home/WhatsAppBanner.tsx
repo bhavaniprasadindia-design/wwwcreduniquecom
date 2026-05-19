@@ -4,12 +4,31 @@ import { PHONE, waLink } from "@/lib/contact";
 
 export function WhatsAppBanner() {
   return (
-    <section className="bg-primary py-20 text-primary-foreground">
-      <div className="mx-auto max-w-3xl px-4 text-center sm:px-6">
-        <h2 className="text-balance text-3xl font-semibold tracking-tight sm:text-4xl">
+    <section className="relative overflow-hidden bg-primary py-20 text-primary-foreground">
+      <div
+        className="absolute inset-0 opacity-40"
+        style={{ background: "var(--gradient-hero)" }}
+        aria-hidden
+      />
+      <div
+        className="absolute inset-0 opacity-[0.06]"
+        style={{
+          backgroundImage:
+            "linear-gradient(to right, #fff 1px, transparent 1px), linear-gradient(to bottom, #fff 1px, transparent 1px)",
+          backgroundSize: "56px 56px",
+          maskImage: "radial-gradient(70% 60% at 50% 50%, black, transparent)",
+        }}
+        aria-hidden
+      />
+      <div className="relative mx-auto max-w-3xl px-4 text-center sm:px-6">
+        <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.22em] text-white/85">
+          <span className="size-1.5 rounded-full bg-[var(--gold)]" />
+          Start a conversation
+        </span>
+        <h2 className="mt-5 text-balance text-3xl font-bold tracking-tight sm:text-[2.4rem]">
           Have a question? Start with a short WhatsApp message.
         </h2>
-        <p className="mx-auto mt-5 max-w-xl text-primary-foreground/70">
+        <p className="mx-auto mt-5 max-w-xl text-primary-foreground/75">
           Share your requirement in a few lines. An advisor will respond during working hours —
           no obligation, no follow-up calls unless you ask.
         </p>
@@ -26,7 +45,7 @@ export function WhatsAppBanner() {
             <Button
               size="lg"
               variant="outline"
-              className="h-12 border-primary-foreground/25 bg-transparent px-6 text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground"
+              className="h-12 border-primary-foreground/30 bg-transparent px-6 text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground"
             >
               <Phone /> +91 {PHONE}
             </Button>
