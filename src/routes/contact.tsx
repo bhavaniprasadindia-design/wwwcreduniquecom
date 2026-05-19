@@ -197,7 +197,13 @@ function QuickContact() {
   );
 }
 
-function MainContact() {
+function MainContact({
+  interestLabel,
+  interestSlug,
+}: {
+  interestLabel?: string;
+  interestSlug?: string;
+}) {
   return (
     <section className="border-b border-border bg-background">
       <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
