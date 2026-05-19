@@ -60,7 +60,7 @@ export function Header() {
             </SheetTrigger>
             <SheetContent side="right" className="w-72">
               <SheetTitle className="mb-6 flex items-center">
-                <img src={logoHorizontal} alt="CredUnique" className="h-8 w-auto" />
+                <img src={logoHorizontal} alt="CredUnique" className="h-11 w-auto" />
               </SheetTitle>
               <div className="flex flex-col gap-1">
                 {nav.map((n) => (
