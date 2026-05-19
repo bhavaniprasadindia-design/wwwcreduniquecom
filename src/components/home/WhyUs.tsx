@@ -12,7 +12,7 @@ export function WhyUs() {
     <section className="border-b border-border bg-[var(--surface)] py-20 sm:py-24">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="max-w-2xl">
-          <p className="text-xs font-medium uppercase tracking-[0.18em] text-accent">Why CredUnique</p>
+          <p className="text-xs font-medium uppercase tracking-[0.18em] text-muted-foreground">Why CredUnique</p>
           <h2 className="mt-3 text-3xl font-semibold tracking-tight text-primary sm:text-4xl">
             Professional communication, every step
           </h2>
