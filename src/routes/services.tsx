@@ -171,7 +171,7 @@ function ServicesPage() {
         </section>
 
         {/* Introduction */}
-        <section className="border-b border-border bg-[var(--surface)] py-20 sm:py-24">
+        <section className="border-b border-border bg-[var(--surface)] py-16 sm:py-20">
           <div className="mx-auto max-w-3xl px-4 sm:px-6">
             <p className="text-xs font-medium uppercase tracking-[0.18em] text-muted-foreground">
               How we work
@@ -293,7 +293,7 @@ function ServicesPage() {
         </section>
 
         {/* Why CredUnique */}
-        <section className="border-b border-border bg-[var(--surface)] py-20 sm:py-24">
+        <section className="border-b border-border bg-[var(--surface)] py-16 sm:py-20">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
             <div className="max-w-2xl">
               <p className="text-xs font-medium uppercase tracking-[0.18em] text-muted-foreground">
@@ -316,7 +316,7 @@ function ServicesPage() {
         </section>
 
         {/* Process */}
-        <section className="border-b border-border bg-background py-20 sm:py-24">
+        <section className="border-b border-border bg-background py-16 sm:py-20">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
             <div className="max-w-2xl">
               <p className="text-xs font-medium uppercase tracking-[0.18em] text-muted-foreground">
