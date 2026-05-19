@@ -82,11 +82,11 @@ export const Route = createFileRoute("/api/public/leads")({
           console.error("[leads] sheet sync failed", err);
         });
 
-        // Best-effort: wait briefly, but don't block the response on hung calls.
-        await Promise.race([
-          Promise.allSettled([ackPromise, sheetPromise]),
-          new Promise((r) => setTimeout(r, 4000)),
-        ]);
+        // Wait for both notifications to finish. Cloudflare Workers cancel
+        // in-flight fetches once the response returns, so racing against a
+        // timeout caused the Sheets retry (Leads → Sheet1 fallback) to be
+        // dropped intermittently.
+        await Promise.allSettled([ackPromise, sheetPromise]);
 
         return json({ ok: true, id: lead.id });
       },
