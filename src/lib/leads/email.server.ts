@@ -1,11 +1,17 @@
-// Server-only: dispatches internal + acknowledgement emails for a new lead.
-// Uses Lovable Email queue (RPC `enqueue_email`) when available. Until the
-// email infrastructure is fully set up, calls are wrapped so failures are
-// logged but never reach the visitor.
+// Server-only: renders + enqueues internal + acknowledgement emails for a
+// new CredUnique lead. Mirrors the logic in /lovable/email/transactional/send
+// but skips the user-JWT check because this is an internal server call from
+// the public lead submission route.
+import * as React from "react";
+import { render } from "@react-email/components";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { TEMPLATES } from "@/lib/email-templates/registry";
 
 export const INTERNAL_NOTIFY_EMAIL = "info@credunique.com";
 export const CUSTOMER_FROM_EMAIL = "support@credunique.com";
+
+// Must match the verified sender subdomain configured in Lovable Emails.
+const SENDER_DOMAIN = "notify.www.credunique.com";
 
 type LeadRow = {
   id: string;
@@ -16,18 +22,110 @@ type LeadRow = {
   source_page: string | null;
 };
 
-async function enqueue(
-  queue: "auth_emails" | "transactional_emails",
-  body: Record<string, unknown>,
-) {
-  // The RPCs are created by Lovable's email infrastructure setup tool.
-  // Cast through unknown because typed RPCs aren't generated until that runs.
-  const rpc = supabaseAdmin.rpc as unknown as (
-    fn: string,
-    args: Record<string, unknown>,
-  ) => Promise<{ error: { message: string } | null }>;
-  const { error } = await rpc("enqueue_email", { queue_name: queue, message: body });
-  if (error) throw new Error(error.message);
+function generateToken(): string {
+  const bytes = new Uint8Array(32);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes)
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+async function getOrCreateUnsubscribeToken(email: string): Promise<string> {
+  const normalized = email.toLowerCase();
+  const { data: existing } = await supabaseAdmin
+    .from("email_unsubscribe_tokens")
+    .select("token, used_at")
+    .eq("email", normalized)
+    .maybeSingle();
+
+  if (existing && !existing.used_at) return existing.token;
+
+  const token = generateToken();
+  await supabaseAdmin
+    .from("email_unsubscribe_tokens")
+    .upsert(
+      { token, email: normalized },
+      { onConflict: "email", ignoreDuplicates: true },
+    );
+
+  const { data: stored } = await supabaseAdmin
+    .from("email_unsubscribe_tokens")
+    .select("token")
+    .eq("email", normalized)
+    .maybeSingle();
+
+  return stored?.token ?? token;
+}
+
+async function renderAndEnqueue(opts: {
+  templateName: string;
+  recipientEmail: string;
+  fromAddress: string;
+  templateData: Record<string, unknown>;
+  idempotencyKey: string;
+}) {
+  const tpl = TEMPLATES[opts.templateName];
+  if (!tpl) throw new Error(`Template not found: ${opts.templateName}`);
+
+  // Suppression check — fail-closed.
+  const { data: suppressed } = await supabaseAdmin
+    .from("suppressed_emails")
+    .select("id")
+    .eq("email", opts.recipientEmail.toLowerCase())
+    .maybeSingle();
+  if (suppressed) {
+    console.warn("[leads/email] recipient suppressed", opts.recipientEmail);
+    return { suppressed: true };
+  }
+
+  const messageId = crypto.randomUUID();
+  const unsubscribeToken = await getOrCreateUnsubscribeToken(opts.recipientEmail);
+
+  const element = React.createElement(tpl.component, opts.templateData);
+  const html = await render(element);
+  const text = await render(element, { plainText: true });
+  const subject =
+    typeof tpl.subject === "function"
+      ? tpl.subject(opts.templateData)
+      : tpl.subject;
+
+  await supabaseAdmin.from("email_send_log").insert({
+    message_id: messageId,
+    template_name: opts.templateName,
+    recipient_email: opts.recipientEmail,
+    status: "pending",
+  });
+
+  const { error } = await supabaseAdmin.rpc("enqueue_email" as never, {
+    queue_name: "transactional_emails",
+    payload: {
+      message_id: messageId,
+      to: opts.recipientEmail,
+      from: opts.fromAddress,
+      sender_domain: SENDER_DOMAIN,
+      subject,
+      html,
+      text,
+      purpose: "transactional",
+      label: opts.templateName,
+      idempotency_key: opts.idempotencyKey,
+      unsubscribe_token: unsubscribeToken,
+      queued_at: new Date().toISOString(),
+    },
+  } as never);
+
+  if (error) {
+    await supabaseAdmin.from("email_send_log").insert({
+      message_id: messageId,
+      template_name: opts.templateName,
+      recipient_email: opts.recipientEmail,
+      status: "failed",
+      error_message: error.message,
+    });
+    throw new Error(`Enqueue failed: ${error.message}`);
+  }
+
+  return { suppressed: false, messageId };
 }
 
 export async function sendLeadEmails(lead: LeadRow) {
@@ -37,11 +135,10 @@ export async function sendLeadEmails(lead: LeadRow) {
     timeStyle: "short",
   });
 
-  // 1) Internal notification → info@credunique.com
-  const internal = enqueue("transactional_emails", {
+  const internal = renderAndEnqueue({
     templateName: "lead-internal-notification",
     recipientEmail: INTERNAL_NOTIFY_EMAIL,
-    from: CUSTOMER_FROM_EMAIL,
+    fromAddress: `CredUnique <${CUSTOMER_FROM_EMAIL}>`,
     idempotencyKey: `lead-internal-${lead.id}`,
     templateData: {
       fullName: lead.full_name,
@@ -51,28 +148,33 @@ export async function sendLeadEmails(lead: LeadRow) {
       submittedAt,
       leadId: lead.id,
     },
-  }).then(() =>
-    supabaseAdmin
-      .from("leads")
-      .update({ email_notified_at: new Date().toISOString() })
-      .eq("id", lead.id),
-  );
+  })
+    .then(() =>
+      supabaseAdmin
+        .from("leads")
+        .update({ email_notified_at: new Date().toISOString() })
+        .eq("id", lead.id),
+    )
+    .catch((err) => {
+      console.error("[leads/email] internal notification failed", err);
+    });
 
-  // 2) Customer acknowledgement → from support@credunique.com
-  const ack = enqueue("transactional_emails", {
+  const ack = renderAndEnqueue({
     templateName: "lead-customer-acknowledgement",
     recipientEmail: lead.email_address,
-    from: CUSTOMER_FROM_EMAIL,
+    fromAddress: `CredUnique Support <${CUSTOMER_FROM_EMAIL}>`,
     idempotencyKey: `lead-ack-${lead.id}`,
-    templateData: {
-      fullName: lead.full_name,
-    },
-  }).then(() =>
-    supabaseAdmin
-      .from("leads")
-      .update({ ack_sent_at: new Date().toISOString() })
-      .eq("id", lead.id),
-  );
+    templateData: { fullName: lead.full_name },
+  })
+    .then(() =>
+      supabaseAdmin
+        .from("leads")
+        .update({ ack_sent_at: new Date().toISOString() })
+        .eq("id", lead.id),
+    )
+    .catch((err) => {
+      console.error("[leads/email] customer ack failed", err);
+    });
 
   await Promise.allSettled([internal, ack]);
 }
