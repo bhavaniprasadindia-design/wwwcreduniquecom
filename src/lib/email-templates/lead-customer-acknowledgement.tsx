@@ -92,20 +92,21 @@ const LeadCustomerAcknowledgement = ({ fullName }: Props) => {
             {/* Contact card */}
             <Section style={contactCard}>
               <Row>
-                <Column style={contactCol}>
+                <Column className="contact-col" style={contactCol}>
                   <Text style={contactLabel}>Phone</Text>
-                  <Link href={`tel:${PHONE_TEL}`} style={contactValueLink}>
+                  <Link href={`tel:${PHONE_TEL}`} style={contactValueLink} className="contact-value">
                     {PHONE_DISPLAY}
                   </Link>
                 </Column>
-                <Column style={contactCol}>
+                <Column className="contact-col" style={contactCol}>
                   <Text style={contactLabel}>Email</Text>
-                  <Link href={`mailto:${SUPPORT_EMAIL}`} style={contactValueLink}>
+                  <Link href={`mailto:${SUPPORT_EMAIL}`} style={contactValueLink} className="contact-value">
                     {SUPPORT_EMAIL}
                   </Link>
                 </Column>
               </Row>
             </Section>
+
 
             <Hr style={hr} />
 
