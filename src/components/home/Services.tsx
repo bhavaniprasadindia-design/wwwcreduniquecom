@@ -22,6 +22,11 @@ const services = [
     desc: "Salaried and self-employed personal funding with clear eligibility guidance.",
   },
   {
+    icon: Stethoscope,
+    title: "Professional Loans",
+    desc: "Practice and profession-specific funding for doctors, CAs and other professionals.",
+  },
+  {
     icon: MessageSquare,
     title: "Financial Consultation",
     desc: "Independent advice on structuring, eligibility and documentation — before you apply.",
