@@ -3,6 +3,8 @@ import { z } from "zod";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { sendLeadEmails } from "@/lib/leads/email.server";
 import { appendLeadToSheet } from "@/lib/leads/sheets.server";
+import { validateIndianMobileServer } from "@/lib/validation/phone";
+import { validateEmailSyntax, verifyEmailDomainMx } from "@/lib/validation/email";
 
 const leadSchema = z.object({
   full_name: z
@@ -11,20 +13,8 @@ const leadSchema = z.object({
     .min(2, "Please enter your full name")
     .max(100)
     .regex(/^[\p{L}\p{M}'.\- ]+$/u, "Name contains invalid characters"),
-  contact_number: z
-    .string()
-    .trim()
-    .min(7)
-    .max(20)
-    .regex(/^[0-9+\-\s()]+$/, "Invalid phone number")
-    .refine((v) => {
-      const d = v.replace(/\D/g, "");
-      if (d.length < 10 || d.length > 15) return false;
-      if (d.length === 10 && !/^[6-9]/.test(d)) return false;
-      if (d.length === 12 && d.startsWith("91") && !/^[6-9]/.test(d.slice(2))) return false;
-      return true;
-    }, "Invalid mobile number"),
-  email_address: z.string().trim().email().max(255).toLowerCase(),
+  contact_number: z.string().trim().min(1).max(25),
+  email_address: z.string().trim().min(3).max(255),
   source_page: z.string().trim().max(120).optional(),
 });
 
@@ -63,13 +53,49 @@ export const Route = createFileRoute("/api/public/leads")({
 
         const data = parsed.data;
 
-        // 1) Persist to database (source of truth)
+        // Phone: enterprise validation via libphonenumber
+        const phoneResult = validateIndianMobileServer(data.contact_number);
+        if (!phoneResult.ok || !phoneResult.e164) {
+          return json(
+            {
+              error: "Validation failed",
+              issues: { contact_number: [phoneResult.error ?? "Invalid mobile number"] },
+            },
+            422,
+          );
+        }
+
+        // Email: strict syntax + disposable blocklist
+        const emailSyntax = validateEmailSyntax(data.email_address);
+        if (!emailSyntax.ok || !emailSyntax.normalized || !emailSyntax.domain) {
+          return json(
+            {
+              error: "Validation failed",
+              issues: { email_address: [emailSyntax.error ?? "Invalid email"] },
+            },
+            422,
+          );
+        }
+
+        // Email: domain MX/A check — catches fake domains like @qqq.com
+        const mxResult = await verifyEmailDomainMx(emailSyntax.domain);
+        if (!mxResult.ok) {
+          return json(
+            {
+              error: "Validation failed",
+              issues: { email_address: [mxResult.error ?? "Email domain could not be verified"] },
+            },
+            422,
+          );
+        }
+
+        // Persist to database (source of truth) — only after ALL validation passes.
         const { data: lead, error: insertError } = await supabaseAdmin
           .from("leads")
           .insert({
             full_name: data.full_name,
-            contact_number: data.contact_number,
-            email_address: data.email_address,
+            contact_number: phoneResult.e164, // store normalized E.164
+            email_address: emailSyntax.normalized,
             source_page: data.source_page ?? "contact",
           })
           .select("id, created_at, full_name, contact_number, email_address, source_page")
@@ -80,7 +106,7 @@ export const Route = createFileRoute("/api/public/leads")({
           return json({ error: "Could not save your enquiry. Please try again." }, 500);
         }
 
-        // 2) Fire-and-forget notifications. Lead is already saved, so failures
+        // Fire-and-forget notifications. Lead is already saved, so failures
         // here MUST NOT bubble back to the user.
         const ackPromise = sendLeadEmails(lead).catch((err) => {
           console.error("[leads] email dispatch failed", err);
@@ -89,10 +115,6 @@ export const Route = createFileRoute("/api/public/leads")({
           console.error("[leads] sheet sync failed", err);
         });
 
-        // Wait for both notifications to finish. Cloudflare Workers cancel
-        // in-flight fetches once the response returns, so racing against a
-        // timeout caused the Sheets retry (Leads → Sheet1 fallback) to be
-        // dropped intermittently.
         await Promise.allSettled([ackPromise, sheetPromise]);
 
         return json({ ok: true, id: lead.id });
