@@ -1,0 +1,102 @@
+import { Link } from "@tanstack/react-router";
+import { Facebook, Instagram, Mail, MapPin, MessageCircle, Phone } from "lucide-react";
+import {
+  EMAIL_INFO,
+  FACEBOOK_URL,
+  INSTAGRAM_URL,
+  PHONE,
+  waLink,
+} from "@/lib/contact";
+
+export function Footer() {
+  return (
+    <footer className="border-t border-border bg-primary text-primary-foreground">
+      <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
+        <div className="grid gap-10 md:grid-cols-4">
+          <div>
+            <div className="text-xl font-semibold tracking-tight">CredUnique</div>
+            <p className="mt-1 text-xs uppercase tracking-[0.18em] text-primary-foreground/60">
+              Strategic Loan Guidance
+            </p>
+            <p className="mt-4 text-sm text-primary-foreground/75">
+              Structured, advisor-first loan guidance for businesses and professionals across India.
+            </p>
+            <p className="mt-4 text-xs text-primary-foreground/55">
+              Powered by Gouranga Technologies LLP
+            </p>
+          </div>
+
+          <div>
+            <h4 className="text-sm font-semibold">Quick Links</h4>
+            <ul className="mt-4 space-y-2 text-sm text-primary-foreground/75">
+              {["Home", "Services", "About", "Contact"].map((l) => (
+                <li key={l}>
+                  <Link to="/" className="hover:text-primary-foreground">
+                    {l}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div>
+            <h4 className="text-sm font-semibold">Contact</h4>
+            <ul className="mt-4 space-y-3 text-sm text-primary-foreground/75">
+              <li className="flex items-start gap-2">
+                <Phone className="mt-0.5 size-4 shrink-0" />
+                <a href={`tel:+91${PHONE}`} className="hover:text-primary-foreground">
+                  +91 {PHONE}
+                </a>
+              </li>
+              <li className="flex items-start gap-2">
+                <MessageCircle className="mt-0.5 size-4 shrink-0" />
+                <a href={waLink()} target="_blank" rel="noreferrer" className="hover:text-primary-foreground">
+                  WhatsApp Chat
+                </a>
+              </li>
+              <li className="flex items-start gap-2">
+                <Mail className="mt-0.5 size-4 shrink-0" />
+                <a href={`mailto:${EMAIL_INFO}`} className="hover:text-primary-foreground">
+                  {EMAIL_INFO}
+                </a>
+              </li>
+              <li className="flex items-start gap-2">
+                <MapPin className="mt-0.5 size-4 shrink-0" />
+                <span>India</span>
+              </li>
+            </ul>
+          </div>
+
+          <div>
+            <h4 className="text-sm font-semibold">Follow</h4>
+            <div className="mt-4 flex gap-3">
+              <a
+                href={FACEBOOK_URL}
+                target="_blank"
+                rel="noreferrer"
+                aria-label="Facebook"
+                className="flex size-9 items-center justify-center rounded-md border border-primary-foreground/20 hover:bg-primary-foreground/10"
+              >
+                <Facebook className="size-4" />
+              </a>
+              <a
+                href={INSTAGRAM_URL}
+                target="_blank"
+                rel="noreferrer"
+                aria-label="Instagram"
+                className="flex size-9 items-center justify-center rounded-md border border-primary-foreground/20 hover:bg-primary-foreground/10"
+              >
+                <Instagram className="size-4" />
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-12 flex flex-col gap-2 border-t border-primary-foreground/15 pt-6 text-xs text-primary-foreground/55 sm:flex-row sm:justify-between">
+          <p>© {new Date().getFullYear()} CredUnique. All rights reserved.</p>
+          <p>Loans are subject to lender approval and applicable T&amp;Cs.</p>
+        </div>
+      </div>
+    </footer>
+  );
+}
