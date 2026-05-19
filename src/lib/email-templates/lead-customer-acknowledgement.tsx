@@ -34,18 +34,10 @@ const LeadCustomerAcknowledgement = ({ fullName }: Props) => {
     <Html lang="en" dir="ltr">
       <Head>
         <style>{`
-          @media only screen and (max-width: 480px) {
-            .contact-col {
-              display: block !important;
-              width: 100% !important;
-              padding: 0 0 16px 0 !important;
-              box-sizing: border-box !important;
-            }
-            .contact-col:last-child { padding-bottom: 0 !important; }
-            .contact-value { font-size: 15px !important; word-break: break-word !important; }
-          }
+          .contact-value { word-break: break-word; overflow-wrap: anywhere; }
         `}</style>
       </Head>
+
 
       <Preview>We have received your enquiry — CredUnique</Preview>
       <Body style={main}>
@@ -89,16 +81,21 @@ const LeadCustomerAcknowledgement = ({ fullName }: Props) => {
               </Button>
             </Section>
 
-            {/* Contact card */}
+            {/* Contact card — stacked single-column for max email-client compatibility */}
             <Section style={contactCard}>
               <Row>
-                <Column className="contact-col" style={contactCol}>
+                <Column style={contactItem}>
                   <Text style={contactLabel}>Phone</Text>
                   <Link href={`tel:${PHONE_TEL}`} style={contactValueLink} className="contact-value">
                     {PHONE_DISPLAY}
                   </Link>
                 </Column>
-                <Column className="contact-col" style={contactCol}>
+              </Row>
+              <Row>
+                <Column style={contactDivider}>&nbsp;</Column>
+              </Row>
+              <Row>
+                <Column style={contactItem}>
                   <Text style={contactLabel}>Email</Text>
                   <Link href={`mailto:${SUPPORT_EMAIL}`} style={contactValueLink} className="contact-value">
                     {SUPPORT_EMAIL}
@@ -106,6 +103,7 @@ const LeadCustomerAcknowledgement = ({ fullName }: Props) => {
                 </Column>
               </Row>
             </Section>
+
 
 
             <Hr style={hr} />
@@ -273,12 +271,19 @@ const contactCard: React.CSSProperties = {
   margin: '0 0 12px',
 }
 
-const contactCol: React.CSSProperties = {
-  width: '50%',
+const contactItem: React.CSSProperties = {
+  padding: '4px 0',
   verticalAlign: 'top',
-  paddingRight: '16px',
-  boxSizing: 'border-box',
 }
+
+const contactDivider: React.CSSProperties = {
+  borderTop: `1px solid ${BORDER}`,
+  fontSize: '1px',
+  lineHeight: '1px',
+  height: '1px',
+  padding: '12px 0 0',
+}
+
 
 const contactLabel: React.CSSProperties = {
   fontSize: '10px',
