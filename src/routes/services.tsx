@@ -81,8 +81,7 @@ const categories: Category[] = [
   {
     slug: "business-commercial-funding",
     title: "Business & Commercial Funding",
-    description:
-      "Structured funding guidance for businesses seeking operational support, expansion, working capital and commercial growth.",
+    description: "Working capital, expansion and MSME funding for growing businesses.",
     items: [
       "Business Loans",
       "Working Capital",
@@ -97,32 +96,28 @@ const categories: Category[] = [
   {
     slug: "professional-loans",
     title: "Professional Loans",
-    description:
-      "Specialised financial guidance for professionals seeking funding support for practice growth, operational needs and financial planning.",
+    description: "Structured funding for doctors, CAs and practising professionals.",
     items: ["Doctor Loans", "CA Loans", "Professional Practice Funding"],
     icon: Stethoscope,
   },
   {
     slug: "property-mortgage-solutions",
     title: "Property & Mortgage Solutions",
-    description:
-      "Professional guidance for property-related financial requirements and secured funding solutions.",
+    description: "Secured funding against residential and commercial property.",
     items: ["Home Loans", "Construction Loans", "Loan Against Property", "Mortgage Loans"],
     icon: HomeIcon,
   },
   {
     slug: "personal-financial-solutions",
     title: "Personal Financial Solutions",
-    description:
-      "Structured consultation support for personal financial requirements and education-related funding needs.",
+    description: "Personal and education funding with clear eligibility guidance.",
     items: ["Personal Loans", "Education Loans"],
     icon: GraduationCap,
   },
   {
     slug: "vehicle-asset-finance",
     title: "Vehicle & Asset Finance",
-    description:
-      "Guidance for vehicle, commercial asset and equipment-related financing requirements.",
+    description: "Vehicle, commercial asset and machinery financing solutions.",
     items: ["Vehicle Loans", "Commercial Vehicle Loans", "Machinery Finance"],
     icon: Car,
   },
