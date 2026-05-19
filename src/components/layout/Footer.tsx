@@ -44,7 +44,7 @@ export function Footer() {
               {[
                 { label: "Home", to: "/" },
                 { label: "Services", to: "/" },
-                { label: "About", to: "/" },
+                { label: "About", to: "/about" },
                 { label: "Contact", to: "/contact" },
               ].map((l) => (
                 <li key={l.label}>
