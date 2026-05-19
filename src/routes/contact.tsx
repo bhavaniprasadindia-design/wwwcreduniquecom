@@ -337,7 +337,7 @@ function EnquiryForm({
             full_name: parsed.data.name,
             contact_number: parsed.data.phone,
             email_address: parsed.data.email,
-            source_page: "contact",
+            source_page: interestSlug ? `contact:${interestSlug}` : "contact",
           }),
         });
         if (!res.ok) {
