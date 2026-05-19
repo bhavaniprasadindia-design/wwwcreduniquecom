@@ -11,6 +11,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { Header } from "@/components/layout/Header";
+import { Breadcrumbs } from "@/components/layout/Breadcrumbs";
 import { Footer } from "@/components/layout/Footer";
 import { Button } from "@/components/ui/button";
 import { OFFICE_ADDRESS_LINES, waLink } from "@/lib/contact";
@@ -75,6 +76,7 @@ function AboutPage() {
   return (
     <div className="flex min-h-screen flex-col bg-background">
       <Header />
+      <Breadcrumbs items={[{ label: "Home", to: "/" }, { label: "About" }]} />
       <main className="flex-1">
         {/* Hero */}
         <section className="border-b border-border bg-background">

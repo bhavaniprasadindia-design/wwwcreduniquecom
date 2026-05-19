@@ -1,4 +1,4 @@
-import { Building2, Home, MessageSquare, User, Wallet } from "lucide-react";
+import { Building2, Home, MessageSquare, Stethoscope, User, Wallet } from "lucide-react";
 
 const services = [
   {
@@ -20,6 +20,11 @@ const services = [
     icon: User,
     title: "Personal Loans",
     desc: "Salaried and self-employed personal funding with clear eligibility guidance.",
+  },
+  {
+    icon: Stethoscope,
+    title: "Professional Loans",
+    desc: "Practice and profession-specific funding for doctors, CAs and other professionals.",
   },
   {
     icon: MessageSquare,

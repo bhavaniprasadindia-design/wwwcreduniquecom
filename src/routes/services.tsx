@@ -15,6 +15,7 @@ import {
   Stethoscope,
 } from "lucide-react";
 import { Header } from "@/components/layout/Header";
+import { Breadcrumbs } from "@/components/layout/Breadcrumbs";
 import { Footer } from "@/components/layout/Footer";
 import { Button } from "@/components/ui/button";
 import { waLink } from "@/lib/contact";
@@ -156,6 +157,7 @@ function ServicesPage() {
   return (
     <div className="flex min-h-screen flex-col bg-background">
       <Header />
+      <Breadcrumbs items={[{ label: "Home", to: "/" }, { label: "Services" }]} />
       <main className="flex-1">
         {/* Hero */}
         <section className="border-b border-border bg-background">
