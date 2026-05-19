@@ -19,18 +19,19 @@ export function Header() {
   return (
     <header className="sticky top-0 z-40 w-full border-b border-border/60 bg-background/90 backdrop-blur">
       <div className="mx-auto flex h-20 max-w-6xl items-center justify-between px-4 sm:px-6 lg:px-8">
-        <Link to="/" aria-label="CredUnique — Home" className="flex items-center py-2">
+        <Link to="/" aria-label="CredUnique — Home" className="flex items-center">
           <img
             src={logoHorizontal}
             alt="CredUnique — Strategic Loan Guidance"
-            className="hidden h-12 w-auto md:block"
+            className="hidden h-14 w-auto md:block"
           />
           <img
             src={logoMark}
             alt="CredUnique"
-            className="h-10 w-auto md:hidden"
+            className="h-11 w-auto md:hidden"
           />
         </Link>
+
 
         <nav className="hidden items-center gap-10 md:flex">
 
