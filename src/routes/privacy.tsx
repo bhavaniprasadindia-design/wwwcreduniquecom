@@ -18,7 +18,9 @@ export const Route = createFileRoute("/privacy")({
         content:
           "Read CredUnique's privacy policy on data collection, use, communication consent and third-party services.",
       },
+      { property: "og:url", content: "https://www.credunique.com/privacy" },
     ],
+    links: [{ rel: "canonical", href: "https://www.credunique.com/privacy" }],
   }),
   component: PrivacyPage,
 });
