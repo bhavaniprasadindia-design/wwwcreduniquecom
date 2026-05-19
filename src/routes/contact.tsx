@@ -30,7 +30,18 @@ import {
 const WA_MESSAGE =
   "Hello CredUnique, I would like to discuss my financial and loan requirement.";
 
+const SERVICE_INTEREST_LABELS: Record<string, string> = {
+  "business-commercial-funding": "Business & Commercial Funding",
+  "professional-loans": "Professional Loans",
+  "property-mortgage-solutions": "Property & Mortgage Solutions",
+  "personal-financial-solutions": "Personal Financial Solutions",
+  "vehicle-asset-finance": "Vehicle & Asset Finance",
+};
+
 export const Route = createFileRoute("/contact")({
+  validateSearch: (search: Record<string, unknown>) => ({
+    interest: typeof search.interest === "string" ? search.interest.slice(0, 80) : undefined,
+  }),
   head: () => ({
     meta: [
       { title: "Contact CredUnique — Talk to a Loan Advisor" },
@@ -62,13 +73,15 @@ const contactSchema = z.object({
 });
 
 function ContactPage() {
+  const { interest } = Route.useSearch();
+  const interestLabel = interest ? SERVICE_INTEREST_LABELS[interest] : undefined;
   return (
     <div className="flex min-h-screen flex-col bg-background">
       <Header />
       <main className="flex-1">
-        <ContactHero />
+        <ContactHero interestLabel={interestLabel} />
         <QuickContact />
-        <MainContact />
+        <MainContact interestLabel={interestLabel} interestSlug={interest} />
         <WhatsAppPriority />
         <MapSection />
       </main>
@@ -77,7 +90,10 @@ function ContactPage() {
   );
 }
 
-function ContactHero() {
+function ContactHero({ interestLabel }: { interestLabel?: string }) {
+  const waMessage = interestLabel
+    ? `Hello CredUnique, I would like to discuss ${interestLabel}.`
+    : WA_MESSAGE;
   return (
     <section className="border-b border-border bg-background">
       <div className="mx-auto max-w-4xl px-4 py-16 sm:px-6 sm:py-20">
@@ -91,8 +107,14 @@ function ContactHero() {
           Professional financial guidance and consultation support for businesses and individuals.
           Share a few details and an advisor will respond during working hours.
         </p>
+        {interestLabel ? (
+          <div className="mt-6 inline-flex items-center gap-2 rounded-full border border-border bg-[var(--surface)] px-4 py-2 text-xs font-medium text-primary">
+            <span className="size-1.5 rounded-full bg-accent" />
+            Discussing: {interestLabel}
+          </div>
+        ) : null}
         <div className="mt-8">
-          <a href={waLink(WA_MESSAGE)} target="_blank" rel="noreferrer">
+          <a href={waLink(waMessage)} target="_blank" rel="noreferrer">
             <Button
               size="lg"
               className="h-12 px-6 bg-[var(--whatsapp)] text-[var(--whatsapp-foreground)] hover:bg-[var(--whatsapp)]/90"
@@ -175,7 +197,13 @@ function QuickContact() {
   );
 }
 
-function MainContact() {
+function MainContact({
+  interestLabel,
+  interestSlug,
+}: {
+  interestLabel?: string;
+  interestSlug?: string;
+}) {
   return (
     <section className="border-b border-border bg-background">
       <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
@@ -258,7 +286,7 @@ function MainContact() {
           </div>
 
           <div className="lg:pl-4">
-            <EnquiryForm />
+            <EnquiryForm interestLabel={interestLabel} interestSlug={interestSlug} />
           </div>
         </div>
       </div>
@@ -266,7 +294,13 @@ function MainContact() {
   );
 }
 
-function EnquiryForm() {
+function EnquiryForm({
+  interestLabel,
+  interestSlug,
+}: {
+  interestLabel?: string;
+  interestSlug?: string;
+}) {
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -303,7 +337,7 @@ function EnquiryForm() {
             full_name: parsed.data.name,
             contact_number: parsed.data.phone,
             email_address: parsed.data.email,
-            source_page: "contact",
+            source_page: interestSlug ? `contact:${interestSlug}` : "contact",
           }),
         });
         if (!res.ok) {
@@ -332,7 +366,7 @@ function EnquiryForm() {
           Our team will contact you shortly during working hours. For an immediate response, feel
           free to message us on WhatsApp.
         </p>
-        <a href={waLink(WA_MESSAGE)} target="_blank" rel="noreferrer" className="mt-6 inline-block">
+        <a href={waLink(interestLabel ? `Hello CredUnique, I would like to discuss ${interestLabel}.` : WA_MESSAGE)} target="_blank" rel="noreferrer" className="mt-6 inline-block">
           <Button
             className="bg-[var(--whatsapp)] text-[var(--whatsapp-foreground)] hover:bg-[var(--whatsapp)]/90"
           >
@@ -343,6 +377,10 @@ function EnquiryForm() {
     );
   }
 
+  const waMessage = interestLabel
+    ? `Hello CredUnique, I would like to discuss ${interestLabel}.`
+    : WA_MESSAGE;
+
   return (
     <form
       onSubmit={handleSubmit}
@@ -351,8 +389,15 @@ function EnquiryForm() {
     >
       <h3 className="text-xl font-semibold text-primary">Discuss your requirement</h3>
       <p className="mt-2 text-sm text-muted-foreground">
-        Share a few details and an advisor will get back to you.
+        {interestLabel
+          ? `Share a few details and an advisor will get back to you about ${interestLabel}.`
+          : "Share a few details and an advisor will get back to you."}
       </p>
+      {interestLabel ? (
+        <div className="mt-4 rounded-md border border-border bg-[var(--surface)] px-3 py-2 text-xs text-primary">
+          Interested in: <span className="font-semibold">{interestLabel}</span>
+        </div>
+      ) : null}
 
       <div className="mt-8 space-y-5">
         <div className="space-y-2">

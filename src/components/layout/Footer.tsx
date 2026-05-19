@@ -43,7 +43,7 @@ export function Footer() {
             <ul className="mt-4 space-y-2 text-sm text-primary-foreground/75">
               {[
                 { label: "Home", to: "/" },
-                { label: "Services", to: "/" },
+                { label: "Services", to: "/services" },
                 { label: "About", to: "/about" },
                 { label: "Contact", to: "/contact" },
               ].map((l) => (
