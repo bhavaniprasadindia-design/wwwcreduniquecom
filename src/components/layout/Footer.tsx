@@ -7,6 +7,7 @@ import {
   PHONE,
   waLink,
 } from "@/lib/contact";
+import logoMarkWhite from "@/assets/logo-mark-white.png";
 
 export function Footer() {
   return (
@@ -14,8 +15,16 @@ export function Footer() {
       <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
         <div className="grid gap-10 md:grid-cols-4">
           <div>
-            <div className="text-xl font-semibold tracking-tight">CredUnique</div>
-            <p className="mt-1 text-xs uppercase tracking-[0.18em] text-primary-foreground/60">
+            <div className="flex items-center gap-3">
+              <img
+                src={logoMarkWhite}
+                alt=""
+                aria-hidden
+                className="h-9 w-9 brightness-0 invert"
+              />
+              <span className="text-xl font-semibold tracking-tight">CredUnique</span>
+            </div>
+            <p className="mt-2 text-xs uppercase tracking-[0.18em] text-primary-foreground/60">
               Strategic Loan Guidance
             </p>
             <p className="mt-4 text-sm text-primary-foreground/75">
