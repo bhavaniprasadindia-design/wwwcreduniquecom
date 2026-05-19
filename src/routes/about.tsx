@@ -9,12 +9,12 @@ import {
   MapPin,
   MessageCircle,
   ShieldCheck,
-  User,
 } from "lucide-react";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { Button } from "@/components/ui/button";
 import { OFFICE_ADDRESS_LINES, waLink } from "@/lib/contact";
+import founderPhoto from "@/assets/founder.jpg";
 
 export const Route = createFileRoute("/about")({
   head: () => ({
@@ -144,8 +144,12 @@ function AboutPage() {
           <div className="mx-auto max-w-5xl px-4 sm:px-6">
             <div className="grid items-center gap-10 md:grid-cols-[260px_1fr] md:gap-14">
               <div className="mx-auto md:mx-0">
-                <div className="flex size-48 items-center justify-center rounded-full border border-border bg-card sm:size-56">
-                  <User className="size-16 text-muted-foreground/50" strokeWidth={1.25} />
+                <div className="size-48 overflow-hidden rounded-full border border-border bg-card sm:size-56">
+                  <img
+                    src={founderPhoto}
+                    alt="Founder, CredUnique"
+                    className="h-full w-full object-cover"
+                  />
                 </div>
               </div>
               <div>
