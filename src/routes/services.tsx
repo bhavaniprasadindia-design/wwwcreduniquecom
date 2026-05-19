@@ -1,7 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   ArrowRight,
-  Briefcase,
   Building2,
   Car,
   Compass,
@@ -14,7 +13,6 @@ import {
   MessageCircle,
   ShieldCheck,
   Stethoscope,
-  Wallet,
 } from "lucide-react";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
