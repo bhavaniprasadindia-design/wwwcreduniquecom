@@ -413,6 +413,86 @@ function EnquiryForm({
     setSubmitting(true);
 
     (async () => {
+function EnquiryForm({
+  interestLabel,
+  interestSlug,
+}: {
+  interestLabel?: string;
+  interestSlug?: string;
+}) {
+  const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [values, setValues] = useState({ name: "", phone: "", email: "" });
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
+  const [errors, setErrors] = useState<Record<string, string>>({});
+
+  function runValidation(next: typeof values) {
+    return {
+      name: validateName(next.name) ?? "",
+      phone: validatePhone(next.phone) ?? "",
+      email: validateEmail(next.email) ?? "",
+    };
+  }
+
+  function handleChange(field: keyof typeof values, value: string) {
+    const next = { ...values, [field]: value };
+    setValues(next);
+    // Live-clear / live-update: only show error for this field if it was touched
+    const v = runValidation(next);
+    setErrors((prev) => {
+      const out: Record<string, string> = { ...prev };
+      // Always clear this field's error if it's now valid
+      if (!v[field]) {
+        delete out[field];
+      } else if (touched[field]) {
+        out[field] = v[field];
+      }
+      return out;
+    });
+  }
+
+  function handleBlur(field: keyof typeof values) {
+    setTouched((t) => ({ ...t, [field]: true }));
+    const v = runValidation(values);
+    setErrors((prev) => {
+      const out = { ...prev };
+      if (v[field]) out[field] = v[field];
+      else delete out[field];
+      return out;
+    });
+  }
+
+  const liveErrors = runValidation(values);
+  const isValid = !liveErrors.name && !liveErrors.phone && !liveErrors.email;
+
+  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const v = runValidation(values);
+    const fieldErrors: Record<string, string> = {};
+    (Object.keys(v) as (keyof typeof v)[]).forEach((k) => {
+      if (v[k]) fieldErrors[k] = v[k];
+    });
+    setTouched({ name: true, phone: true, email: true });
+    if (Object.keys(fieldErrors).length > 0) {
+      setErrors(fieldErrors);
+      return;
+    }
+
+    const parsed = contactSchema.safeParse(values);
+    if (!parsed.success) {
+      const fe: Record<string, string> = {};
+      for (const issue of parsed.error.issues) {
+        const key = String(issue.path[0] ?? "");
+        if (key && !fe[key]) fe[key] = issue.message;
+      }
+      setErrors(fe);
+      return;
+    }
+
+    setErrors({});
+    setSubmitting(true);
+
+    (async () => {
       try {
         const res = await fetch("/api/public/leads", {
           method: "POST",
@@ -443,17 +523,24 @@ function EnquiryForm({
 
   if (submitted) {
     return (
-      <div className="rounded-xl border border-border bg-card p-8 sm:p-10">
+      <div className="rounded-xl border border-border bg-card p-8 sm:p-10 shadow-xl">
         <CheckCircle2 className="size-8 text-primary" />
         <h3 className="mt-5 text-xl font-semibold text-primary">Thank you.</h3>
         <p className="mt-3 text-muted-foreground">
           Our team will contact you shortly during working hours. For an immediate response, feel
           free to message us on WhatsApp.
         </p>
-        <a href={waLink(interestLabel ? `Hello CredUnique, I would like to discuss ${interestLabel}.` : WA_MESSAGE)} target="_blank" rel="noreferrer" className="mt-6 inline-block">
-          <Button
-            className="bg-[var(--whatsapp)] text-[var(--whatsapp-foreground)] hover:bg-[var(--whatsapp)]/90"
-          >
+        <a
+          href={waLink(
+            interestLabel
+              ? `Hello CredUnique, I would like to discuss ${interestLabel}.`
+              : WA_MESSAGE,
+          )}
+          target="_blank"
+          rel="noreferrer"
+          className="mt-6 inline-block"
+        >
+          <Button className="bg-[var(--whatsapp)] text-[var(--whatsapp-foreground)] hover:bg-[var(--whatsapp)]/90">
             <MessageCircle /> Message on WhatsApp
           </Button>
         </a>
@@ -461,17 +548,24 @@ function EnquiryForm({
     );
   }
 
-  const waMessage = interestLabel
-    ? `Hello CredUnique, I would like to discuss ${interestLabel}.`
-    : WA_MESSAGE;
+  const fieldClass = (field: keyof typeof values) =>
+    errors[field]
+      ? "border-destructive focus-visible:ring-destructive/40"
+      : "";
 
   return (
     <form
       onSubmit={handleSubmit}
       noValidate
-      className="rounded-xl border border-border bg-card p-6 sm:p-8"
+      className="rounded-2xl border border-border bg-card p-6 sm:p-8 shadow-2xl ring-1 ring-primary/5"
     >
-      <h3 className="text-xl font-semibold text-primary">Discuss your requirement</h3>
+      <div className="inline-flex items-center gap-2 rounded-full border border-border bg-[var(--surface)] px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-primary">
+        <span className="size-1.5 rounded-full bg-accent" />
+        Enquiry form
+      </div>
+      <h3 className="mt-4 text-2xl font-semibold tracking-tight text-primary">
+        Discuss your requirement
+      </h3>
       <p className="mt-2 text-sm text-muted-foreground">
         {interestLabel
           ? `Share a few details and an advisor will get back to you about ${interestLabel}.`
@@ -486,8 +580,21 @@ function EnquiryForm({
       <div className="mt-8 space-y-5">
         <div className="space-y-2">
           <Label htmlFor="name">Full name</Label>
-          <Input id="name" name="name" required maxLength={100} autoComplete="name" />
-          {errors.name ? <p className="text-xs text-destructive">{errors.name}</p> : null}
+          <Input
+            id="name"
+            name="name"
+            required
+            maxLength={100}
+            autoComplete="name"
+            value={values.name}
+            onChange={(e) => handleChange("name", e.target.value)}
+            onBlur={() => handleBlur("name")}
+            aria-invalid={!!errors.name}
+            className={fieldClass("name")}
+          />
+          {errors.name ? (
+            <p className="text-xs text-destructive transition-opacity">{errors.name}</p>
+          ) : null}
         </div>
         <div className="space-y-2">
           <Label htmlFor="phone">Contact number</Label>
@@ -499,8 +606,16 @@ function EnquiryForm({
             maxLength={20}
             autoComplete="tel"
             inputMode="tel"
+            placeholder="e.g. 98765 43210"
+            value={values.phone}
+            onChange={(e) => handleChange("phone", e.target.value)}
+            onBlur={() => handleBlur("phone")}
+            aria-invalid={!!errors.phone}
+            className={fieldClass("phone")}
           />
-          {errors.phone ? <p className="text-xs text-destructive">{errors.phone}</p> : null}
+          {errors.phone ? (
+            <p className="text-xs text-destructive transition-opacity">{errors.phone}</p>
+          ) : null}
         </div>
         <div className="space-y-2">
           <Label htmlFor="email">Email address</Label>
@@ -511,12 +626,23 @@ function EnquiryForm({
             required
             maxLength={255}
             autoComplete="email"
+            value={values.email}
+            onChange={(e) => handleChange("email", e.target.value)}
+            onBlur={() => handleBlur("email")}
+            aria-invalid={!!errors.email}
+            className={fieldClass("email")}
           />
-          {errors.email ? <p className="text-xs text-destructive">{errors.email}</p> : null}
+          {errors.email ? (
+            <p className="text-xs text-destructive transition-opacity">{errors.email}</p>
+          ) : null}
         </div>
       </div>
 
-      <Button type="submit" disabled={submitting} className="mt-8 h-11 w-full sm:w-auto px-6">
+      <Button
+        type="submit"
+        disabled={submitting || !isValid}
+        className="mt-8 h-12 w-full px-6 text-base font-semibold"
+      >
         {submitting ? "Sending…" : "Submit enquiry"}
       </Button>
       <p className="mt-4 text-xs text-muted-foreground">
