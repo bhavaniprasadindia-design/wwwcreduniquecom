@@ -294,7 +294,13 @@ function MainContact({
   );
 }
 
-function EnquiryForm() {
+function EnquiryForm({
+  interestLabel,
+  interestSlug,
+}: {
+  interestLabel?: string;
+  interestSlug?: string;
+}) {
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
