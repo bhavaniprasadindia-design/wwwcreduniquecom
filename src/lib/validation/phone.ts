@@ -21,9 +21,8 @@ export function formatNationalAsYouType(raw: string): string {
   const digits = digitsOnly(raw).slice(0, 10);
   if (!digits) return "";
   const formatter = new AsYouType(DEFAULT_COUNTRY);
-  formatter.input(digits);
   // AsYouType for "IN" produces "99494 62001" national format.
-  return formatter.formattedOutput || digits;
+  return formatter.input(digits) || digits;
 }
 
 /**

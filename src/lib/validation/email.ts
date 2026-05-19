@@ -86,13 +86,7 @@ export async function verifyEmailDomainMx(domain: string): Promise<{ ok: boolean
   if (a === false) {
     return { ok: false, error: "This email domain does not exist. Please check the spelling." };
   }
-  if (a === null && mx === null) {
-    // Both calls failed transiently. Don't block the user.
-    return { ok: true };
-  }
-  if (a === true && mx !== true) {
-    // Domain exists but no MX. RFC says A record is implicit MX, accept it.
-    return { ok: true };
-  }
+  // Either A resolved (domain exists, treat as deliverable) or both calls
+  // failed transiently — don't block the user in that case.
   return { ok: true };
 }
