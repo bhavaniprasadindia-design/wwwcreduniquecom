@@ -29,12 +29,17 @@ export function formatNationalAsYouType(raw: string): string {
  * Detect obviously fake patterns that libphonenumber can't reject on its own:
  *  - all-same digit (9999999999)
  *  - simple sequential ascending/descending (1234567890, 9876543210)
+ *  - 7+ consecutive same digit anywhere (6666666669, 9888888888)
+ *  - fewer than 4 unique digits (low entropy, e.g. 6969696969, 7878787878)
  */
 function isFakePattern(digits: string): boolean {
   if (/^(\d)\1+$/.test(digits)) return true;
   const ascending = "01234567890123456789";
   const descending = "98765432109876543210";
   if (ascending.includes(digits) || descending.includes(digits)) return true;
+  if (/(\d)\1{6,}/.test(digits)) return true; // 7+ same digit in a row
+  const unique = new Set(digits.split("")).size;
+  if (unique < 4) return true;
   return false;
 }
 
