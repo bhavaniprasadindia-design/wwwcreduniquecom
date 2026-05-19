@@ -8,10 +8,10 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { TEMPLATES } from "@/lib/email-templates/registry";
 
 export const INTERNAL_NOTIFY_EMAIL = "info@credunique.com";
-export const CUSTOMER_FROM_EMAIL = "support@credunique.com";
 
 // Must match the verified sender subdomain configured in Lovable Emails.
 const SENDER_DOMAIN = "notify.www.credunique.com";
+const LEAD_FROM_EMAIL = `noreply@${SENDER_DOMAIN}`;
 
 type LeadRow = {
   id: string;
@@ -138,7 +138,7 @@ export async function sendLeadEmails(lead: LeadRow) {
   const internal = renderAndEnqueue({
     templateName: "lead-internal-notification",
     recipientEmail: INTERNAL_NOTIFY_EMAIL,
-    fromAddress: `CredUnique <${CUSTOMER_FROM_EMAIL}>`,
+    fromAddress: `CredUnique <${LEAD_FROM_EMAIL}>`,
     idempotencyKey: `lead-internal-${lead.id}`,
     templateData: {
       fullName: lead.full_name,
@@ -162,7 +162,7 @@ export async function sendLeadEmails(lead: LeadRow) {
   const ack = renderAndEnqueue({
     templateName: "lead-customer-acknowledgement",
     recipientEmail: lead.email_address,
-    fromAddress: `CredUnique Support <${CUSTOMER_FROM_EMAIL}>`,
+    fromAddress: `CredUnique Support <${LEAD_FROM_EMAIL}>`,
     idempotencyKey: `lead-ack-${lead.id}`,
     templateData: { fullName: lead.full_name },
   })
