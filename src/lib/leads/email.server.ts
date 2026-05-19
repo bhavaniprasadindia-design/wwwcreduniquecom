@@ -21,13 +21,13 @@ async function enqueue(
   body: Record<string, unknown>,
 ) {
   // The RPCs are created by Lovable's email infrastructure setup tool.
-  // If they don't exist yet, the call will return an error which we surface
-  // to the caller (the route catches and logs without failing).
-  const { error } = await supabaseAdmin.rpc("enqueue_email", {
-    queue_name: queue,
-    message: body,
-  } as never);
-  if (error) throw error;
+  // Cast through unknown because typed RPCs aren't generated until that runs.
+  const rpc = supabaseAdmin.rpc as unknown as (
+    fn: string,
+    args: Record<string, unknown>,
+  ) => Promise<{ error: { message: string } | null }>;
+  const { error } = await rpc("enqueue_email", { queue_name: queue, message: body });
+  if (error) throw new Error(error.message);
 }
 
 export async function sendLeadEmails(lead: LeadRow) {
