@@ -546,24 +546,44 @@ function EnquiryForm({
         </div>
         <div className="space-y-2">
           <Label htmlFor="phone">Contact number</Label>
-          <Input
-            id="phone"
-            name="phone"
-            type="tel"
-            required
-            maxLength={20}
-            autoComplete="tel"
-            inputMode="tel"
-            placeholder="e.g. 98765 43210"
-            value={values.phone}
-            onChange={(e) => handleChange("phone", e.target.value)}
-            onBlur={() => handleBlur("phone")}
-            aria-invalid={!!errors.phone}
-            className={fieldClass("phone")}
-          />
+          <div
+            className={`flex items-stretch overflow-hidden rounded-md border bg-background transition-colors focus-within:ring-1 ${
+              errors.phone
+                ? "border-destructive focus-within:border-destructive focus-within:ring-destructive/40"
+                : "border-input focus-within:border-ring focus-within:ring-ring/40"
+            }`}
+          >
+            <span
+              aria-hidden="true"
+              className="flex select-none items-center gap-1.5 border-r border-input bg-[var(--surface)] px-3 text-sm font-semibold text-primary"
+            >
+              <span className="text-base leading-none">🇮🇳</span>
+              <span>+91</span>
+            </span>
+            <Input
+              id="phone"
+              name="phone"
+              type="tel"
+              required
+              maxLength={11}
+              autoComplete="tel-national"
+              inputMode="numeric"
+              placeholder="99494 62001"
+              value={values.phone}
+              onChange={(e) => handleChange("phone", e.target.value)}
+              onBlur={() => handleBlur("phone")}
+              aria-invalid={!!errors.phone}
+              aria-describedby={errors.phone ? "phone-error" : undefined}
+              className="h-10 flex-1 rounded-none border-0 bg-transparent px-3 text-base shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
+            />
+          </div>
           {errors.phone ? (
-            <p className="text-xs text-destructive transition-opacity">{errors.phone}</p>
-          ) : null}
+            <p id="phone-error" className="text-xs text-destructive transition-opacity">
+              {errors.phone}
+            </p>
+          ) : (
+            <p className="text-xs text-muted-foreground">Indian mobile only · 10 digits</p>
+          )}
         </div>
         <div className="space-y-2">
           <Label htmlFor="email">Email address</Label>
