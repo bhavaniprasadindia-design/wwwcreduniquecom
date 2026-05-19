@@ -269,14 +269,15 @@ const contactCard: React.CSSProperties = {
   backgroundColor: SURFACE,
   border: `1px solid ${BORDER}`,
   borderRadius: '6px',
-  padding: '18px 20px',
+  padding: '20px 22px',
   margin: '0 0 12px',
 }
 
 const contactCol: React.CSSProperties = {
   width: '50%',
   verticalAlign: 'top',
-  paddingRight: '12px',
+  paddingRight: '16px',
+  boxSizing: 'border-box',
 }
 
 const contactLabel: React.CSSProperties = {
@@ -285,8 +286,9 @@ const contactLabel: React.CSSProperties = {
   letterSpacing: '0.16em',
   textTransform: 'uppercase',
   color: SOFT,
-  margin: '0 0 4px',
+  margin: '0 0 6px',
 }
+
 
 const contactValueLink: React.CSSProperties = {
   fontSize: '14px',
