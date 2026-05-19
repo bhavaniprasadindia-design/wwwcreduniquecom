@@ -27,7 +27,7 @@ export async function appendLeadToSheet(lead: LeadRow) {
     return;
   }
 
-  const preferredSheetName = process.env.CREDUNIQUE_LEADS_SHEET_TAB || "Leads";
+  const preferredSheetName = process.env.CREDUNIQUE_LEADS_SHEET_TAB || "Sheet1";
 
   const timestamp = new Date(lead.created_at).toLocaleString("en-IN", {
     timeZone: "Asia/Kolkata",
