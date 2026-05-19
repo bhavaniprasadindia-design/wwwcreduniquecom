@@ -323,6 +323,3 @@ function ServicesPage() {
     </div>
   );
 }
-
-// Re-exports to satisfy unused-import safety when icons change
-export const _icons = { Briefcase, Wallet };
