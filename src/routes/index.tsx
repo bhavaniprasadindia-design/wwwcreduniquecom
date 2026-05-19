@@ -81,6 +81,7 @@ function Index() {
         <WhatsAppBanner />
       </main>
       <Footer />
+      <StickyWhatsApp />
     </div>
   );
 }
