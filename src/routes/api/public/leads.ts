@@ -16,7 +16,14 @@ const leadSchema = z.object({
     .trim()
     .min(7)
     .max(20)
-    .regex(/^[0-9+\-\s()]+$/, "Invalid phone number"),
+    .regex(/^[0-9+\-\s()]+$/, "Invalid phone number")
+    .refine((v) => {
+      const d = v.replace(/\D/g, "");
+      if (d.length < 10 || d.length > 15) return false;
+      if (d.length === 10 && !/^[6-9]/.test(d)) return false;
+      if (d.length === 12 && d.startsWith("91") && !/^[6-9]/.test(d.slice(2))) return false;
+      return true;
+    }, "Invalid mobile number"),
   email_address: z.string().trim().email().max(255).toLowerCase(),
   source_page: z.string().trim().max(120).optional(),
 });
