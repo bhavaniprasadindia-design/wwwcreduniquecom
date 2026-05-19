@@ -1,19 +1,5 @@
 import * as React from 'react'
-import {
-  Body,
-  Button,
-  Column,
-  Container,
-  Head,
-  Heading,
-  Hr,
-  Html,
-  Link,
-  Preview,
-  Row,
-  Section,
-  Text,
-} from '@react-email/components'
+import { Body, Head, Html, Link, Preview } from '@react-email/components'
 import type { TemplateEntry } from './registry'
 
 interface Props {
@@ -33,124 +19,191 @@ const LeadCustomerAcknowledgement = ({ fullName }: Props) => {
   return (
     <Html lang="en" dir="ltr">
       <Head>
-        <style>{`
-          .contact-value { word-break: break-word; overflow-wrap: anywhere; }
-        `}</style>
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
       </Head>
-
-
       <Preview>We have received your enquiry — CredUnique</Preview>
-      <Body style={main}>
-        <Container style={outerContainer}>
-          {/* Navy accent bar */}
-          <div style={accentBar} />
+      <Body style={body}>
+        <table
+          role="presentation"
+          width="100%"
+          cellPadding="0"
+          cellSpacing="0"
+          border={0}
+          style={wrapperTable}
+        >
+          <tbody>
+            <tr>
+              <td align="center" style={wrapperCell}>
+                <table
+                  role="presentation"
+                  width="100%"
+                  cellPadding="0"
+                  cellSpacing="0"
+                  border={0}
+                  style={cardTable}
+                >
+                  <tbody>
+                    <tr>
+                      <td style={accentCell}>&nbsp;</td>
+                    </tr>
 
-          {/* Header */}
-          <Section style={header}>
-            <Text style={wordmark}>CredUnique</Text>
-            <Text style={tagline}>Strategic Loan Guidance</Text>
-          </Section>
+                    <tr>
+                      <td style={headerCell}>
+                        <p style={wordmark}>CredUnique</p>
+                        <p style={tagline}>Strategic Loan Guidance</p>
+                      </td>
+                    </tr>
 
-          {/* Body */}
-          <Section style={bodySection}>
-            <Heading style={h1}>
-              {greetingName ? `Hello ${greetingName},` : 'Hello,'}
-            </Heading>
+                    <tr>
+                      <td style={contentCell}>
+                        <p style={heading}>
+                          {greetingName ? `Hello ${greetingName},` : 'Hello,'}
+                        </p>
 
-            <Text style={paragraph}>
-              Thank you for contacting CredUnique. We have successfully received
-              your enquiry, and a member of our team will connect with you
-              shortly during working hours.
-            </Text>
+                        <p style={paragraph}>
+                          Thank you for contacting CredUnique. We have
+                          successfully received your enquiry, and a member of
+                          our team will connect with you shortly during working
+                          hours.
+                        </p>
 
-            <Text style={paragraph}>
-              We approach every enquiry with care — taking time to understand
-              your requirement before discussing structure, documentation, or
-              lender fit. An advisor will be in touch soon to take this forward.
-            </Text>
+                        <p style={paragraph}>
+                          We approach every enquiry with care — taking time to
+                          understand your requirement before discussing
+                          structure, documentation, or lender fit. An advisor
+                          will be in touch soon to take this forward.
+                        </p>
 
-            <Text style={paragraphMuted}>
-              If your requirement is urgent, you may reach us directly through
-              WhatsApp or phone for faster assistance.
-            </Text>
+                        <p style={paragraphMuted}>
+                          If your requirement is urgent, you may reach us
+                          directly through WhatsApp or phone for faster
+                          assistance.
+                        </p>
 
-            {/* CTA */}
-            <Section style={ctaWrapper}>
-              <Button href={WHATSAPP_URL} style={whatsappButton}>
-                Message us on WhatsApp
-              </Button>
-            </Section>
+                        <table
+                          role="presentation"
+                          cellPadding="0"
+                          cellSpacing="0"
+                          border={0}
+                          style={buttonTable}
+                        >
+                          <tbody>
+                            <tr>
+                              <td align="center" style={buttonCell}>
+                                <Link href={WHATSAPP_URL} style={buttonLink}>
+                                  Message us on WhatsApp
+                                </Link>
+                              </td>
+                            </tr>
+                          </tbody>
+                        </table>
 
-            {/* Contact card — stacked single-column for max email-client compatibility */}
-            <Section style={contactCard}>
-              <Row>
-                <Column style={contactItem}>
-                  <Text style={contactLabel}>Phone</Text>
-                  <Link href={`tel:${PHONE_TEL}`} style={contactValueLink} className="contact-value">
-                    {PHONE_DISPLAY}
-                  </Link>
-                </Column>
-              </Row>
-              <Row>
-                <Column style={contactDivider}>&nbsp;</Column>
-              </Row>
-              <Row>
-                <Column style={contactItem}>
-                  <Text style={contactLabel}>Email</Text>
-                  <Link href={`mailto:${SUPPORT_EMAIL}`} style={contactValueLink} className="contact-value">
-                    {SUPPORT_EMAIL}
-                  </Link>
-                </Column>
-              </Row>
-            </Section>
+                        <table
+                          role="presentation"
+                          width="100%"
+                          cellPadding="0"
+                          cellSpacing="0"
+                          border={0}
+                          style={contactTable}
+                        >
+                          <tbody>
+                            <tr>
+                              <td style={contactCell}>
+                                <p style={contactLabel}>Phone</p>
+                                <Link href={`tel:${PHONE_TEL}`} style={contactLink}>
+                                  {PHONE_DISPLAY}
+                                </Link>
+                              </td>
+                            </tr>
+                            <tr>
+                              <td style={contactDividerCell}>&nbsp;</td>
+                            </tr>
+                            <tr>
+                              <td style={contactCell}>
+                                <p style={contactLabel}>Email</p>
+                                <Link
+                                  href={`mailto:${SUPPORT_EMAIL}`}
+                                  style={contactLink}
+                                >
+                                  {SUPPORT_EMAIL}
+                                </Link>
+                              </td>
+                            </tr>
+                          </tbody>
+                        </table>
 
+                        <table
+                          role="presentation"
+                          width="100%"
+                          cellPadding="0"
+                          cellSpacing="0"
+                          border={0}
+                          style={dividerTable}
+                        >
+                          <tbody>
+                            <tr>
+                              <td style={dividerCell}>&nbsp;</td>
+                            </tr>
+                          </tbody>
+                        </table>
 
+                        <p style={signature}>Warm regards,</p>
+                        <p style={signatureStrong}>The CredUnique Team</p>
+                      </td>
+                    </tr>
 
-            <Hr style={hr} />
+                    <tr>
+                      <td style={footerCell}>
+                        <p style={footerBrand}>CredUnique</p>
+                        <p style={footerSubtle}>
+                          Powered by Gouranga Technologies LLP
+                        </p>
 
-            <Text style={signature}>Warm regards,</Text>
-            <Text style={signatureBold}>The CredUnique Team</Text>
-          </Section>
+                        <p style={footerAddress}>
+                          Wellwork, Plot no. 8-3-323/3, Ground Floor
+                          <br />
+                          Vasavi MPM Grand, Ameerpet
+                          <br />
+                          Hyderabad, Telangana – 500073, India
+                          <br />
+                          <span style={footerAddressMuted}>
+                            Near Metro Pillar No. 1062
+                          </span>
+                        </p>
 
-          {/* Footer */}
-          <Section style={footerSection}>
-            <Text style={footerBrand}>CredUnique</Text>
-            <Text style={footerSubtle}>
-              Powered by Gouranga Technologies LLP
-            </Text>
+                        <p style={footerLinkRow}>
+                          <Link href={WEBSITE_URL} style={footerLink}>
+                            www.credunique.com
+                          </Link>
+                        </p>
+                        <p style={footerLinkRow}>
+                          <Link href={`mailto:${SUPPORT_EMAIL}`} style={footerLink}>
+                            {SUPPORT_EMAIL}
+                          </Link>
+                        </p>
+                        <p style={footerLinkRowLast}>
+                          <Link href={`tel:${PHONE_TEL}`} style={footerLink}>
+                            {PHONE_DISPLAY}
+                          </Link>
+                        </p>
 
-            <Text style={footerAddress}>
-              Wellwork, Plot no. 8-3-323/3, Ground Floor
-              <br />
-              Vasavi MPM Grand, Ameerpet
-              <br />
-              Hyderabad, Telangana – 500073, India
-              <br />
-              <span style={footerAddressMuted}>Near Metro Pillar No. 1062</span>
-            </Text>
-
-            <Text style={footerLinks}>
-              <Link href={WEBSITE_URL} style={footerLink}>
-                www.credunique.com
-              </Link>
-              {'  ·  '}
-              <Link href={`mailto:${SUPPORT_EMAIL}`} style={footerLink}>
-                {SUPPORT_EMAIL}
-              </Link>
-              {'  ·  '}
-              <Link href={`tel:${PHONE_TEL}`} style={footerLink}>
-                {PHONE_DISPLAY}
-              </Link>
-            </Text>
-
-            <Text style={footerCopyright}>
-              © {new Date().getFullYear()} CredUnique. All rights reserved.
-            </Text>
-            <Text style={footerDisclaimer}>
-              Loans are subject to lender approval and applicable T&amp;Cs.
-            </Text>
-          </Section>
-        </Container>
+                        <p style={footerCopyright}>
+                          © {new Date().getFullYear()} CredUnique. All rights
+                          reserved.
+                        </p>
+                        <p style={footerDisclaimer}>
+                          Loans are subject to lender approval and applicable
+                          T&amp;Cs.
+                        </p>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </td>
+            </tr>
+          </tbody>
+        </table>
       </Body>
     </Html>
   )
@@ -163,7 +216,8 @@ export const template = {
   previewData: { fullName: 'Jane Doe' },
 } satisfies TemplateEntry
 
-/* ---------- Styles ---------- */
+const FONT_STACK =
+  "-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif"
 
 const NAVY = '#0f1b3d'
 const NAVY_DEEP = '#0b1530'
@@ -174,204 +228,247 @@ const SURFACE = '#f6f8fb'
 const BORDER = '#e5e9f0'
 const WHATSAPP = '#25D366'
 
-const main: React.CSSProperties = {
-  backgroundColor: SURFACE,
-  fontFamily:
-    "-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif",
-  margin: 0,
-  padding: '32px 12px',
-}
-
-const outerContainer: React.CSSProperties = {
-  maxWidth: '600px',
-  margin: '0 auto',
+const body: React.CSSProperties = {
   backgroundColor: '#ffffff',
-  borderRadius: '8px',
-  overflow: 'hidden',
-  border: `1px solid ${BORDER}`,
+  margin: 0,
+  padding: 0,
+  width: '100%',
 }
 
-const accentBar: React.CSSProperties = {
-  height: '4px',
+const wrapperTable: React.CSSProperties = {
+  width: '100%',
+  backgroundColor: SURFACE,
+  margin: 0,
+  padding: 0,
+  borderCollapse: 'collapse',
+}
+
+const wrapperCell: React.CSSProperties = {
+  padding: '20px 12px',
+}
+
+const cardTable: React.CSSProperties = {
+  width: '100%',
+  maxWidth: '600px',
+  backgroundColor: '#ffffff',
+  border: `1px solid ${BORDER}`,
+  borderCollapse: 'collapse',
+  margin: '0 auto',
+}
+
+const accentCell: React.CSSProperties = {
   backgroundColor: NAVY,
+  height: '4px',
   lineHeight: '4px',
   fontSize: '4px',
+  padding: 0,
 }
 
-const header: React.CSSProperties = {
-  padding: '28px 32px 20px',
+const headerCell: React.CSSProperties = {
+  padding: '28px 20px 20px',
   borderBottom: `1px solid ${BORDER}`,
+  fontFamily: FONT_STACK,
+}
+
+const contentCell: React.CSSProperties = {
+  padding: '28px 20px 12px',
+  fontFamily: FONT_STACK,
+}
+
+const footerCell: React.CSSProperties = {
+  padding: '24px 20px 28px',
+  borderTop: `1px solid ${BORDER}`,
+  backgroundColor: SURFACE,
+  fontFamily: FONT_STACK,
 }
 
 const wordmark: React.CSSProperties = {
-  fontSize: '20px',
-  fontWeight: 700,
-  letterSpacing: '-0.01em',
-  color: NAVY,
   margin: 0,
-  lineHeight: 1.2,
+  fontSize: '20px',
+  lineHeight: '24px',
+  fontWeight: 700,
+  color: NAVY,
 }
 
 const tagline: React.CSSProperties = {
+  margin: '6px 0 0',
   fontSize: '11px',
-  fontWeight: 500,
-  letterSpacing: '0.18em',
+  lineHeight: '16px',
+  fontWeight: 600,
+  letterSpacing: '2px',
   textTransform: 'uppercase',
   color: SOFT,
-  margin: '6px 0 0',
 }
 
-const bodySection: React.CSSProperties = {
-  padding: '32px 32px 8px',
-}
-
-const h1: React.CSSProperties = {
+const heading: React.CSSProperties = {
+  margin: '0 0 18px',
   fontSize: '22px',
+  lineHeight: '30px',
   fontWeight: 600,
   color: NAVY_DEEP,
-  margin: '0 0 18px',
-  lineHeight: 1.3,
-  letterSpacing: '-0.01em',
 }
 
 const paragraph: React.CSSProperties = {
-  fontSize: '15px',
-  color: INK,
-  lineHeight: 1.65,
   margin: '0 0 16px',
+  fontSize: '15px',
+  lineHeight: '25px',
+  color: INK,
+  wordBreak: 'break-word',
 }
 
 const paragraphMuted: React.CSSProperties = {
-  fontSize: '14px',
-  color: MUTED,
-  lineHeight: 1.65,
   margin: '0 0 24px',
-}
-
-const ctaWrapper: React.CSSProperties = {
-  margin: '8px 0 28px',
-}
-
-const whatsappButton: React.CSSProperties = {
-  backgroundColor: WHATSAPP,
-  color: '#ffffff',
   fontSize: '14px',
-  fontWeight: 600,
-  textDecoration: 'none',
-  padding: '12px 22px',
-  borderRadius: '6px',
-  display: 'inline-block',
+  lineHeight: '24px',
+  color: MUTED,
+  wordBreak: 'break-word',
 }
 
-const contactCard: React.CSSProperties = {
+const buttonTable: React.CSSProperties = {
+  margin: '0 0 28px',
+  borderCollapse: 'separate',
+}
+
+const buttonCell: React.CSSProperties = {
+  backgroundColor: WHATSAPP,
+  borderRadius: '6px',
+}
+
+const buttonLink: React.CSSProperties = {
+  display: 'inline-block',
+  padding: '12px 22px',
+  fontSize: '14px',
+  lineHeight: '14px',
+  fontWeight: 600,
+  color: '#ffffff',
+  textDecoration: 'none',
+}
+
+const contactTable: React.CSSProperties = {
+  width: '100%',
   backgroundColor: SURFACE,
   border: `1px solid ${BORDER}`,
-  borderRadius: '6px',
-  padding: '20px 22px',
+  borderCollapse: 'collapse',
   margin: '0 0 12px',
 }
 
-const contactItem: React.CSSProperties = {
-  padding: '4px 0',
+const contactCell: React.CSSProperties = {
+  padding: '18px 16px',
   verticalAlign: 'top',
 }
 
-const contactDivider: React.CSSProperties = {
-  borderTop: `1px solid ${BORDER}`,
-  fontSize: '1px',
-  lineHeight: '1px',
+const contactDividerCell: React.CSSProperties = {
+  padding: 0,
   height: '1px',
-  padding: '12px 0 0',
+  lineHeight: '1px',
+  fontSize: '1px',
+  backgroundColor: BORDER,
 }
-
 
 const contactLabel: React.CSSProperties = {
+  margin: '0 0 8px',
   fontSize: '10px',
+  lineHeight: '14px',
   fontWeight: 600,
-  letterSpacing: '0.16em',
+  letterSpacing: '1.6px',
   textTransform: 'uppercase',
   color: SOFT,
-  margin: '0 0 6px',
 }
 
-
-const contactValueLink: React.CSSProperties = {
+const contactLink: React.CSSProperties = {
+  display: 'block',
   fontSize: '14px',
+  lineHeight: '22px',
+  fontWeight: 600,
   color: NAVY,
   textDecoration: 'none',
-  fontWeight: 500,
+  wordBreak: 'break-word',
 }
 
-const hr: React.CSSProperties = {
-  border: 'none',
-  borderTop: `1px solid ${BORDER}`,
-  margin: '28px 0 18px',
+const dividerTable: React.CSSProperties = {
+  width: '100%',
+  borderCollapse: 'collapse',
+  margin: '0 0 18px',
+}
+
+const dividerCell: React.CSSProperties = {
+  height: '1px',
+  lineHeight: '1px',
+  fontSize: '1px',
+  backgroundColor: BORDER,
+  padding: 0,
 }
 
 const signature: React.CSSProperties = {
-  fontSize: '14px',
-  color: MUTED,
   margin: 0,
-}
-
-const signatureBold: React.CSSProperties = {
   fontSize: '14px',
-  color: NAVY_DEEP,
-  fontWeight: 600,
-  margin: '2px 0 8px',
+  lineHeight: '22px',
+  color: MUTED,
 }
 
-const footerSection: React.CSSProperties = {
-  backgroundColor: SURFACE,
-  borderTop: `1px solid ${BORDER}`,
-  padding: '24px 32px 28px',
+const signatureStrong: React.CSSProperties = {
+  margin: '2px 0 0',
+  fontSize: '14px',
+  lineHeight: '22px',
+  fontWeight: 600,
+  color: NAVY_DEEP,
 }
 
 const footerBrand: React.CSSProperties = {
+  margin: '0 0 4px',
   fontSize: '13px',
+  lineHeight: '18px',
   fontWeight: 700,
   color: NAVY,
-  margin: '0 0 2px',
-  letterSpacing: '-0.005em',
 }
 
 const footerSubtle: React.CSSProperties = {
-  fontSize: '11px',
-  color: SOFT,
   margin: '0 0 14px',
+  fontSize: '11px',
+  lineHeight: '18px',
+  color: SOFT,
 }
 
 const footerAddress: React.CSSProperties = {
-  fontSize: '12px',
-  color: MUTED,
-  lineHeight: 1.7,
   margin: '0 0 14px',
+  fontSize: '12px',
+  lineHeight: '20px',
+  color: MUTED,
+  wordBreak: 'break-word',
 }
 
 const footerAddressMuted: React.CSSProperties = {
   color: SOFT,
 }
 
-const footerLinks: React.CSSProperties = {
+const footerLinkRow: React.CSSProperties = {
+  margin: '0 0 8px',
   fontSize: '12px',
-  color: SOFT,
-  margin: '0 0 12px',
-  lineHeight: 1.6,
+  lineHeight: '18px',
+}
+
+const footerLinkRowLast: React.CSSProperties = {
+  margin: '0 0 14px',
+  fontSize: '12px',
+  lineHeight: '18px',
 }
 
 const footerLink: React.CSSProperties = {
   color: NAVY,
   textDecoration: 'none',
+  wordBreak: 'break-word',
 }
 
 const footerCopyright: React.CSSProperties = {
+  margin: '0 0 2px',
   fontSize: '11px',
+  lineHeight: '18px',
   color: SOFT,
-  margin: '8px 0 2px',
 }
 
 const footerDisclaimer: React.CSSProperties = {
-  fontSize: '11px',
-  color: SOFT,
   margin: 0,
+  fontSize: '11px',
+  lineHeight: '18px',
+  color: SOFT,
 }
