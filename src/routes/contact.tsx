@@ -274,11 +274,12 @@ function EnquiryForm() {
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
-    const parsed = contactSchema.safeParse({
+    const values = {
       name: String(formData.get("name") ?? ""),
       phone: String(formData.get("phone") ?? ""),
       email: String(formData.get("email") ?? ""),
-    });
+    };
+    const parsed = contactSchema.safeParse(values);
 
     if (!parsed.success) {
       const fieldErrors: Record<string, string> = {};
@@ -292,13 +293,34 @@ function EnquiryForm() {
 
     setErrors({});
     setSubmitting(true);
-    // Backend wiring (notification + acknowledgement emails) is intentionally
-    // not implemented yet. Frontend confirmation only for now.
-    setTimeout(() => {
-      setSubmitting(false);
-      setSubmitted(true);
-      toast.success("Enquiry received");
-    }, 400);
+
+    (async () => {
+      try {
+        const res = await fetch("/api/public/leads", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            full_name: parsed.data.name,
+            contact_number: parsed.data.phone,
+            email_address: parsed.data.email,
+            source_page: "contact",
+          }),
+        });
+        if (!res.ok) {
+          const body = await res.json().catch(() => ({}));
+          throw new Error(body?.error ?? "Submission failed");
+        }
+        setSubmitted(true);
+        toast.success("Enquiry received");
+      } catch (err) {
+        console.error(err);
+        toast.error(
+          "We couldn't submit your enquiry. Please try again or message us on WhatsApp.",
+        );
+      } finally {
+        setSubmitting(false);
+      }
+    })();
   }
 
   if (submitted) {
