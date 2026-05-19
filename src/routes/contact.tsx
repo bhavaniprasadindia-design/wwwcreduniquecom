@@ -286,7 +286,7 @@ function MainContact({
           </div>
 
           <div className="lg:pl-4">
-            <EnquiryForm />
+            <EnquiryForm interestLabel={interestLabel} interestSlug={interestSlug} />
           </div>
         </div>
       </div>
