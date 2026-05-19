@@ -17,7 +17,9 @@ export const Route = createFileRoute("/disclaimer")({
         content:
           "Important disclaimer about CredUnique's advisory role, lender decisions and financial outcomes.",
       },
+      { property: "og:url", content: "https://www.credunique.com/disclaimer" },
     ],
+    links: [{ rel: "canonical", href: "https://www.credunique.com/disclaimer" }],
   }),
   component: DisclaimerPage,
 });

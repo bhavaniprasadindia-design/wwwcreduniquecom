@@ -31,7 +31,9 @@ export const Route = createFileRoute("/about")({
         content:
           "Structured financial guidance focused on clarity, communication and professional client support.",
       },
+      { property: "og:url", content: "https://www.credunique.com/about" },
     ],
+    links: [{ rel: "canonical", href: "https://www.credunique.com/about" }],
   }),
   component: AboutPage,
 });

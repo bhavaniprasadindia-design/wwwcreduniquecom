@@ -18,7 +18,9 @@ export const Route = createFileRoute("/terms")({
         content:
           "Read the terms governing CredUnique's advisory services, communication consent and user responsibilities.",
       },
+      { property: "og:url", content: "https://www.credunique.com/terms" },
     ],
+    links: [{ rel: "canonical", href: "https://www.credunique.com/terms" }],
   }),
   component: TermsPage,
 });

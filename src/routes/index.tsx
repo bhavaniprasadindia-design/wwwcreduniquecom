@@ -11,7 +11,7 @@ import { WhatsAppBanner } from "@/components/home/WhatsAppBanner";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "CredUnique — Strategic Loan Guidance for Businesses & Professionals" },
+      { title: "CredUnique — Strategic Loan Guidance for Businesses" },
       {
         name: "description",
         content:
@@ -24,6 +24,44 @@ export const Route = createFileRoute("/")({
           "Professional, transparent loan guidance for businesses and professionals across India.",
       },
       { property: "og:type", content: "website" },
+      { property: "og:url", content: "https://www.credunique.com/" },
+    ],
+    links: [{ rel: "canonical", href: "https://www.credunique.com/" }],
+    scripts: [
+      {
+        type: "application/ld+json",
+        children: JSON.stringify({
+          "@context": "https://schema.org",
+          "@graph": [
+            {
+              "@type": "Organization",
+              "@id": "https://www.credunique.com/#organization",
+              name: "CredUnique",
+              url: "https://www.credunique.com/",
+              logo: "https://www.credunique.com/android-chrome-512x512.png",
+              description:
+                "Professional financial consultancy offering structured, advisor-first loan guidance across India.",
+              telephone: "+91-99494-62001",
+              email: "support@credunique.com",
+              address: {
+                "@type": "PostalAddress",
+                streetAddress: "Wellwork, Vasavi MPM Grand, Ameerpet",
+                addressLocality: "Hyderabad",
+                addressRegion: "Telangana",
+                postalCode: "500073",
+                addressCountry: "IN",
+              },
+            },
+            {
+              "@type": "WebSite",
+              "@id": "https://www.credunique.com/#website",
+              url: "https://www.credunique.com/",
+              name: "CredUnique",
+              publisher: { "@id": "https://www.credunique.com/#organization" },
+            },
+          ],
+        }),
+      },
     ],
   }),
   component: Index,

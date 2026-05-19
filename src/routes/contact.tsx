@@ -56,6 +56,40 @@ export const Route = createFileRoute("/contact")({
         content:
           "Professional financial guidance and consultation support for businesses and individuals.",
       },
+      { property: "og:url", content: "https://www.credunique.com/contact" },
+    ],
+    links: [{ rel: "canonical", href: "https://www.credunique.com/contact" }],
+    scripts: [
+      {
+        type: "application/ld+json",
+        children: JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "LocalBusiness",
+          "@id": "https://www.credunique.com/#localbusiness",
+          name: "CredUnique",
+          url: "https://www.credunique.com/",
+          telephone: "+91-99494-62001",
+          email: "support@credunique.com",
+          image: "https://www.credunique.com/android-chrome-512x512.png",
+          priceRange: "$$",
+          address: {
+            "@type": "PostalAddress",
+            streetAddress: "Wellwork, Vasavi MPM Grand, Ameerpet",
+            addressLocality: "Hyderabad",
+            addressRegion: "Telangana",
+            postalCode: "500073",
+            addressCountry: "IN",
+          },
+          openingHoursSpecification: [
+            {
+              "@type": "OpeningHoursSpecification",
+              dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
+              opens: "10:00",
+              closes: "19:00",
+            },
+          ],
+        }),
+      },
     ],
   }),
   component: ContactPage,
