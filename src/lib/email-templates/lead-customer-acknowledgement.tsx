@@ -32,7 +32,21 @@ const LeadCustomerAcknowledgement = ({ fullName }: Props) => {
 
   return (
     <Html lang="en" dir="ltr">
-      <Head />
+      <Head>
+        <style>{`
+          @media only screen and (max-width: 480px) {
+            .contact-col {
+              display: block !important;
+              width: 100% !important;
+              padding: 0 0 16px 0 !important;
+              box-sizing: border-box !important;
+            }
+            .contact-col:last-child { padding-bottom: 0 !important; }
+            .contact-value { font-size: 15px !important; word-break: break-word !important; }
+          }
+        `}</style>
+      </Head>
+
       <Preview>We have received your enquiry — CredUnique</Preview>
       <Body style={main}>
         <Container style={outerContainer}>
