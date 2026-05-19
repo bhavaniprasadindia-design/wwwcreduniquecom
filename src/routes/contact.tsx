@@ -64,13 +64,16 @@ export const Route = createFileRoute("/contact")({
         type: "application/ld+json",
         children: JSON.stringify({
           "@context": "https://schema.org",
-          "@type": "LocalBusiness",
+          "@type": "FinancialService",
           "@id": "https://www.credunique.com/#localbusiness",
           name: "CredUnique",
+          description:
+            "Professional loan consultancy offering structured, advisor-first financial guidance for businesses and individuals.",
           url: "https://www.credunique.com/",
           telephone: "+91-99494-62001",
           email: "support@credunique.com",
-          image: "https://www.credunique.com/android-chrome-512x512.png",
+          image: "https://www.credunique.com/og-image.jpg",
+          logo: "https://www.credunique.com/android-chrome-512x512.png",
           priceRange: "$$",
           address: {
             "@type": "PostalAddress",
@@ -80,6 +83,16 @@ export const Route = createFileRoute("/contact")({
             postalCode: "500073",
             addressCountry: "IN",
           },
+          geo: {
+            "@type": "GeoCoordinates",
+            latitude: 17.4374,
+            longitude: 78.4482,
+          },
+          areaServed: [
+            { "@type": "City", name: "Hyderabad" },
+            { "@type": "AdministrativeArea", name: "Telangana" },
+            { "@type": "Country", name: "India" },
+          ],
           openingHoursSpecification: [
             {
               "@type": "OpeningHoursSpecification",
