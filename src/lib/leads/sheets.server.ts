@@ -18,9 +18,7 @@ type LeadRow = {
 export async function appendLeadToSheet(lead: LeadRow) {
   const spreadsheetId = process.env.CREDUNIQUE_LEADS_SHEET_ID;
   const apiKey = process.env.LOVABLE_API_KEY;
-  const connectionApiKey =
-    process.env.STD_GOOGLE_SHEETS_API_KEY ||
-    process.env.GOOGLE_SHEETS_CONNECTION_KEY;
+  const connectionApiKey = process.env.GOOGLE_SHEETS_API_KEY;
 
   if (!spreadsheetId || !apiKey || !connectionApiKey) {
     console.warn(
@@ -44,7 +42,7 @@ export async function appendLeadToSheet(lead: LeadRow) {
     method: "POST",
     headers: {
       Authorization: `Bearer ${apiKey}`,
-      "x-connector-api-key": connectionApiKey,
+      "X-Connection-Api-Key": connectionApiKey,
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
