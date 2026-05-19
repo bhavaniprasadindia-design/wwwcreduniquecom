@@ -369,19 +369,20 @@ function EnquiryForm({
   function runValidation(next: typeof values) {
     return {
       name: validateName(next.name) ?? "",
-      phone: validatePhone(next.phone) ?? "",
-      email: validateEmail(next.email) ?? "",
+      phone: validatePhoneField(next.phone) ?? "",
+      email: validateEmailField(next.email) ?? "",
     };
   }
 
   function handleChange(field: keyof typeof values, value: string) {
-    const next = { ...values, [field]: value };
+    // Phone: strip non-digits, cap at 10, auto-format as user types.
+    const cleaned =
+      field === "phone" ? formatNationalAsYouType(value) : value;
+    const next = { ...values, [field]: cleaned };
     setValues(next);
-    // Live-clear / live-update: only show error for this field if it was touched
     const v = runValidation(next);
     setErrors((prev) => {
       const out: Record<string, string> = { ...prev };
-      // Always clear this field's error if it's now valid
       if (!v[field]) {
         delete out[field];
       } else if (touched[field]) {
@@ -418,34 +419,41 @@ function EnquiryForm({
       return;
     }
 
-    const parsed = contactSchema.safeParse(values);
-    if (!parsed.success) {
-      const fe: Record<string, string> = {};
-      for (const issue of parsed.error.issues) {
-        const key = String(issue.path[0] ?? "");
-        if (key && !fe[key]) fe[key] = issue.message;
-      }
-      setErrors(fe);
-      return;
-    }
-
     setErrors({});
     setSubmitting(true);
 
     (async () => {
       try {
+        // Send E.164 to server (e.g. +919949462001) for clean CRM data.
+        const phoneE164 = `+91${digitsOnly(values.phone)}`;
         const res = await fetch("/api/public/leads", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            full_name: parsed.data.name,
-            contact_number: parsed.data.phone,
-            email_address: parsed.data.email,
+            full_name: values.name.trim(),
+            contact_number: phoneE164,
+            email_address: values.email.trim().toLowerCase(),
             source_page: interestSlug ? `contact:${interestSlug}` : "contact",
           }),
         });
         if (!res.ok) {
-          const body = await res.json().catch(() => ({}));
+          const body = (await res.json().catch(() => ({}))) as {
+            error?: string;
+            issues?: Record<string, string[]>;
+          };
+          // Surface server-side field errors (e.g. fake email domain) on the right input.
+          if (body.issues) {
+            const fe: Record<string, string> = {};
+            if (body.issues.contact_number?.[0]) fe.phone = body.issues.contact_number[0];
+            if (body.issues.email_address?.[0]) fe.email = body.issues.email_address[0];
+            if (body.issues.full_name?.[0]) fe.name = body.issues.full_name[0];
+            if (Object.keys(fe).length > 0) {
+              setErrors(fe);
+              setTouched({ name: true, phone: true, email: true });
+              toast.error("Please fix the highlighted fields and try again.");
+              return;
+            }
+          }
           throw new Error(body?.error ?? "Submission failed");
         }
         setSubmitted(true);
