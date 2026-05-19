@@ -4,8 +4,7 @@ import { Menu, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "@/components/ui/sheet";
 import { waLink } from "@/lib/contact";
-import logoHorizontal from "@/assets/logo-horizontal-transparent.png";
-import logoMark from "@/assets/logo-mark-transparent.png";
+import logoHorizontal from "@/assets/logo-horizontal.svg";
 
 const nav = [
   { label: "Home", to: "/" },
@@ -18,17 +17,17 @@ export function Header() {
   const [open, setOpen] = useState(false);
   return (
     <header className="sticky top-0 z-40 w-full border-b border-border/60 bg-background/90 backdrop-blur">
-      <div className="mx-auto flex h-24 max-w-6xl items-center justify-between px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-24 max-w-6xl items-center justify-between px-4 sm:px-6 md:h-28 lg:h-32 lg:px-8">
         <Link to="/" aria-label="CredUnique — Home" className="flex items-center py-2">
           <img
             src={logoHorizontal}
             alt="CredUnique — Strategic Loan Guidance"
-            className="hidden h-16 w-auto md:block lg:h-[68px]"
+            className="hidden h-20 w-auto md:block lg:h-24"
           />
           <img
             src={logoHorizontal}
             alt="CredUnique"
-            className="h-12 w-auto md:hidden"
+            className="h-16 w-auto md:hidden"
           />
         </Link>
 
@@ -60,7 +59,7 @@ export function Header() {
             </SheetTrigger>
             <SheetContent side="right" className="w-72">
               <SheetTitle className="mb-6 flex items-center">
-                <img src={logoHorizontal} alt="CredUnique" className="h-11 w-auto" />
+                <img src={logoHorizontal} alt="CredUnique" className="h-14 w-auto" />
               </SheetTitle>
               <div className="flex flex-col gap-1">
                 {nav.map((n) => (
