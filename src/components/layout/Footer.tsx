@@ -39,10 +39,15 @@ export function Footer() {
           <div>
             <h4 className="text-sm font-semibold">Quick Links</h4>
             <ul className="mt-4 space-y-2 text-sm text-primary-foreground/75">
-              {["Home", "Services", "About", "Contact"].map((l) => (
-                <li key={l}>
-                  <Link to="/" className="hover:text-primary-foreground">
-                    {l}
+              {[
+                { label: "Home", to: "/" },
+                { label: "Services", to: "/" },
+                { label: "About", to: "/" },
+                { label: "Contact", to: "/contact" },
+              ].map((l) => (
+                <li key={l.label}>
+                  <Link to={l.to} className="hover:text-primary-foreground">
+                    {l.label}
                   </Link>
                 </li>
               ))}
