@@ -30,7 +30,18 @@ import {
 const WA_MESSAGE =
   "Hello CredUnique, I would like to discuss my financial and loan requirement.";
 
+const SERVICE_INTEREST_LABELS: Record<string, string> = {
+  "business-commercial-funding": "Business & Commercial Funding",
+  "professional-loans": "Professional Loans",
+  "property-mortgage-solutions": "Property & Mortgage Solutions",
+  "personal-financial-solutions": "Personal Financial Solutions",
+  "vehicle-asset-finance": "Vehicle & Asset Finance",
+};
+
 export const Route = createFileRoute("/contact")({
+  validateSearch: (search: Record<string, unknown>) => ({
+    interest: typeof search.interest === "string" ? search.interest.slice(0, 80) : undefined,
+  }),
   head: () => ({
     meta: [
       { title: "Contact CredUnique — Talk to a Loan Advisor" },
