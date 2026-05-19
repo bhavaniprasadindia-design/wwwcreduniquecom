@@ -33,7 +33,7 @@ export function Services() {
     <section className="border-b border-border bg-background py-20 sm:py-24">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="max-w-2xl">
-          <p className="text-xs font-medium uppercase tracking-[0.18em] text-accent">What we do</p>
+          <p className="text-xs font-medium uppercase tracking-[0.18em] text-muted-foreground">What we do</p>
           <h2 className="mt-3 text-3xl font-semibold tracking-tight text-primary sm:text-4xl">
             Guidance across the loans that matter most
           </h2>
@@ -42,16 +42,11 @@ export function Services() {
           </p>
         </div>
 
-        <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-12 grid gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-2 lg:grid-cols-3">
           {services.map(({ icon: Icon, title, desc }) => (
-            <div
-              key={title}
-              className="group rounded-xl border border-border bg-card p-6 transition-all hover:-translate-y-0.5 hover:border-accent/40 hover:shadow-[var(--shadow-soft)]"
-            >
-              <div className="flex size-11 items-center justify-center rounded-lg bg-secondary text-primary transition-colors group-hover:bg-accent group-hover:text-accent-foreground">
-                <Icon className="size-5" />
-              </div>
-              <h3 className="mt-5 text-lg font-semibold text-primary">{title}</h3>
+            <div key={title} className="bg-card p-7">
+              <Icon className="size-5 text-accent" aria-hidden />
+              <h3 className="mt-5 text-base font-semibold text-primary">{title}</h3>
               <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{desc}</p>
             </div>
           ))}
