@@ -271,12 +271,19 @@ const contactCard: React.CSSProperties = {
   margin: '0 0 12px',
 }
 
-const contactCol: React.CSSProperties = {
-  width: '50%',
+const contactItem: React.CSSProperties = {
+  padding: '4px 0',
   verticalAlign: 'top',
-  paddingRight: '16px',
-  boxSizing: 'border-box',
 }
+
+const contactDivider: React.CSSProperties = {
+  borderTop: `1px solid ${BORDER}`,
+  fontSize: '1px',
+  lineHeight: '1px',
+  height: '1px',
+  padding: '12px 0 0',
+}
+
 
 const contactLabel: React.CSSProperties = {
   fontSize: '10px',
