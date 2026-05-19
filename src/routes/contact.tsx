@@ -107,8 +107,14 @@ function ContactHero({ interestLabel }: { interestLabel?: string }) {
           Professional financial guidance and consultation support for businesses and individuals.
           Share a few details and an advisor will respond during working hours.
         </p>
+        {interestLabel ? (
+          <div className="mt-6 inline-flex items-center gap-2 rounded-full border border-border bg-[var(--surface)] px-4 py-2 text-xs font-medium text-primary">
+            <span className="size-1.5 rounded-full bg-accent" />
+            Discussing: {interestLabel}
+          </div>
+        ) : null}
         <div className="mt-8">
-          <a href={waLink(WA_MESSAGE)} target="_blank" rel="noreferrer">
+          <a href={waLink(waMessage)} target="_blank" rel="noreferrer">
             <Button
               size="lg"
               className="h-12 px-6 bg-[var(--whatsapp)] text-[var(--whatsapp-foreground)] hover:bg-[var(--whatsapp)]/90"
