@@ -101,7 +101,7 @@ export const Route = createFileRoute("/api/public/leads")({
         const { data: lead, error: insertError } = await supabaseAdmin
           .from("leads")
           .insert({
-            full_name: data.full_name,
+            full_name: nameResult.normalized,
             contact_number: phoneResult.e164, // store normalized E.164
             email_address: emailSyntax.normalized,
             source_page: data.source_page ?? "contact",
