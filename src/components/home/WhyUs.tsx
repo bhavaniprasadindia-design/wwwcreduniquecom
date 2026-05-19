@@ -1,0 +1,32 @@
+import { Compass, Headphones, ListChecks, ShieldCheck } from "lucide-react";
+
+const items = [
+  { icon: Compass, title: "Practical Guidance", desc: "Real-world advice grounded in your profile and goals." },
+  { icon: ListChecks, title: "Structured Approach", desc: "A clear, step-by-step path from enquiry to disbursal." },
+  { icon: Headphones, title: "Customer Support", desc: "A single point of contact throughout the journey." },
+  { icon: ShieldCheck, title: "Transparent Consultation", desc: "Honest conversations on eligibility, charges and timelines." },
+];
+
+export function WhyUs() {
+  return (
+    <section className="border-b border-border bg-[var(--surface)] py-20 sm:py-24">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+        <div className="max-w-2xl">
+          <p className="text-xs font-medium uppercase tracking-[0.18em] text-accent">Why CredUnique</p>
+          <h2 className="mt-3 text-3xl font-semibold tracking-tight text-primary sm:text-4xl">
+            Professional communication, every step
+          </h2>
+        </div>
+        <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          {items.map(({ icon: Icon, title, desc }) => (
+            <div key={title} className="rounded-xl border border-border bg-card p-6">
+              <Icon className="size-5 text-accent" />
+              <h3 className="mt-4 text-base font-semibold text-primary">{title}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{desc}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
