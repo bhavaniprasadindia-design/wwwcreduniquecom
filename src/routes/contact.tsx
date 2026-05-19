@@ -1,0 +1,461 @@
+import { useState } from "react";
+import { createFileRoute } from "@tanstack/react-router";
+import { z } from "zod";
+import {
+  Clock,
+  ExternalLink,
+  Mail,
+  MapPin,
+  MessageCircle,
+  Phone,
+  CheckCircle2,
+} from "lucide-react";
+import { toast } from "sonner";
+import { Header } from "@/components/layout/Header";
+import { Footer } from "@/components/layout/Footer";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  BUSINESS_HOURS,
+  EMAIL_INFO,
+  EMAIL_SUPPORT,
+  MAPS_URL,
+  OFFICE_ADDRESS_LINES,
+  PHONE,
+  PHONE_DISPLAY,
+  waLink,
+} from "@/lib/contact";
+
+const WA_MESSAGE =
+  "Hello CredUnique, I would like to discuss my financial and loan requirement.";
+
+export const Route = createFileRoute("/contact")({
+  head: () => ({
+    meta: [
+      { title: "Contact CredUnique — Talk to a Loan Advisor" },
+      {
+        name: "description",
+        content:
+          "Get in touch with CredUnique for professional loan guidance. Reach us on WhatsApp, phone, email, or visit our Ameerpet, Hyderabad office.",
+      },
+      { property: "og:title", content: "Contact CredUnique" },
+      {
+        property: "og:description",
+        content:
+          "Professional financial guidance and consultation support for businesses and individuals.",
+      },
+    ],
+  }),
+  component: ContactPage,
+});
+
+const contactSchema = z.object({
+  name: z.string().trim().min(2, "Please enter your full name").max(100),
+  phone: z
+    .string()
+    .trim()
+    .min(7, "Please enter a valid contact number")
+    .max(20)
+    .regex(/^[0-9+\-\s()]+$/, "Only digits and +,-,() are allowed"),
+  email: z.string().trim().email("Please enter a valid email").max(255),
+});
+
+function ContactPage() {
+  return (
+    <div className="flex min-h-screen flex-col bg-background">
+      <Header />
+      <main className="flex-1">
+        <ContactHero />
+        <QuickContact />
+        <MainContact />
+        <WhatsAppPriority />
+        <MapSection />
+      </main>
+      <Footer />
+    </div>
+  );
+}
+
+function ContactHero() {
+  return (
+    <section className="border-b border-border bg-background">
+      <div className="mx-auto max-w-4xl px-4 py-16 sm:px-6 sm:py-20">
+        <p className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
+          Contact
+        </p>
+        <h1 className="mt-5 text-balance text-4xl font-semibold leading-[1.1] tracking-tight text-primary sm:text-5xl">
+          Get in touch with CredUnique.
+        </h1>
+        <p className="mt-6 max-w-2xl text-pretty text-base leading-relaxed text-muted-foreground sm:text-lg">
+          Professional financial guidance and consultation support for businesses and individuals.
+          Share a few details and an advisor will respond during working hours.
+        </p>
+        <div className="mt-8">
+          <a href={waLink(WA_MESSAGE)} target="_blank" rel="noreferrer">
+            <Button
+              size="lg"
+              className="h-12 px-6 bg-[var(--whatsapp)] text-[var(--whatsapp-foreground)] hover:bg-[var(--whatsapp)]/90"
+            >
+              <MessageCircle /> Talk on WhatsApp
+            </Button>
+          </a>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+type Card = {
+  icon: React.ComponentType<{ className?: string }>;
+  title: string;
+  primary: string;
+  secondary?: string;
+  href: string;
+  external?: boolean;
+};
+
+function QuickContact() {
+  const cards: Card[] = [
+    {
+      icon: MessageCircle,
+      title: "WhatsApp",
+      primary: PHONE_DISPLAY,
+      secondary: "Quickest response",
+      href: waLink(WA_MESSAGE),
+      external: true,
+    },
+    {
+      icon: Phone,
+      title: "Phone Call",
+      primary: PHONE_DISPLAY,
+      secondary: "Mon–Sat, 10 AM – 7 PM",
+      href: `tel:+91${PHONE}`,
+    },
+    {
+      icon: Mail,
+      title: "Email",
+      primary: EMAIL_INFO,
+      secondary: "We reply within working hours",
+      href: `mailto:${EMAIL_INFO}`,
+    },
+    {
+      icon: MapPin,
+      title: "Office",
+      primary: "Ameerpet, Hyderabad",
+      secondary: "Near Metro Pillar No. 1062",
+      href: MAPS_URL,
+      external: true,
+    },
+  ];
+
+  return (
+    <section className="border-b border-border bg-muted/30">
+      <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {cards.map((c) => (
+            <a
+              key={c.title}
+              href={c.href}
+              target={c.external ? "_blank" : undefined}
+              rel={c.external ? "noreferrer" : undefined}
+              className="group rounded-lg border border-border bg-card p-6 transition-colors hover:border-primary/40"
+            >
+              <c.icon className="size-5 text-primary" />
+              <h3 className="mt-4 text-sm font-semibold text-foreground">{c.title}</h3>
+              <p className="mt-1 text-sm text-foreground break-words">{c.primary}</p>
+              {c.secondary ? (
+                <p className="mt-1 text-xs text-muted-foreground">{c.secondary}</p>
+              ) : null}
+            </a>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function MainContact() {
+  return (
+    <section className="border-b border-border bg-background">
+      <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
+        <div className="grid gap-12 lg:grid-cols-2 lg:gap-16">
+          <div>
+            <p className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
+              Reach us directly
+            </p>
+            <h2 className="mt-4 text-3xl font-semibold tracking-tight text-primary sm:text-4xl">
+              Contact information
+            </h2>
+            <p className="mt-4 text-muted-foreground">
+              Prefer to reach out directly? Use any of the channels below. We aim to respond the same
+              working day.
+            </p>
+
+            <dl className="mt-10 space-y-7 text-sm">
+              <div className="flex gap-4">
+                <MapPin className="mt-0.5 size-5 shrink-0 text-primary" />
+                <div>
+                  <dt className="font-semibold text-foreground">Office</dt>
+                  <dd className="mt-1 text-muted-foreground leading-relaxed">
+                    CredUnique, powered by Gouranga Technologies LLP
+                    <br />
+                    {OFFICE_ADDRESS_LINES.map((line, i) => (
+                      <span key={i}>
+                        {line}
+                        <br />
+                      </span>
+                    ))}
+                  </dd>
+                </div>
+              </div>
+
+              <div className="flex gap-4">
+                <Phone className="mt-0.5 size-5 shrink-0 text-primary" />
+                <div>
+                  <dt className="font-semibold text-foreground">Phone & WhatsApp</dt>
+                  <dd className="mt-1 text-muted-foreground">
+                    <a href={`tel:+91${PHONE}`} className="hover:text-primary">
+                      {PHONE_DISPLAY}
+                    </a>
+                  </dd>
+                </div>
+              </div>
+
+              <div className="flex gap-4">
+                <Mail className="mt-0.5 size-5 shrink-0 text-primary" />
+                <div>
+                  <dt className="font-semibold text-foreground">Email</dt>
+                  <dd className="mt-1 space-y-1 text-muted-foreground">
+                    <div>
+                      <a href={`mailto:${EMAIL_INFO}`} className="hover:text-primary">
+                        {EMAIL_INFO}
+                      </a>
+                      <span className="ml-2 text-xs uppercase tracking-wider text-muted-foreground/70">
+                        Enquiries
+                      </span>
+                    </div>
+                    <div>
+                      <a href={`mailto:${EMAIL_SUPPORT}`} className="hover:text-primary">
+                        {EMAIL_SUPPORT}
+                      </a>
+                      <span className="ml-2 text-xs uppercase tracking-wider text-muted-foreground/70">
+                        Support
+                      </span>
+                    </div>
+                  </dd>
+                </div>
+              </div>
+
+              <div className="flex gap-4">
+                <Clock className="mt-0.5 size-5 shrink-0 text-primary" />
+                <div>
+                  <dt className="font-semibold text-foreground">Business hours</dt>
+                  <dd className="mt-1 text-muted-foreground">{BUSINESS_HOURS}</dd>
+                </div>
+              </div>
+            </dl>
+          </div>
+
+          <div className="lg:pl-4">
+            <EnquiryForm />
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function EnquiryForm() {
+  const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+
+  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const formData = new FormData(e.currentTarget);
+    const parsed = contactSchema.safeParse({
+      name: String(formData.get("name") ?? ""),
+      phone: String(formData.get("phone") ?? ""),
+      email: String(formData.get("email") ?? ""),
+    });
+
+    if (!parsed.success) {
+      const fieldErrors: Record<string, string> = {};
+      for (const issue of parsed.error.issues) {
+        const key = String(issue.path[0] ?? "");
+        if (key && !fieldErrors[key]) fieldErrors[key] = issue.message;
+      }
+      setErrors(fieldErrors);
+      return;
+    }
+
+    setErrors({});
+    setSubmitting(true);
+    // Backend wiring (notification + acknowledgement emails) is intentionally
+    // not implemented yet. Frontend confirmation only for now.
+    setTimeout(() => {
+      setSubmitting(false);
+      setSubmitted(true);
+      toast.success("Enquiry received");
+    }, 400);
+  }
+
+  if (submitted) {
+    return (
+      <div className="rounded-xl border border-border bg-card p-8 sm:p-10">
+        <CheckCircle2 className="size-8 text-primary" />
+        <h3 className="mt-5 text-xl font-semibold text-primary">Thank you.</h3>
+        <p className="mt-3 text-muted-foreground">
+          Our team will contact you shortly during working hours. For an immediate response, feel
+          free to message us on WhatsApp.
+        </p>
+        <a href={waLink(WA_MESSAGE)} target="_blank" rel="noreferrer" className="mt-6 inline-block">
+          <Button
+            className="bg-[var(--whatsapp)] text-[var(--whatsapp-foreground)] hover:bg-[var(--whatsapp)]/90"
+          >
+            <MessageCircle /> Message on WhatsApp
+          </Button>
+        </a>
+      </div>
+    );
+  }
+
+  return (
+    <form
+      onSubmit={handleSubmit}
+      noValidate
+      className="rounded-xl border border-border bg-card p-6 sm:p-8"
+    >
+      <h3 className="text-xl font-semibold text-primary">Discuss your requirement</h3>
+      <p className="mt-2 text-sm text-muted-foreground">
+        Share a few details and an advisor will get back to you.
+      </p>
+
+      <div className="mt-8 space-y-5">
+        <div className="space-y-2">
+          <Label htmlFor="name">Full name</Label>
+          <Input id="name" name="name" required maxLength={100} autoComplete="name" />
+          {errors.name ? <p className="text-xs text-destructive">{errors.name}</p> : null}
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="phone">Contact number</Label>
+          <Input
+            id="phone"
+            name="phone"
+            type="tel"
+            required
+            maxLength={20}
+            autoComplete="tel"
+            inputMode="tel"
+          />
+          {errors.phone ? <p className="text-xs text-destructive">{errors.phone}</p> : null}
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="email">Email address</Label>
+          <Input
+            id="email"
+            name="email"
+            type="email"
+            required
+            maxLength={255}
+            autoComplete="email"
+          />
+          {errors.email ? <p className="text-xs text-destructive">{errors.email}</p> : null}
+        </div>
+      </div>
+
+      <Button type="submit" disabled={submitting} className="mt-8 h-11 w-full sm:w-auto px-6">
+        {submitting ? "Sending…" : "Submit enquiry"}
+      </Button>
+      <p className="mt-4 text-xs text-muted-foreground">
+        By submitting, you agree to be contacted by a CredUnique advisor regarding your enquiry.
+      </p>
+    </form>
+  );
+}
+
+function WhatsAppPriority() {
+  return (
+    <section className="border-b border-border bg-primary py-20 text-primary-foreground">
+      <div className="mx-auto max-w-3xl px-4 text-center sm:px-6">
+        <h2 className="text-balance text-3xl font-semibold tracking-tight sm:text-4xl">
+          Prefer a quicker conversation?
+        </h2>
+        <p className="mx-auto mt-5 max-w-xl text-primary-foreground/70">
+          Send us a short WhatsApp message describing your requirement. An advisor will respond
+          during working hours.
+        </p>
+        <div className="mt-9 flex justify-center">
+          <a href={waLink(WA_MESSAGE)} target="_blank" rel="noreferrer">
+            <Button
+              size="lg"
+              className="h-12 px-6 bg-[var(--whatsapp)] text-[var(--whatsapp-foreground)] hover:bg-[var(--whatsapp)]/90"
+            >
+              <MessageCircle /> Chat on WhatsApp
+            </Button>
+          </a>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function MapSection() {
+  return (
+    <section className="bg-background">
+      <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
+        <div className="max-w-2xl">
+          <p className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
+            Visit us
+          </p>
+          <h2 className="mt-4 text-3xl font-semibold tracking-tight text-primary sm:text-4xl">
+            Our office
+          </h2>
+          <p className="mt-4 text-muted-foreground">
+            Walk-in meetings are by appointment. Please call or message ahead so an advisor is
+            available.
+          </p>
+        </div>
+
+        <div className="mt-10 overflow-hidden rounded-xl border border-border bg-card">
+          <div className="grid gap-6 md:grid-cols-[1.4fr_1fr]">
+            <div className="aspect-[16/10] w-full bg-muted md:aspect-auto">
+              <iframe
+                title="CredUnique office location"
+                src="https://www.google.com/maps?q=Vasavi+MPM+Grand+Ameerpet+Hyderabad&output=embed"
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+                className="h-full w-full border-0"
+              />
+            </div>
+            <div className="p-6 sm:p-8">
+              <h3 className="text-base font-semibold text-foreground">CredUnique</h3>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Powered by Gouranga Technologies LLP
+              </p>
+              <address className="mt-5 not-italic text-sm leading-relaxed text-muted-foreground">
+                {OFFICE_ADDRESS_LINES.map((line, i) => (
+                  <span key={i}>
+                    {line}
+                    <br />
+                  </span>
+                ))}
+              </address>
+              <a
+                href={MAPS_URL}
+                target="_blank"
+                rel="noreferrer"
+                className="mt-6 inline-block"
+              >
+                <Button variant="outline" className="h-11 px-5">
+                  <ExternalLink /> Open in Google Maps
+                </Button>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
