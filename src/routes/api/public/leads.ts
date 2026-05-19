@@ -60,6 +60,9 @@ export const Route = createFileRoute("/api/public/leads")({
             422,
           );
         }
+
+        // Phone: enterprise validation via libphonenumber + fake-pattern check
+        const phoneResult = validateIndianMobileServer(data.contact_number);
         if (!phoneResult.ok || !phoneResult.e164) {
           return json(
             {
