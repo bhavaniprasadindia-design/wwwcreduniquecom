@@ -71,8 +71,13 @@ export function Header() {
                   <Link
                     key={n.label}
                     to={n.to}
+                    activeOptions={{ exact: n.to === "/" }}
+                    activeProps={{
+                      className:
+                        "bg-muted text-primary border-l-2 border-accent",
+                    }}
                     onClick={() => setOpen(false)}
-                    className="rounded-md px-3 py-2 text-base font-medium text-foreground hover:bg-muted"
+                    className="rounded-md border-l-2 border-transparent px-3 py-2 text-base font-medium text-foreground hover:bg-muted"
                   >
                     {n.label}
                   </Link>
