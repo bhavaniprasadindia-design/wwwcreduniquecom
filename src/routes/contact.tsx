@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { z } from "zod";
 import {
   Clock,
   ExternalLink,
@@ -27,6 +26,12 @@ import {
   PHONE_DISPLAY,
   waLink,
 } from "@/lib/contact";
+import {
+  digitsOnly,
+  formatNationalAsYouType,
+  validateIndianMobile,
+} from "@/lib/validation/phone";
+import { validateEmailSyntax } from "@/lib/validation/email";
 
 const WA_MESSAGE =
   "Hello CredUnique, I would like to discuss my financial and loan requirement.";
@@ -109,51 +114,21 @@ export const Route = createFileRoute("/contact")({
   component: ContactPage,
 });
 
-// Phone: allow common input chars but require 10–15 digits after stripping.
-// Indian mobiles must start with 6–9 when 10 digits, or include valid country code.
-const phoneRegex = /^[0-9+\-\s()]+$/;
-const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-
 function validateName(v: string): string | null {
   const t = v.trim();
   if (!t) return "Please enter your full name";
   if (t.length < 2) return "Please enter your full name";
+  if (!/^[\p{L}\p{M}'.\- ]+$/u.test(t)) return "Name contains invalid characters";
   return null;
 }
-function validatePhone(raw: string): string | null {
-  const trimmed = raw.trim();
-  if (!trimmed) return "Please enter your contact number";
-  if (!phoneRegex.test(trimmed)) return "Only digits and +,-,() are allowed";
-  const digits = trimmed.replace(/\D/g, "");
-  if (digits.length < 10) return "Please enter a complete phone number";
-  if (digits.length > 15) return "Phone number is too long";
-  if (digits.length === 10 && !/^[6-9]/.test(digits)) {
-    return "Please enter a valid mobile number";
-  }
-  if (digits.length === 12 && digits.startsWith("91") && !/^[6-9]/.test(digits.slice(2))) {
-    return "Please enter a valid mobile number";
-  }
-  return null;
+function validatePhoneField(raw: string): string | null {
+  const result = validateIndianMobile(raw);
+  return result.ok ? null : result.error ?? "Please enter a valid mobile number";
 }
-function validateEmail(v: string): string | null {
-  const t = v.trim();
-  if (!t) return "Please enter your email";
-  if (t.length > 255) return "Email is too long";
-  if (!emailRegex.test(t)) return "Please enter a valid email";
-  return null;
+function validateEmailField(v: string): string | null {
+  const result = validateEmailSyntax(v);
+  return result.ok ? null : result.error ?? "Please enter a valid email";
 }
-
-const contactSchema = z.object({
-  name: z.string().trim().min(2, "Please enter your full name").max(100),
-  phone: z
-    .string()
-    .trim()
-    .min(7, "Please enter a valid contact number")
-    .max(20)
-    .regex(phoneRegex, "Only digits and +,-,() are allowed")
-    .refine((v) => validatePhone(v) === null, "Please enter a valid mobile number"),
-  email: z.string().trim().email("Please enter a valid email").max(255),
-});
 
 function ContactPage() {
   const { interest } = Route.useSearch();
