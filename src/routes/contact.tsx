@@ -73,13 +73,15 @@ const contactSchema = z.object({
 });
 
 function ContactPage() {
+  const { interest } = Route.useSearch();
+  const interestLabel = interest ? SERVICE_INTEREST_LABELS[interest] : undefined;
   return (
     <div className="flex min-h-screen flex-col bg-background">
       <Header />
       <main className="flex-1">
-        <ContactHero />
+        <ContactHero interestLabel={interestLabel} />
         <QuickContact />
-        <MainContact />
+        <MainContact interestLabel={interestLabel} interestSlug={interest} />
         <WhatsAppPriority />
         <MapSection />
       </main>
@@ -88,7 +90,10 @@ function ContactPage() {
   );
 }
 
-function ContactHero() {
+function ContactHero({ interestLabel }: { interestLabel?: string }) {
+  const waMessage = interestLabel
+    ? `Hello CredUnique, I would like to discuss ${interestLabel}.`
+    : WA_MESSAGE;
   return (
     <section className="border-b border-border bg-background">
       <div className="mx-auto max-w-4xl px-4 py-16 sm:px-6 sm:py-20">
