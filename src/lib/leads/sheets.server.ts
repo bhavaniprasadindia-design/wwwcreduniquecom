@@ -27,8 +27,7 @@ export async function appendLeadToSheet(lead: LeadRow) {
     return;
   }
 
-  const sheetName = process.env.CREDUNIQUE_LEADS_SHEET_TAB || "Leads";
-  const range = `${sheetName}!A:F`;
+  const preferredSheetName = process.env.CREDUNIQUE_LEADS_SHEET_TAB || "Leads";
 
   const timestamp = new Date(lead.created_at).toLocaleString("en-IN", {
     timeZone: "Asia/Kolkata",
@@ -36,28 +35,42 @@ export async function appendLeadToSheet(lead: LeadRow) {
     timeStyle: "short",
   });
 
-  const url = `${GATEWAY_URL}/spreadsheets/${spreadsheetId}/values/${range}:append?valueInputOption=USER_ENTERED`;
+  const values = [
+    [
+      timestamp,
+      lead.full_name,
+      lead.contact_number,
+      lead.email_address,
+      lead.source_page ?? "contact",
+      "new",
+    ],
+  ];
 
-  const res = await fetch(url, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "X-Connection-Api-Key": connectionApiKey,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      values: [
-        [
-          timestamp,
-          lead.full_name,
-          lead.contact_number,
-          lead.email_address,
-          lead.source_page ?? "contact",
-          "new",
-        ],
-      ],
-    }),
-  });
+  const appendToRange = async (sheetName: string) => {
+    const range = `${sheetName}!A:F`;
+    const url = `${GATEWAY_URL}/spreadsheets/${spreadsheetId}/values/${range}:append?valueInputOption=USER_ENTERED`;
+
+    return fetch(url, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "X-Connection-Api-Key": connectionApiKey,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ values }),
+    });
+  };
+
+  let res = await appendToRange(preferredSheetName);
+  if (!res.ok && preferredSheetName === "Leads") {
+    const text = await res.text().catch(() => "");
+    if (res.status === 400 && text.includes("Unable to parse range")) {
+      console.warn('[leads/sheets] Preferred tab "Leads" missing, retrying with "Sheet1".');
+      res = await appendToRange("Sheet1");
+    } else {
+      throw new Error(`Sheets append failed (${res.status}): ${text}`);
+    }
+  }
 
   if (!res.ok) {
     const text = await res.text().catch(() => "");
