@@ -38,7 +38,12 @@ export function Header() {
             <Link
               key={n.label}
               to={n.to}
-              className="text-sm font-medium text-foreground/80 transition-colors hover:text-primary"
+              activeOptions={{ exact: n.to === "/" }}
+              activeProps={{
+                className:
+                  "text-primary after:scale-x-100 after:opacity-100",
+              }}
+              className="relative text-sm font-medium text-foreground/70 transition-colors hover:text-primary after:absolute after:left-0 after:-bottom-1.5 after:h-px after:w-full after:origin-left after:scale-x-0 after:bg-accent after:opacity-0 after:transition-transform after:duration-200"
             >
               {n.label}
             </Link>
