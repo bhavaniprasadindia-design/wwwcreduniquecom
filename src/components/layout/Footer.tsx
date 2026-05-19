@@ -20,13 +20,14 @@ export function Footer() {
                 src={logoMarkWhite}
                 alt=""
                 aria-hidden
-                className="h-9 w-9 brightness-0 invert"
+                className="h-12 w-12 brightness-0 invert"
               />
-              <span className="text-xl font-semibold tracking-tight">CredUnique</span>
+              <span className="text-2xl font-semibold tracking-tight">CredUnique</span>
             </div>
-            <p className="mt-2 text-xs uppercase tracking-[0.18em] text-primary-foreground/60">
+            <p className="mt-3 text-xs uppercase tracking-[0.2em] text-primary-foreground/65">
               Strategic Loan Guidance
             </p>
+
             <p className="mt-4 text-sm text-primary-foreground/75">
               Structured, advisor-first loan guidance for businesses and professionals across India.
             </p>
