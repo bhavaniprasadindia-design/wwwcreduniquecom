@@ -1,4 +1,4 @@
-import { Building2, Home, MessageSquare, User, Wallet } from "lucide-react";
+import { Building2, Home, MessageSquare, Stethoscope, User, Wallet } from "lucide-react";
 
 const services = [
   {
