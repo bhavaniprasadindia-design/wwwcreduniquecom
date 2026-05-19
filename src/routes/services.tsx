@@ -196,58 +196,93 @@ function ServicesPage() {
         </section>
 
         {/* Categories */}
-        <section className="border-b border-border bg-background py-20 sm:py-24">
+        <section className="border-b border-border bg-background py-16 sm:py-20">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
-            <div className="max-w-2xl">
-              <p className="text-xs font-medium uppercase tracking-[0.18em] text-muted-foreground">
-                Service categories
-              </p>
-              <h2 className="mt-3 text-3xl font-semibold tracking-tight text-primary sm:text-4xl">
-                Professional guidance across five categories
-              </h2>
+            <div className="flex items-end justify-between gap-6">
+              <div className="max-w-2xl">
+                <p className="text-xs font-medium uppercase tracking-[0.18em] text-muted-foreground">
+                  Service categories
+                </p>
+                <h2 className="mt-3 text-3xl font-semibold tracking-tight text-primary sm:text-4xl">
+                  Professional guidance across five categories
+                </h2>
+              </div>
+              <div className="hidden text-xs font-medium uppercase tracking-[0.18em] text-muted-foreground sm:block">
+                {categories.length.toString().padStart(2, "0")} / {categories.length.toString().padStart(2, "0")}
+              </div>
             </div>
 
-            <div className="mt-12 grid gap-6 md:grid-cols-2">
-              {categories.map((c) => {
+            <div className="mt-10 flex flex-col divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card shadow-[0_8px_30px_-12px_rgba(11,27,52,0.18)]">
+              {categories.map((c, idx) => {
                 const Icon = c.icon;
                 const contactLink = categoryContactLink(c.slug);
+                const featured = idx === 0;
                 return (
                   <article
                     key={c.slug}
-                    className="flex flex-col rounded-xl border border-border bg-card p-7 sm:p-8"
+                    className={`group relative grid gap-5 p-5 transition-colors hover:bg-[var(--surface)] sm:p-7 lg:grid-cols-[1.1fr_1.2fr_auto] lg:items-center lg:gap-8 ${
+                      featured ? "bg-[var(--surface)]/60" : ""
+                    }`}
                   >
-                    <div className="flex size-11 items-center justify-center rounded-md border border-border bg-background">
-                      <Icon className="size-5 text-accent" />
+                    <span
+                      className="pointer-events-none absolute inset-y-0 left-0 w-[3px] scale-y-0 bg-accent transition-transform duration-300 group-hover:scale-y-100"
+                      aria-hidden
+                    />
+                    {/* Left: icon + title + desc */}
+                    <div className="flex items-start gap-4">
+                      <div
+                        className="flex size-11 shrink-0 items-center justify-center rounded-lg text-white shadow-sm"
+                        style={{ background: "linear-gradient(135deg, #0B1B34, #2563EB)" }}
+                      >
+                        <Icon className="size-5" />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="text-[10px] font-semibold tracking-[0.2em] text-accent">
+                            0{idx + 1}
+                          </span>
+                          {featured && (
+                            <span className="rounded-full border border-accent/30 bg-accent/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-accent">
+                              Most enquired
+                            </span>
+                          )}
+                        </div>
+                        <h3 className="mt-1 text-lg font-semibold tracking-tight text-primary sm:text-xl">
+                          {c.title}
+                        </h3>
+                        <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
+                          {c.description}
+                        </p>
+                      </div>
                     </div>
-                    <h3 className="mt-6 text-xl font-semibold tracking-tight text-primary">
-                      {c.title}
-                    </h3>
-                    <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-                      {c.description}
-                    </p>
 
-                    <ul className="mt-6 grid gap-2 sm:grid-cols-2">
+                    {/* Middle: items as compact chips */}
+                    <ul className="flex flex-wrap gap-1.5 lg:gap-2">
                       {c.items.map((item) => (
                         <li
                           key={item}
-                          className="flex items-start gap-2 text-sm text-foreground"
+                          className="rounded-md border border-border bg-background px-2.5 py-1 text-xs font-medium text-foreground/80"
                         >
-                          <span className="mt-2 size-1 shrink-0 rounded-full bg-accent" />
                           {item}
                         </li>
                       ))}
                     </ul>
 
-                    <div className="mt-7 flex flex-wrap gap-3 pt-2">
-                      <Link to={contactLink.to} search={contactLink.search}>
-                        <Button variant="outline" className="h-10 px-4">
-                          Discuss Requirement <ArrowRight />
+                    {/* Right: CTA */}
+                    <div className="flex items-center gap-2 lg:justify-end">
+                      <Link to={contactLink.to} search={contactLink.search} className="flex-1 lg:flex-none">
+                        <Button className="h-10 w-full px-4 lg:w-auto">
+                          Discuss <ArrowRight />
                         </Button>
                       </Link>
-                      <a href={categoryWaLink(c.title)} target="_blank" rel="noreferrer">
-                        <Button className="h-10 bg-[var(--whatsapp)] px-4 text-[var(--whatsapp-foreground)] hover:bg-[var(--whatsapp)]/90">
-                          <MessageCircle /> Talk on WhatsApp
-                        </Button>
+                      <a
+                        href={categoryWaLink(c.title)}
+                        target="_blank"
+                        rel="noreferrer"
+                        aria-label={`WhatsApp about ${c.title}`}
+                        className="flex size-10 shrink-0 items-center justify-center rounded-md bg-[var(--whatsapp)] text-[var(--whatsapp-foreground)] transition-colors hover:bg-[var(--whatsapp)]/90"
+                      >
+                        <MessageCircle className="size-4" />
                       </a>
                     </div>
                   </article>
