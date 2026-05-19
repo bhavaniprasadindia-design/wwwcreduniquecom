@@ -5,14 +5,10 @@ import { sendLeadEmails } from "@/lib/leads/email.server";
 import { appendLeadToSheet } from "@/lib/leads/sheets.server";
 import { validateIndianMobileServer } from "@/lib/validation/phone";
 import { validateEmailSyntax, verifyEmailDomainMx } from "@/lib/validation/email";
+import { validateFullName } from "@/lib/validation/name";
 
 const leadSchema = z.object({
-  full_name: z
-    .string()
-    .trim()
-    .min(2, "Please enter your full name")
-    .max(100)
-    .regex(/^[\p{L}\p{M}'.\- ]+$/u, "Name contains invalid characters"),
+  full_name: z.string().trim().min(1).max(100),
   contact_number: z.string().trim().min(1).max(25),
   email_address: z.string().trim().min(3).max(255),
   source_page: z.string().trim().max(120).optional(),
@@ -53,8 +49,17 @@ export const Route = createFileRoute("/api/public/leads")({
 
         const data = parsed.data;
 
-        // Phone: enterprise validation via libphonenumber
-        const phoneResult = validateIndianMobileServer(data.contact_number);
+        // Name: junk-pattern check (rejects "Hhhhhhh", "aaaa", etc.)
+        const nameResult = validateFullName(data.full_name);
+        if (!nameResult.ok || !nameResult.normalized) {
+          return json(
+            {
+              error: "Validation failed",
+              issues: { full_name: [nameResult.error ?? "Invalid name"] },
+            },
+            422,
+          );
+        }
         if (!phoneResult.ok || !phoneResult.e164) {
           return json(
             {
