@@ -81,16 +81,21 @@ const LeadCustomerAcknowledgement = ({ fullName }: Props) => {
               </Button>
             </Section>
 
-            {/* Contact card */}
+            {/* Contact card — stacked single-column for max email-client compatibility */}
             <Section style={contactCard}>
               <Row>
-                <Column className="contact-col" style={contactCol}>
+                <Column style={contactItem}>
                   <Text style={contactLabel}>Phone</Text>
                   <Link href={`tel:${PHONE_TEL}`} style={contactValueLink} className="contact-value">
                     {PHONE_DISPLAY}
                   </Link>
                 </Column>
-                <Column className="contact-col" style={contactCol}>
+              </Row>
+              <Row>
+                <Column style={contactDivider}>&nbsp;</Column>
+              </Row>
+              <Row>
+                <Column style={contactItem}>
                   <Text style={contactLabel}>Email</Text>
                   <Link href={`mailto:${SUPPORT_EMAIL}`} style={contactValueLink} className="contact-value">
                     {SUPPORT_EMAIL}
@@ -98,6 +103,7 @@ const LeadCustomerAcknowledgement = ({ fullName }: Props) => {
                 </Column>
               </Row>
             </Section>
+
 
 
             <Hr style={hr} />
