@@ -366,7 +366,7 @@ function EnquiryForm({
           Our team will contact you shortly during working hours. For an immediate response, feel
           free to message us on WhatsApp.
         </p>
-        <a href={waLink(WA_MESSAGE)} target="_blank" rel="noreferrer" className="mt-6 inline-block">
+        <a href={waLink(interestLabel ? `Hello CredUnique, I would like to discuss ${interestLabel}.` : WA_MESSAGE)} target="_blank" rel="noreferrer" className="mt-6 inline-block">
           <Button
             className="bg-[var(--whatsapp)] text-[var(--whatsapp-foreground)] hover:bg-[var(--whatsapp)]/90"
           >
