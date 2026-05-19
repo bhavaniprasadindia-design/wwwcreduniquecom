@@ -6,7 +6,6 @@ import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "@/components/ui/s
 import { waLink } from "@/lib/contact";
 import logoHorizontal from "@/assets/logo-horizontal-transparent.png";
 import logoMark from "@/assets/logo-mark-transparent.png";
-void logoMark;
 
 const nav = [
   { label: "Home", to: "/" },
