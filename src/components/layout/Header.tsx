@@ -18,17 +18,17 @@ export function Header() {
   const [open, setOpen] = useState(false);
   return (
     <header className="sticky top-0 z-40 w-full border-b border-border/60 bg-background/90 backdrop-blur">
-      <div className="mx-auto flex h-20 max-w-6xl items-center justify-between px-4 sm:px-6 lg:px-8">
-        <Link to="/" aria-label="CredUnique — Home" className="flex items-center">
+      <div className="mx-auto flex h-24 max-w-6xl items-center justify-between px-4 sm:px-6 lg:px-8">
+        <Link to="/" aria-label="CredUnique — Home" className="flex items-center py-2">
           <img
             src={logoHorizontal}
             alt="CredUnique — Strategic Loan Guidance"
-            className="hidden h-14 w-auto md:block"
+            className="hidden h-16 w-auto md:block lg:h-[68px]"
           />
           <img
-            src={logoMark}
+            src={logoHorizontal}
             alt="CredUnique"
-            className="h-11 w-auto md:hidden"
+            className="h-12 w-auto md:hidden"
           />
         </Link>
 
@@ -60,7 +60,7 @@ export function Header() {
             </SheetTrigger>
             <SheetContent side="right" className="w-72">
               <SheetTitle className="mb-6 flex items-center">
-                <img src={logoHorizontal} alt="CredUnique" className="h-8 w-auto" />
+                <img src={logoHorizontal} alt="CredUnique" className="h-11 w-auto" />
               </SheetTitle>
               <div className="flex flex-col gap-1">
                 {nav.map((n) => (

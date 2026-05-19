@@ -15,20 +15,22 @@ export function Footer() {
       <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
         <div className="grid gap-10 md:grid-cols-4">
           <div>
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-4">
               <img
                 src={logoMarkWhite}
                 alt=""
                 aria-hidden
-                className="h-12 w-12 brightness-0 invert"
+                className="h-14 w-14 brightness-0 invert"
               />
-              <span className="text-2xl font-semibold tracking-tight">CredUnique</span>
+              <div className="flex flex-col">
+                <span className="text-2xl font-semibold tracking-tight leading-none">CredUnique</span>
+                <span className="mt-2 text-[10px] font-medium uppercase tracking-[0.22em] text-primary-foreground/65">
+                  Strategic Loan Guidance
+                </span>
+              </div>
             </div>
-            <p className="mt-3 text-xs uppercase tracking-[0.2em] text-primary-foreground/65">
-              Strategic Loan Guidance
-            </p>
 
-            <p className="mt-4 text-sm text-primary-foreground/75">
+            <p className="mt-6 text-sm leading-relaxed text-primary-foreground/75">
               Structured, advisor-first loan guidance for businesses and professionals across India.
             </p>
             <p className="mt-4 text-xs text-primary-foreground/55">
