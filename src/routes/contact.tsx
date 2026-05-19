@@ -377,6 +377,10 @@ function EnquiryForm({
     );
   }
 
+  const waMessage = interestLabel
+    ? `Hello CredUnique, I would like to discuss ${interestLabel}.`
+    : WA_MESSAGE;
+
   return (
     <form
       onSubmit={handleSubmit}
@@ -385,8 +389,15 @@ function EnquiryForm({
     >
       <h3 className="text-xl font-semibold text-primary">Discuss your requirement</h3>
       <p className="mt-2 text-sm text-muted-foreground">
-        Share a few details and an advisor will get back to you.
+        {interestLabel
+          ? `Share a few details and an advisor will get back to you about ${interestLabel}.`
+          : "Share a few details and an advisor will get back to you."}
       </p>
+      {interestLabel ? (
+        <div className="mt-4 rounded-md border border-border bg-[var(--surface)] px-3 py-2 text-xs text-primary">
+          Interested in: <span className="font-semibold">{interestLabel}</span>
+        </div>
+      ) : null}
 
       <div className="mt-8 space-y-5">
         <div className="space-y-2">
