@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { z } from "zod";
 import {
   Clock,
   ExternalLink,
@@ -27,6 +26,12 @@ import {
   PHONE_DISPLAY,
   waLink,
 } from "@/lib/contact";
+import {
+  digitsOnly,
+  formatNationalAsYouType,
+  validateIndianMobile,
+} from "@/lib/validation/phone";
+import { validateEmailSyntax } from "@/lib/validation/email";
 
 const WA_MESSAGE =
   "Hello CredUnique, I would like to discuss my financial and loan requirement.";
@@ -109,51 +114,21 @@ export const Route = createFileRoute("/contact")({
   component: ContactPage,
 });
 
-// Phone: allow common input chars but require 10–15 digits after stripping.
-// Indian mobiles must start with 6–9 when 10 digits, or include valid country code.
-const phoneRegex = /^[0-9+\-\s()]+$/;
-const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-
 function validateName(v: string): string | null {
   const t = v.trim();
   if (!t) return "Please enter your full name";
   if (t.length < 2) return "Please enter your full name";
+  if (!/^[\p{L}\p{M}'.\- ]+$/u.test(t)) return "Name contains invalid characters";
   return null;
 }
-function validatePhone(raw: string): string | null {
-  const trimmed = raw.trim();
-  if (!trimmed) return "Please enter your contact number";
-  if (!phoneRegex.test(trimmed)) return "Only digits and +,-,() are allowed";
-  const digits = trimmed.replace(/\D/g, "");
-  if (digits.length < 10) return "Please enter a complete phone number";
-  if (digits.length > 15) return "Phone number is too long";
-  if (digits.length === 10 && !/^[6-9]/.test(digits)) {
-    return "Please enter a valid mobile number";
-  }
-  if (digits.length === 12 && digits.startsWith("91") && !/^[6-9]/.test(digits.slice(2))) {
-    return "Please enter a valid mobile number";
-  }
-  return null;
+function validatePhoneField(raw: string): string | null {
+  const result = validateIndianMobile(raw);
+  return result.ok ? null : result.error ?? "Please enter a valid mobile number";
 }
-function validateEmail(v: string): string | null {
-  const t = v.trim();
-  if (!t) return "Please enter your email";
-  if (t.length > 255) return "Email is too long";
-  if (!emailRegex.test(t)) return "Please enter a valid email";
-  return null;
+function validateEmailField(v: string): string | null {
+  const result = validateEmailSyntax(v);
+  return result.ok ? null : result.error ?? "Please enter a valid email";
 }
-
-const contactSchema = z.object({
-  name: z.string().trim().min(2, "Please enter your full name").max(100),
-  phone: z
-    .string()
-    .trim()
-    .min(7, "Please enter a valid contact number")
-    .max(20)
-    .regex(phoneRegex, "Only digits and +,-,() are allowed")
-    .refine((v) => validatePhone(v) === null, "Please enter a valid mobile number"),
-  email: z.string().trim().email("Please enter a valid email").max(255),
-});
 
 function ContactPage() {
   const { interest } = Route.useSearch();
@@ -394,19 +369,20 @@ function EnquiryForm({
   function runValidation(next: typeof values) {
     return {
       name: validateName(next.name) ?? "",
-      phone: validatePhone(next.phone) ?? "",
-      email: validateEmail(next.email) ?? "",
+      phone: validatePhoneField(next.phone) ?? "",
+      email: validateEmailField(next.email) ?? "",
     };
   }
 
   function handleChange(field: keyof typeof values, value: string) {
-    const next = { ...values, [field]: value };
+    // Phone: strip non-digits, cap at 10, auto-format as user types.
+    const cleaned =
+      field === "phone" ? formatNationalAsYouType(value) : value;
+    const next = { ...values, [field]: cleaned };
     setValues(next);
-    // Live-clear / live-update: only show error for this field if it was touched
     const v = runValidation(next);
     setErrors((prev) => {
       const out: Record<string, string> = { ...prev };
-      // Always clear this field's error if it's now valid
       if (!v[field]) {
         delete out[field];
       } else if (touched[field]) {
@@ -443,34 +419,41 @@ function EnquiryForm({
       return;
     }
 
-    const parsed = contactSchema.safeParse(values);
-    if (!parsed.success) {
-      const fe: Record<string, string> = {};
-      for (const issue of parsed.error.issues) {
-        const key = String(issue.path[0] ?? "");
-        if (key && !fe[key]) fe[key] = issue.message;
-      }
-      setErrors(fe);
-      return;
-    }
-
     setErrors({});
     setSubmitting(true);
 
     (async () => {
       try {
+        // Send E.164 to server (e.g. +919949462001) for clean CRM data.
+        const phoneE164 = `+91${digitsOnly(values.phone)}`;
         const res = await fetch("/api/public/leads", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            full_name: parsed.data.name,
-            contact_number: parsed.data.phone,
-            email_address: parsed.data.email,
+            full_name: values.name.trim(),
+            contact_number: phoneE164,
+            email_address: values.email.trim().toLowerCase(),
             source_page: interestSlug ? `contact:${interestSlug}` : "contact",
           }),
         });
         if (!res.ok) {
-          const body = await res.json().catch(() => ({}));
+          const body = (await res.json().catch(() => ({}))) as {
+            error?: string;
+            issues?: Record<string, string[]>;
+          };
+          // Surface server-side field errors (e.g. fake email domain) on the right input.
+          if (body.issues) {
+            const fe: Record<string, string> = {};
+            if (body.issues.contact_number?.[0]) fe.phone = body.issues.contact_number[0];
+            if (body.issues.email_address?.[0]) fe.email = body.issues.email_address[0];
+            if (body.issues.full_name?.[0]) fe.name = body.issues.full_name[0];
+            if (Object.keys(fe).length > 0) {
+              setErrors(fe);
+              setTouched({ name: true, phone: true, email: true });
+              toast.error("Please fix the highlighted fields and try again.");
+              return;
+            }
+          }
           throw new Error(body?.error ?? "Submission failed");
         }
         setSubmitted(true);
@@ -563,24 +546,44 @@ function EnquiryForm({
         </div>
         <div className="space-y-2">
           <Label htmlFor="phone">Contact number</Label>
-          <Input
-            id="phone"
-            name="phone"
-            type="tel"
-            required
-            maxLength={20}
-            autoComplete="tel"
-            inputMode="tel"
-            placeholder="e.g. 98765 43210"
-            value={values.phone}
-            onChange={(e) => handleChange("phone", e.target.value)}
-            onBlur={() => handleBlur("phone")}
-            aria-invalid={!!errors.phone}
-            className={fieldClass("phone")}
-          />
+          <div
+            className={`flex items-stretch overflow-hidden rounded-md border bg-background transition-colors focus-within:ring-1 ${
+              errors.phone
+                ? "border-destructive focus-within:border-destructive focus-within:ring-destructive/40"
+                : "border-input focus-within:border-ring focus-within:ring-ring/40"
+            }`}
+          >
+            <span
+              aria-hidden="true"
+              className="flex select-none items-center gap-1.5 border-r border-input bg-[var(--surface)] px-3 text-sm font-semibold text-primary"
+            >
+              <span className="text-base leading-none">🇮🇳</span>
+              <span>+91</span>
+            </span>
+            <Input
+              id="phone"
+              name="phone"
+              type="tel"
+              required
+              maxLength={11}
+              autoComplete="tel-national"
+              inputMode="numeric"
+              placeholder="99494 62001"
+              value={values.phone}
+              onChange={(e) => handleChange("phone", e.target.value)}
+              onBlur={() => handleBlur("phone")}
+              aria-invalid={!!errors.phone}
+              aria-describedby={errors.phone ? "phone-error" : undefined}
+              className="h-10 flex-1 rounded-none border-0 bg-transparent px-3 text-base shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
+            />
+          </div>
           {errors.phone ? (
-            <p className="text-xs text-destructive transition-opacity">{errors.phone}</p>
-          ) : null}
+            <p id="phone-error" className="text-xs text-destructive transition-opacity">
+              {errors.phone}
+            </p>
+          ) : (
+            <p className="text-xs text-muted-foreground">Indian mobile only · 10 digits</p>
+          )}
         </div>
         <div className="space-y-2">
           <Label htmlFor="email">Email address</Label>
