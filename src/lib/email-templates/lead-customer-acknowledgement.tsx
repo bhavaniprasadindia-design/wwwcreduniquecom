@@ -32,7 +32,21 @@ const LeadCustomerAcknowledgement = ({ fullName }: Props) => {
 
   return (
     <Html lang="en" dir="ltr">
-      <Head />
+      <Head>
+        <style>{`
+          @media only screen and (max-width: 480px) {
+            .contact-col {
+              display: block !important;
+              width: 100% !important;
+              padding: 0 0 16px 0 !important;
+              box-sizing: border-box !important;
+            }
+            .contact-col:last-child { padding-bottom: 0 !important; }
+            .contact-value { font-size: 15px !important; word-break: break-word !important; }
+          }
+        `}</style>
+      </Head>
+
       <Preview>We have received your enquiry — CredUnique</Preview>
       <Body style={main}>
         <Container style={outerContainer}>
@@ -78,20 +92,21 @@ const LeadCustomerAcknowledgement = ({ fullName }: Props) => {
             {/* Contact card */}
             <Section style={contactCard}>
               <Row>
-                <Column style={contactCol}>
+                <Column className="contact-col" style={contactCol}>
                   <Text style={contactLabel}>Phone</Text>
-                  <Link href={`tel:${PHONE_TEL}`} style={contactValueLink}>
+                  <Link href={`tel:${PHONE_TEL}`} style={contactValueLink} className="contact-value">
                     {PHONE_DISPLAY}
                   </Link>
                 </Column>
-                <Column style={contactCol}>
+                <Column className="contact-col" style={contactCol}>
                   <Text style={contactLabel}>Email</Text>
-                  <Link href={`mailto:${SUPPORT_EMAIL}`} style={contactValueLink}>
+                  <Link href={`mailto:${SUPPORT_EMAIL}`} style={contactValueLink} className="contact-value">
                     {SUPPORT_EMAIL}
                   </Link>
                 </Column>
               </Row>
             </Section>
+
 
             <Hr style={hr} />
 
@@ -254,14 +269,15 @@ const contactCard: React.CSSProperties = {
   backgroundColor: SURFACE,
   border: `1px solid ${BORDER}`,
   borderRadius: '6px',
-  padding: '18px 20px',
+  padding: '20px 22px',
   margin: '0 0 12px',
 }
 
 const contactCol: React.CSSProperties = {
   width: '50%',
   verticalAlign: 'top',
-  paddingRight: '12px',
+  paddingRight: '16px',
+  boxSizing: 'border-box',
 }
 
 const contactLabel: React.CSSProperties = {
@@ -270,8 +286,9 @@ const contactLabel: React.CSSProperties = {
   letterSpacing: '0.16em',
   textTransform: 'uppercase',
   color: SOFT,
-  margin: '0 0 4px',
+  margin: '0 0 6px',
 }
+
 
 const contactValueLink: React.CSSProperties = {
   fontSize: '14px',
