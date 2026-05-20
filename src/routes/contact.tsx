@@ -32,6 +32,7 @@ import {
   validateIndianMobile,
 } from "@/lib/validation/phone";
 import { validateEmailSyntax } from "@/lib/validation/email";
+import { suggestEmailCorrection, type EmailSuggestion } from "@/lib/validation/email-suggest";
 import { validateFullName } from "@/lib/validation/name";
 import { Turnstile } from "@/components/Turnstile";
 
