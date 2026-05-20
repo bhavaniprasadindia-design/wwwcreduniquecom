@@ -435,6 +435,8 @@ function EnquiryForm({
             contact_number: phoneE164,
             email_address: values.email.trim().toLowerCase(),
             source_page: interestSlug ? `contact:${interestSlug}` : "contact",
+            turnstile_token: turnstileToken,
+            website: honeypot, // honeypot — must stay empty
           }),
         });
         if (!res.ok) {
@@ -607,10 +609,32 @@ function EnquiryForm({
         </div>
       </div>
 
+      {/* Honeypot — hidden from real users, bots fill it */}
+      <div aria-hidden="true" className="absolute left-[-9999px] h-0 w-0 overflow-hidden" style={{ position: "absolute" }}>
+        <label htmlFor="website">Website</label>
+        <input
+          type="text"
+          id="website"
+          name="website"
+          tabIndex={-1}
+          autoComplete="off"
+          value={honeypot}
+          onChange={(e) => setHoneypot(e.target.value)}
+        />
+      </div>
+
+      <div className="mt-6">
+        <Turnstile
+          onToken={(t) => setTurnstileToken(t)}
+          onExpire={() => setTurnstileToken("")}
+          onError={() => setTurnstileToken("")}
+        />
+      </div>
+
       <Button
         type="submit"
-        disabled={submitting || !isValid}
-        className="mt-8 h-12 w-full px-6 text-base font-semibold"
+        disabled={submitting || !isValid || !turnstileToken}
+        className="mt-6 h-12 w-full px-6 text-base font-semibold"
       >
         {submitting ? "Sending…" : "Submit enquiry"}
       </Button>
