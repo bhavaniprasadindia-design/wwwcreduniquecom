@@ -6,12 +6,15 @@ import { appendLeadToSheet } from "@/lib/leads/sheets.server";
 import { validateIndianMobileServer } from "@/lib/validation/phone";
 import { validateEmailSyntax, verifyEmailDomainMx } from "@/lib/validation/email";
 import { validateFullName } from "@/lib/validation/name";
+import { verifyTurnstileToken } from "@/lib/validation/turnstile";
 
 const leadSchema = z.object({
   full_name: z.string().trim().min(1).max(100),
   contact_number: z.string().trim().min(1).max(25),
   email_address: z.string().trim().min(3).max(255),
   source_page: z.string().trim().max(120).optional(),
+  turnstile_token: z.string().trim().max(2048).optional(),
+  website: z.string().max(200).optional(), // honeypot
 });
 
 const corsHeaders = {
