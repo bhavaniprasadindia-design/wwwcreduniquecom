@@ -156,20 +156,22 @@ function ServicesPage() {
       <Breadcrumbs items={[{ label: "Home", to: "/" }, { label: "Services" }]} />
       <main className="flex-1">
         {/* Hero */}
-        <section className="border-b border-border bg-background">
-          <div className="mx-auto max-w-4xl px-4 py-20 sm:px-6 sm:py-24">
-            <p className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
-              Services
-            </p>
-            <h1 className="mt-5 text-balance text-4xl font-semibold leading-[1.1] tracking-tight text-primary sm:text-5xl">
+        <PageHero
+          eyebrow="Our Services"
+          title={
+            <>
               Financial Guidance Services
-            </h1>
-            <p className="mt-6 max-w-2xl text-pretty text-base leading-relaxed text-muted-foreground sm:text-lg">
-              Structured consultation and financial guidance solutions for businesses,
-              professionals and individuals.
-            </p>
-          </div>
-        </section>
+              <span className="block text-white/95">for Individuals & Businesses</span>
+            </>
+          }
+          description="Structured consultation and financial guidance solutions for businesses, professionals and individuals."
+          badges={[
+            "Home & Property Loans",
+            "Business Funding",
+            "Auto & Personal Loans",
+            "Education Finance",
+          ]}
+        />
 
         {/* Introduction */}
         <section className="border-b border-border bg-[var(--surface)] py-16 sm:py-20">
