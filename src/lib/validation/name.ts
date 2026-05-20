@@ -22,32 +22,10 @@ export function validateFullName(input: string): NameValidationResult {
   if (!NAME_CHARS_REGEX.test(trimmed)) {
     return { ok: false, error: "Name contains invalid characters" };
   }
-
-  const lettersOnly = trimmed.replace(/[^\p{L}]/gu, "").toLowerCase();
+  // Must contain at least 2 letters (covers Latin, Devanagari, Arabic, CJK, etc.)
+  const lettersOnly = trimmed.replace(/[^\p{L}]/gu, "");
   if (lettersOnly.length < 2) {
     return { ok: false, error: "Please enter your full name" };
   }
-
-  // Reject 4+ same letter in a row (e.g. "Hhhhhhh", "Aaaaa Bbbb")
-  if (/(\p{L})\1{3,}/u.test(lettersOnly)) {
-    return { ok: false, error: "Please enter your real name" };
-  }
-
-  // Reject all-same-letter
-  if (/^(\p{L})\1+$/u.test(lettersOnly)) {
-    return { ok: false, error: "Please enter your real name" };
-  }
-
-  // Require at least 2 unique letters
-  const uniqueLetters = new Set(lettersOnly.split("")).size;
-  if (uniqueLetters < 2) {
-    return { ok: false, error: "Please enter your real name" };
-  }
-
-  // Require at least one vowel-like character (covers most languages)
-  if (!/[aeiouyаеиоуыэюяäëïöüáéíóúàèìòùâêîôûãõñ]/i.test(lettersOnly)) {
-    return { ok: false, error: "Please enter your real name" };
-  }
-
   return { ok: true, normalized: trimmed };
 }
