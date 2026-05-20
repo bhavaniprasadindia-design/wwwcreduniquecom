@@ -14,6 +14,7 @@ import { Header } from "@/components/layout/Header";
 import { Breadcrumbs } from "@/components/layout/Breadcrumbs";
 import { Footer } from "@/components/layout/Footer";
 import { Button } from "@/components/ui/button";
+import { PageHero } from "@/components/common/PageHero";
 import { OFFICE_ADDRESS_LINES, waLink } from "@/lib/contact";
 import founderPhoto from "@/assets/founder.jpg";
 
