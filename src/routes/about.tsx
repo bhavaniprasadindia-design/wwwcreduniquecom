@@ -80,20 +80,22 @@ function AboutPage() {
       <Breadcrumbs items={[{ label: "Home", to: "/" }, { label: "About" }]} />
       <main className="flex-1">
         {/* Hero */}
-        <section className="border-b border-border bg-background">
-          <div className="mx-auto max-w-4xl px-4 py-20 sm:px-6 sm:py-24">
-            <p className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
-              About
-            </p>
-            <h1 className="mt-5 text-balance text-4xl font-semibold leading-[1.1] tracking-tight text-primary sm:text-5xl">
+        <PageHero
+          eyebrow="About CredUnique"
+          title={
+            <>
               About CredUnique
-            </h1>
-            <p className="mt-6 max-w-2xl text-pretty text-base leading-relaxed text-muted-foreground sm:text-lg">
-              Structured financial guidance focused on clarity, communication, and professional
-              client support.
-            </p>
-          </div>
-        </section>
+              <span className="block text-white/95">Structured Financial Guidance</span>
+            </>
+          }
+          description="Structured financial guidance focused on clarity, communication, and professional client support."
+          badges={[
+            "Advisor-Led Process",
+            "Transparent Communication",
+            "Multi-Bank Network",
+            "Relationship-Driven",
+          ]}
+        />
 
         {/* Brand Introduction */}
         <section className="border-b border-border bg-[var(--surface)] py-20 sm:py-24">
