@@ -52,6 +52,29 @@ export const Route = createFileRoute("/api/public/leads")({
 
         const data = parsed.data;
 
+        // Honeypot — silently reject bots (they fill hidden fields).
+        if (data.website && data.website.trim().length > 0) {
+          // Pretend success so the bot doesn't retry.
+          return json({ ok: true, id: "skipped" });
+        }
+
+        // Cloudflare Turnstile — verify bot-check token.
+        const remoteIp =
+          request.headers.get("cf-connecting-ip") ??
+          request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
+          null;
+        const turnstile = await verifyTurnstileToken(data.turnstile_token, remoteIp);
+        if (!turnstile.ok) {
+          return json(
+            {
+              error: "Validation failed",
+              issues: { turnstile_token: [turnstile.error ?? "Security check failed"] },
+            },
+            422,
+          );
+        }
+
+
         // Name: junk-pattern check (rejects "Hhhhhhh", "aaaa", etc.)
         const nameResult = validateFullName(data.full_name);
         if (!nameResult.ok || !nameResult.normalized) {
