@@ -155,36 +155,39 @@ function ContactHero({ interestLabel }: { interestLabel?: string }) {
     ? `Hello CredUnique, I would like to discuss ${interestLabel}.`
     : WA_MESSAGE;
   return (
-    <section className="border-b border-border bg-background">
-      <div className="mx-auto max-w-4xl px-4 py-16 sm:px-6 sm:py-20">
-        <p className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
-          Contact
-        </p>
-        <h1 className="mt-5 text-balance text-4xl font-semibold leading-[1.1] tracking-tight text-primary sm:text-5xl">
-          Get in touch with CredUnique.
-        </h1>
-        <p className="mt-6 max-w-2xl text-pretty text-base leading-relaxed text-muted-foreground sm:text-lg">
-          Professional financial guidance and consultation support for businesses and individuals.
-          Share a few details and an advisor will respond during working hours.
-        </p>
-        {interestLabel ? (
-          <div className="mt-6 inline-flex items-center gap-2 rounded-full border border-border bg-[var(--surface)] px-4 py-2 text-xs font-medium text-primary">
-            <span className="size-1.5 rounded-full bg-accent" />
-            Discussing: {interestLabel}
-          </div>
-        ) : null}
-        <div className="mt-8">
-          <a href={waLink(waMessage)} target="_blank" rel="noreferrer">
-            <Button
-              size="lg"
-              className="h-12 px-6 bg-[var(--whatsapp)] text-[var(--whatsapp-foreground)] hover:bg-[var(--whatsapp)]/90"
-            >
-              <MessageCircle /> Talk on WhatsApp
-            </Button>
-          </a>
+    <PageHero
+      eyebrow="Contact CredUnique"
+      title={
+        <>
+          Get in touch with CredUnique
+          <span className="block text-white/95">Advisor-Led Guidance</span>
+        </>
+      }
+      description="Professional financial guidance and consultation support for businesses and individuals. Share a few details and an advisor will respond during working hours."
+      badges={[
+        "Confidential Process",
+        "Quick WhatsApp Response",
+        "Multi-Bank Network",
+        "Advisor-Led",
+      ]}
+    >
+      {interestLabel ? (
+        <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-4 py-2 text-xs font-medium text-white backdrop-blur">
+          <span className="size-1.5 rounded-full bg-[var(--gold)]" />
+          Discussing: {interestLabel}
         </div>
+      ) : null}
+      <div>
+        <a href={waLink(waMessage)} target="_blank" rel="noreferrer">
+          <Button
+            size="lg"
+            className="h-12 px-6 bg-[var(--whatsapp)] text-[var(--whatsapp-foreground)] shadow-lg shadow-black/30 hover:bg-[var(--whatsapp)]/90"
+          >
+            <MessageCircle /> Talk on WhatsApp
+          </Button>
+        </a>
       </div>
-    </section>
+    </PageHero>
   );
 }
 
