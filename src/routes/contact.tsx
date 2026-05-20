@@ -367,6 +367,7 @@ function EnquiryForm({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [turnstileToken, setTurnstileToken] = useState<string>("");
   const [honeypot, setHoneypot] = useState("");
+  const [emailSuggestion, setEmailSuggestion] = useState<EmailSuggestion | null>(null);
 
   function runValidation(next: typeof values) {
     return {
@@ -392,6 +393,8 @@ function EnquiryForm({
       }
       return out;
     });
+    // Clear stale suggestion while user is typing the email.
+    if (field === "email") setEmailSuggestion(null);
   }
 
   function handleBlur(field: keyof typeof values) {
@@ -401,6 +404,24 @@ function EnquiryForm({
       const out = { ...prev };
       if (v[field]) out[field] = v[field];
       else delete out[field];
+      return out;
+    });
+    if (field === "email" && !v.email) {
+      // Only suggest when the email is otherwise syntactically valid.
+      setEmailSuggestion(suggestEmailCorrection(values.email));
+    }
+  }
+
+  function applyEmailSuggestion() {
+    if (!emailSuggestion) return;
+    const next = { ...values, email: emailSuggestion.full };
+    setValues(next);
+    setEmailSuggestion(null);
+    const v = runValidation(next);
+    setErrors((prev) => {
+      const out = { ...prev };
+      if (v.email) out.email = v.email;
+      else delete out.email;
       return out;
     });
   }
