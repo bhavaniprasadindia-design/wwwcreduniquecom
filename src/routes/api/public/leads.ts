@@ -6,12 +6,15 @@ import { appendLeadToSheet } from "@/lib/leads/sheets.server";
 import { validateIndianMobileServer } from "@/lib/validation/phone";
 import { validateEmailSyntax, verifyEmailDomainMx } from "@/lib/validation/email";
 import { validateFullName } from "@/lib/validation/name";
+import { verifyTurnstileToken } from "@/lib/validation/turnstile";
 
 const leadSchema = z.object({
   full_name: z.string().trim().min(1).max(100),
   contact_number: z.string().trim().min(1).max(25),
   email_address: z.string().trim().min(3).max(255),
   source_page: z.string().trim().max(120).optional(),
+  turnstile_token: z.string().trim().max(2048).optional(),
+  website: z.string().max(200).optional(), // honeypot
 });
 
 const corsHeaders = {
@@ -48,6 +51,29 @@ export const Route = createFileRoute("/api/public/leads")({
         }
 
         const data = parsed.data;
+
+        // Honeypot — silently reject bots (they fill hidden fields).
+        if (data.website && data.website.trim().length > 0) {
+          // Pretend success so the bot doesn't retry.
+          return json({ ok: true, id: "skipped" });
+        }
+
+        // Cloudflare Turnstile — verify bot-check token.
+        const remoteIp =
+          request.headers.get("cf-connecting-ip") ??
+          request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
+          null;
+        const turnstile = await verifyTurnstileToken(data.turnstile_token, remoteIp);
+        if (!turnstile.ok) {
+          return json(
+            {
+              error: "Validation failed",
+              issues: { turnstile_token: [turnstile.error ?? "Security check failed"] },
+            },
+            422,
+          );
+        }
+
 
         // Name: junk-pattern check (rejects "Hhhhhhh", "aaaa", etc.)
         const nameResult = validateFullName(data.full_name);

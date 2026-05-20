@@ -25,23 +25,10 @@ export function formatNationalAsYouType(raw: string): string {
   return formatter.input(digits) || digits;
 }
 
-/**
- * Detect obviously fake patterns that libphonenumber can't reject on its own:
- *  - all-same digit (9999999999)
- *  - simple sequential ascending/descending (1234567890, 9876543210)
- *  - 7+ consecutive same digit anywhere (6666666669, 9888888888)
- *  - fewer than 4 unique digits (low entropy, e.g. 6969696969, 7878787878)
- */
-function isFakePattern(digits: string): boolean {
-  if (/^(\d)\1+$/.test(digits)) return true;
-  const ascending = "01234567890123456789";
-  const descending = "98765432109876543210";
-  if (ascending.includes(digits) || descending.includes(digits)) return true;
-  if (/(\d)\1{6,}/.test(digits)) return true; // 7+ same digit in a row
-  const unique = new Set(digits.split("")).size;
-  if (unique < 4) return true;
-  return false;
-}
+// No heuristic "fake pattern" checks — libphonenumber + India's 6/7/8/9
+// prefix rule is the international standard. Heuristics like "all same digit"
+// reject legitimate numbers and aren't used by Google/Microsoft/etc.
+// Bot/abuse prevention is handled by Cloudflare Turnstile on the server.
 
 export interface PhoneValidationResult {
   ok: boolean;
@@ -73,9 +60,6 @@ export function validateIndianMobile(input: string): PhoneValidationResult {
   }
   if (!/^[6-9]/.test(digits)) {
     return { ok: false, error: "Indian mobile numbers start with 6, 7, 8, or 9" };
-  }
-  if (isFakePattern(digits)) {
-    return { ok: false, error: "Please enter a real mobile number" };
   }
 
   const parsed = parsePhoneNumberFromString(digits, DEFAULT_COUNTRY);
