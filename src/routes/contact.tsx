@@ -16,6 +16,7 @@ import { Footer } from "@/components/layout/Footer";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PageHero } from "@/components/common/PageHero";
 import {
   BUSINESS_HOURS,
   EMAIL_INFO,
