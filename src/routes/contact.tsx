@@ -32,6 +32,7 @@ import {
   validateIndianMobile,
 } from "@/lib/validation/phone";
 import { validateEmailSyntax } from "@/lib/validation/email";
+import { suggestEmailCorrection, type EmailSuggestion } from "@/lib/validation/email-suggest";
 import { validateFullName } from "@/lib/validation/name";
 import { Turnstile } from "@/components/Turnstile";
 
@@ -366,6 +367,7 @@ function EnquiryForm({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [turnstileToken, setTurnstileToken] = useState<string>("");
   const [honeypot, setHoneypot] = useState("");
+  const [emailSuggestion, setEmailSuggestion] = useState<EmailSuggestion | null>(null);
 
   function runValidation(next: typeof values) {
     return {
@@ -391,6 +393,8 @@ function EnquiryForm({
       }
       return out;
     });
+    // Clear stale suggestion while user is typing the email.
+    if (field === "email") setEmailSuggestion(null);
   }
 
   function handleBlur(field: keyof typeof values) {
@@ -400,6 +404,24 @@ function EnquiryForm({
       const out = { ...prev };
       if (v[field]) out[field] = v[field];
       else delete out[field];
+      return out;
+    });
+    if (field === "email" && !v.email) {
+      // Only suggest when the email is otherwise syntactically valid.
+      setEmailSuggestion(suggestEmailCorrection(values.email));
+    }
+  }
+
+  function applyEmailSuggestion() {
+    if (!emailSuggestion) return;
+    const next = { ...values, email: emailSuggestion.full };
+    setValues(next);
+    setEmailSuggestion(null);
+    const v = runValidation(next);
+    setErrors((prev) => {
+      const out = { ...prev };
+      if (v.email) out.email = v.email;
+      else delete out.email;
       return out;
     });
   }
@@ -605,6 +627,18 @@ function EnquiryForm({
           />
           {errors.email ? (
             <p className="text-xs text-destructive transition-opacity">{errors.email}</p>
+          ) : emailSuggestion ? (
+            <p className="text-xs text-muted-foreground">
+              Did you mean{" "}
+              <button
+                type="button"
+                onClick={applyEmailSuggestion}
+                className="font-semibold text-primary underline-offset-2 hover:underline"
+              >
+                {emailSuggestion.full}
+              </button>
+              ?
+            </p>
           ) : null}
         </div>
       </div>
