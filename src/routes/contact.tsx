@@ -33,6 +33,7 @@ import {
 } from "@/lib/validation/phone";
 import { validateEmailSyntax } from "@/lib/validation/email";
 import { validateFullName } from "@/lib/validation/name";
+import { Turnstile } from "@/components/Turnstile";
 
 const WA_MESSAGE =
   "Hello CredUnique, I would like to discuss my financial and loan requirement.";
@@ -363,6 +364,8 @@ function EnquiryForm({
   const [values, setValues] = useState({ name: "", phone: "", email: "" });
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [turnstileToken, setTurnstileToken] = useState<string>("");
+  const [honeypot, setHoneypot] = useState("");
 
   function runValidation(next: typeof values) {
     return {
