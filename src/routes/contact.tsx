@@ -627,6 +627,18 @@ function EnquiryForm({
           />
           {errors.email ? (
             <p className="text-xs text-destructive transition-opacity">{errors.email}</p>
+          ) : emailSuggestion ? (
+            <p className="text-xs text-muted-foreground">
+              Did you mean{" "}
+              <button
+                type="button"
+                onClick={applyEmailSuggestion}
+                className="font-semibold text-primary underline-offset-2 hover:underline"
+              >
+                {emailSuggestion.full}
+              </button>
+              ?
+            </p>
           ) : null}
         </div>
       </div>
