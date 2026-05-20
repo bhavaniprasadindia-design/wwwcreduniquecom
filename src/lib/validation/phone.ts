@@ -61,9 +61,6 @@ export function validateIndianMobile(input: string): PhoneValidationResult {
   if (!/^[6-9]/.test(digits)) {
     return { ok: false, error: "Indian mobile numbers start with 6, 7, 8, or 9" };
   }
-  if (isFakePattern(digits)) {
-    return { ok: false, error: "Please enter a real mobile number" };
-  }
 
   const parsed = parsePhoneNumberFromString(digits, DEFAULT_COUNTRY);
   if (!parsed || !parsed.isValid()) {
