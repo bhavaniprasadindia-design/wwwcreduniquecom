@@ -25,6 +25,8 @@ import {
   OFFICE_ADDRESS_LINES,
   PHONE,
   PHONE_DISPLAY,
+  PHONE_OWNER,
+  PHONE_OWNER_DISPLAY,
   waLink,
 } from "@/lib/contact";
 import {
