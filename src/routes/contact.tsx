@@ -82,7 +82,7 @@ export const Route = createFileRoute("/contact")({
           description:
             "Professional loan consultancy offering structured, advisor-first financial guidance for businesses and individuals.",
           url: "https://www.credunique.com/",
-          telephone: "+91-99494-62001",
+          telephone: "+91-63014-62001",
           email: "support@credunique.com",
           image: "https://www.credunique.com/og-image.jpg",
           logo: "https://www.credunique.com/android-chrome-512x512.png",
