@@ -6,10 +6,10 @@ interface Props {
   fullName?: string
 }
 
-const PHONE_DISPLAY = '+91 99494 62001'
-const PHONE_TEL = '+919949462001'
+const PHONE_DISPLAY = '+91 63014 62001'
+const PHONE_TEL = '+916301462001'
 const WHATSAPP_URL =
-  'https://wa.me/919949462001?text=Hello%20CredUnique%2C%20I%20would%20like%20to%20discuss%20my%20enquiry.'
+  'https://wa.me/916301462001?text=Hello%20CredUnique%2C%20I%20would%20like%20to%20discuss%20my%20enquiry.'
 const SUPPORT_EMAIL = 'support@credunique.com'
 const WEBSITE_URL = 'https://www.credunique.com'
 
