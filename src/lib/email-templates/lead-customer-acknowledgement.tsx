@@ -161,7 +161,7 @@ const LeadCustomerAcknowledgement = ({ fullName }: Props) => {
                         </p>
 
                         <p style={footerAddress}>
-                          Wellwork, Plot no. 8-3-323/3, Ground Floor
+                          Wellwork, Plot no. 8-3-323/3, Lower Ground Floor
                           <br />
                           Vasavi MPM Grand, Ameerpet
                           <br />
