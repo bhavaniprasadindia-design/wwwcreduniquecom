@@ -105,13 +105,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "apple-touch-icon", sizes: "180x180", href: "/apple-touch-icon.png" },
       { rel: "manifest", href: "/site.webmanifest" },
     ],
-    scripts: [
-      {
-        src: "https://myappzchat.com/production/master/widget/embed-widget.umd.js",
-        "data-widget-id": "b3984398-23e5-4187-8544-3c24e9d1e277",
-        async: true,
-      },
-    ],
   }),
   shellComponent: RootShell,
   component: RootComponent,
