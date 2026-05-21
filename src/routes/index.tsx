@@ -7,7 +7,7 @@ import { WhyUs } from "@/components/home/WhyUs";
 import { Process } from "@/components/home/Process";
 import { Founder } from "@/components/home/Founder";
 import { WhatsAppBanner } from "@/components/home/WhatsAppBanner";
-import { StickyWhatsApp } from "@/components/layout/StickyWhatsApp";
+
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -81,7 +81,7 @@ function Index() {
         <WhatsAppBanner />
       </main>
       <Footer />
-      <StickyWhatsApp />
+      
     </div>
   );
 }
