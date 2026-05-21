@@ -25,6 +25,8 @@ import {
   OFFICE_ADDRESS_LINES,
   PHONE,
   PHONE_DISPLAY,
+  PHONE_OWNER,
+  PHONE_OWNER_DISPLAY,
   waLink,
 } from "@/lib/contact";
 import {
@@ -80,7 +82,7 @@ export const Route = createFileRoute("/contact")({
           description:
             "Professional loan consultancy offering structured, advisor-first financial guidance for businesses and individuals.",
           url: "https://www.credunique.com/",
-          telephone: "+91-99494-62001",
+          telephone: "+91-63014-62001",
           email: "support@credunique.com",
           image: "https://www.credunique.com/og-image.jpg",
           logo: "https://www.credunique.com/android-chrome-512x512.png",
@@ -305,10 +307,23 @@ function MainContact({
                 <Phone className="mt-0.5 size-5 shrink-0 text-primary" />
                 <div>
                   <dt className="font-semibold text-foreground">Phone & WhatsApp</dt>
-                  <dd className="mt-1 text-muted-foreground">
-                    <a href={`tel:+91${PHONE}`} className="hover:text-primary">
-                      {PHONE_DISPLAY}
-                    </a>
+                  <dd className="mt-1 space-y-1 text-muted-foreground">
+                    <div>
+                      <a href={`tel:+91${PHONE}`} className="hover:text-primary">
+                        {PHONE_DISPLAY}
+                      </a>
+                      <span className="ml-2 text-xs uppercase tracking-wider text-muted-foreground/70">
+                        Primary
+                      </span>
+                    </div>
+                    <div>
+                      <a href={`tel:+91${PHONE_OWNER}`} className="hover:text-primary">
+                        {PHONE_OWNER_DISPLAY}
+                      </a>
+                      <span className="ml-2 text-xs uppercase tracking-wider text-muted-foreground/70">
+                        Direct Line
+                      </span>
+                    </div>
                   </dd>
                 </div>
               </div>
