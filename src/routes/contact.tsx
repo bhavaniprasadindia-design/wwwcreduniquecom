@@ -307,10 +307,23 @@ function MainContact({
                 <Phone className="mt-0.5 size-5 shrink-0 text-primary" />
                 <div>
                   <dt className="font-semibold text-foreground">Phone & WhatsApp</dt>
-                  <dd className="mt-1 text-muted-foreground">
-                    <a href={`tel:+91${PHONE}`} className="hover:text-primary">
-                      {PHONE_DISPLAY}
-                    </a>
+                  <dd className="mt-1 space-y-1 text-muted-foreground">
+                    <div>
+                      <a href={`tel:+91${PHONE}`} className="hover:text-primary">
+                        {PHONE_DISPLAY}
+                      </a>
+                      <span className="ml-2 text-xs uppercase tracking-wider text-muted-foreground/70">
+                        Primary
+                      </span>
+                    </div>
+                    <div>
+                      <a href={`tel:+91${PHONE_OWNER}`} className="hover:text-primary">
+                        {PHONE_OWNER_DISPLAY}
+                      </a>
+                      <span className="ml-2 text-xs uppercase tracking-wider text-muted-foreground/70">
+                        Direct Line
+                      </span>
+                    </div>
                   </dd>
                 </div>
               </div>
