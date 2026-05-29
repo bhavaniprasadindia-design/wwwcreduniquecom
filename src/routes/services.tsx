@@ -1,7 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   ArrowRight,
+  Award,
   Building2,
+  CalendarCheck,
   Car,
   Compass,
   FileText,
@@ -9,17 +11,29 @@ import {
   Handshake,
   Headphones,
   Home as HomeIcon,
+  Landmark,
   ListChecks,
+  MapPin,
   MessageCircle,
+  Phone,
   ShieldCheck,
   Stethoscope,
+  Users,
+  Wallet,
 } from "lucide-react";
 import { Header } from "@/components/layout/Header";
 import { Breadcrumbs } from "@/components/layout/Breadcrumbs";
 import { Footer } from "@/components/layout/Footer";
 import { Button } from "@/components/ui/button";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
 import { PageHero } from "@/components/common/PageHero";
-import { waLink } from "@/lib/contact";
+import { MAPS_URL, OFFICE_ADDRESS_LINES, PHONE, PHONE_DISPLAY, waLink } from "@/lib/contact";
+
 
 export const Route = createFileRoute("/services")({
   head: () => ({
