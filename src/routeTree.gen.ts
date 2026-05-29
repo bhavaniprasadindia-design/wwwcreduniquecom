@@ -9,12 +9,15 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as WorkingCapitalFundingHyderabadRouteImport } from './routes/working-capital-funding-hyderabad'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as ServicesRouteImport } from './routes/services'
 import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as LoanAgainstPropertyHyderabadRouteImport } from './routes/loan-against-property-hyderabad'
 import { Route as DisclaimerRouteImport } from './routes/disclaimer'
 import { Route as ContactRouteImport } from './routes/contact'
+import { Route as BusinessLoanConsultantHyderabadRouteImport } from './routes/business-loan-consultant-hyderabad'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as EmailUnsubscribeRouteImport } from './routes/email/unsubscribe'
@@ -24,6 +27,12 @@ import { Route as LovableEmailTransactionalSendRouteImport } from './routes/lova
 import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
 import { Route as LovableEmailQueueProcessRouteImport } from './routes/lovable/email/queue/process'
 
+const WorkingCapitalFundingHyderabadRoute =
+  WorkingCapitalFundingHyderabadRouteImport.update({
+    id: '/working-capital-funding-hyderabad',
+    path: '/working-capital-funding-hyderabad',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const TermsRoute = TermsRouteImport.update({
   id: '/terms',
   path: '/terms',
@@ -44,6 +53,12 @@ const PrivacyRoute = PrivacyRouteImport.update({
   path: '/privacy',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LoanAgainstPropertyHyderabadRoute =
+  LoanAgainstPropertyHyderabadRouteImport.update({
+    id: '/loan-against-property-hyderabad',
+    path: '/loan-against-property-hyderabad',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const DisclaimerRoute = DisclaimerRouteImport.update({
   id: '/disclaimer',
   path: '/disclaimer',
@@ -54,6 +69,12 @@ const ContactRoute = ContactRouteImport.update({
   path: '/contact',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BusinessLoanConsultantHyderabadRoute =
+  BusinessLoanConsultantHyderabadRouteImport.update({
+    id: '/business-loan-consultant-hyderabad',
+    path: '/business-loan-consultant-hyderabad',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const AboutRoute = AboutRouteImport.update({
   id: '/about',
   path: '/about',
@@ -101,12 +122,15 @@ const LovableEmailQueueProcessRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/business-loan-consultant-hyderabad': typeof BusinessLoanConsultantHyderabadRoute
   '/contact': typeof ContactRoute
   '/disclaimer': typeof DisclaimerRoute
+  '/loan-against-property-hyderabad': typeof LoanAgainstPropertyHyderabadRoute
   '/privacy': typeof PrivacyRoute
   '/services': typeof ServicesRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
+  '/working-capital-funding-hyderabad': typeof WorkingCapitalFundingHyderabadRoute
   '/email/unsubscribe': typeof EmailUnsubscribeRoute
   '/api/public/leads': typeof ApiPublicLeadsRoute
   '/lovable/email/suppression': typeof LovableEmailSuppressionRoute
@@ -117,12 +141,15 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/business-loan-consultant-hyderabad': typeof BusinessLoanConsultantHyderabadRoute
   '/contact': typeof ContactRoute
   '/disclaimer': typeof DisclaimerRoute
+  '/loan-against-property-hyderabad': typeof LoanAgainstPropertyHyderabadRoute
   '/privacy': typeof PrivacyRoute
   '/services': typeof ServicesRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
+  '/working-capital-funding-hyderabad': typeof WorkingCapitalFundingHyderabadRoute
   '/email/unsubscribe': typeof EmailUnsubscribeRoute
   '/api/public/leads': typeof ApiPublicLeadsRoute
   '/lovable/email/suppression': typeof LovableEmailSuppressionRoute
@@ -134,12 +161,15 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/business-loan-consultant-hyderabad': typeof BusinessLoanConsultantHyderabadRoute
   '/contact': typeof ContactRoute
   '/disclaimer': typeof DisclaimerRoute
+  '/loan-against-property-hyderabad': typeof LoanAgainstPropertyHyderabadRoute
   '/privacy': typeof PrivacyRoute
   '/services': typeof ServicesRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
+  '/working-capital-funding-hyderabad': typeof WorkingCapitalFundingHyderabadRoute
   '/email/unsubscribe': typeof EmailUnsubscribeRoute
   '/api/public/leads': typeof ApiPublicLeadsRoute
   '/lovable/email/suppression': typeof LovableEmailSuppressionRoute
@@ -152,12 +182,15 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/about'
+    | '/business-loan-consultant-hyderabad'
     | '/contact'
     | '/disclaimer'
+    | '/loan-against-property-hyderabad'
     | '/privacy'
     | '/services'
     | '/sitemap.xml'
     | '/terms'
+    | '/working-capital-funding-hyderabad'
     | '/email/unsubscribe'
     | '/api/public/leads'
     | '/lovable/email/suppression'
@@ -168,12 +201,15 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/about'
+    | '/business-loan-consultant-hyderabad'
     | '/contact'
     | '/disclaimer'
+    | '/loan-against-property-hyderabad'
     | '/privacy'
     | '/services'
     | '/sitemap.xml'
     | '/terms'
+    | '/working-capital-funding-hyderabad'
     | '/email/unsubscribe'
     | '/api/public/leads'
     | '/lovable/email/suppression'
@@ -184,12 +220,15 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/about'
+    | '/business-loan-consultant-hyderabad'
     | '/contact'
     | '/disclaimer'
+    | '/loan-against-property-hyderabad'
     | '/privacy'
     | '/services'
     | '/sitemap.xml'
     | '/terms'
+    | '/working-capital-funding-hyderabad'
     | '/email/unsubscribe'
     | '/api/public/leads'
     | '/lovable/email/suppression'
@@ -201,12 +240,15 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AboutRoute: typeof AboutRoute
+  BusinessLoanConsultantHyderabadRoute: typeof BusinessLoanConsultantHyderabadRoute
   ContactRoute: typeof ContactRoute
   DisclaimerRoute: typeof DisclaimerRoute
+  LoanAgainstPropertyHyderabadRoute: typeof LoanAgainstPropertyHyderabadRoute
   PrivacyRoute: typeof PrivacyRoute
   ServicesRoute: typeof ServicesRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TermsRoute: typeof TermsRoute
+  WorkingCapitalFundingHyderabadRoute: typeof WorkingCapitalFundingHyderabadRoute
   EmailUnsubscribeRoute: typeof EmailUnsubscribeRoute
   ApiPublicLeadsRoute: typeof ApiPublicLeadsRoute
   LovableEmailSuppressionRoute: typeof LovableEmailSuppressionRoute
@@ -217,6 +259,13 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/working-capital-funding-hyderabad': {
+      id: '/working-capital-funding-hyderabad'
+      path: '/working-capital-funding-hyderabad'
+      fullPath: '/working-capital-funding-hyderabad'
+      preLoaderRoute: typeof WorkingCapitalFundingHyderabadRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/terms': {
       id: '/terms'
       path: '/terms'
@@ -245,6 +294,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PrivacyRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/loan-against-property-hyderabad': {
+      id: '/loan-against-property-hyderabad'
+      path: '/loan-against-property-hyderabad'
+      fullPath: '/loan-against-property-hyderabad'
+      preLoaderRoute: typeof LoanAgainstPropertyHyderabadRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/disclaimer': {
       id: '/disclaimer'
       path: '/disclaimer'
@@ -257,6 +313,13 @@ declare module '@tanstack/react-router' {
       path: '/contact'
       fullPath: '/contact'
       preLoaderRoute: typeof ContactRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/business-loan-consultant-hyderabad': {
+      id: '/business-loan-consultant-hyderabad'
+      path: '/business-loan-consultant-hyderabad'
+      fullPath: '/business-loan-consultant-hyderabad'
+      preLoaderRoute: typeof BusinessLoanConsultantHyderabadRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/about': {
@@ -321,12 +384,15 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
+  BusinessLoanConsultantHyderabadRoute: BusinessLoanConsultantHyderabadRoute,
   ContactRoute: ContactRoute,
   DisclaimerRoute: DisclaimerRoute,
+  LoanAgainstPropertyHyderabadRoute: LoanAgainstPropertyHyderabadRoute,
   PrivacyRoute: PrivacyRoute,
   ServicesRoute: ServicesRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   TermsRoute: TermsRoute,
+  WorkingCapitalFundingHyderabadRoute: WorkingCapitalFundingHyderabadRoute,
   EmailUnsubscribeRoute: EmailUnsubscribeRoute,
   ApiPublicLeadsRoute: ApiPublicLeadsRoute,
   LovableEmailSuppressionRoute: LovableEmailSuppressionRoute,

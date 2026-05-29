@@ -229,24 +229,41 @@ const trustItems = [
   },
 ];
 
-const fundingSolutions = [
+type LandingPath =
+  | "/business-loan-consultant-hyderabad"
+  | "/loan-against-property-hyderabad"
+  | "/working-capital-funding-hyderabad";
+
+type FundingSolution = {
+  icon: React.ComponentType<{ className?: string }>;
+  title: string;
+  desc: string;
+  slug: string;
+  /** When set, the card links to a dedicated SEO landing page. */
+  landing?: LandingPath;
+};
+
+const fundingSolutions: FundingSolution[] = [
   {
     icon: Building2,
     title: "Business Loans",
     desc: "Growth and expansion funding aligned to your business profile.",
     slug: "business-commercial-funding",
+    landing: "/business-loan-consultant-hyderabad",
   },
   {
     icon: Wallet,
     title: "Working Capital Funding",
     desc: "OD, CC and cash-flow facilities for day-to-day operations.",
     slug: "business-commercial-funding",
+    landing: "/working-capital-funding-hyderabad",
   },
   {
     icon: HomeIcon,
     title: "Loan Against Property",
     desc: "Secured funding against residential or commercial property.",
     slug: "property-mortgage-solutions",
+    landing: "/loan-against-property-hyderabad",
   },
   {
     icon: Stethoscope,
@@ -589,7 +606,7 @@ function ServicesPage() {
               </h2>
             </div>
             <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {fundingSolutions.map(({ icon: Icon, title, desc, slug }) => (
+              {fundingSolutions.map(({ icon: Icon, title, desc, slug, landing }) => (
                 <div
                   key={title}
                   className="flex flex-col rounded-xl border border-border bg-card p-6"
@@ -603,11 +620,19 @@ function ServicesPage() {
                   <h3 className="mt-4 text-base font-semibold text-primary">{title}</h3>
                   <p className="mt-2 flex-1 text-sm leading-relaxed text-muted-foreground">{desc}</p>
                   <div className="mt-5 flex items-center gap-2">
-                    <Link to="/contact" search={{ interest: slug }} className="flex-1">
-                      <Button className="h-10 w-full px-4">
-                        Discuss Requirement <ArrowRight />
-                      </Button>
-                    </Link>
+                    {landing ? (
+                      <Link to={landing} className="flex-1">
+                        <Button className="h-10 w-full px-4">
+                          View Guidance <ArrowRight />
+                        </Button>
+                      </Link>
+                    ) : (
+                      <Link to="/contact" search={{ interest: slug }} className="flex-1">
+                        <Button className="h-10 w-full px-4">
+                          Discuss Requirement <ArrowRight />
+                        </Button>
+                      </Link>
+                    )}
                     <a
                       href={categoryWaLink(title)}
                       target="_blank"
