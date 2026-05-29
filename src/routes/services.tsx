@@ -4,8 +4,8 @@ import {
   Award,
   Building2,
   Car,
-
   Compass,
+
   FileText,
   GraduationCap,
   Handshake,
