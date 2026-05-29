@@ -196,6 +196,79 @@ const steps = [
   { n: "05", t: "Follow-up Support", d: "Ongoing support until disbursal and beyond." },
 ];
 
+const trustItems = [
+  {
+    icon: Award,
+    title: "8+ Years of Industry Experience",
+    desc: "Practical guidance backed by years of experience across business, property, professional, and personal funding requirements.",
+  },
+  {
+    icon: Users,
+    title: "5,000+ Clients Assisted",
+    desc: "Supported individuals, professionals, business owners, and property owners through various funding and financial consultation requirements.",
+  },
+  {
+    icon: MapPin,
+    title: "Office-Based Consultation",
+    desc: "Professional discussions available through our Hyderabad office by appointment.",
+  },
+  {
+    icon: Handshake,
+    title: "Advisor-Led Process",
+    desc: "Requirement-focused consultation without pressure-based selling.",
+  },
+  {
+    icon: FileText,
+    title: "Documentation Guidance",
+    desc: "Structured assistance before lender submission to help improve file presentation and readiness.",
+  },
+  {
+    icon: Headphones,
+    title: "Continued Support",
+    desc: "Guidance through lender coordination, processing stages, and post-disbursal support where applicable.",
+  },
+];
+
+const fundingSolutions = [
+  {
+    icon: Building2,
+    title: "Business Loans",
+    desc: "Growth and expansion funding aligned to your business profile.",
+    slug: "business-commercial-funding",
+  },
+  {
+    icon: Wallet,
+    title: "Working Capital Funding",
+    desc: "OD, CC and cash-flow facilities for day-to-day operations.",
+    slug: "business-commercial-funding",
+  },
+  {
+    icon: HomeIcon,
+    title: "Loan Against Property",
+    desc: "Secured funding against residential or commercial property.",
+    slug: "property-mortgage-solutions",
+  },
+  {
+    icon: Stethoscope,
+    title: "Professional Loans",
+    desc: "Structured funding for doctors, CAs and practising professionals.",
+    slug: "professional-loans",
+  },
+  {
+    icon: Landmark,
+    title: "Home Loans",
+    desc: "Purchase and construction funding with clear eligibility guidance.",
+    slug: "property-mortgage-solutions",
+  },
+  {
+    icon: ListChecks,
+    title: "MSME Funding",
+    desc: "Scheme-aligned funding support for micro, small and medium enterprises.",
+    slug: "business-commercial-funding",
+  },
+];
+
+
 function categoryWaLink(title: string) {
   return waLink(`Hello CredUnique, I would like guidance on ${title}.`);
 }
