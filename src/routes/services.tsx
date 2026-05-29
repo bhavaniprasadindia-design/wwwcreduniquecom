@@ -658,9 +658,10 @@ function ServicesPage() {
               Ready for a calm, structured conversation?
             </h2>
             <p className="mx-auto mt-5 max-w-xl text-primary-foreground/70">
-              Share your requirement in a short WhatsApp message. An advisor will respond during
-              working hours — no obligation, no pressure.
+              Prefer a structured discussion? Schedule a consultation at our Hyderabad office or
+              start with a short WhatsApp message to discuss your requirement.
             </p>
+
             <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
               <a
                 href={waLink(
