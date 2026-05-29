@@ -18,7 +18,7 @@ export function Footer() {
             <img
               src={logoHorizontalWhite}
               alt="CredUnique — Strategic Loan Guidance"
-              className="h-20 w-auto"
+              className="h-10 w-auto sm:h-12"
             />
             <p className="mt-2 text-[10px] font-medium uppercase tracking-[0.22em] text-primary-foreground/65">
               Strategic Loan Guidance
