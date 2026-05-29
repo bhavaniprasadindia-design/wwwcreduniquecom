@@ -17,17 +17,17 @@ export function Header() {
   const [open, setOpen] = useState(false);
   return (
     <header className="sticky top-0 z-40 w-full border-b border-border/60 bg-background/90 backdrop-blur">
-      <div className="mx-auto flex h-24 max-w-6xl items-center justify-between px-4 sm:px-6 md:h-28 lg:h-32 lg:px-8">
+      <div className="mx-auto flex h-24 max-w-6xl items-center justify-between gap-6 px-4 sm:px-6 md:h-32 lg:h-36 lg:px-8">
         <Link to="/" aria-label="CredUnique — Home" className="flex items-center py-2">
           <img
             src={logoHorizontal}
             alt="CredUnique — Strategic Loan Guidance"
-            className="hidden h-20 w-auto md:block lg:h-24"
+            className="hidden h-[6.5rem] w-auto md:block lg:h-[7.75rem]"
           />
           <img
             src={logoHorizontal}
             alt="CredUnique"
-            className="h-16 w-auto md:hidden"
+            className="h-20 w-auto md:hidden"
           />
         </Link>
 
