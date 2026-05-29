@@ -1,27 +1,69 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   ArrowRight,
+  Award,
   Building2,
   Car,
   Compass,
+
   FileText,
   GraduationCap,
   Handshake,
   Headphones,
   Home as HomeIcon,
+  Landmark,
   ListChecks,
+  MapPin,
   MessageCircle,
+  Phone,
   ShieldCheck,
   Stethoscope,
+  Users,
+  Wallet,
 } from "lucide-react";
 import { Header } from "@/components/layout/Header";
 import { Breadcrumbs } from "@/components/layout/Breadcrumbs";
 import { Footer } from "@/components/layout/Footer";
 import { Button } from "@/components/ui/button";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
 import { PageHero } from "@/components/common/PageHero";
-import { waLink } from "@/lib/contact";
+import { MAPS_URL, OFFICE_ADDRESS_LINES, PHONE, PHONE_DISPLAY, waLink } from "@/lib/contact";
+
+
+const faqs = [
+  {
+    q: "Is CredUnique a bank or NBFC?",
+    a: "No. CredUnique is a financial consultation and loan guidance brand. We assist with eligibility understanding, documentation guidance, and lender coordination. Loan approval is always subject to lender policies.",
+  },
+  {
+    q: "Does CredUnique guarantee loan approval?",
+    a: "No. Loan approval, sanction amount, interest rate, and processing timeline depend on lender evaluation, applicant profile, documentation, and applicable policies.",
+  },
+  {
+    q: "Can I visit the CredUnique office?",
+    a: "Yes. Physical consultation is available at our Ameerpet, Hyderabad office by appointment. Discussions can also begin through WhatsApp or phone.",
+  },
+  {
+    q: "What types of loans does CredUnique assist with?",
+    a: "Business loans, working capital funding, loan against property, home loans, professional loans, personal loans, education loans, vehicle loans, equipment finance, and MSME funding.",
+  },
+  {
+    q: "What documents are usually required?",
+    a: "Requirements vary by loan type. Common documents include KYC, income proof, bank statements, business documents, property documents where applicable, and existing loan details.",
+  },
+  {
+    q: "Why should I speak to an advisor before applying?",
+    a: "Professional guidance can help identify eligibility factors, documentation gaps, suitable lender options, practical timelines, and funding structures before submission.",
+  },
+];
 
 export const Route = createFileRoute("/services")({
+
   head: () => ({
     meta: [
       { title: "Services — CredUnique Financial Guidance" },
@@ -65,7 +107,20 @@ export const Route = createFileRoute("/services")({
           })),
         }),
       },
+      {
+        type: "application/ld+json",
+        children: JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "FAQPage",
+          mainEntity: faqs.map((f) => ({
+            "@type": "Question",
+            name: f.q,
+            acceptedAnswer: { "@type": "Answer", text: f.a },
+          })),
+        }),
+      },
     ],
+
   }),
   component: ServicesPage,
 });
@@ -140,6 +195,79 @@ const steps = [
   { n: "04", t: "Lender Coordination", d: "Right lender match and end-to-end follow-up." },
   { n: "05", t: "Follow-up Support", d: "Ongoing support until disbursal and beyond." },
 ];
+
+const trustItems = [
+  {
+    icon: Award,
+    title: "8+ Years of Industry Experience",
+    desc: "Practical guidance backed by years of experience across business, property, professional, and personal funding requirements.",
+  },
+  {
+    icon: Users,
+    title: "5,000+ Clients Assisted",
+    desc: "Supported individuals, professionals, business owners, and property owners through various funding and financial consultation requirements.",
+  },
+  {
+    icon: MapPin,
+    title: "Office-Based Consultation",
+    desc: "Professional discussions available through our Hyderabad office by appointment.",
+  },
+  {
+    icon: Handshake,
+    title: "Advisor-Led Process",
+    desc: "Requirement-focused consultation without pressure-based selling.",
+  },
+  {
+    icon: FileText,
+    title: "Documentation Guidance",
+    desc: "Structured assistance before lender submission to help improve file presentation and readiness.",
+  },
+  {
+    icon: Headphones,
+    title: "Continued Support",
+    desc: "Guidance through lender coordination, processing stages, and post-disbursal support where applicable.",
+  },
+];
+
+const fundingSolutions = [
+  {
+    icon: Building2,
+    title: "Business Loans",
+    desc: "Growth and expansion funding aligned to your business profile.",
+    slug: "business-commercial-funding",
+  },
+  {
+    icon: Wallet,
+    title: "Working Capital Funding",
+    desc: "OD, CC and cash-flow facilities for day-to-day operations.",
+    slug: "business-commercial-funding",
+  },
+  {
+    icon: HomeIcon,
+    title: "Loan Against Property",
+    desc: "Secured funding against residential or commercial property.",
+    slug: "property-mortgage-solutions",
+  },
+  {
+    icon: Stethoscope,
+    title: "Professional Loans",
+    desc: "Structured funding for doctors, CAs and practising professionals.",
+    slug: "professional-loans",
+  },
+  {
+    icon: Landmark,
+    title: "Home Loans",
+    desc: "Purchase and construction funding with clear eligibility guidance.",
+    slug: "property-mortgage-solutions",
+  },
+  {
+    icon: ListChecks,
+    title: "MSME Funding",
+    desc: "Scheme-aligned funding support for micro, small and medium enterprises.",
+    slug: "business-commercial-funding",
+  },
+];
+
 
 function categoryWaLink(title: string) {
   return waLink(`Hello CredUnique, I would like guidance on ${title}.`);
@@ -345,16 +473,195 @@ function ServicesPage() {
           </div>
         </section>
 
+        {/* Trust & Credibility */}
+        <section className="border-b border-border bg-[var(--surface)] py-16 sm:py-20">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6">
+            <div className="max-w-2xl">
+              <p className="text-xs font-medium uppercase tracking-[0.18em] text-muted-foreground">
+                Trust & credibility
+              </p>
+              <h2 className="mt-3 text-3xl font-semibold tracking-tight text-primary sm:text-4xl">
+                Why Businesses & Professionals Choose CredUnique
+              </h2>
+            </div>
+            <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {trustItems.map(({ icon: Icon, title, desc }) => (
+                <div key={title} className="rounded-xl border border-border bg-card p-6">
+                  <div
+                    className="flex size-11 items-center justify-center rounded-lg text-white shadow-sm"
+                    style={{ background: "linear-gradient(135deg, #0B1B34, #2563EB)" }}
+                  >
+                    <Icon className="size-5" />
+                  </div>
+                  <h3 className="mt-4 text-base font-semibold text-primary">{title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{desc}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Hyderabad Consultation */}
+        <section className="border-b border-border bg-background py-16 sm:py-20">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6">
+            <div className="grid gap-10 lg:grid-cols-[1.2fr_1fr] lg:items-start">
+              <div className="max-w-2xl">
+                <p className="text-xs font-medium uppercase tracking-[0.18em] text-muted-foreground">
+                  Local consultation
+                </p>
+                <h2 className="mt-3 text-3xl font-semibold tracking-tight text-primary sm:text-4xl">
+                  Loan Guidance & Financial Consultation in Hyderabad
+                </h2>
+                <div className="mt-6 space-y-4 text-muted-foreground">
+                  <p>
+                    CredUnique supports business owners, professionals, salaried individuals, and
+                    property owners through structured financial consultation and loan guidance.
+                  </p>
+                  <p>
+                    Consultations are available through WhatsApp, phone, and office appointments at
+                    our Ameerpet, Hyderabad office. Office consultation is available by prior
+                    appointment, with PAN India guidance where applicable.
+                  </p>
+                </div>
+                <ul className="mt-6 grid gap-3 sm:grid-cols-2">
+                  {[
+                    "Transparent, advisor-first guidance",
+                    "Eligibility assessment",
+                    "Documentation guidance",
+                    "Lender coordination support",
+                  ].map((point) => (
+                    <li key={point} className="flex items-start gap-2.5 text-sm text-foreground/80">
+                      <ShieldCheck className="mt-0.5 size-4 shrink-0 text-accent" />
+                      {point}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="rounded-2xl border border-border bg-card p-6 shadow-[0_8px_30px_-12px_rgba(11,27,52,0.18)]">
+                <div className="flex items-start gap-3">
+                  <MapPin className="mt-0.5 size-5 shrink-0 text-accent" />
+                  <address className="not-italic text-sm leading-relaxed text-muted-foreground">
+                    {OFFICE_ADDRESS_LINES.map((line) => (
+                      <span key={line} className="block">
+                        {line}
+                      </span>
+                    ))}
+                  </address>
+                </div>
+                <div className="mt-6 flex flex-col gap-3">
+                  <a
+                    href={waLink(
+                      "Hello CredUnique, I would like to book a consultation at your Hyderabad office.",
+                    )}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    <Button className="h-11 w-full bg-[var(--whatsapp)] text-[var(--whatsapp-foreground)] hover:bg-[var(--whatsapp)]/90">
+                      <MessageCircle /> Message on WhatsApp
+                    </Button>
+                  </a>
+                  <a href={`tel:+91${PHONE}`}>
+                    <Button variant="outline" className="h-11 w-full">
+                      <Phone /> Call {PHONE_DISPLAY}
+                    </Button>
+                  </a>
+                  <a href={MAPS_URL} target="_blank" rel="noreferrer">
+                    <Button variant="outline" className="h-11 w-full">
+                      <MapPin /> View on Map
+                    </Button>
+                  </a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Explore Our Funding Solutions */}
+        <section className="border-b border-border bg-[var(--surface)] py-16 sm:py-20">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6">
+            <div className="max-w-2xl">
+              <p className="text-xs font-medium uppercase tracking-[0.18em] text-muted-foreground">
+                Funding solutions
+              </p>
+              <h2 className="mt-3 text-3xl font-semibold tracking-tight text-primary sm:text-4xl">
+                Explore Our Funding Solutions
+              </h2>
+            </div>
+            <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {fundingSolutions.map(({ icon: Icon, title, desc, slug }) => (
+                <div
+                  key={title}
+                  className="flex flex-col rounded-xl border border-border bg-card p-6"
+                >
+                  <div
+                    className="flex size-11 items-center justify-center rounded-lg text-white shadow-sm"
+                    style={{ background: "linear-gradient(135deg, #0B1B34, #2563EB)" }}
+                  >
+                    <Icon className="size-5" />
+                  </div>
+                  <h3 className="mt-4 text-base font-semibold text-primary">{title}</h3>
+                  <p className="mt-2 flex-1 text-sm leading-relaxed text-muted-foreground">{desc}</p>
+                  <div className="mt-5 flex items-center gap-2">
+                    <Link to="/contact" search={{ interest: slug }} className="flex-1">
+                      <Button className="h-10 w-full px-4">
+                        Discuss Requirement <ArrowRight />
+                      </Button>
+                    </Link>
+                    <a
+                      href={categoryWaLink(title)}
+                      target="_blank"
+                      rel="noreferrer"
+                      aria-label={`WhatsApp about ${title}`}
+                      className="flex size-10 shrink-0 items-center justify-center rounded-md bg-[var(--whatsapp)] text-[var(--whatsapp-foreground)] transition-colors hover:bg-[var(--whatsapp)]/90"
+                    >
+                      <MessageCircle className="size-4" />
+                    </a>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* FAQ */}
+        <section className="border-b border-border bg-background py-16 sm:py-20">
+          <div className="mx-auto max-w-3xl px-4 sm:px-6">
+            <div className="max-w-2xl">
+              <p className="text-xs font-medium uppercase tracking-[0.18em] text-muted-foreground">
+                Frequently asked questions
+              </p>
+              <h2 className="mt-3 text-3xl font-semibold tracking-tight text-primary sm:text-4xl">
+                Questions, answered clearly
+              </h2>
+            </div>
+            <Accordion type="single" collapsible className="mt-10">
+              {faqs.map((f) => (
+                <AccordionItem key={f.q} value={f.q}>
+                  <AccordionTrigger className="text-base font-semibold text-primary">
+                    {f.q}
+                  </AccordionTrigger>
+                  <AccordionContent className="text-sm leading-relaxed text-muted-foreground">
+                    {f.a}
+                  </AccordionContent>
+                </AccordionItem>
+              ))}
+            </Accordion>
+          </div>
+        </section>
+
         {/* WhatsApp CTA */}
+
         <section className="bg-primary py-20 text-primary-foreground">
           <div className="mx-auto max-w-3xl px-4 text-center sm:px-6">
             <h2 className="text-balance text-3xl font-semibold tracking-tight sm:text-4xl">
               Ready for a calm, structured conversation?
             </h2>
             <p className="mx-auto mt-5 max-w-xl text-primary-foreground/70">
-              Share your requirement in a short WhatsApp message. An advisor will respond during
-              working hours — no obligation, no pressure.
+              Prefer a structured discussion? Schedule a consultation at our Hyderabad office or
+              start with a short WhatsApp message to discuss your requirement.
             </p>
+
             <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
               <a
                 href={waLink(
