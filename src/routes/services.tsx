@@ -35,7 +35,35 @@ import { PageHero } from "@/components/common/PageHero";
 import { MAPS_URL, OFFICE_ADDRESS_LINES, PHONE, PHONE_DISPLAY, waLink } from "@/lib/contact";
 
 
+const faqs = [
+  {
+    q: "Is CredUnique a bank or NBFC?",
+    a: "No. CredUnique is a financial consultation and loan guidance brand. We assist with eligibility understanding, documentation guidance, and lender coordination. Loan approval is always subject to lender policies.",
+  },
+  {
+    q: "Does CredUnique guarantee loan approval?",
+    a: "No. Loan approval, sanction amount, interest rate, and processing timeline depend on lender evaluation, applicant profile, documentation, and applicable policies.",
+  },
+  {
+    q: "Can I visit the CredUnique office?",
+    a: "Yes. Physical consultation is available at our Ameerpet, Hyderabad office by appointment. Discussions can also begin through WhatsApp or phone.",
+  },
+  {
+    q: "What types of loans does CredUnique assist with?",
+    a: "Business loans, working capital funding, loan against property, home loans, professional loans, personal loans, education loans, vehicle loans, equipment finance, and MSME funding.",
+  },
+  {
+    q: "What documents are usually required?",
+    a: "Requirements vary by loan type. Common documents include KYC, income proof, bank statements, business documents, property documents where applicable, and existing loan details.",
+  },
+  {
+    q: "Why should I speak to an advisor before applying?",
+    a: "Professional guidance can help identify eligibility factors, documentation gaps, suitable lender options, practical timelines, and funding structures before submission.",
+  },
+];
+
 export const Route = createFileRoute("/services")({
+
   head: () => ({
     meta: [
       { title: "Services — CredUnique Financial Guidance" },
