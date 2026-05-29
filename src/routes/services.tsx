@@ -229,24 +229,41 @@ const trustItems = [
   },
 ];
 
-const fundingSolutions = [
+type LandingPath =
+  | "/business-loan-consultant-hyderabad"
+  | "/loan-against-property-hyderabad"
+  | "/working-capital-funding-hyderabad";
+
+type FundingSolution = {
+  icon: React.ComponentType<{ className?: string }>;
+  title: string;
+  desc: string;
+  slug: string;
+  /** When set, the card links to a dedicated SEO landing page. */
+  landing?: LandingPath;
+};
+
+const fundingSolutions: FundingSolution[] = [
   {
     icon: Building2,
     title: "Business Loans",
     desc: "Growth and expansion funding aligned to your business profile.",
     slug: "business-commercial-funding",
+    landing: "/business-loan-consultant-hyderabad",
   },
   {
     icon: Wallet,
     title: "Working Capital Funding",
     desc: "OD, CC and cash-flow facilities for day-to-day operations.",
     slug: "business-commercial-funding",
+    landing: "/working-capital-funding-hyderabad",
   },
   {
     icon: HomeIcon,
     title: "Loan Against Property",
     desc: "Secured funding against residential or commercial property.",
     slug: "property-mortgage-solutions",
+    landing: "/loan-against-property-hyderabad",
   },
   {
     icon: Stethoscope,
