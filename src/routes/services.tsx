@@ -3,8 +3,8 @@ import {
   ArrowRight,
   Award,
   Building2,
-  CalendarCheck,
   Car,
+
   Compass,
   FileText,
   GraduationCap,
