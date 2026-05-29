@@ -15,6 +15,7 @@ import { Route as ServicesRouteImport } from './routes/services'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as DisclaimerRouteImport } from './routes/disclaimer'
 import { Route as ContactRouteImport } from './routes/contact'
+import { Route as BusinessLoanConsultantHyderabadRouteImport } from './routes/business-loan-consultant-hyderabad'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as EmailUnsubscribeRouteImport } from './routes/email/unsubscribe'
@@ -54,6 +55,12 @@ const ContactRoute = ContactRouteImport.update({
   path: '/contact',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BusinessLoanConsultantHyderabadRoute =
+  BusinessLoanConsultantHyderabadRouteImport.update({
+    id: '/business-loan-consultant-hyderabad',
+    path: '/business-loan-consultant-hyderabad',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const AboutRoute = AboutRouteImport.update({
   id: '/about',
   path: '/about',
@@ -101,6 +108,7 @@ const LovableEmailQueueProcessRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/business-loan-consultant-hyderabad': typeof BusinessLoanConsultantHyderabadRoute
   '/contact': typeof ContactRoute
   '/disclaimer': typeof DisclaimerRoute
   '/privacy': typeof PrivacyRoute
@@ -117,6 +125,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/business-loan-consultant-hyderabad': typeof BusinessLoanConsultantHyderabadRoute
   '/contact': typeof ContactRoute
   '/disclaimer': typeof DisclaimerRoute
   '/privacy': typeof PrivacyRoute
@@ -134,6 +143,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/business-loan-consultant-hyderabad': typeof BusinessLoanConsultantHyderabadRoute
   '/contact': typeof ContactRoute
   '/disclaimer': typeof DisclaimerRoute
   '/privacy': typeof PrivacyRoute
@@ -152,6 +162,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/about'
+    | '/business-loan-consultant-hyderabad'
     | '/contact'
     | '/disclaimer'
     | '/privacy'
@@ -168,6 +179,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/about'
+    | '/business-loan-consultant-hyderabad'
     | '/contact'
     | '/disclaimer'
     | '/privacy'
@@ -184,6 +196,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/about'
+    | '/business-loan-consultant-hyderabad'
     | '/contact'
     | '/disclaimer'
     | '/privacy'
@@ -201,6 +214,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AboutRoute: typeof AboutRoute
+  BusinessLoanConsultantHyderabadRoute: typeof BusinessLoanConsultantHyderabadRoute
   ContactRoute: typeof ContactRoute
   DisclaimerRoute: typeof DisclaimerRoute
   PrivacyRoute: typeof PrivacyRoute
@@ -257,6 +271,13 @@ declare module '@tanstack/react-router' {
       path: '/contact'
       fullPath: '/contact'
       preLoaderRoute: typeof ContactRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/business-loan-consultant-hyderabad': {
+      id: '/business-loan-consultant-hyderabad'
+      path: '/business-loan-consultant-hyderabad'
+      fullPath: '/business-loan-consultant-hyderabad'
+      preLoaderRoute: typeof BusinessLoanConsultantHyderabadRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/about': {
@@ -321,6 +342,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
+  BusinessLoanConsultantHyderabadRoute: BusinessLoanConsultantHyderabadRoute,
   ContactRoute: ContactRoute,
   DisclaimerRoute: DisclaimerRoute,
   PrivacyRoute: PrivacyRoute,
@@ -337,3 +359,13 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
