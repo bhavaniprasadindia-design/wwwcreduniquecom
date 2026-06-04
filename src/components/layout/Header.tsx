@@ -22,11 +22,15 @@ export function Header() {
           <img
             src={logoHorizontal}
             alt="CredUnique — Strategic Loan Guidance"
+            width={1648}
+            height={424}
             className="hidden h-12 w-auto md:block lg:h-14"
           />
           <img
             src={logoHorizontal}
             alt="CredUnique"
+            width={1648}
+            height={424}
             className="h-11 w-auto md:hidden"
           />
         </Link>
@@ -64,7 +68,7 @@ export function Header() {
             </SheetTrigger>
             <SheetContent side="right" className="w-72">
               <SheetTitle className="mb-6 flex items-center">
-                <img src={logoHorizontal} alt="CredUnique" className="h-14 w-auto" />
+                <img src={logoHorizontal} alt="CredUnique" width={1648} height={424} className="h-14 w-auto" />
               </SheetTitle>
               <div className="flex flex-col gap-1">
                 {nav.map((n) => (
