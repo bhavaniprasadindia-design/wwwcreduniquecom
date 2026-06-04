@@ -4,6 +4,7 @@ import {
   EMAIL_INFO,
   FACEBOOK_URL,
   INSTAGRAM_URL,
+  LINKEDIN_URL,
   PHONE,
   waLink,
 } from "@/lib/contact";
