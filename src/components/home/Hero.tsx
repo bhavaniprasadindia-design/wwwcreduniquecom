@@ -117,7 +117,7 @@ function DashboardMock() {
             </div>
             <div>
               <p className="text-xs font-semibold text-white">Loan Overview</p>
-              <p className="text-[10px] uppercase tracking-wider text-white/50">Live status</p>
+              <p className="text-[10px] uppercase tracking-wider text-white/75">Live status</p>
             </div>
           </div>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-[#16A34A]/15 px-2 py-0.5 text-[10px] font-medium text-[#86EFAC]">

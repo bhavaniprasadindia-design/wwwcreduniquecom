@@ -19,6 +19,8 @@ export function Footer() {
             <img
               src={logoHorizontalWhite}
               alt="CredUnique — Strategic Loan Guidance"
+              width={1648}
+              height={424}
               className="h-10 w-auto sm:h-12"
             />
             <p className="mt-2 text-[10px] font-medium uppercase tracking-[0.22em] text-primary-foreground/65">
@@ -127,7 +129,7 @@ export function Footer() {
             </Link>
           </div>
         </div>
-        <p className="mt-4 text-xs text-primary-foreground/45">
+        <p className="mt-4 text-xs text-primary-foreground/70">
           Loans are subject to lender approval and applicable T&amp;Cs.
         </p>
       </div>
