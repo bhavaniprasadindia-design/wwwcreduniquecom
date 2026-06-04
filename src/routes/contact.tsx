@@ -3,6 +3,9 @@ import { createFileRoute } from "@tanstack/react-router";
 import {
   Clock,
   ExternalLink,
+  Facebook,
+  Instagram,
+  Linkedin,
   Mail,
   MapPin,
   MessageCircle,
