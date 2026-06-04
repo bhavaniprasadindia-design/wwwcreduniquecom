@@ -98,7 +98,7 @@ export function Footer() {
                 aria-label="Instagram"
                 className="flex size-9 items-center justify-center rounded-md border border-primary-foreground/20 hover:bg-primary-foreground/10"
               >
-              <Instagram className="size-4" />
+                <Instagram className="size-4" />
               </a>
               <a
                 href={LINKEDIN_URL}
