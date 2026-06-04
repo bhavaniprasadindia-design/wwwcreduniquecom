@@ -1,9 +1,10 @@
 import { Link } from "@tanstack/react-router";
-import { Facebook, Instagram, Mail, MapPin, MessageCircle, Phone } from "lucide-react";
+import { Facebook, Instagram, Linkedin, Mail, MapPin, MessageCircle, Phone } from "lucide-react";
 import {
   EMAIL_INFO,
   FACEBOOK_URL,
   INSTAGRAM_URL,
+  LINKEDIN_URL,
   PHONE,
   waLink,
 } from "@/lib/contact";
@@ -98,6 +99,15 @@ export function Footer() {
                 className="flex size-9 items-center justify-center rounded-md border border-primary-foreground/20 hover:bg-primary-foreground/10"
               >
                 <Instagram className="size-4" />
+              </a>
+              <a
+                href={LINKEDIN_URL}
+                target="_blank"
+                rel="noreferrer"
+                aria-label="LinkedIn"
+                className="flex size-9 items-center justify-center rounded-md border border-primary-foreground/20 hover:bg-primary-foreground/10"
+              >
+                <Linkedin className="size-4" />
               </a>
             </div>
           </div>

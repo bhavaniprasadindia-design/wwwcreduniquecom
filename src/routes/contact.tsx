@@ -3,6 +3,9 @@ import { createFileRoute } from "@tanstack/react-router";
 import {
   Clock,
   ExternalLink,
+  Facebook,
+  Instagram,
+  Linkedin,
   Mail,
   MapPin,
   MessageCircle,
@@ -21,6 +24,9 @@ import {
   BUSINESS_HOURS,
   EMAIL_INFO,
   EMAIL_SUPPORT,
+  FACEBOOK_URL,
+  INSTAGRAM_URL,
+  LINKEDIN_URL,
   MAPS_URL,
   OFFICE_ADDRESS_LINES,
   PHONE,
@@ -361,6 +367,41 @@ function MainContact({
                 </div>
               </div>
             </dl>
+
+            <div className="mt-10">
+              <p className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
+                Follow us
+              </p>
+              <div className="mt-4 flex gap-3">
+                <a
+                  href={FACEBOOK_URL}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label="Facebook"
+                  className="flex size-9 items-center justify-center rounded-md border border-border text-muted-foreground transition-colors hover:border-primary/40 hover:bg-primary/5 hover:text-primary"
+                >
+                  <Facebook className="size-4" />
+                </a>
+                <a
+                  href={INSTAGRAM_URL}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label="Instagram"
+                  className="flex size-9 items-center justify-center rounded-md border border-border text-muted-foreground transition-colors hover:border-primary/40 hover:bg-primary/5 hover:text-primary"
+                >
+                  <Instagram className="size-4" />
+                </a>
+                <a
+                  href={LINKEDIN_URL}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label="LinkedIn"
+                  className="flex size-9 items-center justify-center rounded-md border border-border text-muted-foreground transition-colors hover:border-primary/40 hover:bg-primary/5 hover:text-primary"
+                >
+                  <Linkedin className="size-4" />
+                </a>
+              </div>
+            </div>
           </div>
 
           <div className="lg:pl-4">
