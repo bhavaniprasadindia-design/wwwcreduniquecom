@@ -41,13 +41,13 @@ export function Hero() {
           </span>
 
           <h1 className="mt-5 text-balance text-[2rem] font-bold leading-[1.1] tracking-tight text-white sm:text-5xl md:text-[3.25rem]">
-            Strategic Financial Guidance
-            <span className="block text-white/95">for Individuals & Businesses</span>
+            Strategic Loan Guidance, Business Banking Solutions
+            <span className="block text-white/95">&amp; Financial Advisory</span>
           </h1>
 
           <p className="mt-5 max-w-xl text-pretty text-[15px] leading-relaxed text-white/75 sm:text-[17px]">
-            Customized banking guidance, documentation support and financial consultation —
-            engineered for structured approvals and long-term growth.
+            Customized funding guidance, business banking solutions, documentation support and
+            financial consultation for individuals, professionals, MSMEs and growing enterprises.
           </p>
 
           {/* CTAs */}
