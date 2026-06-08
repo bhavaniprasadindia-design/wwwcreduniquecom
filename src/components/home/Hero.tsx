@@ -91,6 +91,7 @@ export function Hero() {
             <span className="inline-flex items-center gap-1.5"><Lock className="size-3.5" /> Confidential Process</span>
             <span className="inline-flex items-center gap-1.5"><Building2 className="size-3.5" /> Multi-Bank Network</span>
             <span className="inline-flex items-center gap-1.5"><ShieldCheck className="size-3.5" /> Advisor-Led</span>
+            <span className="inline-flex items-center gap-1.5"><BadgeCheck className="size-3.5" /> MSME Funding Support</span>
           </div>
         </div>
 
