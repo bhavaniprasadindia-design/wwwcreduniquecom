@@ -28,7 +28,8 @@ export function Footer() {
             </p>
 
             <p className="mt-6 text-sm leading-relaxed text-primary-foreground/75">
-              Structured, advisor-first loan guidance for businesses and professionals across India.
+              Strategic loan guidance, business banking solutions and financial advisory services
+              for individuals, professionals and businesses across India.
             </p>
             <p className="mt-4 text-xs text-primary-foreground/55">
               Powered by Gouranga Technologies LLP
