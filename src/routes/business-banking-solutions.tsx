@@ -628,16 +628,16 @@ function BusinessBankingPage() {
             <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {[
                 {
+                  icon: Building2,
+                  title: "Industries We Serve",
+                  desc: "Funding and banking guidance tailored to your industry and operations.",
+                  to: "/industries-we-serve" as const,
+                },
+                {
                   icon: Wallet,
                   title: "Working Capital Funding",
                   desc: "OD, CC and cash-flow facilities for day-to-day operations.",
                   to: "/working-capital-funding-hyderabad" as const,
-                },
-                {
-                  icon: Building2,
-                  title: "Business Loan Guidance",
-                  desc: "Growth and expansion funding aligned to your business profile.",
-                  to: "/business-loan-consultant-hyderabad" as const,
                 },
                 {
                   icon: Banknote,

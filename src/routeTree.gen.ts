@@ -15,6 +15,7 @@ import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as ServicesRouteImport } from './routes/services'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as LoanAgainstPropertyHyderabadRouteImport } from './routes/loan-against-property-hyderabad'
+import { Route as IndustriesWeServeRouteImport } from './routes/industries-we-serve'
 import { Route as DisclaimerRouteImport } from './routes/disclaimer'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as BusinessLoanConsultantHyderabadRouteImport } from './routes/business-loan-consultant-hyderabad'
@@ -60,6 +61,11 @@ const LoanAgainstPropertyHyderabadRoute =
     path: '/loan-against-property-hyderabad',
     getParentRoute: () => rootRouteImport,
   } as any)
+const IndustriesWeServeRoute = IndustriesWeServeRouteImport.update({
+  id: '/industries-we-serve',
+  path: '/industries-we-serve',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DisclaimerRoute = DisclaimerRouteImport.update({
   id: '/disclaimer',
   path: '/disclaimer',
@@ -133,6 +139,7 @@ export interface FileRoutesByFullPath {
   '/business-loan-consultant-hyderabad': typeof BusinessLoanConsultantHyderabadRoute
   '/contact': typeof ContactRoute
   '/disclaimer': typeof DisclaimerRoute
+  '/industries-we-serve': typeof IndustriesWeServeRoute
   '/loan-against-property-hyderabad': typeof LoanAgainstPropertyHyderabadRoute
   '/privacy': typeof PrivacyRoute
   '/services': typeof ServicesRoute
@@ -153,6 +160,7 @@ export interface FileRoutesByTo {
   '/business-loan-consultant-hyderabad': typeof BusinessLoanConsultantHyderabadRoute
   '/contact': typeof ContactRoute
   '/disclaimer': typeof DisclaimerRoute
+  '/industries-we-serve': typeof IndustriesWeServeRoute
   '/loan-against-property-hyderabad': typeof LoanAgainstPropertyHyderabadRoute
   '/privacy': typeof PrivacyRoute
   '/services': typeof ServicesRoute
@@ -174,6 +182,7 @@ export interface FileRoutesById {
   '/business-loan-consultant-hyderabad': typeof BusinessLoanConsultantHyderabadRoute
   '/contact': typeof ContactRoute
   '/disclaimer': typeof DisclaimerRoute
+  '/industries-we-serve': typeof IndustriesWeServeRoute
   '/loan-against-property-hyderabad': typeof LoanAgainstPropertyHyderabadRoute
   '/privacy': typeof PrivacyRoute
   '/services': typeof ServicesRoute
@@ -196,6 +205,7 @@ export interface FileRouteTypes {
     | '/business-loan-consultant-hyderabad'
     | '/contact'
     | '/disclaimer'
+    | '/industries-we-serve'
     | '/loan-against-property-hyderabad'
     | '/privacy'
     | '/services'
@@ -216,6 +226,7 @@ export interface FileRouteTypes {
     | '/business-loan-consultant-hyderabad'
     | '/contact'
     | '/disclaimer'
+    | '/industries-we-serve'
     | '/loan-against-property-hyderabad'
     | '/privacy'
     | '/services'
@@ -236,6 +247,7 @@ export interface FileRouteTypes {
     | '/business-loan-consultant-hyderabad'
     | '/contact'
     | '/disclaimer'
+    | '/industries-we-serve'
     | '/loan-against-property-hyderabad'
     | '/privacy'
     | '/services'
@@ -257,6 +269,7 @@ export interface RootRouteChildren {
   BusinessLoanConsultantHyderabadRoute: typeof BusinessLoanConsultantHyderabadRoute
   ContactRoute: typeof ContactRoute
   DisclaimerRoute: typeof DisclaimerRoute
+  IndustriesWeServeRoute: typeof IndustriesWeServeRoute
   LoanAgainstPropertyHyderabadRoute: typeof LoanAgainstPropertyHyderabadRoute
   PrivacyRoute: typeof PrivacyRoute
   ServicesRoute: typeof ServicesRoute
@@ -313,6 +326,13 @@ declare module '@tanstack/react-router' {
       path: '/loan-against-property-hyderabad'
       fullPath: '/loan-against-property-hyderabad'
       preLoaderRoute: typeof LoanAgainstPropertyHyderabadRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/industries-we-serve': {
+      id: '/industries-we-serve'
+      path: '/industries-we-serve'
+      fullPath: '/industries-we-serve'
+      preLoaderRoute: typeof IndustriesWeServeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/disclaimer': {
@@ -409,6 +429,7 @@ const rootRouteChildren: RootRouteChildren = {
   BusinessLoanConsultantHyderabadRoute: BusinessLoanConsultantHyderabadRoute,
   ContactRoute: ContactRoute,
   DisclaimerRoute: DisclaimerRoute,
+  IndustriesWeServeRoute: IndustriesWeServeRoute,
   LoanAgainstPropertyHyderabadRoute: LoanAgainstPropertyHyderabadRoute,
   PrivacyRoute: PrivacyRoute,
   ServicesRoute: ServicesRoute,
