@@ -17,13 +17,13 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "CredUnique offers structured, advisor-first loan guidance across business loans, LAP, working capital, personal loans and financial consultation in India.",
+          "Strategic loan guidance, business banking solutions and financial advisory for individuals, professionals, MSMEs and growing enterprises across India.",
       },
       { property: "og:title", content: "CredUnique — Strategic Loan Guidance" },
       {
         property: "og:description",
         content:
-          "Professional, transparent loan guidance for businesses and professionals across India.",
+          "Strategic loan guidance, business banking solutions and financial advisory for individuals, professionals and businesses across India.",
       },
       { property: "og:type", content: "website" },
       { property: "og:url", content: "https://www.credunique.com/" },
