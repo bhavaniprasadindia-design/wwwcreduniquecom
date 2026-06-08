@@ -596,6 +596,15 @@ function ServicesPage() {
                         <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
                           {c.description}
                         </p>
+                        {c.slug === "business-banking-solutions" && (
+                          <Link
+                            to="/business-banking-solutions"
+                            className="mt-2.5 inline-flex items-center gap-1 text-sm font-semibold text-accent transition-colors hover:text-accent/80"
+                          >
+                            Explore Business Banking Solutions
+                            <ArrowRight className="size-3.5" />
+                          </Link>
+                        )}
                       </div>
                     </div>
 

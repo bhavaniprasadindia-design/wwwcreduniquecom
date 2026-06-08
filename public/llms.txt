@@ -6,6 +6,7 @@
 
 - [Home](/): Strategic loan guidance and financial consultation overview.
 - [Services](/services): Business, professional, property, personal and vehicle loan guidance categories.
+- [Business Banking Solutions](/business-banking-solutions): Working capital, invoice financing, trade finance, BG/LC and structured funding guidance for MSMEs and enterprises.
 - [About](/about): Our advisory approach, values and team.
 - [Contact](/contact): Talk to an advisor via WhatsApp, phone, or email; Ameerpet, Hyderabad office.
 

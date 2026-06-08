@@ -16,6 +16,7 @@ export const Route = createFileRoute("/sitemap.xml")({
         const entries: SitemapEntry[] = [
           { path: "/", changefreq: "weekly", priority: "1.0" },
           { path: "/services", changefreq: "monthly", priority: "0.9" },
+          { path: "/business-banking-solutions", changefreq: "monthly", priority: "0.8" },
           { path: "/business-loan-consultant-hyderabad", changefreq: "monthly", priority: "0.8" },
           { path: "/loan-against-property-hyderabad", changefreq: "monthly", priority: "0.8" },
           { path: "/working-capital-funding-hyderabad", changefreq: "monthly", priority: "0.8" },
