@@ -54,6 +54,8 @@ const SERVICE_INTEREST_LABELS: Record<string, string> = {
   "property-mortgage-solutions": "Property & Mortgage Solutions",
   "personal-financial-solutions": "Personal Financial Solutions",
   "vehicle-asset-finance": "Vehicle & Asset Finance",
+  "business-banking-solutions": "Business Banking Solutions",
+  "industries-we-serve": "Industry-Specific Financial Guidance",
 };
 
 export const Route = createFileRoute("/contact")({
