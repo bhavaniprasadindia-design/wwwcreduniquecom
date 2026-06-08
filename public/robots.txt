@@ -1,4 +1,6 @@
 User-agent: *
 Allow: /
+Disallow: /api/
+Disallow: /email/
 
 Sitemap: https://www.credunique.com/sitemap.xml
