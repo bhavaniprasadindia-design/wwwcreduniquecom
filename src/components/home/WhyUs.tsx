@@ -1,10 +1,10 @@
 import { Compass, Headphones, ListChecks, ShieldCheck } from "lucide-react";
 
 const items = [
-  { icon: Compass, title: "Practical Guidance", desc: "Real-world advice grounded in your profile and goals." },
+  { icon: Compass, title: "Practical Guidance", desc: "Real-world funding, banking and advisory guidance grounded in your profile and goals." },
   { icon: ListChecks, title: "Structured Approach", desc: "A clear, step-by-step path from enquiry to disbursal." },
   { icon: Headphones, title: "Dedicated Support", desc: "A single point of contact throughout the journey." },
-  { icon: ShieldCheck, title: "Transparent Consultation", desc: "Honest conversations on eligibility, charges and timelines." },
+  { icon: ShieldCheck, title: "Transparent Consultation", desc: "Honest conversations on eligibility, banking solutions, charges and timelines." },
 ];
 
 export function WhyUs() {
