@@ -76,6 +76,7 @@ function Index() {
       <main className="flex-1">
         <Hero />
         <Services />
+        <BeyondLoans />
         <WhyUs />
         <Process />
         <Founder />
