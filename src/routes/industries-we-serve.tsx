@@ -2,7 +2,6 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   ArrowRight,
   Banknote,
-  Briefcase,
   Building2,
   Boxes,
   Calculator,
