@@ -605,6 +605,15 @@ function ServicesPage() {
                             <ArrowRight className="size-3.5" />
                           </Link>
                         )}
+                        {c.slug === "business-funding-solutions" && (
+                          <Link
+                            to="/industries-we-serve"
+                            className="mt-2.5 inline-flex items-center gap-1 text-sm font-semibold text-accent transition-colors hover:text-accent/80"
+                          >
+                            Explore Industries We Serve
+                            <ArrowRight className="size-3.5" />
+                          </Link>
+                        )}
                       </div>
                     </div>
 
