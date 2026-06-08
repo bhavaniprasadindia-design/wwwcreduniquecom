@@ -3,6 +3,7 @@ import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { Hero } from "@/components/home/Hero";
 import { Services } from "@/components/home/Services";
+import { BeyondLoans } from "@/components/home/BeyondLoans";
 import { WhyUs } from "@/components/home/WhyUs";
 import { Process } from "@/components/home/Process";
 import { Founder } from "@/components/home/Founder";
