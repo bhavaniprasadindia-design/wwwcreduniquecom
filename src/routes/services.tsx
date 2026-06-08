@@ -3,23 +3,23 @@ import {
   ArrowRight,
   Award,
   Building2,
-  Car,
   Compass,
-
   FileText,
-  GraduationCap,
   Handshake,
   Headphones,
-  Home as HomeIcon,
   Landmark,
   ListChecks,
   MapPin,
   MessageCircle,
   Phone,
+  Rocket,
   ShieldCheck,
   Stethoscope,
+  TrendingUp,
+  User,
   Users,
   Wallet,
+  Home as HomeIcon,
 } from "lucide-react";
 import { Header } from "@/components/layout/Header";
 import { Breadcrumbs } from "@/components/layout/Breadcrumbs";
@@ -38,45 +38,138 @@ import { MAPS_URL, OFFICE_ADDRESS_LINES, PHONE, PHONE_DISPLAY, waLink } from "@/
 const faqs = [
   {
     q: "Is CredUnique a bank or NBFC?",
-    a: "No. CredUnique is a financial consultation and loan guidance brand. We assist with eligibility understanding, documentation guidance, and lender coordination. Loan approval is always subject to lender policies.",
+    a: "No. CredUnique is an independent financial consultancy and advisory platform. We help individuals, professionals and businesses understand funding options, prepare documentation, evaluate lender suitability and coordinate with lending institutions.",
   },
   {
     q: "Does CredUnique guarantee loan approval?",
-    a: "No. Loan approval, sanction amount, interest rate, and processing timeline depend on lender evaluation, applicant profile, documentation, and applicable policies.",
+    a: "No. Funding approval is solely at the discretion of the respective bank, NBFC or financial institution. CredUnique focuses on improving funding readiness, documentation quality and lender alignment.",
   },
   {
     q: "Can I visit the CredUnique office?",
-    a: "Yes. Physical consultation is available at our Ameerpet, Hyderabad office by appointment. Discussions can also begin through WhatsApp or phone.",
+    a: "Yes. Consultations are available by appointment. Clients may also connect through WhatsApp, phone and online discussions depending on their requirements.",
   },
   {
-    q: "What types of loans does CredUnique assist with?",
-    a: "Business loans, working capital funding, loan against property, home loans, professional loans, personal loans, education loans, vehicle loans, equipment finance, and MSME funding.",
+    q: "What types of funding solutions does CredUnique assist with?",
+    a: "CredUnique assists with individual funding, business loans, working capital finance, business banking facilities, project funding, startup funding readiness and financial advisory requirements.",
   },
   {
     q: "What documents are usually required?",
-    a: "Requirements vary by loan type. Common documents include KYC, income proof, bank statements, business documents, property documents where applicable, and existing loan details.",
+    a: "Documentation varies based on the funding requirement. Common documents may include identity proof, address proof, income records, bank statements, GST records, financial statements and business-related documents.",
   },
   {
     q: "Why should I speak to an advisor before applying?",
-    a: "Professional guidance can help identify eligibility factors, documentation gaps, suitable lender options, practical timelines, and funding structures before submission.",
+    a: "A structured discussion can help identify suitable funding options, improve documentation readiness and reduce avoidable application errors before approaching lenders.",
   },
+  {
+    q: "What is the difference between a Business Loan and a Cash Credit (CC) facility?",
+    a: "A Business Loan is typically sanctioned as a fixed amount with repayment over a defined tenure. A Cash Credit facility is designed to support ongoing working capital requirements and allows businesses to draw funds within an approved limit.",
+  },
+  {
+    q: "What is an Overdraft (OD) facility?",
+    a: "An Overdraft facility allows eligible businesses or individuals to access funds beyond the available account balance up to an approved limit, helping manage short-term cash flow requirements.",
+  },
+  {
+    q: "What is a Line Overdraft (LOD)?",
+    a: "A Line Overdraft provides flexible access to sanctioned funds based on approved limits and agreed banking terms, helping businesses manage operational liquidity.",
+  },
+  {
+    q: "Can CredUnique assist with Cash Credit and Overdraft facilities?",
+    a: "Yes. CredUnique helps eligible businesses understand facility requirements, documentation expectations and available lender options for working capital facilities.",
+  },
+  {
+    q: "What is Invoice Financing?",
+    a: "Invoice financing allows businesses to unlock working capital against eligible invoices or receivables instead of waiting for payment cycles to complete.",
+  },
+  {
+    q: "Can CredUnique assist with Purchase Invoice and Sales Invoice Funding?",
+    a: "Yes. We assist businesses in understanding financing options linked to procurement, receivables and operational cash-flow requirements.",
+  },
+  {
+    q: "What is Trade Finance?",
+    a: "Trade finance refers to banking facilities that support procurement, supplier payments, imports, exports and working capital management across business transactions.",
+  },
+  {
+    q: "Can CredUnique assist with Bank Guarantees (BG) and Letters of Credit (LC)?",
+    a: "Yes. We help businesses understand eligibility, documentation requirements and lender processes related to BG and LC facilities.",
+  },
+  {
+    q: "Can CredUnique assist with Project Finance?",
+    a: "Yes. Subject to project viability, documentation and lender evaluation, we assist businesses in exploring project-based funding opportunities.",
+  },
+  {
+    q: "Do you assist real estate builders and developers?",
+    a: "Yes. CredUnique supports eligible builders and developers in exploring project funding, construction finance and expansion-related funding requirements.",
+  },
+  {
+    q: "Can startups approach CredUnique?",
+    a: "Yes. Startups can approach CredUnique for guidance related to funding readiness, business planning, financial projections and funding preparation.",
+  },
+  {
+    q: "Does CredUnique provide Seed Funding?",
+    a: "CredUnique does not directly provide seed funding. We assist startups in becoming investment-ready through planning, documentation preparation, financial projections and funding-readiness support.",
+  },
+  {
+    q: "What is a Funding Readiness Assessment?",
+    a: "A Funding Readiness Assessment evaluates documentation, financial profile, business structure and funding preparedness before approaching lenders or investors.",
+  },
+  {
+    q: "Can CredUnique help improve my funding profile before approaching lenders?",
+    a: "Yes. We help identify documentation gaps, profile weaknesses and preparation requirements to improve overall funding readiness.",
+  },
+  {
+    q: "Do you only assist customers in Hyderabad?",
+    a: "No. While office consultations are available in Hyderabad, CredUnique supports eligible individuals and businesses across India depending on the requirement and lender availability.",
+  },
+  {
+    q: "Who can approach CredUnique for financial guidance?",
+    a: "CredUnique supports salaried individuals, professionals, MSMEs, business owners, traders, manufacturers, contractors, builders, educational institutions and startups seeking structured funding and banking guidance.",
+  },
+  {
+    q: "What is Working Capital Finance?",
+    a: "Working capital finance helps businesses manage day-to-day operational expenses such as inventory, supplier payments, salaries and cash-flow requirements.",
+  },
+  {
+    q: "What is MSME Funding?",
+    a: "MSME funding refers to financial solutions designed for micro, small and medium enterprises to support growth, operations and expansion.",
+  },
+  {
+    q: "Can CredUnique assist with Machinery and Equipment Finance?",
+    a: "Yes. We help eligible businesses explore financing solutions for machinery purchases, equipment acquisition and operational expansion.",
+  },
+  {
+    q: "How does CredUnique support business owners?",
+    a: "CredUnique provides funding guidance, banking solution discussions, documentation support, lender coordination and financial advisory assistance tailored to business requirements.",
+  },
+  {
+    q: "What industries does CredUnique support?",
+    a: "We work with professionals, traders, manufacturers, contractors, builders, educational institutions, service businesses, startups and MSMEs across various sectors.",
+  },
+];
+
+const categoryNames = [
+  "Individual Funding Solutions",
+  "Business Funding Solutions",
+  "Business Banking Solutions",
+  "Growth & Expansion Funding",
+  "Startup Funding & Investment Readiness",
+  "Banking & Financial Advisory",
 ];
 
 export const Route = createFileRoute("/services")({
 
   head: () => ({
     meta: [
-      { title: "Services — CredUnique Financial Guidance" },
+      { title: "Funding, Banking & Financial Advisory | CredUnique" },
       {
         name: "description",
         content:
-          "Structured consultation and financial guidance across business, professional, property, personal and vehicle loan categories. Advisor-first, no pressure.",
+          "CredUnique offers advisory-led loan guidance, business banking solutions and financial advisory for individuals, professionals, MSMEs, startups and growing enterprises.",
       },
-      { property: "og:title", content: "Services — CredUnique" },
+      { property: "og:title", content: "Funding, Banking & Financial Advisory — CredUnique" },
       {
         property: "og:description",
         content:
-          "Consultation-oriented financial guidance for businesses, professionals and individuals across India.",
+          "Strategic loan guidance, business banking solutions and financial advisory through a practical, relationship-driven approach.",
       },
       { property: "og:url", content: "https://www.credunique.com/services" },
     ],
@@ -88,13 +181,7 @@ export const Route = createFileRoute("/services")({
           "@context": "https://schema.org",
           "@type": "ItemList",
           name: "CredUnique Services",
-          itemListElement: [
-            "Business & Commercial Funding",
-            "Professional Loans",
-            "Property & Mortgage Solutions",
-            "Personal Financial Solutions",
-            "Vehicle & Asset Finance",
-          ].map((name, i) => ({
+          itemListElement: categoryNames.map((name, i) => ({
             "@type": "Service",
             position: i + 1,
             name,
@@ -135,77 +222,172 @@ type Category = {
 
 const categories: Category[] = [
   {
-    slug: "business-commercial-funding",
-    title: "Business & Commercial Funding",
-    description: "Working capital, expansion and MSME funding for growing businesses.",
+    slug: "individual-funding-solutions",
+    title: "Individual Funding Solutions",
+    description: "Funding support for personal, family, property and educational requirements.",
+    items: [
+      "Personal Loans",
+      "Home Loans",
+      "Construction Loans",
+      "Education Loans",
+      "Vehicle Loans",
+      "Loan Against Property (LAP)",
+    ],
+    icon: User,
+  },
+  {
+    slug: "business-funding-solutions",
+    title: "Business Funding Solutions",
+    description:
+      "Funding solutions designed to support business growth, expansion and operational requirements.",
     items: [
       "Business Loans",
-      "Working Capital",
-      "OD / Cash Credit",
-      "Project Funding",
       "MSME Funding",
-      "School Funding",
+      "Working Capital Finance",
       "Equipment Finance",
+      "Machinery Finance",
+      "Commercial Vehicle Finance",
+      "Professional Practice Funding",
+      "School & Institution Funding",
     ],
     icon: Building2,
   },
   {
-    slug: "professional-loans",
-    title: "Professional Loans",
-    description: "Structured funding for doctors, CAs and practising professionals.",
-    items: ["Doctor Loans", "CA Loans", "Professional Practice Funding"],
-    icon: Stethoscope,
+    slug: "business-banking-solutions",
+    title: "Business Banking Solutions",
+    description:
+      "Structured banking facilities that support cash flow management, trade operations and business continuity.",
+    items: [
+      "Cash Credit (CC) Facilities",
+      "Overdraft (OD) Facilities",
+      "Line Overdraft Solutions",
+      "Purchase Invoice Financing",
+      "Sales Invoice Discounting",
+      "Trade Finance Support",
+      "Bank Guarantee (BG) Assistance",
+      "Letter of Credit (LC) Assistance",
+      "Term Loan Structuring",
+    ],
+    icon: Landmark,
   },
   {
-    slug: "property-mortgage-solutions",
-    title: "Property & Mortgage Solutions",
-    description: "Secured funding against residential and commercial property.",
-    items: ["Home Loans", "Construction Loans", "Loan Against Property", "Mortgage Loans"],
-    icon: HomeIcon,
+    slug: "growth-expansion-funding",
+    title: "Growth & Expansion Funding",
+    description:
+      "Funding solutions for expansion, infrastructure development and large-scale projects.",
+    items: [
+      "Project Finance",
+      "Industrial Expansion Funding",
+      "Factory Setup Funding",
+      "Real Estate Project Finance",
+      "Builder Funding Solutions",
+      "Hospitality Project Funding",
+      "Healthcare Project Funding",
+    ],
+    icon: TrendingUp,
   },
   {
-    slug: "personal-financial-solutions",
-    title: "Personal Financial Solutions",
-    description: "Personal and education funding with clear eligibility guidance.",
-    items: ["Personal Loans", "Education Loans"],
-    icon: GraduationCap,
+    slug: "startup-funding-readiness",
+    title: "Startup Funding & Investment Readiness",
+    description: "Helping startups become funding-ready through structured planning and preparation.",
+    items: [
+      "Startup Funding Guidance",
+      "Seed Funding Preparation",
+      "Investor Readiness Support",
+      "Business Plan Assistance",
+      "Financial Projection Support",
+      "Pitch Deck Guidance",
+    ],
+    icon: Rocket,
   },
   {
-    slug: "vehicle-asset-finance",
-    title: "Vehicle & Asset Finance",
-    description: "Vehicle, commercial asset and machinery financing solutions.",
-    items: ["Vehicle Loans", "Commercial Vehicle Loans", "Machinery Finance"],
-    icon: Car,
+    slug: "banking-financial-advisory",
+    title: "Banking & Financial Advisory",
+    description: "Strategic guidance to improve funding readiness and banking outcomes.",
+    items: [
+      "Funding Readiness Assessment",
+      "Documentation Review",
+      "Financial Profile Evaluation",
+      "Banking Consultation",
+      "Loan Structuring Guidance",
+      "Proposal Preparation Support",
+      "Lender Coordination",
+    ],
+    icon: Compass,
   },
 ];
 
 const whyItems = [
-  { icon: ListChecks, title: "Structured Guidance", desc: "A clear, step-by-step path from enquiry to disbursal." },
-  { icon: MessageCircle, title: "Professional Communication", desc: "Timely, plain-spoken updates at every stage." },
-  { icon: Handshake, title: "Relationship-Oriented", desc: "Consultation built around long-term trust, not one-time sales." },
-  { icon: FileText, title: "Documentation Clarity", desc: "Help organising the right paperwork so reviews move smoothly." },
-  { icon: Headphones, title: "Long-Term Support", desc: "A single advisor stays available beyond disbursal." },
-  { icon: Compass, title: "Practical Guidance", desc: "Honest advice grounded in your profile, goals and timelines." },
+  {
+    icon: Compass,
+    title: "Advisory-Led Approach",
+    desc: "Requirement-focused guidance instead of product pushing.",
+  },
+  {
+    icon: Landmark,
+    title: "Business Banking Understanding",
+    desc: "Support across funding, banking facilities and operational finance requirements.",
+  },
+  {
+    icon: FileText,
+    title: "Structured Documentation Support",
+    desc: "Helping clients improve readiness before approaching lenders.",
+  },
+  {
+    icon: Handshake,
+    title: "Relationship-Based Service",
+    desc: "Long-term support beyond approvals and disbursals.",
+  },
+  {
+    icon: ListChecks,
+    title: "Practical Financial Guidance",
+    desc: "Real-world advice based on profile, requirement and funding suitability.",
+  },
+  {
+    icon: Headphones,
+    title: "Single Point Coordination",
+    desc: "One trusted advisor throughout the funding journey.",
+  },
 ];
 
 const steps = [
-  { n: "01", t: "Requirement Discussion", d: "We listen first — purpose, amount and timelines." },
-  { n: "02", t: "Profile Understanding", d: "Eligibility, income and credit profile assessment." },
-  { n: "03", t: "Documentation Guidance", d: "Clear checklist and review before submission." },
-  { n: "04", t: "Lender Coordination", d: "Right lender match and end-to-end follow-up." },
-  { n: "05", t: "Follow-up Support", d: "Ongoing support until disbursal and beyond." },
+  {
+    n: "01",
+    t: "Requirement Discussion",
+    d: "Understanding funding objectives, timelines and business needs.",
+  },
+  {
+    n: "02",
+    t: "Profile Assessment",
+    d: "Reviewing financial profile, business structure and funding readiness.",
+  },
+  {
+    n: "03",
+    t: "Solution Structuring",
+    d: "Identifying suitable funding, banking or advisory solutions.",
+  },
+  {
+    n: "04",
+    t: "Documentation & Coordination",
+    d: "Preparing documentation and coordinating with relevant institutions.",
+  },
+  {
+    n: "05",
+    t: "Ongoing Support",
+    d: "Assistance through processing, follow-up and post-disbursement guidance.",
+  },
 ];
 
 const trustItems = [
   {
     icon: Award,
     title: "8+ Years of Industry Experience",
-    desc: "Practical guidance backed by years of experience across business, property, professional, and personal funding requirements.",
+    desc: "Practical guidance backed by years of experience across individual funding, business finance, business banking and financial advisory requirements.",
   },
   {
     icon: Users,
     title: "5,000+ Clients Assisted",
-    desc: "Supported individuals, professionals, business owners, and property owners through various funding and financial consultation requirements.",
+    desc: "Supported individuals, professionals, MSMEs, startups and business owners through funding, banking and financial advisory requirements.",
   },
   {
     icon: MapPin,
@@ -214,19 +396,32 @@ const trustItems = [
   },
   {
     icon: Handshake,
-    title: "Advisor-Led Process",
-    desc: "Requirement-focused consultation without pressure-based selling.",
+    title: "Advisory-Led Process",
+    desc: "Requirement-focused guidance and coordination without pressure-based selling.",
   },
   {
     icon: FileText,
-    title: "Documentation Guidance",
-    desc: "Structured assistance before lender submission to help improve file presentation and readiness.",
+    title: "Documentation Support",
+    desc: "Structured assistance to improve funding readiness and file presentation before lender submission.",
   },
   {
     icon: Headphones,
     title: "Continued Support",
     desc: "Guidance through lender coordination, processing stages, and post-disbursal support where applicable.",
   },
+];
+
+const segments = [
+  "Salaried Individuals",
+  "Business Owners",
+  "MSMEs",
+  "Traders & Distributors",
+  "Manufacturers",
+  "Contractors",
+  "Builders & Developers",
+  "Professionals",
+  "Educational Institutions",
+  "Startups & Emerging Businesses",
 ];
 
 type LandingPath =
@@ -248,40 +443,40 @@ const fundingSolutions: FundingSolution[] = [
     icon: Building2,
     title: "Business Loans",
     desc: "Growth and expansion funding aligned to your business profile.",
-    slug: "business-commercial-funding",
+    slug: "business-funding-solutions",
     landing: "/business-loan-consultant-hyderabad",
   },
   {
     icon: Wallet,
     title: "Working Capital Funding",
     desc: "OD, CC and cash-flow facilities for day-to-day operations.",
-    slug: "business-commercial-funding",
+    slug: "business-banking-solutions",
     landing: "/working-capital-funding-hyderabad",
   },
   {
     icon: HomeIcon,
     title: "Loan Against Property",
     desc: "Secured funding against residential or commercial property.",
-    slug: "property-mortgage-solutions",
+    slug: "individual-funding-solutions",
     landing: "/loan-against-property-hyderabad",
   },
   {
     icon: Stethoscope,
     title: "Professional Loans",
     desc: "Structured funding for doctors, CAs and practising professionals.",
-    slug: "professional-loans",
+    slug: "business-funding-solutions",
   },
   {
     icon: Landmark,
     title: "Home Loans",
     desc: "Purchase and construction funding with clear eligibility guidance.",
-    slug: "property-mortgage-solutions",
+    slug: "individual-funding-solutions",
   },
   {
     icon: ListChecks,
     title: "MSME Funding",
     desc: "Scheme-aligned funding support for micro, small and medium enterprises.",
-    slug: "business-commercial-funding",
+    slug: "business-funding-solutions",
   },
 ];
 
@@ -303,18 +498,15 @@ function ServicesPage() {
         {/* Hero */}
         <PageHero
           eyebrow="Our Services"
-          title={
-            <>
-              Financial Guidance Services
-              <span className="block text-white/95">for Individuals & Businesses</span>
-            </>
-          }
-          description="Structured consultation and financial guidance solutions for businesses, professionals and individuals."
+          title={<>Funding, Banking &amp; Financial Solutions</>}
+          description="CredUnique helps individuals, professionals, MSMEs, startups and growing enterprises access structured funding, business banking facilities and financial guidance through a practical, relationship-driven approach."
           badges={[
-            "Home & Property Loans",
-            "Business Funding",
-            "Auto & Personal Loans",
-            "Education Finance",
+            "Individual Funding Solutions",
+            "Business Funding Solutions",
+            "Business Banking Solutions",
+            "Growth & Expansion Funding",
+            "Startup Funding & Investment Readiness",
+            "Banking & Financial Advisory",
           ]}
         />
 
@@ -325,19 +517,22 @@ function ServicesPage() {
               How we work
             </p>
             <h2 className="mt-3 text-3xl font-semibold tracking-tight text-primary sm:text-4xl">
-              Consultation across the categories that matter
+              Strategic Financial Guidance Across Multiple Funding Categories
             </h2>
             <div className="mt-6 space-y-4 text-muted-foreground">
               <p>
-                CredUnique offers consultation-oriented support across multiple financial and loan
-                categories. Every engagement begins with a conversation — we take time to
-                understand your requirement before discussing structure, documentation or lender
-                fit.
+                CredUnique supports individuals, professionals, business owners, MSMEs, startups and
+                growing enterprises through structured funding guidance, banking solutions and
+                financial advisory support.
               </p>
               <p>
-                Our approach is relationship-driven and grounded in clear communication. You get a
-                single advisor, a structured process and practical guidance tailored to your
-                profile.
+                Every engagement begins with understanding the requirement, assessing readiness and
+                identifying suitable funding or banking solutions before discussing lenders or
+                documentation.
+              </p>
+              <p>
+                Our advisory-led approach focuses on clarity, practical guidance and long-term
+                relationships rather than transactional selling.
               </p>
             </div>
           </div>
@@ -352,7 +547,7 @@ function ServicesPage() {
                   Service categories
                 </p>
                 <h2 className="mt-3 text-3xl font-semibold tracking-tight text-primary sm:text-4xl">
-                  Professional guidance across five categories
+                  Professional guidance across six categories
                 </h2>
               </div>
               <div className="hidden text-xs font-medium uppercase tracking-[0.18em] text-muted-foreground sm:block">
@@ -448,7 +643,7 @@ function ServicesPage() {
                 Why CredUnique
               </p>
               <h2 className="mt-3 text-3xl font-semibold tracking-tight text-primary sm:text-4xl">
-                Consultation built on trust
+                Advisory-led guidance built on trust
               </h2>
             </div>
             <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -498,7 +693,7 @@ function ServicesPage() {
                 Trust & credibility
               </p>
               <h2 className="mt-3 text-3xl font-semibold tracking-tight text-primary sm:text-4xl">
-                Why Businesses & Professionals Choose CredUnique
+                Why Individuals & Businesses Choose CredUnique
               </h2>
             </div>
             <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -527,12 +722,13 @@ function ServicesPage() {
                   Local consultation
                 </p>
                 <h2 className="mt-3 text-3xl font-semibold tracking-tight text-primary sm:text-4xl">
-                  Loan Guidance & Financial Consultation in Hyderabad
+                  Funding, Banking & Financial Advisory in Hyderabad
                 </h2>
                 <div className="mt-6 space-y-4 text-muted-foreground">
                   <p>
-                    CredUnique supports business owners, professionals, salaried individuals, and
-                    property owners through structured financial consultation and loan guidance.
+                    CredUnique supports individuals, professionals, business owners, MSMEs and
+                    startups through structured funding guidance, business banking solutions and
+                    financial advisory support.
                   </p>
                   <p>
                     Consultations are available through WhatsApp, phone, and office appointments at
@@ -542,9 +738,9 @@ function ServicesPage() {
                 </div>
                 <ul className="mt-6 grid gap-3 sm:grid-cols-2">
                   {[
-                    "Transparent, advisor-first guidance",
-                    "Eligibility assessment",
-                    "Documentation guidance",
+                    "Transparent, advisory-first guidance",
+                    "Funding readiness assessment",
+                    "Documentation support",
                     "Lender coordination support",
                   ].map((point) => (
                     <li key={point} className="flex items-start gap-2.5 text-sm text-foreground/80">
@@ -649,6 +845,35 @@ function ServicesPage() {
           </div>
         </section>
 
+        {/* Who We Serve */}
+        <section className="border-b border-border bg-background py-16 sm:py-20">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6">
+            <div className="max-w-2xl">
+              <p className="text-xs font-medium uppercase tracking-[0.18em] text-muted-foreground">
+                Who we serve
+              </p>
+              <h2 className="mt-3 text-3xl font-semibold tracking-tight text-primary sm:text-4xl">
+                Who We Serve
+              </h2>
+              <p className="mt-4 text-muted-foreground">
+                CredUnique supports funding, banking and financial guidance requirements across
+                diverse customer segments.
+              </p>
+            </div>
+            <ul className="mt-10 flex flex-wrap gap-2.5 sm:gap-3">
+              {segments.map((seg) => (
+                <li
+                  key={seg}
+                  className="flex items-center gap-2 rounded-lg border border-border bg-card px-3.5 py-2 text-sm font-medium text-foreground/85 shadow-sm"
+                >
+                  <Users className="size-4 shrink-0 text-accent" />
+                  {seg}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
         {/* FAQ */}
         <section className="border-b border-border bg-background py-16 sm:py-20">
           <div className="mx-auto max-w-3xl px-4 sm:px-6">
@@ -680,17 +905,19 @@ function ServicesPage() {
         <section className="bg-primary py-20 text-primary-foreground">
           <div className="mx-auto max-w-3xl px-4 text-center sm:px-6">
             <h2 className="text-balance text-3xl font-semibold tracking-tight sm:text-4xl">
-              Ready for a calm, structured conversation?
+              Need Funding, Banking or Financial Guidance?
             </h2>
             <p className="mx-auto mt-5 max-w-xl text-primary-foreground/70">
-              Prefer a structured discussion? Schedule a consultation at our Hyderabad office or
-              start with a short WhatsApp message to discuss your requirement.
+              Whether you are looking for personal funding, business finance, working capital
+              solutions, business banking facilities, project funding or financial advisory support,
+              CredUnique can help you explore suitable options through structured consultation and
+              lender coordination.
             </p>
 
             <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
               <a
                 href={waLink(
-                  "Hello CredUnique, I would like to discuss my financial and loan requirement.",
+                  "Hello CredUnique, I would like to discuss my funding, banking or financial advisory requirement.",
                 )}
                 target="_blank"
                 rel="noreferrer"
@@ -708,7 +935,7 @@ function ServicesPage() {
                   variant="outline"
                   className="h-12 border-primary-foreground/25 bg-transparent px-6 text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground"
                 >
-                  <ShieldCheck /> Contact CredUnique
+                  <ShieldCheck /> Schedule a Consultation
                 </Button>
               </Link>
             </div>
