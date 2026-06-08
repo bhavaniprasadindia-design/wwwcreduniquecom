@@ -29,8 +29,8 @@ export function WhatsAppBanner() {
           Have a question? Start with a short WhatsApp message.
         </h2>
         <p className="mx-auto mt-5 max-w-xl text-primary-foreground/75">
-          Share your requirement in a few lines. An advisor will respond during working hours —
-          no obligation, no follow-up calls unless you ask.
+          Share your funding, banking or financial requirement in a few lines. An advisor will
+          respond during working hours with guidance tailored to your situation.
         </p>
         <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
           <a href={waLink()} target="_blank" rel="noreferrer">
