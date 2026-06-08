@@ -1,37 +1,52 @@
-import { ArrowUpRight, Briefcase, Building2, FileText, Home, User, Wallet } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import {
+  ArrowUpRight,
+  Banknote,
+  Building2,
+  FileText,
+  Landmark,
+  TrendingUp,
+  User,
+} from "lucide-react";
 
 const services = [
   {
-    icon: Building2,
-    title: "Business Loans",
-    desc: "Growth, expansion and working-purpose funding tailored to your business profile.",
-  },
-  {
-    icon: Home,
-    title: "Loan Against Property",
-    desc: "Unlock the value of residential or commercial property with structured advice.",
-  },
-  {
     icon: User,
-    title: "Personal Loans",
-    desc: "Salaried and self-employed personal funding with clear eligibility guidance.",
+    title: "Individual Funding Solutions",
+    desc: "Personal, home, education, vehicle and property-backed funding guidance.",
+    to: "/services",
   },
   {
-    icon: Wallet,
-    title: "Working Capital",
-    desc: "Cash-flow, OD and CC facilities aligned to your operating cycle.",
+    icon: Building2,
+    title: "Business Funding Solutions",
+    desc: "Business loans, MSME funding, machinery finance and working capital support.",
+    to: "/services",
   },
   {
-    icon: Briefcase,
-    title: "Banking Guidance",
-    desc: "Independent guidance on structuring, eligibility and lender selection.",
+    icon: Landmark,
+    title: "Business Banking Solutions",
+    desc: "Cash Credit (CC), Overdraft (OD), Invoice Financing, Trade Finance, BG and LC guidance.",
+    to: "/business-banking-solutions",
+  },
+  {
+    icon: TrendingUp,
+    title: "Growth & Expansion Funding",
+    desc: "Project finance, builder funding, industrial expansion and growth planning.",
+    to: "/services",
+  },
+  {
+    icon: Banknote,
+    title: "Banking & Financial Advisory",
+    desc: "Funding readiness assessments, financial evaluation and lender coordination.",
+    to: "/services",
   },
   {
     icon: FileText,
-    title: "Documentation Support",
-    desc: "Reviewed, organised and submission-ready paperwork — handled end-to-end.",
+    title: "Documentation & Structuring Support",
+    desc: "Professional documentation review, proposal preparation and submission support.",
+    to: "/contact",
   },
-];
+] as const;
 
 export function Services() {
   return (
@@ -40,18 +55,21 @@ export function Services() {
         <div className="max-w-2xl">
           <p className="text-xs font-semibold uppercase tracking-[0.22em] text-accent">What we do</p>
           <h2 className="mt-3 text-3xl font-bold tracking-tight text-primary sm:text-[2.4rem]">
-            A complete spectrum of structured financing
+            Funding, Banking & Financial Solutions
           </h2>
           <p className="mt-4 text-muted-foreground">
-            Each engagement starts with understanding your situation — not pushing a product.
+            Every engagement starts with understanding your requirement, evaluating suitability and
+            identifying appropriate funding, banking or advisory solutions before discussing lenders
+            or documentation.
           </p>
         </div>
 
         <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {services.map(({ icon: Icon, title, desc }) => (
-            <div
+          {services.map(({ icon: Icon, title, desc, to }) => (
+            <Link
               key={title}
-              className="group relative overflow-hidden rounded-2xl border border-border bg-card p-7 transition-all duration-300 hover:-translate-y-1 hover:border-accent/60"
+              to={to}
+              className="group relative block overflow-hidden rounded-2xl border border-border bg-card p-7 transition-all duration-300 hover:-translate-y-1 hover:border-accent/60"
               style={{ boxShadow: "var(--shadow-card)" }}
             >
               <div
@@ -70,7 +88,7 @@ export function Services() {
               </div>
               <h3 className="mt-5 text-lg font-semibold text-primary">{title}</h3>
               <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{desc}</p>
-            </div>
+            </Link>
           ))}
         </div>
       </div>

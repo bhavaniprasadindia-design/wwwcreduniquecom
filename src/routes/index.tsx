@@ -3,6 +3,7 @@ import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { Hero } from "@/components/home/Hero";
 import { Services } from "@/components/home/Services";
+import { BeyondLoans } from "@/components/home/BeyondLoans";
 import { WhyUs } from "@/components/home/WhyUs";
 import { Process } from "@/components/home/Process";
 import { Founder } from "@/components/home/Founder";
@@ -16,13 +17,13 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "CredUnique offers structured, advisor-first loan guidance across business loans, LAP, working capital, personal loans and financial consultation in India.",
+          "Strategic loan guidance, business banking solutions and financial advisory for individuals, professionals, MSMEs and growing enterprises across India.",
       },
       { property: "og:title", content: "CredUnique — Strategic Loan Guidance" },
       {
         property: "og:description",
         content:
-          "Professional, transparent loan guidance for businesses and professionals across India.",
+          "Strategic loan guidance, business banking solutions and financial advisory for individuals, professionals and businesses across India.",
       },
       { property: "og:type", content: "website" },
       { property: "og:url", content: "https://www.credunique.com/" },
@@ -75,6 +76,7 @@ function Index() {
       <main className="flex-1">
         <Hero />
         <Services />
+        <BeyondLoans />
         <WhyUs />
         <Process />
         <Founder />

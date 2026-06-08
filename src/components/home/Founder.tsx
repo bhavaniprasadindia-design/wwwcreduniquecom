@@ -1,4 +1,5 @@
-import { Handshake, ShieldCheck, Sparkles } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { ArrowRight, Handshake, ShieldCheck, Sparkles } from "lucide-react";
 
 export function Founder() {
   return (
@@ -16,12 +17,22 @@ export function Founder() {
               explain the structure plainly, and coordinate with a lender that genuinely fits.
             </p>
             <p>
-              We work with individuals, professionals and business owners across India, and we
-              treat every enquiry with the discretion it deserves.
+              We work with individuals, professionals, MSMEs, traders, manufacturers, contractors,
+              builders, startups and educational institutions across India, and we treat every
+              enquiry with the discretion it deserves.
+            </p>
+            <p>
+              <Link
+                to="/industries-we-serve"
+                className="inline-flex items-center gap-1 text-sm font-medium text-accent transition-colors hover:text-primary"
+              >
+                Explore Industries We Serve <ArrowRight className="size-4" />
+              </Link>
             </p>
           </div>
           <p className="mt-8 text-sm font-medium text-primary">— Team CredUnique</p>
         </div>
+
 
         <div className="lg:col-span-7">
           <div className="grid gap-4 sm:grid-cols-2">

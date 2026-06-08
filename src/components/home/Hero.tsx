@@ -41,13 +41,13 @@ export function Hero() {
           </span>
 
           <h1 className="mt-5 text-balance text-[2rem] font-bold leading-[1.1] tracking-tight text-white sm:text-5xl md:text-[3.25rem]">
-            Strategic Financial Guidance
-            <span className="block text-white/95">for Individuals & Businesses</span>
+            Strategic Loan Guidance, Business Banking Solutions
+            <span className="block text-white/95">&amp; Financial Advisory</span>
           </h1>
 
           <p className="mt-5 max-w-xl text-pretty text-[15px] leading-relaxed text-white/75 sm:text-[17px]">
-            Customized banking guidance, documentation support and financial consultation —
-            engineered for structured approvals and long-term growth.
+            Customized funding guidance, business banking solutions, documentation support and
+            financial consultation for individuals, professionals, MSMEs and growing enterprises.
           </p>
 
           {/* CTAs */}
@@ -75,7 +75,7 @@ export function Hero() {
           <ul className="mt-8 grid grid-cols-2 gap-x-5 gap-y-2.5 text-[13px] text-white/80 sm:grid-cols-2 md:grid-cols-4">
             {[
               "Structured Consultation",
-              "Banking Guidance",
+              "Business Banking Solutions",
               "Documentation Support",
               "Relationship-Driven",
             ].map((t) => (
@@ -91,6 +91,7 @@ export function Hero() {
             <span className="inline-flex items-center gap-1.5"><Lock className="size-3.5" /> Confidential Process</span>
             <span className="inline-flex items-center gap-1.5"><Building2 className="size-3.5" /> Multi-Bank Network</span>
             <span className="inline-flex items-center gap-1.5"><ShieldCheck className="size-3.5" /> Advisor-Led</span>
+            <span className="inline-flex items-center gap-1.5"><BadgeCheck className="size-3.5" /> MSME Funding Support</span>
           </div>
         </div>
 
