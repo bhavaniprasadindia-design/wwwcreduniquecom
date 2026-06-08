@@ -75,7 +75,7 @@ export function Hero() {
           <ul className="mt-8 grid grid-cols-2 gap-x-5 gap-y-2.5 text-[13px] text-white/80 sm:grid-cols-2 md:grid-cols-4">
             {[
               "Structured Consultation",
-              "Banking Guidance",
+              "Business Banking Solutions",
               "Documentation Support",
               "Relationship-Driven",
             ].map((t) => (
