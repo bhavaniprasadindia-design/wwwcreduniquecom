@@ -248,8 +248,7 @@ export const Route = createFileRoute("/business-banking-solutions")({
   head: () => ({
     meta: [
       {
-        title:
-          "Business Banking Solutions Hyderabad | CC, OD, Invoice Finance & Trade Finance | CredUnique",
+        title: "Business Banking Solutions Hyderabad | CredUnique",
       },
       {
         name: "description",

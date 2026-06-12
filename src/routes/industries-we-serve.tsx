@@ -251,7 +251,7 @@ export const Route = createFileRoute("/industries-we-serve")({
   head: () => ({
     meta: [
       {
-        title: "Industries We Serve | Funding & Business Banking Solutions | CredUnique",
+        title: "Industries We Serve | Funding & Banking | CredUnique",
       },
       {
         name: "description",
