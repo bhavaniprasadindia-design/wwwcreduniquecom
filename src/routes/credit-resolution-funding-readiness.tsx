@@ -806,6 +806,10 @@ function AssessmentForm() {
         const body = (await res.json()) as { case_reference?: string | null };
         setCaseReference(body.case_reference ?? null);
         setSubmitted(true);
+        trackLead(metaEventId, {
+          lead_type: "credit_resolution",
+          content_name: "Credit Resolution Assessment",
+        });
         toast.success("Assessment request received");
         if (typeof window !== "undefined") {
           window.scrollTo({ top: window.scrollY, behavior: "auto" });
