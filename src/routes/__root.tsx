@@ -117,6 +117,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       // Meta Pixel base code (frontend only). Initialises the pixel; PageView
       // is fired on each route change by the in-app tracker below.
       { children: META_PIXEL_BASE_SNIPPET },
+      // Google Analytics 4 (gtag.js) loader + init. Automatic page_view is
+      // disabled in the snippet; page_view is fired on each route change by the
+      // in-app tracker so SPA navigations are counted without duplicates.
+      { src: `https://www.googletagmanager.com/gtag/js?id=${GA4_MEASUREMENT_ID}`, async: true },
+      { children: GA4_BASE_SNIPPET },
     ],
   }),
   shellComponent: RootShell,
