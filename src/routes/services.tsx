@@ -831,7 +831,7 @@ function ServicesPage() {
               </h2>
             </div>
             <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {fundingSolutions.map(({ icon: Icon, title, desc, slug, landing }) => (
+              {fundingSolutions.map(({ icon: Icon, title, desc, slug, landing, cta }) => (
                 <div
                   key={title}
                   className="flex flex-col rounded-xl border border-border bg-card p-6"
@@ -848,7 +848,7 @@ function ServicesPage() {
                     {landing ? (
                       <Link to={landing} className="flex-1">
                         <Button className="h-10 w-full px-4">
-                          View Guidance <ArrowRight />
+                          {cta ?? "View Guidance"} <ArrowRight />
                         </Button>
                       </Link>
                     ) : (
