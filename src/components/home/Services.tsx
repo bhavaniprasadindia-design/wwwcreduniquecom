@@ -5,6 +5,7 @@ import {
   Building2,
   FileText,
   Landmark,
+  ShieldCheck,
   TrendingUp,
   User,
 } from "lucide-react";
