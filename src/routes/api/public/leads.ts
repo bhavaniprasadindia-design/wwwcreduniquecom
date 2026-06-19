@@ -14,6 +14,7 @@ const leadSchema = z.object({
   email_address: z.string().trim().min(3).max(255),
   source_page: z.string().trim().max(120).optional(),
   turnstile_token: z.string().trim().max(2048).optional(),
+  meta_event_id: z.string().trim().max(64).optional(),
   website: z.string().max(200).optional(), // honeypot
 });
 
