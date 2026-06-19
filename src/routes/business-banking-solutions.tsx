@@ -29,6 +29,7 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { PageHero } from "@/components/common/PageHero";
+import { CreditResolutionCallout } from "@/components/common/CreditResolutionCallout";
 import { MAPS_URL, OFFICE_ADDRESS_LINES, PHONE, PHONE_DISPLAY, waLink } from "@/lib/contact";
 
 const CANONICAL = "https://www.credunique.com/business-banking-solutions";
