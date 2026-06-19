@@ -14,6 +14,114 @@ export type Database = {
   }
   public: {
     Tables: {
+      credit_resolution_counters: {
+        Row: {
+          last_seq: number
+          year: number
+        }
+        Insert: {
+          last_seq?: number
+          year: number
+        }
+        Update: {
+          last_seq?: number
+          year?: number
+        }
+        Relationships: []
+      }
+      credit_resolution_requests: {
+        Row: {
+          ack_sent_at: string | null
+          case_reference: string | null
+          city: string | null
+          consent: boolean
+          contact_number: string
+          created_at: string
+          credit_challenges: string[] | null
+          credit_score_range: string | null
+          email_address: string
+          email_notified_at: string | null
+          employment_type: string | null
+          full_name: string
+          funding_objective: string | null
+          has_overdues: boolean | null
+          id: string
+          landing_page: string | null
+          lead_priority: string | null
+          monthly_income_range: string | null
+          occupation: string | null
+          preferred_contact_time: string | null
+          referrer: string | null
+          report_path: string | null
+          sheet_synced_at: string | null
+          status: string
+          updated_at: string
+          utm_campaign: string | null
+          utm_medium: string | null
+          utm_source: string | null
+        }
+        Insert: {
+          ack_sent_at?: string | null
+          case_reference?: string | null
+          city?: string | null
+          consent?: boolean
+          contact_number: string
+          created_at?: string
+          credit_challenges?: string[] | null
+          credit_score_range?: string | null
+          email_address: string
+          email_notified_at?: string | null
+          employment_type?: string | null
+          full_name: string
+          funding_objective?: string | null
+          has_overdues?: boolean | null
+          id?: string
+          landing_page?: string | null
+          lead_priority?: string | null
+          monthly_income_range?: string | null
+          occupation?: string | null
+          preferred_contact_time?: string | null
+          referrer?: string | null
+          report_path?: string | null
+          sheet_synced_at?: string | null
+          status?: string
+          updated_at?: string
+          utm_campaign?: string | null
+          utm_medium?: string | null
+          utm_source?: string | null
+        }
+        Update: {
+          ack_sent_at?: string | null
+          case_reference?: string | null
+          city?: string | null
+          consent?: boolean
+          contact_number?: string
+          created_at?: string
+          credit_challenges?: string[] | null
+          credit_score_range?: string | null
+          email_address?: string
+          email_notified_at?: string | null
+          employment_type?: string | null
+          full_name?: string
+          funding_objective?: string | null
+          has_overdues?: boolean | null
+          id?: string
+          landing_page?: string | null
+          lead_priority?: string | null
+          monthly_income_range?: string | null
+          occupation?: string | null
+          preferred_contact_time?: string | null
+          referrer?: string | null
+          report_path?: string | null
+          sheet_synced_at?: string | null
+          status?: string
+          updated_at?: string
+          utm_campaign?: string | null
+          utm_medium?: string | null
+          utm_source?: string | null
+        }
+        Relationships: []
+      }
       email_send_log: {
         Row: {
           created_at: string

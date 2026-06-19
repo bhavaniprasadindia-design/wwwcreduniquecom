@@ -860,8 +860,27 @@ function ServicesPage() {
                 </div>
               ))}
             </div>
+            <div className="mt-8 rounded-xl border border-border bg-card p-5 sm:flex sm:items-center sm:justify-between sm:gap-6">
+              <div>
+                <h3 className="text-base font-semibold text-primary">
+                  Credit Resolution &amp; Funding Readiness
+                </h3>
+                <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+                  Facing credit-related funding challenges? Get a confidential profile review and
+                  structured guidance to prepare for future funding.
+                </p>
+              </div>
+              <Link
+                to="/credit-resolution-funding-readiness"
+                className="mt-4 inline-flex shrink-0 items-center gap-1.5 text-sm font-medium text-accent sm:mt-0"
+              >
+                Learn more
+                <ArrowRight className="size-4" />
+              </Link>
+            </div>
           </div>
         </section>
+
 
         {/* Who We Serve */}
         <section className="border-b border-border bg-background py-16 sm:py-20">

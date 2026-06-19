@@ -21,6 +21,7 @@ export const Route = createFileRoute("/sitemap.xml")({
           { path: "/business-loan-consultant-hyderabad", changefreq: "monthly", priority: "0.8" },
           { path: "/loan-against-property-hyderabad", changefreq: "monthly", priority: "0.8" },
           { path: "/working-capital-funding-hyderabad", changefreq: "monthly", priority: "0.8" },
+          { path: "/credit-resolution-funding-readiness", changefreq: "monthly", priority: "0.8" },
           { path: "/about", changefreq: "monthly", priority: "0.7" },
           { path: "/contact", changefreq: "monthly", priority: "0.8" },
           { path: "/privacy", changefreq: "yearly", priority: "0.3" },

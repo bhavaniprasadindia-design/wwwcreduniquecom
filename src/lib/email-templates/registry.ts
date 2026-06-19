@@ -11,8 +11,12 @@ export interface TemplateEntry {
 
 import { template as leadInternalNotification } from './lead-internal-notification'
 import { template as leadCustomerAcknowledgement } from './lead-customer-acknowledgement'
+import { template as creditResolutionInternal } from './credit-resolution-internal'
+import { template as creditResolutionAcknowledgement } from './credit-resolution-acknowledgement'
 
 export const TEMPLATES: Record<string, TemplateEntry> = {
   'lead-internal-notification': leadInternalNotification,
   'lead-customer-acknowledgement': leadCustomerAcknowledgement,
+  'credit-resolution-internal': creditResolutionInternal,
+  'credit-resolution-acknowledgement': creditResolutionAcknowledgement,
 }

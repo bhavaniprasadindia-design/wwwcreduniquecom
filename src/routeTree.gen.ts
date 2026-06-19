@@ -17,6 +17,7 @@ import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as LoanAgainstPropertyHyderabadRouteImport } from './routes/loan-against-property-hyderabad'
 import { Route as IndustriesWeServeRouteImport } from './routes/industries-we-serve'
 import { Route as DisclaimerRouteImport } from './routes/disclaimer'
+import { Route as CreditResolutionFundingReadinessRouteImport } from './routes/credit-resolution-funding-readiness'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as BusinessLoanConsultantHyderabadRouteImport } from './routes/business-loan-consultant-hyderabad'
 import { Route as BusinessBankingSolutionsRouteImport } from './routes/business-banking-solutions'
@@ -25,6 +26,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as EmailUnsubscribeRouteImport } from './routes/email/unsubscribe'
 import { Route as LovableEmailSuppressionRouteImport } from './routes/lovable/email/suppression'
 import { Route as ApiPublicLeadsRouteImport } from './routes/api/public/leads'
+import { Route as ApiPublicCreditResolutionRouteImport } from './routes/api/public/credit-resolution'
 import { Route as LovableEmailTransactionalSendRouteImport } from './routes/lovable/email/transactional/send'
 import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
 import { Route as LovableEmailQueueProcessRouteImport } from './routes/lovable/email/queue/process'
@@ -71,6 +73,12 @@ const DisclaimerRoute = DisclaimerRouteImport.update({
   path: '/disclaimer',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CreditResolutionFundingReadinessRoute =
+  CreditResolutionFundingReadinessRouteImport.update({
+    id: '/credit-resolution-funding-readiness',
+    path: '/credit-resolution-funding-readiness',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ContactRoute = ContactRouteImport.update({
   id: '/contact',
   path: '/contact',
@@ -113,6 +121,12 @@ const ApiPublicLeadsRoute = ApiPublicLeadsRouteImport.update({
   path: '/api/public/leads',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicCreditResolutionRoute =
+  ApiPublicCreditResolutionRouteImport.update({
+    id: '/api/public/credit-resolution',
+    path: '/api/public/credit-resolution',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const LovableEmailTransactionalSendRoute =
   LovableEmailTransactionalSendRouteImport.update({
     id: '/lovable/email/transactional/send',
@@ -138,6 +152,7 @@ export interface FileRoutesByFullPath {
   '/business-banking-solutions': typeof BusinessBankingSolutionsRoute
   '/business-loan-consultant-hyderabad': typeof BusinessLoanConsultantHyderabadRoute
   '/contact': typeof ContactRoute
+  '/credit-resolution-funding-readiness': typeof CreditResolutionFundingReadinessRoute
   '/disclaimer': typeof DisclaimerRoute
   '/industries-we-serve': typeof IndustriesWeServeRoute
   '/loan-against-property-hyderabad': typeof LoanAgainstPropertyHyderabadRoute
@@ -147,6 +162,7 @@ export interface FileRoutesByFullPath {
   '/terms': typeof TermsRoute
   '/working-capital-funding-hyderabad': typeof WorkingCapitalFundingHyderabadRoute
   '/email/unsubscribe': typeof EmailUnsubscribeRoute
+  '/api/public/credit-resolution': typeof ApiPublicCreditResolutionRoute
   '/api/public/leads': typeof ApiPublicLeadsRoute
   '/lovable/email/suppression': typeof LovableEmailSuppressionRoute
   '/lovable/email/queue/process': typeof LovableEmailQueueProcessRoute
@@ -159,6 +175,7 @@ export interface FileRoutesByTo {
   '/business-banking-solutions': typeof BusinessBankingSolutionsRoute
   '/business-loan-consultant-hyderabad': typeof BusinessLoanConsultantHyderabadRoute
   '/contact': typeof ContactRoute
+  '/credit-resolution-funding-readiness': typeof CreditResolutionFundingReadinessRoute
   '/disclaimer': typeof DisclaimerRoute
   '/industries-we-serve': typeof IndustriesWeServeRoute
   '/loan-against-property-hyderabad': typeof LoanAgainstPropertyHyderabadRoute
@@ -168,6 +185,7 @@ export interface FileRoutesByTo {
   '/terms': typeof TermsRoute
   '/working-capital-funding-hyderabad': typeof WorkingCapitalFundingHyderabadRoute
   '/email/unsubscribe': typeof EmailUnsubscribeRoute
+  '/api/public/credit-resolution': typeof ApiPublicCreditResolutionRoute
   '/api/public/leads': typeof ApiPublicLeadsRoute
   '/lovable/email/suppression': typeof LovableEmailSuppressionRoute
   '/lovable/email/queue/process': typeof LovableEmailQueueProcessRoute
@@ -181,6 +199,7 @@ export interface FileRoutesById {
   '/business-banking-solutions': typeof BusinessBankingSolutionsRoute
   '/business-loan-consultant-hyderabad': typeof BusinessLoanConsultantHyderabadRoute
   '/contact': typeof ContactRoute
+  '/credit-resolution-funding-readiness': typeof CreditResolutionFundingReadinessRoute
   '/disclaimer': typeof DisclaimerRoute
   '/industries-we-serve': typeof IndustriesWeServeRoute
   '/loan-against-property-hyderabad': typeof LoanAgainstPropertyHyderabadRoute
@@ -190,6 +209,7 @@ export interface FileRoutesById {
   '/terms': typeof TermsRoute
   '/working-capital-funding-hyderabad': typeof WorkingCapitalFundingHyderabadRoute
   '/email/unsubscribe': typeof EmailUnsubscribeRoute
+  '/api/public/credit-resolution': typeof ApiPublicCreditResolutionRoute
   '/api/public/leads': typeof ApiPublicLeadsRoute
   '/lovable/email/suppression': typeof LovableEmailSuppressionRoute
   '/lovable/email/queue/process': typeof LovableEmailQueueProcessRoute
@@ -204,6 +224,7 @@ export interface FileRouteTypes {
     | '/business-banking-solutions'
     | '/business-loan-consultant-hyderabad'
     | '/contact'
+    | '/credit-resolution-funding-readiness'
     | '/disclaimer'
     | '/industries-we-serve'
     | '/loan-against-property-hyderabad'
@@ -213,6 +234,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/working-capital-funding-hyderabad'
     | '/email/unsubscribe'
+    | '/api/public/credit-resolution'
     | '/api/public/leads'
     | '/lovable/email/suppression'
     | '/lovable/email/queue/process'
@@ -225,6 +247,7 @@ export interface FileRouteTypes {
     | '/business-banking-solutions'
     | '/business-loan-consultant-hyderabad'
     | '/contact'
+    | '/credit-resolution-funding-readiness'
     | '/disclaimer'
     | '/industries-we-serve'
     | '/loan-against-property-hyderabad'
@@ -234,6 +257,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/working-capital-funding-hyderabad'
     | '/email/unsubscribe'
+    | '/api/public/credit-resolution'
     | '/api/public/leads'
     | '/lovable/email/suppression'
     | '/lovable/email/queue/process'
@@ -246,6 +270,7 @@ export interface FileRouteTypes {
     | '/business-banking-solutions'
     | '/business-loan-consultant-hyderabad'
     | '/contact'
+    | '/credit-resolution-funding-readiness'
     | '/disclaimer'
     | '/industries-we-serve'
     | '/loan-against-property-hyderabad'
@@ -255,6 +280,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/working-capital-funding-hyderabad'
     | '/email/unsubscribe'
+    | '/api/public/credit-resolution'
     | '/api/public/leads'
     | '/lovable/email/suppression'
     | '/lovable/email/queue/process'
@@ -268,6 +294,7 @@ export interface RootRouteChildren {
   BusinessBankingSolutionsRoute: typeof BusinessBankingSolutionsRoute
   BusinessLoanConsultantHyderabadRoute: typeof BusinessLoanConsultantHyderabadRoute
   ContactRoute: typeof ContactRoute
+  CreditResolutionFundingReadinessRoute: typeof CreditResolutionFundingReadinessRoute
   DisclaimerRoute: typeof DisclaimerRoute
   IndustriesWeServeRoute: typeof IndustriesWeServeRoute
   LoanAgainstPropertyHyderabadRoute: typeof LoanAgainstPropertyHyderabadRoute
@@ -277,6 +304,7 @@ export interface RootRouteChildren {
   TermsRoute: typeof TermsRoute
   WorkingCapitalFundingHyderabadRoute: typeof WorkingCapitalFundingHyderabadRoute
   EmailUnsubscribeRoute: typeof EmailUnsubscribeRoute
+  ApiPublicCreditResolutionRoute: typeof ApiPublicCreditResolutionRoute
   ApiPublicLeadsRoute: typeof ApiPublicLeadsRoute
   LovableEmailSuppressionRoute: typeof LovableEmailSuppressionRoute
   LovableEmailQueueProcessRoute: typeof LovableEmailQueueProcessRoute
@@ -342,6 +370,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DisclaimerRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/credit-resolution-funding-readiness': {
+      id: '/credit-resolution-funding-readiness'
+      path: '/credit-resolution-funding-readiness'
+      fullPath: '/credit-resolution-funding-readiness'
+      preLoaderRoute: typeof CreditResolutionFundingReadinessRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/contact': {
       id: '/contact'
       path: '/contact'
@@ -398,6 +433,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicLeadsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/credit-resolution': {
+      id: '/api/public/credit-resolution'
+      path: '/api/public/credit-resolution'
+      fullPath: '/api/public/credit-resolution'
+      preLoaderRoute: typeof ApiPublicCreditResolutionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/lovable/email/transactional/send': {
       id: '/lovable/email/transactional/send'
       path: '/lovable/email/transactional/send'
@@ -428,6 +470,7 @@ const rootRouteChildren: RootRouteChildren = {
   BusinessBankingSolutionsRoute: BusinessBankingSolutionsRoute,
   BusinessLoanConsultantHyderabadRoute: BusinessLoanConsultantHyderabadRoute,
   ContactRoute: ContactRoute,
+  CreditResolutionFundingReadinessRoute: CreditResolutionFundingReadinessRoute,
   DisclaimerRoute: DisclaimerRoute,
   IndustriesWeServeRoute: IndustriesWeServeRoute,
   LoanAgainstPropertyHyderabadRoute: LoanAgainstPropertyHyderabadRoute,
@@ -437,6 +480,7 @@ const rootRouteChildren: RootRouteChildren = {
   TermsRoute: TermsRoute,
   WorkingCapitalFundingHyderabadRoute: WorkingCapitalFundingHyderabadRoute,
   EmailUnsubscribeRoute: EmailUnsubscribeRoute,
+  ApiPublicCreditResolutionRoute: ApiPublicCreditResolutionRoute,
   ApiPublicLeadsRoute: ApiPublicLeadsRoute,
   LovableEmailSuppressionRoute: LovableEmailSuppressionRoute,
   LovableEmailQueueProcessRoute: LovableEmailQueueProcessRoute,
@@ -446,13 +490,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}
