@@ -427,7 +427,8 @@ const segments = [
 type LandingPath =
   | "/business-loan-consultant-hyderabad"
   | "/loan-against-property-hyderabad"
-  | "/working-capital-funding-hyderabad";
+  | "/working-capital-funding-hyderabad"
+  | "/credit-resolution-funding-readiness";
 
 type FundingSolution = {
   icon: React.ComponentType<{ className?: string }>;
@@ -436,6 +437,8 @@ type FundingSolution = {
   slug: string;
   /** When set, the card links to a dedicated SEO landing page. */
   landing?: LandingPath;
+  /** Optional CTA label override for the landing button. */
+  cta?: string;
 };
 
 const fundingSolutions: FundingSolution[] = [
