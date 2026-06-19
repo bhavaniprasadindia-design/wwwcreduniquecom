@@ -139,11 +139,12 @@ function RootShell({ children }: { children: React.ReactNode }) {
   );
 }
 
-function MetaPixelPageView() {
+function AnalyticsPageView() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
 
   useEffect(() => {
     trackPageView();
+    trackGa4PageView(pathname);
   }, [pathname]);
 
   return null;
