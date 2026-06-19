@@ -1,0 +1,1 @@
+REVOKE EXECUTE ON FUNCTION public.set_credit_resolution_case_reference() FROM PUBLIC, anon, authenticated;
