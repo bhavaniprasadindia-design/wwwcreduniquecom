@@ -12,6 +12,11 @@ import {
 
 import appCss from "../styles.css?url";
 import { META_PIXEL_BASE_SNIPPET, trackPageView } from "@/lib/meta-pixel";
+import {
+  GA4_BASE_SNIPPET,
+  GA4_MEASUREMENT_ID,
+  trackPageView as trackGa4PageView,
+} from "@/lib/ga4";
 
 function NotFoundComponent() {
   return (
