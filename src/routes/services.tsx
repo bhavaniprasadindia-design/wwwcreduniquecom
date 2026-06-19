@@ -481,6 +481,14 @@ const fundingSolutions: FundingSolution[] = [
     desc: "Scheme-aligned funding support for micro, small and medium enterprises.",
     slug: "business-funding-solutions",
   },
+  {
+    icon: ShieldCheck,
+    title: "Credit Resolution & Funding Readiness",
+    desc: "Structured guidance for individuals and businesses facing credit-related funding challenges, loan rejections, settled accounts, written-off accounts, and funding readiness concerns.",
+    slug: "banking-financial-advisory",
+    landing: "/credit-resolution-funding-readiness",
+    cta: "Explore Service",
+  },
 ];
 
 
