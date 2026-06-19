@@ -47,6 +47,12 @@ const services = [
     desc: "Professional documentation review, proposal preparation and submission support.",
     to: "/contact",
   },
+  {
+    icon: ShieldCheck,
+    title: "Credit Resolution & Funding Readiness",
+    desc: "Helping individuals and businesses understand credit challenges, improve funding readiness and explore future funding through structured guidance.",
+    to: "/credit-resolution-funding-readiness",
+  },
 ] as const;
 
 export function Services() {
