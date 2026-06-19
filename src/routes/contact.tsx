@@ -44,6 +44,7 @@ import { validateEmailSyntax } from "@/lib/validation/email";
 import { suggestEmailCorrection, type EmailSuggestion } from "@/lib/validation/email-suggest";
 import { validateFullName } from "@/lib/validation/name";
 import { Turnstile } from "@/components/Turnstile";
+import { generateEventId, trackLead } from "@/lib/meta-pixel";
 
 const WA_MESSAGE =
   "Hello CredUnique, I would like to discuss my financial and loan requirement.";
