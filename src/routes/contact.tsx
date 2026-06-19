@@ -551,6 +551,7 @@ function EnquiryForm({
         }
         setSubmitted(true);
         trackLead(metaEventId, { content_name: "Contact Enquiry" });
+        trackGenerateLead({ content_name: "Contact Enquiry" });
         toast.success("Enquiry received");
       } catch (err) {
         console.error(err);
