@@ -108,6 +108,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "apple-touch-icon", sizes: "180x180", href: "/apple-touch-icon.png" },
       { rel: "manifest", href: "/site.webmanifest" },
     ],
+    scripts: [
+      // Meta Pixel base code (frontend only). Initialises the pixel; PageView
+      // is fired on each route change by the in-app tracker below.
+      { children: META_PIXEL_BASE_SNIPPET },
+    ],
   }),
   shellComponent: RootShell,
   component: RootComponent,
