@@ -427,7 +427,8 @@ const segments = [
 type LandingPath =
   | "/business-loan-consultant-hyderabad"
   | "/loan-against-property-hyderabad"
-  | "/working-capital-funding-hyderabad";
+  | "/working-capital-funding-hyderabad"
+  | "/credit-resolution-funding-readiness";
 
 type FundingSolution = {
   icon: React.ComponentType<{ className?: string }>;
@@ -436,6 +437,8 @@ type FundingSolution = {
   slug: string;
   /** When set, the card links to a dedicated SEO landing page. */
   landing?: LandingPath;
+  /** Optional CTA label override for the landing button. */
+  cta?: string;
 };
 
 const fundingSolutions: FundingSolution[] = [
@@ -477,6 +480,14 @@ const fundingSolutions: FundingSolution[] = [
     title: "MSME Funding",
     desc: "Scheme-aligned funding support for micro, small and medium enterprises.",
     slug: "business-funding-solutions",
+  },
+  {
+    icon: ShieldCheck,
+    title: "Credit Resolution & Funding Readiness",
+    desc: "Structured guidance for individuals and businesses facing credit-related funding challenges, loan rejections, settled accounts, written-off accounts, and funding readiness concerns.",
+    slug: "banking-financial-advisory",
+    landing: "/credit-resolution-funding-readiness",
+    cta: "Explore Service",
   },
 ];
 
@@ -820,7 +831,7 @@ function ServicesPage() {
               </h2>
             </div>
             <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {fundingSolutions.map(({ icon: Icon, title, desc, slug, landing }) => (
+              {fundingSolutions.map(({ icon: Icon, title, desc, slug, landing, cta }) => (
                 <div
                   key={title}
                   className="flex flex-col rounded-xl border border-border bg-card p-6"
@@ -837,7 +848,7 @@ function ServicesPage() {
                     {landing ? (
                       <Link to={landing} className="flex-1">
                         <Button className="h-10 w-full px-4">
-                          View Guidance <ArrowRight />
+                          {cta ?? "View Guidance"} <ArrowRight />
                         </Button>
                       </Link>
                     ) : (

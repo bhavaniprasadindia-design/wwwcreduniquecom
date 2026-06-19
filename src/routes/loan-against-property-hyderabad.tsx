@@ -91,6 +91,15 @@ const content: ServiceLandingContent = {
   waMessage:
     "Hello CredUnique, I would like guidance on a loan against property in Hyderabad.",
   contactInterest: "property-mortgage-solutions",
+  path: "/loan-against-property-hyderabad",
+  creditAdvisory: {
+    heading: "Preparing for Future Funding?",
+    body: [
+      "Credit profile concerns can affect property-backed funding applications.",
+      "Learn how CredUnique helps clients review credit challenges and improve funding readiness.",
+    ],
+    ctaLabel: "Learn More",
+  },
 };
 
 export const Route = createFileRoute("/loan-against-property-hyderabad")({

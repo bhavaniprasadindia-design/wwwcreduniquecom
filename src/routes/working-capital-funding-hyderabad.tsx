@@ -91,6 +91,12 @@ const content: ServiceLandingContent = {
   waMessage:
     "Hello CredUnique, I would like guidance on working capital funding in Hyderabad.",
   contactInterest: "business-commercial-funding",
+  path: "/working-capital-funding-hyderabad",
+  creditAdvisory: {
+    heading: "Funding Readiness Assessment",
+    body: "Businesses facing funding challenges due to credit profile concerns can explore structured guidance through our Credit Resolution & Funding Readiness service.",
+    ctaLabel: "Explore Service",
+  },
 };
 
 export const Route = createFileRoute("/working-capital-funding-hyderabad")({

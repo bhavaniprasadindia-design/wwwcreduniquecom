@@ -29,6 +29,7 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { PageHero } from "@/components/common/PageHero";
+import { CreditResolutionCallout } from "@/components/common/CreditResolutionCallout";
 import { MAPS_URL, OFFICE_ADDRESS_LINES, PHONE, PHONE_DISPLAY, waLink } from "@/lib/contact";
 
 const CANONICAL = "https://www.credunique.com/business-banking-solutions";
@@ -612,6 +613,13 @@ function BusinessBankingPage() {
             </div>
           </div>
         </section>
+
+        {/* Credit Resolution advisory callout */}
+        <CreditResolutionCallout
+          heading="Credit Profile & Funding Readiness"
+          body="Understanding credit-related challenges is often an important part of preparing for future banking and funding opportunities."
+          ctaLabel="View Service"
+        />
 
         {/* Related guidance */}
         <section className="border-b border-border bg-background py-16 sm:py-20">

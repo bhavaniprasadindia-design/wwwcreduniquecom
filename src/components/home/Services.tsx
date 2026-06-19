@@ -5,6 +5,7 @@ import {
   Building2,
   FileText,
   Landmark,
+  ShieldCheck,
   TrendingUp,
   User,
 } from "lucide-react";
@@ -45,6 +46,12 @@ const services = [
     title: "Documentation & Structuring Support",
     desc: "Professional documentation review, proposal preparation and submission support.",
     to: "/contact",
+  },
+  {
+    icon: ShieldCheck,
+    title: "Credit Resolution & Funding Readiness",
+    desc: "Helping individuals and businesses understand credit challenges, improve funding readiness and explore future funding through structured guidance.",
+    to: "/credit-resolution-funding-readiness",
   },
 ] as const;
 

@@ -27,6 +27,11 @@ import {
 } from "@/components/ui/accordion";
 import { PageHero } from "@/components/common/PageHero";
 import {
+  CreditResolutionCallout,
+  type CreditResolutionCalloutProps,
+} from "@/components/common/CreditResolutionCallout";
+import { RelatedServices } from "@/components/common/RelatedServices";
+import {
   MAPS_URL,
   OFFICE_ADDRESS_LINES,
   PHONE,
@@ -64,6 +69,10 @@ export type ServiceLandingContent = {
   /** WhatsApp prefilled message + contact interest slug */
   waMessage: string;
   contactInterest: string;
+  /** Optional contextual Credit Resolution advisory callout. */
+  creditAdvisory?: CreditResolutionCalloutProps;
+  /** Current page route path, used to exclude self from Related Services. */
+  path?: string;
 };
 
 const stats = [
@@ -343,6 +352,14 @@ export function ServiceLanding({ content }: { content: ServiceLandingContent }) 
             </div>
           </div>
         </section>
+
+        {/* Credit Resolution advisory callout */}
+        {content.creditAdvisory && <CreditResolutionCallout {...content.creditAdvisory} />}
+
+        {/* Related services */}
+        <RelatedServices excludePath={content.path} />
+
+
 
         {/* FAQ */}
         <section className="border-b border-border bg-background py-16 sm:py-20">
