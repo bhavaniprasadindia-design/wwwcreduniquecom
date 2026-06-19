@@ -752,6 +752,9 @@ function AssessmentForm() {
     setSubmitting(true);
 
     (async () => {
+      // Unique event_id shared by the browser Lead event and the stored record
+      // (preparation for a future Conversions API implementation).
+      const metaEventId = generateEventId();
       try {
         const fd = new FormData();
         fd.append("full_name", values.name.trim());
@@ -768,6 +771,7 @@ function AssessmentForm() {
         selectedChallenges.forEach((c) => fd.append("credit_challenges", c));
         fd.append("consent", consent ? "true" : "false");
         fd.append("turnstile_token", turnstileToken);
+        fd.append("meta_event_id", metaEventId);
         fd.append("website", honeypot);
         fd.append("utm_source", attribution.current.utm_source);
         fd.append("utm_medium", attribution.current.utm_medium);
