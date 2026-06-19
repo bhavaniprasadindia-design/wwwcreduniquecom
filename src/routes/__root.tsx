@@ -12,6 +12,11 @@ import {
 
 import appCss from "../styles.css?url";
 import { META_PIXEL_BASE_SNIPPET, trackPageView } from "@/lib/meta-pixel";
+import {
+  GA4_BASE_SNIPPET,
+  GA4_MEASUREMENT_ID,
+  trackPageView as trackGa4PageView,
+} from "@/lib/ga4";
 
 function NotFoundComponent() {
   return (
@@ -112,6 +117,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       // Meta Pixel base code (frontend only). Initialises the pixel; PageView
       // is fired on each route change by the in-app tracker below.
       { children: META_PIXEL_BASE_SNIPPET },
+      // Google Analytics 4 (gtag.js) loader + init. Automatic page_view is
+      // disabled in the snippet; page_view is fired on each route change by the
+      // in-app tracker so SPA navigations are counted without duplicates.
+      { src: `https://www.googletagmanager.com/gtag/js?id=${GA4_MEASUREMENT_ID}`, async: true },
+      { children: GA4_BASE_SNIPPET },
     ],
   }),
   shellComponent: RootShell,
@@ -134,11 +144,12 @@ function RootShell({ children }: { children: React.ReactNode }) {
   );
 }
 
-function MetaPixelPageView() {
+function AnalyticsPageView() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
 
   useEffect(() => {
     trackPageView();
+    trackGa4PageView(pathname);
   }, [pathname]);
 
   return null;
@@ -149,7 +160,7 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <MetaPixelPageView />
+      <AnalyticsPageView />
       <Outlet />
     </QueryClientProvider>
   );
