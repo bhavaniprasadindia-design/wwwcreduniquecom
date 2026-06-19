@@ -268,6 +268,7 @@ export const Route = createFileRoute("/api/public/credit-resolution")({
             utm_campaign: data.utm_campaign || null,
             referrer: data.referrer || null,
             landing_page: data.landing_page || null,
+            meta_event_id: data.meta_event_id || null,
           })
           .select(
             "id, created_at, case_reference, lead_priority, full_name, contact_number, email_address, city, occupation, employment_type, monthly_income_range, funding_objective, preferred_contact_time, credit_score_range, has_overdues, credit_challenges, report_path, utm_source, utm_medium, utm_campaign, referrer, landing_page",
