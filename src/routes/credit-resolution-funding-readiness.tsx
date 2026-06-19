@@ -53,6 +53,7 @@ import {
 import { validateEmailSyntax } from "@/lib/validation/email";
 import { validateFullName } from "@/lib/validation/name";
 import { waLink } from "@/lib/contact";
+import { generateEventId, trackLead } from "@/lib/meta-pixel";
 
 const URL = "https://www.credunique.com/credit-resolution-funding-readiness";
 const WA_MESSAGE =
@@ -751,6 +752,9 @@ function AssessmentForm() {
     setSubmitting(true);
 
     (async () => {
+      // Unique event_id shared by the browser Lead event and the stored record
+      // (preparation for a future Conversions API implementation).
+      const metaEventId = generateEventId();
       try {
         const fd = new FormData();
         fd.append("full_name", values.name.trim());
@@ -767,6 +771,7 @@ function AssessmentForm() {
         selectedChallenges.forEach((c) => fd.append("credit_challenges", c));
         fd.append("consent", consent ? "true" : "false");
         fd.append("turnstile_token", turnstileToken);
+        fd.append("meta_event_id", metaEventId);
         fd.append("website", honeypot);
         fd.append("utm_source", attribution.current.utm_source);
         fd.append("utm_medium", attribution.current.utm_medium);
@@ -801,6 +806,10 @@ function AssessmentForm() {
         const body = (await res.json()) as { case_reference?: string | null };
         setCaseReference(body.case_reference ?? null);
         setSubmitted(true);
+        trackLead(metaEventId, {
+          lead_type: "credit_resolution",
+          content_name: "Credit Resolution Assessment",
+        });
         toast.success("Assessment request received");
         if (typeof window !== "undefined") {
           window.scrollTo({ top: window.scrollY, behavior: "auto" });

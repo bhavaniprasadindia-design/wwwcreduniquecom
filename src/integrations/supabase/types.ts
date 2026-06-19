@@ -48,6 +48,7 @@ export type Database = {
           id: string
           landing_page: string | null
           lead_priority: string | null
+          meta_event_id: string | null
           monthly_income_range: string | null
           occupation: string | null
           preferred_contact_time: string | null
@@ -78,6 +79,7 @@ export type Database = {
           id?: string
           landing_page?: string | null
           lead_priority?: string | null
+          meta_event_id?: string | null
           monthly_income_range?: string | null
           occupation?: string | null
           preferred_contact_time?: string | null
@@ -108,6 +110,7 @@ export type Database = {
           id?: string
           landing_page?: string | null
           lead_priority?: string | null
+          meta_event_id?: string | null
           monthly_income_range?: string | null
           occupation?: string | null
           preferred_contact_time?: string | null
@@ -218,6 +221,7 @@ export type Database = {
           email_notified_at: string | null
           full_name: string
           id: string
+          meta_event_id: string | null
           notes: string | null
           sheet_synced_at: string | null
           source_page: string | null
@@ -232,6 +236,7 @@ export type Database = {
           email_notified_at?: string | null
           full_name: string
           id?: string
+          meta_event_id?: string | null
           notes?: string | null
           sheet_synced_at?: string | null
           source_page?: string | null
@@ -246,6 +251,7 @@ export type Database = {
           email_notified_at?: string | null
           full_name?: string
           id?: string
+          meta_event_id?: string | null
           notes?: string | null
           sheet_synced_at?: string | null
           source_page?: string | null

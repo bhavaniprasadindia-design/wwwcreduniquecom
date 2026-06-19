@@ -1,14 +1,17 @@
+import { useEffect } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
   Link,
   createRootRouteWithContext,
   useRouter,
+  useRouterState,
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
 
 import appCss from "../styles.css?url";
+import { META_PIXEL_BASE_SNIPPET, trackPageView } from "@/lib/meta-pixel";
 
 function NotFoundComponent() {
   return (
@@ -105,6 +108,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "apple-touch-icon", sizes: "180x180", href: "/apple-touch-icon.png" },
       { rel: "manifest", href: "/site.webmanifest" },
     ],
+    scripts: [
+      // Meta Pixel base code (frontend only). Initialises the pixel; PageView
+      // is fired on each route change by the in-app tracker below.
+      { children: META_PIXEL_BASE_SNIPPET },
+    ],
   }),
   shellComponent: RootShell,
   component: RootComponent,
@@ -126,11 +134,22 @@ function RootShell({ children }: { children: React.ReactNode }) {
   );
 }
 
+function MetaPixelPageView() {
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+
+  useEffect(() => {
+    trackPageView();
+  }, [pathname]);
+
+  return null;
+}
+
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
 
   return (
     <QueryClientProvider client={queryClient}>
+      <MetaPixelPageView />
       <Outlet />
     </QueryClientProvider>
   );

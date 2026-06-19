@@ -44,6 +44,7 @@ import { validateEmailSyntax } from "@/lib/validation/email";
 import { suggestEmailCorrection, type EmailSuggestion } from "@/lib/validation/email-suggest";
 import { validateFullName } from "@/lib/validation/name";
 import { Turnstile } from "@/components/Turnstile";
+import { generateEventId, trackLead } from "@/lib/meta-pixel";
 
 const WA_MESSAGE =
   "Hello CredUnique, I would like to discuss my financial and loan requirement.";
@@ -508,6 +509,9 @@ function EnquiryForm({
     setSubmitting(true);
 
     (async () => {
+      // Unique event_id shared by the browser Lead event and the stored record
+      // (preparation for a future Conversions API implementation).
+      const metaEventId = generateEventId();
       try {
         // Send E.164 to server (e.g. +919949462001) for clean CRM data.
         const phoneE164 = `+91${digitsOnly(values.phone)}`;
@@ -520,6 +524,7 @@ function EnquiryForm({
             email_address: values.email.trim().toLowerCase(),
             source_page: interestSlug ? `contact:${interestSlug}` : "contact",
             turnstile_token: turnstileToken,
+            meta_event_id: metaEventId,
             website: honeypot, // honeypot — must stay empty
           }),
         });
@@ -544,6 +549,7 @@ function EnquiryForm({
           throw new Error(body?.error ?? "Submission failed");
         }
         setSubmitted(true);
+        trackLead(metaEventId, { content_name: "Contact Enquiry" });
         toast.success("Enquiry received");
       } catch (err) {
         console.error(err);

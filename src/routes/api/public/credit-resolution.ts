@@ -70,6 +70,7 @@ const formSchema = z.object({
   credit_challenges: z.array(z.string().trim().max(120)).max(20).optional().default([]),
   consent: z.boolean(),
   turnstile_token: z.string().trim().max(2048).optional(),
+  meta_event_id: z.string().trim().max(64).optional(),
   website: z.string().max(200).optional(), // honeypot
   utm_source: z.string().trim().max(200).optional().default(""),
   utm_medium: z.string().trim().max(200).optional().default(""),
@@ -107,6 +108,7 @@ export const Route = createFileRoute("/api/public/credit-resolution")({
           credit_challenges: challengesRaw,
           consent: form.get("consent") === "true" || form.get("consent") === "on",
           turnstile_token: form.get("turnstile_token") ?? undefined,
+          meta_event_id: form.get("meta_event_id") ?? undefined,
           website: form.get("website") ?? undefined,
           utm_source: form.get("utm_source") ?? "",
           utm_medium: form.get("utm_medium") ?? "",
@@ -266,6 +268,7 @@ export const Route = createFileRoute("/api/public/credit-resolution")({
             utm_campaign: data.utm_campaign || null,
             referrer: data.referrer || null,
             landing_page: data.landing_page || null,
+            meta_event_id: data.meta_event_id || null,
           })
           .select(
             "id, created_at, case_reference, lead_priority, full_name, contact_number, email_address, city, occupation, employment_type, monthly_income_range, funding_objective, preferred_contact_time, credit_score_range, has_overdues, credit_challenges, report_path, utm_source, utm_medium, utm_campaign, referrer, landing_page",
