@@ -54,6 +54,7 @@ import { validateEmailSyntax } from "@/lib/validation/email";
 import { validateFullName } from "@/lib/validation/name";
 import { waLink } from "@/lib/contact";
 import { generateEventId, trackLead } from "@/lib/meta-pixel";
+import { trackGenerateLead } from "@/lib/ga4";
 
 const URL = "https://www.credunique.com/credit-resolution-funding-readiness";
 const WA_MESSAGE =
