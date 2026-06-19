@@ -59,6 +59,28 @@ export const Route = createFileRoute("/lovable/email/transactional/send")({
           return Response.json({ error: 'Unauthorized' }, { status: 401 })
         }
 
+        // Enforce role-based authorization: only admin/staff may dispatch emails
+        // through the verified sending domain. Without this any authenticated user
+        // could send arbitrary branded emails (phishing/spam risk).
+        const { data: roleData, error: roleError } = await supabase
+          .from('user_roles')
+          .select('role')
+          .eq('user_id', user.id)
+          .in('role', ['admin', 'staff'])
+          .maybeSingle()
+
+        if (roleError) {
+          console.error('Role check failed — refusing to send', { error: roleError })
+          return Response.json(
+            { error: 'Failed to verify authorization' },
+            { status: 500 }
+          )
+        }
+
+        if (!roleData) {
+          return Response.json({ error: 'Forbidden' }, { status: 403 })
+        }
+
         // Parse request body
         let templateName: string
         let recipientEmail: string
