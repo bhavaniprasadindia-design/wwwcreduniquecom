@@ -91,6 +91,15 @@ const content: ServiceLandingContent = {
   waMessage:
     "Hello CredUnique, I would like guidance on a business loan in Hyderabad.",
   contactInterest: "business-commercial-funding",
+  path: "/business-loan-consultant-hyderabad",
+  creditAdvisory: {
+    heading: "Facing Credit Profile Challenges?",
+    body: [
+      "Credit-related issues such as old defaults, settled accounts, written-off loans, or reporting concerns may impact funding eligibility.",
+      "Explore our Credit Resolution & Funding Readiness service to better understand your options and funding readiness.",
+    ],
+    ctaLabel: "Explore Credit Resolution Services",
+  },
 };
 
 export const Route = createFileRoute("/business-loan-consultant-hyderabad")({
