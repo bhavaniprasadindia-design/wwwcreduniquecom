@@ -811,6 +811,10 @@ function AssessmentForm() {
           lead_type: "credit_resolution",
           content_name: "Credit Resolution Assessment",
         });
+        trackGenerateLead({
+          lead_type: "credit_resolution",
+          content_name: "Credit Resolution Assessment",
+        });
         toast.success("Assessment request received");
         if (typeof window !== "undefined") {
           window.scrollTo({ top: window.scrollY, behavior: "auto" });
