@@ -353,6 +353,14 @@ export function ServiceLanding({ content }: { content: ServiceLandingContent }) 
           </div>
         </section>
 
+        {/* Credit Resolution advisory callout */}
+        {content.creditAdvisory && <CreditResolutionCallout {...content.creditAdvisory} />}
+
+        {/* Related services */}
+        <RelatedServices excludePath={content.path} />
+
+
+
         {/* FAQ */}
         <section className="border-b border-border bg-background py-16 sm:py-20">
           <div className="mx-auto max-w-3xl px-4 sm:px-6">
