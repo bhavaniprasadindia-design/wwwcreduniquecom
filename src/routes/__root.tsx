@@ -134,11 +134,22 @@ function RootShell({ children }: { children: React.ReactNode }) {
   );
 }
 
+function MetaPixelPageView() {
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+
+  useEffect(() => {
+    trackPageView();
+  }, [pathname]);
+
+  return null;
+}
+
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
 
   return (
     <QueryClientProvider client={queryClient}>
+      <MetaPixelPageView />
       <Outlet />
     </QueryClientProvider>
   );
