@@ -70,6 +70,7 @@ const formSchema = z.object({
   credit_challenges: z.array(z.string().trim().max(120)).max(20).optional().default([]),
   consent: z.boolean(),
   turnstile_token: z.string().trim().max(2048).optional(),
+  meta_event_id: z.string().trim().max(64).optional(),
   website: z.string().max(200).optional(), // honeypot
   utm_source: z.string().trim().max(200).optional().default(""),
   utm_medium: z.string().trim().max(200).optional().default(""),
