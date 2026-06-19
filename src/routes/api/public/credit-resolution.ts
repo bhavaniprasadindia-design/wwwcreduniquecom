@@ -108,6 +108,7 @@ export const Route = createFileRoute("/api/public/credit-resolution")({
           credit_challenges: challengesRaw,
           consent: form.get("consent") === "true" || form.get("consent") === "on",
           turnstile_token: form.get("turnstile_token") ?? undefined,
+          meta_event_id: form.get("meta_event_id") ?? undefined,
           website: form.get("website") ?? undefined,
           utm_source: form.get("utm_source") ?? "",
           utm_medium: form.get("utm_medium") ?? "",
