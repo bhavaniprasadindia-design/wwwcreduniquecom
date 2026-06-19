@@ -549,6 +549,7 @@ function EnquiryForm({
           throw new Error(body?.error ?? "Submission failed");
         }
         setSubmitted(true);
+        trackLead(metaEventId, { content_name: "Contact Enquiry" });
         toast.success("Enquiry received");
       } catch (err) {
         console.error(err);
