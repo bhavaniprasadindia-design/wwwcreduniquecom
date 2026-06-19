@@ -155,7 +155,7 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <MetaPixelPageView />
+      <AnalyticsPageView />
       <Outlet />
     </QueryClientProvider>
   );
