@@ -69,7 +69,7 @@ export const STUDIO_NAV: StudioNavItem[] = [
     label: "Review & Approve",
     to: "/studio/review",
     icon: "ShieldCheck",
-    status: "soon",
+    status: "active",
     description: "Mandatory human approval gate before anything schedules or publishes.",
   },
   {
