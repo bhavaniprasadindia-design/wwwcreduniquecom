@@ -47,22 +47,11 @@ function resolveConfig(
   const adapter = resolveAdapter(key);
   const ctx = contexts.get(key);
   const creds = ctx?.creds ?? {};
-  const configured = adapter ? runScopedSync(creds, () => adapter.isConfigured()) : false;
+  const configured = adapter ? runWithCredsSync(creds, () => adapter.isConfigured()) : false;
   // A stored connection must be connected AND have auto-publish enabled.
   // Env-only setups (no stored row) keep the legacy "auto when configured" behavior.
   const autoEnabled = ctx ? ctx.connected && ctx.autoPublish : true;
   return { configured, autoEnabled, creds };
-}
-
-/** Run a synchronous function with credentials scoped for the resolver. */
-function runScopedSync<T>(creds: Record<string, string>, fn: () => T): T {
-  let out!: T;
-  // runWithCreds returns a promise, but our fn is sync; capture synchronously.
-  // AsyncLocalStorage.run executes the callback synchronously, so this is safe.
-  void runWithCreds(creds, async () => {
-    out = fn();
-  });
-  return out;
 }
 
 interface Variant {
