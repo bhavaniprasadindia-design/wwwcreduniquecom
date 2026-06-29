@@ -83,7 +83,7 @@ async function assertAdmin(supabase: StudioSupabase, userId: string) {
 
 /** Keep studio_posts.asset_ids in sync with the canonical asset.post_id link. */
 async function addAssetToPost(
-  supabase: ReturnType<typeof Object> & { from: (t: string) => any },
+  supabase: StudioSupabase,
   postId: string,
   assetId: string,
 ) {
@@ -102,7 +102,7 @@ async function addAssetToPost(
 }
 
 async function removeAssetFromPost(
-  supabase: ReturnType<typeof Object> & { from: (t: string) => any },
+  supabase: StudioSupabase,
   postId: string,
   assetId: string,
 ) {
