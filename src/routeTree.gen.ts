@@ -11,9 +11,11 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as WorkingCapitalFundingHyderabadRouteImport } from './routes/working-capital-funding-hyderabad'
 import { Route as TermsRouteImport } from './routes/terms'
+import { Route as StudioRouteImport } from './routes/studio'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as ServicesRouteImport } from './routes/services'
 import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as LoginRouteImport } from './routes/login'
 import { Route as LoanAgainstPropertyHyderabadRouteImport } from './routes/loan-against-property-hyderabad'
 import { Route as IndustriesWeServeRouteImport } from './routes/industries-we-serve'
 import { Route as DisclaimerRouteImport } from './routes/disclaimer'
@@ -23,6 +25,8 @@ import { Route as BusinessLoanConsultantHyderabadRouteImport } from './routes/bu
 import { Route as BusinessBankingSolutionsRouteImport } from './routes/business-banking-solutions'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as StudioIndexRouteImport } from './routes/studio.index'
+import { Route as StudioKnowledgeRouteImport } from './routes/studio.knowledge'
 import { Route as EmailUnsubscribeRouteImport } from './routes/email/unsubscribe'
 import { Route as LovableEmailSuppressionRouteImport } from './routes/lovable/email/suppression'
 import { Route as ApiPublicLeadsRouteImport } from './routes/api/public/leads'
@@ -42,6 +46,11 @@ const TermsRoute = TermsRouteImport.update({
   path: '/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
+const StudioRoute = StudioRouteImport.update({
+  id: '/studio',
+  path: '/studio',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   id: '/sitemap.xml',
   path: '/sitemap.xml',
@@ -55,6 +64,11 @@ const ServicesRoute = ServicesRouteImport.update({
 const PrivacyRoute = PrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoanAgainstPropertyHyderabadRoute =
@@ -106,6 +120,16 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const StudioIndexRoute = StudioIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => StudioRoute,
+} as any)
+const StudioKnowledgeRoute = StudioKnowledgeRouteImport.update({
+  id: '/knowledge',
+  path: '/knowledge',
+  getParentRoute: () => StudioRoute,
+} as any)
 const EmailUnsubscribeRoute = EmailUnsubscribeRouteImport.update({
   id: '/email/unsubscribe',
   path: '/email/unsubscribe',
@@ -156,12 +180,16 @@ export interface FileRoutesByFullPath {
   '/disclaimer': typeof DisclaimerRoute
   '/industries-we-serve': typeof IndustriesWeServeRoute
   '/loan-against-property-hyderabad': typeof LoanAgainstPropertyHyderabadRoute
+  '/login': typeof LoginRoute
   '/privacy': typeof PrivacyRoute
   '/services': typeof ServicesRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/studio': typeof StudioRouteWithChildren
   '/terms': typeof TermsRoute
   '/working-capital-funding-hyderabad': typeof WorkingCapitalFundingHyderabadRoute
   '/email/unsubscribe': typeof EmailUnsubscribeRoute
+  '/studio/knowledge': typeof StudioKnowledgeRoute
+  '/studio/': typeof StudioIndexRoute
   '/api/public/credit-resolution': typeof ApiPublicCreditResolutionRoute
   '/api/public/leads': typeof ApiPublicLeadsRoute
   '/lovable/email/suppression': typeof LovableEmailSuppressionRoute
@@ -179,12 +207,15 @@ export interface FileRoutesByTo {
   '/disclaimer': typeof DisclaimerRoute
   '/industries-we-serve': typeof IndustriesWeServeRoute
   '/loan-against-property-hyderabad': typeof LoanAgainstPropertyHyderabadRoute
+  '/login': typeof LoginRoute
   '/privacy': typeof PrivacyRoute
   '/services': typeof ServicesRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/working-capital-funding-hyderabad': typeof WorkingCapitalFundingHyderabadRoute
   '/email/unsubscribe': typeof EmailUnsubscribeRoute
+  '/studio/knowledge': typeof StudioKnowledgeRoute
+  '/studio': typeof StudioIndexRoute
   '/api/public/credit-resolution': typeof ApiPublicCreditResolutionRoute
   '/api/public/leads': typeof ApiPublicLeadsRoute
   '/lovable/email/suppression': typeof LovableEmailSuppressionRoute
@@ -203,12 +234,16 @@ export interface FileRoutesById {
   '/disclaimer': typeof DisclaimerRoute
   '/industries-we-serve': typeof IndustriesWeServeRoute
   '/loan-against-property-hyderabad': typeof LoanAgainstPropertyHyderabadRoute
+  '/login': typeof LoginRoute
   '/privacy': typeof PrivacyRoute
   '/services': typeof ServicesRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/studio': typeof StudioRouteWithChildren
   '/terms': typeof TermsRoute
   '/working-capital-funding-hyderabad': typeof WorkingCapitalFundingHyderabadRoute
   '/email/unsubscribe': typeof EmailUnsubscribeRoute
+  '/studio/knowledge': typeof StudioKnowledgeRoute
+  '/studio/': typeof StudioIndexRoute
   '/api/public/credit-resolution': typeof ApiPublicCreditResolutionRoute
   '/api/public/leads': typeof ApiPublicLeadsRoute
   '/lovable/email/suppression': typeof LovableEmailSuppressionRoute
@@ -228,12 +263,16 @@ export interface FileRouteTypes {
     | '/disclaimer'
     | '/industries-we-serve'
     | '/loan-against-property-hyderabad'
+    | '/login'
     | '/privacy'
     | '/services'
     | '/sitemap.xml'
+    | '/studio'
     | '/terms'
     | '/working-capital-funding-hyderabad'
     | '/email/unsubscribe'
+    | '/studio/knowledge'
+    | '/studio/'
     | '/api/public/credit-resolution'
     | '/api/public/leads'
     | '/lovable/email/suppression'
@@ -251,12 +290,15 @@ export interface FileRouteTypes {
     | '/disclaimer'
     | '/industries-we-serve'
     | '/loan-against-property-hyderabad'
+    | '/login'
     | '/privacy'
     | '/services'
     | '/sitemap.xml'
     | '/terms'
     | '/working-capital-funding-hyderabad'
     | '/email/unsubscribe'
+    | '/studio/knowledge'
+    | '/studio'
     | '/api/public/credit-resolution'
     | '/api/public/leads'
     | '/lovable/email/suppression'
@@ -274,12 +316,16 @@ export interface FileRouteTypes {
     | '/disclaimer'
     | '/industries-we-serve'
     | '/loan-against-property-hyderabad'
+    | '/login'
     | '/privacy'
     | '/services'
     | '/sitemap.xml'
+    | '/studio'
     | '/terms'
     | '/working-capital-funding-hyderabad'
     | '/email/unsubscribe'
+    | '/studio/knowledge'
+    | '/studio/'
     | '/api/public/credit-resolution'
     | '/api/public/leads'
     | '/lovable/email/suppression'
@@ -298,9 +344,11 @@ export interface RootRouteChildren {
   DisclaimerRoute: typeof DisclaimerRoute
   IndustriesWeServeRoute: typeof IndustriesWeServeRoute
   LoanAgainstPropertyHyderabadRoute: typeof LoanAgainstPropertyHyderabadRoute
+  LoginRoute: typeof LoginRoute
   PrivacyRoute: typeof PrivacyRoute
   ServicesRoute: typeof ServicesRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  StudioRoute: typeof StudioRouteWithChildren
   TermsRoute: typeof TermsRoute
   WorkingCapitalFundingHyderabadRoute: typeof WorkingCapitalFundingHyderabadRoute
   EmailUnsubscribeRoute: typeof EmailUnsubscribeRoute
@@ -328,6 +376,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/studio': {
+      id: '/studio'
+      path: '/studio'
+      fullPath: '/studio'
+      preLoaderRoute: typeof StudioRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sitemap.xml': {
       id: '/sitemap.xml'
       path: '/sitemap.xml'
@@ -347,6 +402,13 @@ declare module '@tanstack/react-router' {
       path: '/privacy'
       fullPath: '/privacy'
       preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/loan-against-property-hyderabad': {
@@ -412,6 +474,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/studio/': {
+      id: '/studio/'
+      path: '/'
+      fullPath: '/studio/'
+      preLoaderRoute: typeof StudioIndexRouteImport
+      parentRoute: typeof StudioRoute
+    }
+    '/studio/knowledge': {
+      id: '/studio/knowledge'
+      path: '/knowledge'
+      fullPath: '/studio/knowledge'
+      preLoaderRoute: typeof StudioKnowledgeRouteImport
+      parentRoute: typeof StudioRoute
+    }
     '/email/unsubscribe': {
       id: '/email/unsubscribe'
       path: '/email/unsubscribe'
@@ -464,6 +540,19 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface StudioRouteChildren {
+  StudioKnowledgeRoute: typeof StudioKnowledgeRoute
+  StudioIndexRoute: typeof StudioIndexRoute
+}
+
+const StudioRouteChildren: StudioRouteChildren = {
+  StudioKnowledgeRoute: StudioKnowledgeRoute,
+  StudioIndexRoute: StudioIndexRoute,
+}
+
+const StudioRouteWithChildren =
+  StudioRoute._addFileChildren(StudioRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
@@ -474,9 +563,11 @@ const rootRouteChildren: RootRouteChildren = {
   DisclaimerRoute: DisclaimerRoute,
   IndustriesWeServeRoute: IndustriesWeServeRoute,
   LoanAgainstPropertyHyderabadRoute: LoanAgainstPropertyHyderabadRoute,
+  LoginRoute: LoginRoute,
   PrivacyRoute: PrivacyRoute,
   ServicesRoute: ServicesRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
+  StudioRoute: StudioRouteWithChildren,
   TermsRoute: TermsRoute,
   WorkingCapitalFundingHyderabadRoute: WorkingCapitalFundingHyderabadRoute,
   EmailUnsubscribeRoute: EmailUnsubscribeRoute,

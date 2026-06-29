@@ -1,0 +1,59 @@
+import { useEffect, useState } from "react";
+import type { User } from "@supabase/supabase-js";
+import { supabase } from "@/integrations/supabase/client";
+
+export interface StudioAuthState {
+  user: User | null;
+  isAdmin: boolean;
+  loading: boolean;
+}
+
+/**
+ * Client-side auth + admin-role check for the internal Studio.
+ * Reads the current session and verifies the user has the `admin` role
+ * in `user_roles` (the RLS-protected source of truth).
+ */
+export function useStudioAuth(): StudioAuthState {
+  const [user, setUser] = useState<User | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+
+    const resolve = async (nextUser: User | null) => {
+      if (!nextUser) {
+        if (active) {
+          setUser(null);
+          setIsAdmin(false);
+          setLoading(false);
+        }
+        return;
+      }
+      if (active) setUser(nextUser);
+      const { data } = await supabase
+        .from("user_roles")
+        .select("role")
+        .eq("user_id", nextUser.id)
+        .eq("role", "admin")
+        .maybeSingle();
+      if (active) {
+        setIsAdmin(Boolean(data));
+        setLoading(false);
+      }
+    };
+
+    // Listen first, then read the existing session.
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+      void resolve(session?.user ?? null);
+    });
+    supabase.auth.getSession().then(({ data }) => resolve(data.session?.user ?? null));
+
+    return () => {
+      active = false;
+      sub.subscription.unsubscribe();
+    };
+  }, []);
+
+  return { user, isAdmin, loading };
+}
