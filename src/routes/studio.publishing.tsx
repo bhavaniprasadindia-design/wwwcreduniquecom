@@ -425,7 +425,7 @@ function PublishingPage() {
                       <Button
                         size="sm"
                         variant="outline"
-                        onClick={() => schedule(p)}
+                        onClick={() => openSchedule(p)}
                         disabled={busy === p.id}
                       >
                         {busy === p.id ? (
@@ -433,16 +433,14 @@ function PublishingPage() {
                         ) : (
                           <CalendarClock className="mr-1.5 h-4 w-4" />
                         )}
-                        Schedule
+                        Review &amp; schedule
                       </Button>
                       <Button
                         size="sm"
-                        onClick={() =>
-                          runAction(p.id, () => publishFn({ data: { id: p.id } }), "Marked published")
-                        }
+                        onClick={() => openPublish(p)}
                         disabled={busy === p.id}
                       >
-                        <Rocket className="mr-1.5 h-4 w-4" /> Publish now
+                        <Rocket className="mr-1.5 h-4 w-4" /> Review &amp; publish
                       </Button>
                     </div>
                   </Card>
