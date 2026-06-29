@@ -1,16 +1,453 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { ModulePlaceholder } from "@/components/studio/ModulePlaceholder";
+import { useServerFn } from "@tanstack/react-start";
+import {
+  Loader2,
+  Send,
+  CalendarClock,
+  CheckCircle2,
+  XCircle,
+  Copy,
+  Download,
+  ImageIcon,
+  Video,
+  Hash,
+  Rocket,
+  History,
+} from "lucide-react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import {
+  schedulePost,
+  unschedulePost,
+  markPublished,
+} from "@/lib/studio/publishing.functions";
+import { StudioPageHeader } from "@/components/studio/StudioPageHeader";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 
 export const Route = createFileRoute("/studio/publishing")({
-  component: () => (
-    <ModulePlaceholder
-      title="Publishing"
-      description="Schedule and publish approved posts; produce downloadable assets for channels where APIs forbid posting."
-      points={[
-        "Pluggable publisher adapters: Meta (Facebook/Instagram) activates first; others stay manual until approved.",
-        "Manual adapters (e.g. WhatsApp Status) output correctly formatted assets + copy for quick manual posting.",
-        "A secured scheduling runner publishes only due, approved posts.",
-      ]}
-    />
-  ),
+  component: PublishingPage,
 });
+
+const BUCKET = "studio-assets";
+
+interface Variant {
+  channel: string;
+  language: string;
+  body: string;
+  hashtags?: string[];
+}
+
+interface AssetRow {
+  id: string;
+  asset_type: string;
+  storage_path: string;
+  title: string | null;
+  original_name: string | null;
+}
+
+interface PostRow {
+  id: string;
+  title: string;
+  status: string;
+  platforms: string[];
+  language: string;
+  variants: Variant[];
+  asset_ids: string[];
+  schedule_at: string | null;
+  destination_url: string | null;
+  campaign_name: string | null;
+  updated_at: string;
+}
+
+const STATUS_VARIANT: Record<string, "default" | "secondary" | "outline" | "destructive"> = {
+  approved: "default",
+  scheduled: "default",
+  published: "secondary",
+};
+
+function toLocalInputValue(d: Date): string {
+  const off = d.getTimezoneOffset();
+  return new Date(d.getTime() - off * 60000).toISOString().slice(0, 16);
+}
+
+function fmt(iso: string | null): string {
+  if (!iso) return "—";
+  return new Date(iso).toLocaleString(undefined, {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
+}
+
+function PublishingPage() {
+  const [rows, setRows] = useState<PostRow[]>([]);
+  const [assets, setAssets] = useState<Map<string, AssetRow>>(new Map());
+  const [urls, setUrls] = useState<Map<string, string>>(new Map());
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [when, setWhen] = useState<Record<string, string>>({});
+
+  const scheduleFn = useServerFn(schedulePost);
+  const unscheduleFn = useServerFn(unschedulePost);
+  const publishFn = useServerFn(markPublished);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    const { data, error } = await supabase
+      .from("studio_posts")
+      .select(
+        "id, title, status, platforms, language, variants, asset_ids, schedule_at, destination_url, campaign_name, updated_at",
+      )
+      .in("status", ["approved", "scheduled", "published"])
+      .order("updated_at", { ascending: false });
+    if (error) {
+      toast.error(error.message);
+      setLoading(false);
+      return;
+    }
+    const posts = (data as unknown as PostRow[]) ?? [];
+    setRows(posts);
+
+    const assetIds = Array.from(new Set(posts.flatMap((p) => p.asset_ids ?? [])));
+    if (assetIds.length > 0) {
+      const { data: assetData } = await supabase
+        .from("studio_assets")
+        .select("id, asset_type, storage_path, title, original_name")
+        .in("id", assetIds);
+      const aRows = (assetData as AssetRow[]) ?? [];
+      setAssets(new Map(aRows.map((a) => [a.id, a])));
+      const paths = aRows.map((a) => a.storage_path);
+      if (paths.length > 0) {
+        const { data: signed } = await supabase.storage.from(BUCKET).createSignedUrls(paths, 3600);
+        setUrls(
+          new Map(
+            (signed ?? [])
+              .filter((s) => s.path && s.signedUrl)
+              .map((s) => [s.path as string, s.signedUrl as string]),
+          ),
+        );
+      }
+    } else {
+      setAssets(new Map());
+      setUrls(new Map());
+    }
+    setLoading(false);
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const now = Date.now();
+  const approved = useMemo(() => rows.filter((r) => r.status === "approved"), [rows]);
+  const scheduled = useMemo(
+    () =>
+      rows
+        .filter((r) => r.status === "scheduled")
+        .sort((a, b) => (a.schedule_at ?? "").localeCompare(b.schedule_at ?? "")),
+    [rows],
+  );
+  const published = useMemo(() => rows.filter((r) => r.status === "published"), [rows]);
+
+  const runAction = async (id: string, fn: () => Promise<unknown>, msg: string) => {
+    setBusy(id);
+    try {
+      await fn();
+      toast.success(msg);
+      await load();
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const schedule = (p: PostRow) => {
+    const value = when[p.id];
+    if (!value) {
+      toast.error("Pick a date and time first.");
+      return;
+    }
+    const iso = new Date(value).toISOString();
+    return runAction(p.id, () => scheduleFn({ data: { id: p.id, scheduleAt: iso } }), "Scheduled");
+  };
+
+  const copyPackage = async (p: PostRow) => {
+    const text = p.variants
+      .map((v) => {
+        const tags = v.hashtags && v.hashtags.length ? `\n\n${v.hashtags.join(" ")}` : "";
+        return `— ${v.channel.replace(/_/g, " ")} (${v.language.toUpperCase()}) —\n${v.body}${tags}`;
+      })
+      .join("\n\n────────\n\n");
+    try {
+      await navigator.clipboard.writeText(text);
+      toast.success("Copy text copied to clipboard");
+    } catch {
+      toast.error("Clipboard unavailable in this context");
+    }
+  };
+
+  const renderPackage = (p: PostRow) => {
+    const linked = (p.asset_ids ?? []).map((id) => assets.get(id)).filter(Boolean) as AssetRow[];
+    return (
+      <div className="space-y-3">
+        <div className="grid gap-3 sm:grid-cols-2">
+          {p.variants.map((v, i) => (
+            <div key={i} className="rounded-lg border border-border bg-muted/30 p-3">
+              <div className="mb-1.5 flex flex-wrap items-center gap-1.5">
+                <Badge variant="secondary" className="text-[10px]">
+                  {v.channel.replace(/_/g, " ")}
+                </Badge>
+                <Badge variant="outline" className="text-[10px]">
+                  {v.language.toUpperCase()}
+                </Badge>
+              </div>
+              <p className="whitespace-pre-wrap text-xs text-foreground/90 line-clamp-[10]">
+                {v.body}
+              </p>
+              {v.hashtags && v.hashtags.length > 0 && (
+                <p className="mt-1.5 flex items-center gap-1 text-[10px] text-muted-foreground">
+                  <Hash className="h-3 w-3" />
+                  {v.hashtags.join(" ")}
+                </p>
+              )}
+            </div>
+          ))}
+        </div>
+
+        <div>
+          <p className="mb-1.5 text-xs font-medium text-muted-foreground">
+            Creatives ({linked.length})
+          </p>
+          {linked.length === 0 ? (
+            <p className="text-xs text-muted-foreground">No creatives linked to this package.</p>
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              {linked.map((a) => {
+                const url = urls.get(a.storage_path);
+                return (
+                  <a
+                    key={a.id}
+                    href={url ?? "#"}
+                    download={a.original_name ?? a.title ?? undefined}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="group relative h-20 w-20 overflow-hidden rounded-lg border border-border bg-muted"
+                    title={`Download ${a.title ?? a.original_name ?? "creative"}`}
+                  >
+                    {a.asset_type === "video" ? (
+                      url ? (
+                        <video src={url} className="h-full w-full object-cover" muted />
+                      ) : (
+                        <div className="flex h-full items-center justify-center">
+                          <Video className="h-5 w-5 text-muted-foreground" />
+                        </div>
+                      )
+                    ) : url ? (
+                      <img src={url} alt={a.title ?? "creative"} className="h-full w-full object-cover" />
+                    ) : (
+                      <div className="flex h-full items-center justify-center">
+                        <ImageIcon className="h-5 w-5 text-muted-foreground" />
+                      </div>
+                    )}
+                    <span className="absolute inset-0 hidden items-center justify-center bg-foreground/40 group-hover:flex">
+                      <Download className="h-4 w-4 text-background" />
+                    </span>
+                  </a>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        <div className="flex flex-wrap gap-2 pt-1">
+          <Button size="sm" variant="outline" onClick={() => copyPackage(p)}>
+            <Copy className="mr-1.5 h-4 w-4" /> Copy text
+          </Button>
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <div>
+      <StudioPageHeader
+        title="Publishing"
+        description="Schedule and publish approved packages. Publishing is manual-first: copy the prepared text and download the creatives, post to each channel, then record it here to keep a full audit trail."
+      />
+
+      {loading ? (
+        <div className="flex justify-center py-16">
+          <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+        </div>
+      ) : (
+        <div className="space-y-10">
+          {/* Scheduled */}
+          <section>
+            <div className="mb-3 flex items-center gap-2">
+              <CalendarClock className="h-4 w-4 text-primary" />
+              <h2 className="text-sm font-semibold text-foreground">
+                Scheduled ({scheduled.length})
+              </h2>
+            </div>
+            {scheduled.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-border bg-card p-8 text-center">
+                <CalendarClock className="mx-auto mb-3 h-7 w-7 text-muted-foreground" />
+                <p className="text-sm text-muted-foreground">
+                  Nothing scheduled. Approve a package in Review, then schedule it below.
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {scheduled.map((p) => {
+                  const due = p.schedule_at ? new Date(p.schedule_at).getTime() <= now : false;
+                  return (
+                    <Card key={p.id} className="p-5 shadow-card">
+                      <div className="mb-3 flex flex-wrap items-center gap-2">
+                        <Badge variant={due ? "default" : "outline"}>
+                          {due ? "Due now" : "Scheduled"}
+                        </Badge>
+                        <Badge variant="outline">{p.language.toUpperCase()}</Badge>
+                        <span className="font-medium text-foreground">{p.title}</span>
+                        <span className="text-xs text-muted-foreground">· {fmt(p.schedule_at)}</span>
+                      </div>
+                      {renderPackage(p)}
+                      <div className="mt-4 flex flex-wrap gap-2 border-t border-border pt-4">
+                        <Button
+                          size="sm"
+                          onClick={() =>
+                            runAction(p.id, () => publishFn({ data: { id: p.id } }), "Marked published")
+                          }
+                          disabled={busy === p.id}
+                        >
+                          {busy === p.id ? (
+                            <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
+                          ) : (
+                            <Rocket className="mr-1.5 h-4 w-4" />
+                          )}
+                          Mark published
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() =>
+                            runAction(p.id, () => unscheduleFn({ data: { id: p.id } }), "Unscheduled")
+                          }
+                          disabled={busy === p.id}
+                        >
+                          <XCircle className="mr-1.5 h-4 w-4" /> Unschedule
+                        </Button>
+                      </div>
+                    </Card>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+
+          {/* Approved — ready to schedule / publish */}
+          <section>
+            <div className="mb-3 flex items-center gap-2">
+              <CheckCircle2 className="h-4 w-4 text-primary" />
+              <h2 className="text-sm font-semibold text-foreground">
+                Approved &amp; ready ({approved.length})
+              </h2>
+            </div>
+            {approved.length === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                No approved packages waiting. Approve content in Review &amp; Approve first.
+              </p>
+            ) : (
+              <div className="space-y-4">
+                {approved.map((p) => (
+                  <Card key={p.id} className="p-5 shadow-card">
+                    <div className="mb-3 flex flex-wrap items-center gap-2">
+                      <Badge variant={STATUS_VARIANT[p.status] ?? "secondary"}>approved</Badge>
+                      <Badge variant="outline">{p.language.toUpperCase()}</Badge>
+                      <span className="font-medium text-foreground">{p.title}</span>
+                    </div>
+                    {renderPackage(p)}
+                    <div className="mt-4 flex flex-wrap items-end gap-2 border-t border-border pt-4">
+                      <div className="flex flex-col gap-1">
+                        <label className="text-[11px] font-medium text-muted-foreground">
+                          Schedule for
+                        </label>
+                        <Input
+                          type="datetime-local"
+                          value={when[p.id] ?? ""}
+                          min={toLocalInputValue(new Date())}
+                          onChange={(e) => setWhen((w) => ({ ...w, [p.id]: e.target.value }))}
+                          className="h-9 w-[15rem] text-sm"
+                        />
+                      </div>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => schedule(p)}
+                        disabled={busy === p.id}
+                      >
+                        {busy === p.id ? (
+                          <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
+                        ) : (
+                          <CalendarClock className="mr-1.5 h-4 w-4" />
+                        )}
+                        Schedule
+                      </Button>
+                      <Button
+                        size="sm"
+                        onClick={() =>
+                          runAction(p.id, () => publishFn({ data: { id: p.id } }), "Marked published")
+                        }
+                        disabled={busy === p.id}
+                      >
+                        <Rocket className="mr-1.5 h-4 w-4" /> Publish now
+                      </Button>
+                    </div>
+                  </Card>
+                ))}
+              </div>
+            )}
+          </section>
+
+          {/* Published history */}
+          {published.length > 0 && (
+            <section>
+              <div className="mb-3 flex items-center gap-2">
+                <History className="h-4 w-4 text-muted-foreground" />
+                <h2 className="text-sm font-semibold text-foreground">
+                  Published ({published.length})
+                </h2>
+              </div>
+              <div className="space-y-2">
+                {published.slice(0, 20).map((p) => (
+                  <div
+                    key={p.id}
+                    className="flex items-center justify-between gap-4 rounded-xl border border-border bg-card px-4 py-3"
+                  >
+                    <div className="min-w-0">
+                      <div className="mb-0.5 flex items-center gap-2">
+                        <Badge variant="secondary">published</Badge>
+                        <span className="truncate text-sm font-medium text-foreground">
+                          {p.title}
+                        </span>
+                      </div>
+                      <p className="truncate text-xs text-muted-foreground">
+                        {(p.platforms ?? []).join(", ") || "—"} · {fmt(p.updated_at)}
+                      </p>
+                    </div>
+                    <Button size="sm" variant="ghost" onClick={() => copyPackage(p)}>
+                      <Copy className="mr-1.5 h-4 w-4" /> Copy
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
