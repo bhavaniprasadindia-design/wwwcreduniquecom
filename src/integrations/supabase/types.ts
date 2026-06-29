@@ -391,6 +391,51 @@ export type Database = {
         }
         Relationships: []
       }
+      studio_platform_connections: {
+        Row: {
+          auto_publish: boolean
+          created_at: string
+          credentials_encrypted: string | null
+          field_names: string[]
+          id: string
+          identity: string | null
+          last_error: string | null
+          last_tested_at: string | null
+          platform: string
+          status: string
+          token_expires_at: string | null
+          updated_at: string
+        }
+        Insert: {
+          auto_publish?: boolean
+          created_at?: string
+          credentials_encrypted?: string | null
+          field_names?: string[]
+          id?: string
+          identity?: string | null
+          last_error?: string | null
+          last_tested_at?: string | null
+          platform: string
+          status?: string
+          token_expires_at?: string | null
+          updated_at?: string
+        }
+        Update: {
+          auto_publish?: boolean
+          created_at?: string
+          credentials_encrypted?: string | null
+          field_names?: string[]
+          id?: string
+          identity?: string | null
+          last_error?: string | null
+          last_tested_at?: string | null
+          platform?: string
+          status?: string
+          token_expires_at?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       studio_post_metrics: {
         Row: {
           clicks: number

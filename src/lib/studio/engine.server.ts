@@ -25,10 +25,34 @@ import {
 } from "./publishing";
 import { resolveAdapter } from "./publishers/registry.server";
 import type { PublishAsset, PublishContext } from "./publishers/types";
+import { runWithCreds, runWithCredsSync } from "./publishers/creds.server";
+import { loadConnectionContexts, type ConnectionContext } from "./connections/store.server";
 
 const BUCKET = "studio-assets";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type DB = SupabaseClient<any, any, any>;
+
+type ConnCtxMap = Map<string, ConnectionContext>;
+
+/**
+ * Resolve whether a platform is configured + auto-enabled, using the encrypted
+ * stored connection when present and falling back to env secrets otherwise.
+ * The adapter's `isConfigured()` reads credentials through the request-scoped
+ * resolver, so we evaluate it inside `runWithCreds`.
+ */
+function resolveConfig(
+  key: string,
+  contexts: ConnCtxMap,
+): { configured: boolean; autoEnabled: boolean; creds: Record<string, string> } {
+  const adapter = resolveAdapter(key);
+  const ctx = contexts.get(key);
+  const creds = ctx?.creds ?? {};
+  const configured = adapter ? runWithCredsSync(creds, () => adapter.isConfigured()) : false;
+  // A stored connection must be connected AND have auto-publish enabled.
+  // Env-only setups (no stored row) keep the legacy "auto when configured" behavior.
+  const autoEnabled = ctx ? ctx.connected && ctx.autoPublish : true;
+  return { configured, autoEnabled, creds };
+}
 
 interface Variant {
   channel: string;
@@ -53,17 +77,20 @@ export interface PublishSummary {
 }
 
 /** All known platforms with their live connection status (server-resolved). */
-export function getConnections(platformKeys: string[]): PlatformConnection[] {
+export async function getConnections(platformKeys: string[]): Promise<PlatformConnection[]> {
+  const contexts = await loadConnectionContexts();
   return platformKeys.map((key) => {
     const meta = platformMeta(key);
     const adapter = resolveAdapter(key);
     const autoCapable = meta.autoCapable && !!adapter;
-    const configured = adapter ? adapter.isConfigured() : false;
+    const { configured, autoEnabled } = resolveConfig(key, contexts);
+    // Treat a connected-but-paused platform (auto disabled) as not configured for
+    // mode purposes so the engine routes it to manual until re-enabled.
     const conn = {
       key,
       label: meta.label,
       autoCapable,
-      configured,
+      configured: configured && autoEnabled,
       requiredSecrets: adapter?.requiredSecrets ?? [],
     };
     return { ...conn, mode: effectiveMode(conn) };
@@ -163,12 +190,13 @@ async function publishTarget(
   ctx: PublishContext,
   trackedUrl: string | null,
   actor: string | null,
+  contexts: ConnCtxMap,
 ): Promise<TargetOutcome> {
   const adapter = resolveAdapter(ctx.platform);
   const meta = platformMeta(ctx.platform);
   const autoCapable = meta.autoCapable && !!adapter;
-  const configured = adapter ? adapter.isConfigured() : false;
-  const mode: TargetMode = autoCapable && configured ? "auto" : "manual";
+  const { configured, autoEnabled, creds } = resolveConfig(ctx.platform, contexts);
+  const mode: TargetMode = autoCapable && configured && autoEnabled ? "auto" : "manual";
 
   const base = {
     mode,
@@ -194,7 +222,7 @@ async function publishTarget(
     last_attempt_at: new Date().toISOString(),
   });
   try {
-    const result = await adapter!.publish(ctx);
+    const result = await runWithCreds(creds, () => adapter!.publish(ctx));
     await upsertTarget(supabase, ctx.postId, ctx.platform, {
       status: "published",
       platform_post_id: result.platformPostId,
@@ -258,6 +286,7 @@ export async function runPublishForPost(
   const variants: Variant[] = Array.isArray(post.variants) ? (post.variants as Variant[]) : [];
   const trackedUrl = buildTrackedUrl(post);
   const assets = await signAssets(supabase, post.asset_ids ?? []);
+  const contexts = await loadConnectionContexts();
 
   const outcomes: TargetOutcome[] = [];
   for (const platform of platforms) {
@@ -287,7 +316,7 @@ export async function runPublishForPost(
       outcomes.push({ platform, mode: "manual", status: "manual_ready" });
       continue;
     }
-    outcomes.push(await publishTarget(supabase, ctx, trackedUrl, actor));
+    outcomes.push(await publishTarget(supabase, ctx, trackedUrl, actor, contexts));
   }
 
   // Decide overall post status.
@@ -338,8 +367,9 @@ export async function retryTarget(
   const trackedUrl = buildTrackedUrl(post);
   const assets = await signAssets(supabase, post.asset_ids ?? []);
   const ctx = buildContext(target.post_id, target.platform, variants, trackedUrl, assets, post.title);
+  const contexts = await loadConnectionContexts();
 
-  const outcome = await publishTarget(supabase, ctx, trackedUrl, actor);
+  const outcome = await publishTarget(supabase, ctx, trackedUrl, actor, contexts);
 
   // If this retry made every auto target succeed, lift the post out of "failed".
   if (outcome.status === "published") {

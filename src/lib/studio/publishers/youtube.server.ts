@@ -16,8 +16,8 @@ import {
   type PublishContext,
   type PublishResult,
   ensureOk,
-  hasSecrets,
 } from "./types";
+import { getCred, hasCreds } from "./creds.server";
 
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
 const UPLOAD_URL =
@@ -29,9 +29,9 @@ async function accessToken(): Promise<string> {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({
-      client_id: process.env.YOUTUBE_CLIENT_ID!,
-      client_secret: process.env.YOUTUBE_CLIENT_SECRET!,
-      refresh_token: process.env.YOUTUBE_REFRESH_TOKEN!,
+      client_id: getCred("YOUTUBE_CLIENT_ID")!,
+      client_secret: getCred("YOUTUBE_CLIENT_SECRET")!,
+      refresh_token: getCred("YOUTUBE_REFRESH_TOKEN")!,
       grant_type: "refresh_token",
     }),
   });
@@ -51,7 +51,7 @@ export const youtubeAdapter: PlatformAdapter = {
   label: "YouTube",
   studioKeys: ["youtube_shorts"],
   requiredSecrets: REQUIRED,
-  isConfigured: () => hasSecrets(REQUIRED),
+  isConfigured: () => hasCreds(REQUIRED),
   async publish(ctx: PublishContext): Promise<PublishResult> {
     const video = ctx.assets.find((a) => a.type === "video");
     if (!video) throw new Error("YouTube requires a video asset.");

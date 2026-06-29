@@ -16,8 +16,8 @@ import {
   type PublishContext,
   type PublishResult,
   ensureOk,
-  hasSecrets,
 } from "./types";
+import { getCred, hasCreds } from "./creds.server";
 
 const GRAPH = "https://graph.facebook.com/v21.0";
 const REQUIRED = ["META_IG_USER_ID", "META_PAGE_ACCESS_TOKEN"];
@@ -47,10 +47,10 @@ export const instagramAdapter: PlatformAdapter = {
   label: "Instagram Business",
   studioKeys: ["instagram"],
   requiredSecrets: REQUIRED,
-  isConfigured: () => hasSecrets(REQUIRED),
+  isConfigured: () => hasCreds(REQUIRED),
   async publish(ctx: PublishContext): Promise<PublishResult> {
-    const igUser = process.env.META_IG_USER_ID!;
-    const token = process.env.META_PAGE_ACCESS_TOKEN!;
+    const igUser = getCred("META_IG_USER_ID")!;
+    const token = getCred("META_PAGE_ACCESS_TOKEN")!;
     const media = ctx.assets[0];
     if (!media) throw new Error("Instagram requires an image or video asset.");
     const isVideo = media.type === "video";

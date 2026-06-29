@@ -15,8 +15,8 @@ import {
   type PublishContext,
   type PublishResult,
   ensureOk,
-  hasSecrets,
 } from "./types";
+import { getCred, hasCreds } from "./creds.server";
 
 const GATEWAY = "https://connector-gateway.lovable.dev/linkedin";
 const REQUIRED = ["LINKEDIN_API_KEY", "LINKEDIN_ORG_ID", "LOVABLE_API_KEY"];
@@ -32,11 +32,11 @@ export const linkedinAdapter: PlatformAdapter = {
   label: "LinkedIn Page",
   studioKeys: ["linkedin"],
   requiredSecrets: ["LINKEDIN_API_KEY", "LINKEDIN_ORG_ID"],
-  isConfigured: () => hasSecrets(REQUIRED),
+  isConfigured: () => hasCreds(REQUIRED),
   async publish(ctx: PublishContext): Promise<PublishResult> {
-    const lovableKey = process.env.LOVABLE_API_KEY!;
-    const connKey = process.env.LINKEDIN_API_KEY!;
-    const orgId = process.env.LINKEDIN_ORG_ID!;
+    const lovableKey = getCred("LOVABLE_API_KEY")!;
+    const connKey = getCred("LINKEDIN_API_KEY")!;
+    const orgId = getCred("LINKEDIN_ORG_ID")!;
     const author = `urn:li:organization:${orgId.replace(/\D/g, "")}`;
 
     const body = {

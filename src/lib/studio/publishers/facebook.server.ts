@@ -13,8 +13,8 @@ import {
   type PublishContext,
   type PublishResult,
   ensureOk,
-  hasSecrets,
 } from "./types";
+import { getCred, hasCreds } from "./creds.server";
 
 const GRAPH = "https://graph.facebook.com/v21.0";
 const REQUIRED = ["META_PAGE_ID", "META_PAGE_ACCESS_TOKEN"];
@@ -30,10 +30,10 @@ export const facebookAdapter: PlatformAdapter = {
   label: "Facebook Page",
   studioKeys: ["facebook"],
   requiredSecrets: REQUIRED,
-  isConfigured: () => hasSecrets(REQUIRED),
+  isConfigured: () => hasCreds(REQUIRED),
   async publish(ctx: PublishContext): Promise<PublishResult> {
-    const pageId = process.env.META_PAGE_ID!;
-    const token = process.env.META_PAGE_ACCESS_TOKEN!;
+    const pageId = getCred("META_PAGE_ID")!;
+    const token = getCred("META_PAGE_ACCESS_TOKEN")!;
     const message = caption(ctx);
     const image = ctx.assets.find((a) => a.type !== "video");
 
