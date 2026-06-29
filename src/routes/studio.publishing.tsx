@@ -34,7 +34,7 @@ import {
 } from "@/components/studio/RecordResultsDialog";
 import { Link } from "@tanstack/react-router";
 import { Settings2, Zap, Hand } from "lucide-react";
-import type { PlatformConnection } from "@/lib/studio/publishing";
+import { platformMeta, type PlatformConnection } from "@/lib/studio/publishing";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
