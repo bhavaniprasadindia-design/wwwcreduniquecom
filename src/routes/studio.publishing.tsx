@@ -394,12 +394,97 @@ function PublishingPage() {
           )}
         </div>
 
+        {(() => {
+          const tl = targets.get(p.id) ?? [];
+          if (tl.length === 0) return null;
+          return (
+            <div className="rounded-lg border border-border bg-muted/30 p-3">
+              <p className="mb-2 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+                Publishing targets
+              </p>
+              <div className="space-y-1.5">
+                {tl.map((t) => {
+                  const meta = platformMeta(t.platform);
+                  const failed = t.status === "failed";
+                  const manual = t.mode === "manual" && t.status !== "published";
+                  return (
+                    <div key={t.platform} className="flex items-center gap-2 text-xs">
+                      <Badge
+                        variant={
+                          failed
+                            ? "destructive"
+                            : t.status === "published"
+                              ? "secondary"
+                              : "outline"
+                        }
+                        className="gap-1 text-[10px]"
+                      >
+                        {t.mode === "auto" ? <Zap className="h-3 w-3" /> : <Hand className="h-3 w-3" />}
+                        {meta.label}
+                      </Badge>
+                      <span className="text-muted-foreground">{t.status}</span>
+                      {t.error ? (
+                        <span className="truncate text-destructive">{t.error}</span>
+                      ) : null}
+                      {failed && t.mode === "auto" && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="ml-auto h-7"
+                          disabled={busy === p.id}
+                          onClick={async () => {
+                            setBusy(p.id);
+                            try {
+                              await retryFn({ data: { postId: p.id, platform: t.platform } });
+                              toast.success(`Retried ${meta.label}`);
+                              await load();
+                            } catch (e) {
+                              toast.error((e as Error).message);
+                            } finally {
+                              setBusy(null);
+                            }
+                          }}
+                        >
+                          Retry
+                        </Button>
+                      )}
+                      {manual && (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="ml-auto h-7"
+                          disabled={busy === p.id}
+                          onClick={async () => {
+                            setBusy(p.id);
+                            try {
+                              await markDoneFn({ data: { postId: p.id, platform: t.platform } });
+                              toast.success(`Marked ${meta.label} posted`);
+                              await load();
+                            } catch (e) {
+                              toast.error((e as Error).message);
+                            } finally {
+                              setBusy(null);
+                            }
+                          }}
+                        >
+                          Mark posted
+                        </Button>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })()}
+
         <div className="flex flex-wrap gap-2 pt-1">
           <Button size="sm" variant="outline" onClick={() => copyPackage(p)}>
             <Copy className="mr-1.5 h-4 w-4" /> Copy text
           </Button>
         </div>
       </div>
+
     );
   };
 
