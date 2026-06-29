@@ -76,8 +76,8 @@ export const STUDIO_NAV: StudioNavItem[] = [
     label: "Publishing",
     to: "/studio/publishing",
     icon: "Send",
-    status: "soon",
-    description: "Schedule and publish approved posts; manual assets for API-restricted channels.",
+    status: "active",
+    description: "Schedule approved packages and record publishing; copy + downloadable assets for every channel.",
   },
   {
     label: "Drafts",
