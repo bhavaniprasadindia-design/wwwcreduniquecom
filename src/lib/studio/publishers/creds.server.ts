@@ -18,6 +18,11 @@ export function runWithCreds<T>(creds: Record<string, string>, fn: () => Promise
   return store.run(creds, fn);
 }
 
+/** Synchronous variant of runWithCreds for sync checks like isConfigured(). */
+export function runWithCredsSync<T>(creds: Record<string, string>, fn: () => T): T {
+  return store.run(creds, fn);
+}
+
 /** Resolve a single credential: request-scoped value first, then env. */
 export function getCred(name: string): string | undefined {
   const scoped = store.getStore();
