@@ -359,9 +359,7 @@ function PublishingPage() {
                       <div className="mt-4 flex flex-wrap gap-2 border-t border-border pt-4">
                         <Button
                           size="sm"
-                          onClick={() =>
-                            runAction(p.id, () => publishFn({ data: { id: p.id } }), "Marked published")
-                          }
+                          onClick={() => openPublish(p)}
                           disabled={busy === p.id}
                         >
                           {busy === p.id ? (
@@ -369,7 +367,7 @@ function PublishingPage() {
                           ) : (
                             <Rocket className="mr-1.5 h-4 w-4" />
                           )}
-                          Mark published
+                          Review &amp; publish
                         </Button>
                         <Button
                           size="sm"
