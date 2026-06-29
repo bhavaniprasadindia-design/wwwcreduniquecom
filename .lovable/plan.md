@@ -1,90 +1,146 @@
-# Credit Resolution & Funding Readiness — Full Build (with enhancements)
+# CredUnique Marketing Engine — Phase 1
 
-The page and backend don't exist yet (the earlier plan was interrupted), so this plan builds the complete `/credit-resolution-funding-readiness` page in the existing CredUnique design system **and** includes every enhancement you listed. URL, brand styling, navigation behavior, security model, and email/sheet workflows follow existing site conventions exactly.
+A login-gated **Studio** built inside the existing site. The public website, navigation, forms, SEO, and routing stay completely unchanged. Everything is organized around one funnel and nothing beyond it:
 
-## 1. Page route & content (`src/routes/credit-resolution-funding-readiness.tsx`)
+```text
+Research → Plan (Calendar) → Create → Reuse/Repurpose → Review/Approve → Schedule → Publish → Generate Leads → Store Leads → Learn
+```
 
-Single `<h1>` via `PageHero`. Sections in order, all using existing components (`Header`, `Breadcrumbs`, `Footer`, cards, `Accordion`, `table.tsx`) and navy/white/gold tokens:
+The architecture is modular: AI providers, creative generators, and platform publishers are adapters behind a common interface so new models/platforms slot in later without touching the rest.
 
-1. **Hero** — headline, provided subheadline, 4 trust-indicator badges, primary CTA "Get Free Credit Resolution Assessment" (scroll to form), secondary "Talk to an Advisor" (WhatsApp).
-2. **Who This Service Is For** — 6 premium icon cards.
-3. **Common Credit Challenges** — responsive 6-card grid.
-4. **How Our Process Works** — 6-step numbered timeline.
-5. **What Happens After Submission** — 6-step visual flow.
-6. **Expected Process Timelines** — table + verbatim timeline disclaimer.
-7. **Credit Resolution Assessment Form** — see section 3.
-8. **Why Choose CredUnique** — 4 feature cards.
-9. **Funding After Credit Resolution** *(NEW SEO section, placed before FAQ)* — title + the three provided advisory paragraphs, no guarantees.
-10. **FAQ** — `Accordion` with the 9 provided questions, advisory answers.
-11. **Important Disclaimer** — distinct compliance block, verbatim text.
-12. **Related Funding Solutions** *(NEW, above Final CTA)* — 4 service cards (existing card design) linking internally to Business Loans (`/business-loan-consultant-hyderabad`), Loan Against Property (`/loan-against-property-hyderabad`), Working Capital Finance (`/working-capital-funding-hyderabad`), Business Banking Solutions (`/business-banking-solutions`).
-13. **Final CTA** — headline/subheadline + primary (form) and secondary "Contact CredUnique".
+## Three governing principles
 
-## 2. Discoverability (no header nav item)
+1. **CredUnique Knowledge Base** — all AI content is grounded in CredUnique's own services, branding, tone, business knowledge, and past high-performing content, in addition to trend research.
+2. **Human-in-the-loop** — nothing schedules or publishes without your explicit approval. Every post passes through a manual Review & Approve gate.
+3. **Continuous learning loop** — the engine records engagement and lead outcomes on its own published content, and future trend recommendations weigh **both** external market trends **and** CredUnique's historical performance.
 
-- Discreet link on `/services` (existing category-card link pattern).
-- Footer Quick Links entry.
-- `sitemap[.]xml.ts` entry (priority 0.8, monthly).
-- `Header.tsx` untouched.
+## 0. Foundation (auth + shell)
 
-## 3. Assessment form (sections A–G + enhancements)
+- **Login**: `/auth` page (email/password + Google). Role-gated via existing `user_roles` table (`admin`). No public sign-ups.
+- **Studio layout**: `src/routes/_authenticated/studio/*` (integration-managed gate, `ssr:false`). Left-nav reflects the funnel. CredUnique branding (navy / white / subtle gold); lightweight workspace — no dashboards, CRM, or ops widgets.
+- Public site files untouched.
 
-Client component reusing the contact form's validation stack (name/phone/email/MX, Turnstile, honeypot, +91 formatting). Fields:
+## 1. CredUnique Knowledge Base
 
-- A Basic: Name, Mobile, Email, City
-- B Professional: Occupation, Employment Type, Monthly Income Range
-- C Funding Objective: dropdown (8 options incl. "Not Sure")
-- **Preferred Contact Time** *(NEW, below Funding Objective, optional)*: Morning / Afternoon / Evening / Any Time
-- D Credit: Approximate Credit Score (5 ranges), Existing Overdues Yes/No
-- E Current Challenges: 6 checkboxes (multi-select)
-- F Credit Report Upload (optional, PDF only, ~10 MB, CIBIL/Experian/CRIF/Equifax) + provided helper copy **plus the new line**: "Uploading your latest credit report helps us assess your profile faster and provide more accurate guidance."
-- G Consent: required checkbox, verbatim text
+- Editable store of: services & offers, brand voice/tone rules, do/don't compliance language (advisory-first, no guarantees), key destination URLs, FAQs, and a library of past high-performing posts.
+- Every content/creative generation request is grounded in this Knowledge Base so output sounds like CredUnique, not generic AI.
+- Stored in `studio_knowledge_base` (typed entries). Simple CRUD UI.
 
-**Marketing attribution** *(NEW)*: on mount, capture `utm_source/utm_medium/utm_campaign` from the URL query, plus `document.referrer` and the current landing-page path; submit them as hidden values.
+## 2. Trend Research (highest priority)
 
-Required to submit: Name, Mobile, Email, Consent, Turnstile. Everything else optional.
+India-first research producing **lead-opportunity recommendations**, not just trends.
 
-## 4. Backend
+- **Data sources** (server-side, combined):
+  - **Firecrawl** (connector) — finance news, RBI, MSME/Startup India/government schemes/GST/banking updates, home/business loan & CIBIL topics, festival/seasonal angles, and publicly visible content/campaign patterns of leading Indian loan consultants, advisory firms, banks & fintechs.
+  - **SEMrush** (connector) — keyword volume/difficulty/CPC, related & question keywords (India database `in`), competitor keyword gaps.
+  - **Lovable AI Gateway** — synthesizes signals into ranked recommendations (no competitor copying; surfaces formats, gaps, better educational angles).
+  - **Own historical performance** (from the learning loop, Module 9) biases recommendations toward what has actually generated CredUnique enquiries.
+- **Each recommendation includes**: topic, *why it matters*, **Estimated Lead Opportunity**, recommended platform, recommended content format, suggested CTA, suggested destination page, suggested keywords, suggested hashtags.
+- **Calendar-aware**: recommendations are mapped to open Editorial Calendar slots and respect the weekly theme map (e.g. Mon = Business Loans, Wed = Credit/CIBIL, Sat = Case Studies).
+- Saved to `studio_trend_reports`; "Generate content" hands a recommendation to Module 3.
 
-**New table** `public.credit_resolution_requests` (migration with GRANTs + RLS mirroring `leads`: insert blocked for anon/authenticated via `WITH CHECK (false)`, select/update for admin/staff, all for service_role). Columns: standard id/created_at/updated_at + full_name, contact_number, email_address, city, occupation, employment_type, monthly_income_range, funding_objective, **preferred_contact_time**, credit_score_range, has_overdues, credit_challenges (text[]), report_path, consent, status, **lead_priority**, **case_reference (unique)**, **utm_source, utm_medium, utm_campaign, referrer, landing_page**, email_notified_at, ack_sent_at, sheet_synced_at. Updated-at trigger like `leads`. A mirror row is also written to `leads` (`source_page: "credit-resolution"`) to preserve existing CRM/sheet tooling.
+## 3. AI Content Generation
 
-**Case reference `CR-YYYY-XXXX**` *(NEW)*: generated DB-side via a `BEFORE INSERT` trigger + a per-year counter table (atomic upsert returning the next number), zero-padded to 4 digits, guaranteeing uniqueness without race conditions.
+- One composer generating per-channel variants: Facebook, Instagram, LinkedIn, X, WhatsApp Status, YouTube Community, YouTube Shorts script, Educational Article.
+- **Languages**: English + Telugu now; data-driven list so more Indian languages add later with no code change.
+- Grounded in the Knowledge Base; trust-building, educational, lead-focused; fully editable; saved onto a draft post.
+- **Provider abstraction**: `ContentProvider` interface (default = Lovable AI Gateway) for future providers.
 
-**Lead priority `HIGH/MEDIUM/LOW**` *(NEW)*: computed in the server route from your rules — HIGH = report uploaded AND objective in {Business Loan, LAP, Working Capital} AND score 650+; MEDIUM = report uploaded OR a real objective selected; LOW = no report AND objective is Credit Improvement Only / Not Sure. Stored on the row and sent to the sheet.
+## 4. Creative Generation
 
-**Private storage bucket** `credit-reports` (storage tool, not public). File uploaded server-side with the admin client; path stored on the row. No public read policy.
+- **AI**: images, infographics, carousels, festival/promotional/educational creatives (Lovable AI image models); short marketing videos (video generator). Platform-correct aspect ratios.
+- **Upload**: Canva/external assets — JPG, PNG, WebP, MP4, MOV.
+- Private **`studio-assets` bucket**. Every asset **previewable** and **downloadable**.
 
-**New server route** `src/routes/api/public/credit-resolution.ts` (multipart/form-data):
+## 5. Reuse & Repurpose Engine (new)
 
-1. Zod-validate; run name/phone/email/MX + Turnstile + honeypot.
-2. Verify PDF + size; upload via `supabaseAdmin` (imported inside handler).
-3. Insert row (DB returns generated `case_reference`); compute & store `lead_priority`; insert mirror `leads` row.
-4. Fire-and-forget (`Promise.allSettled`): admin email, customer acknowledgement email, Google Sheet append.
-5. Return `{ ok, case_reference }` to the client.
+One of the most important productivity features. Turn any existing piece into many formats with one action.
 
-**Emails** (new templates + registry entries, existing branded layout):
+- **Source → targets** (you choose which formats to generate):
+  - *Educational Article* → LinkedIn post, Facebook post, Instagram carousel, Instagram caption, WhatsApp Status, YouTube Community post, YouTube Shorts script, X post.
+  - *Video* → short clips (via video generator/trims), thumbnail, caption, status update, carousel summary.
+  - *Infographic* → LinkedIn carousel, Instagram carousel, Facebook album, WhatsApp Status, blog illustration.
+- A `RepurposeRecipe` map defines allowed source→target transforms; checkbox UI to pick targets.
+- Text targets use the Knowledge-Base-grounded `ContentProvider`; visual targets use the creative generators with correct aspect ratios.
+- Each generated variant becomes an editable draft post; nothing skips the Review & Approve gate.
+- Goal: maximize the value of every asset while minimizing manual work. Lightweight, integrated — no new content pipeline.
 
-- `credit-resolution-internal` → [info@credunique.com](mailto:info@credunique.com) — all submitted fields **plus Case Reference, Lead Priority, Preferred Contact Time, Credit Report Uploaded: Yes/No**.
-- `credit-resolution-acknowledgement` → customer — subject "Credit Resolution Assessment Request Received", provided body **plus Case Reference** and the next-step line: "Our team will review the information submitted and contact you regarding the next stages of assessment."
+## 6. Editorial Calendar (new)
 
-**Google Sheet** — extend `sheets.server.ts` with `appendCreditResolutionToSheet` appending to a "Credit Resolution" tab, including **case_reference, lead_priority, preferred_contact_time, and the UTM/referrer/landing_page** columns; graceful no-op if connector/sheet unset (same as current).
+Lightweight content-planning view only — not project management.
 
-## 5. Success state *(enhanced)*
+- **Views**: monthly and weekly.
+- **Shows**: scheduled, draft, and published posts.
+- **Drag-and-drop rescheduling** (updates `schedule_at`; respects the approval rule — dragging a non-approved post sets a planned date but it still can't publish until approved).
+- **Indicators**: platform badges + campaign indicator per entry.
+- **Weekly theme map** (editable), default:
+  ```text
+  Mon – Business Loans     Tue – Home Loans       Wed – Credit Score / CIBIL
+  Thu – MSME & Banking     Fri – Customer Education
+  Sat – Case Studies       Sun – Founder Insights
+  ```
+- Trend Research reads open slots + themes to recommend topics that fit. Focus stays on publishing consistency.
+- Built with the existing shadcn Calendar + a lightweight DnD interaction; stored on `studio_posts` (no separate calendar table).
 
-After submission, replace the form with: "Assessment Request Received", "Case Reference: {case_reference}", the provided thank-you + next-steps copy, and two buttons — **WhatsApp** and **Back to Services** (`/services`).
+## 7. Review & Approval gate (mandatory)
 
-## 6. SEO
+- Post statuses: `draft → pending_review → approved → scheduled/published` (or `manual`).
+- A post can only be scheduled or published **after you approve it**. The scheduling runner and publish adapters refuse anything not in `approved`.
+- Approve / request-changes / reject actions, with an audit trail in `studio_publish_log`.
 
-Route `head()`: meta title & description (verbatim from original spec), canonical + og:url `https://www.credunique.com/credit-resolution-funding-readiness`, og:title/description, Twitter card tags. JSON-LD: `FinancialService` (with local address/geo for Local SEO), `FAQPage`, `BreadcrumbList`. On-page `Breadcrumbs`.
+## 8. Publishing
 
-## Technical notes / constraints
+- Post carries content variants, selected platforms, attached creatives, status, schedule time, campaign fields.
+- Features: drafts, scheduling, platform selection, preview, download.
+- **Publisher adapter layer** (`PlatformPublisher`):
+  - *API-publish* adapters (Facebook Page, Instagram Business, LinkedIn, X, YouTube) activate per platform as approved credentials arrive; otherwise return "manual".
+  - *Manual* adapters (WhatsApp Status, Story-style flows where APIs forbid posting) always produce correctly formatted, downloadable assets + copy for quick manual posting.
+- **Scheduling runner**: secured `/api/public/studio/run-scheduled` (pg_cron, `apikey` header) publishes due **approved** posts or flips manual posts to "ready to post". Never auto-publishes unapproved content.
 
-- PDF stays in a **private** bucket, uploaded server-side; no anon write policy exposed.
-- Case reference generated atomically in the DB (trigger + counter table) so concurrent submissions never collide.
-- Extended fields live in the dedicated table; a mirror `leads` row keeps existing automation intact.
-- All copy (FAQ, new SEO section, disclaimer, emails) stays advisory-first — no guarantee/repair/instant/delete-history language.
-- No changes to Header navigation, existing routes, or the existing security/email/sheet workflows beyond the additive extensions above.
+## 9. Campaigns + Lead Collection + Learning
+
+- **Campaigns (per post)**: optional Campaign Name, Destination URL (CredUnique home/landing/service/contact), UTM parameters auto-appended to links.
+- **Lead Collection (no new forms)**: reuse native capture. Sync all enquiries into the **existing `leads` table** and **existing Google Sheet**, each tagged with **source** (Website, Facebook, Instagram, LinkedIn, X, YouTube). Website source tagging goes live now; native webhooks (`/api/public/leads/meta`, `/.../linkedin`) are built with signature verification and activate when apps are approved — same destination.
+- **Learning loop**: `studio_post_metrics` records engagement (reach/likes/clicks where the platform API returns it; manual entry otherwise) and **lead outcomes** attributed by campaign/UTM/source. This feeds Module 2's recommendations so the engine improves lead generation over time.
+
+## Data model (new tables, RLS admin-only)
+
+- `studio_knowledge_base` — services, brand voice, compliance, FAQs, top past posts.
+- `studio_trend_reports` — research run + JSON recommendations.
+- `studio_posts` — content variants, platforms, status (incl. review states), schedule_at, theme/day, campaign_name, destination_url, utm_*, asset ids, source_post_id (for repurposed items).
+- `studio_assets` — type, storage path, dimensions, source (ai/upload).
+- `studio_publish_log` — approval + per-platform publish attempts/results.
+- `studio_post_metrics` — engagement + lead outcomes per post/campaign.
+- `studio_calendar_themes` — editable weekly theme map.
+- `leads` — add `lead_source` column (additive; existing flows unchanged).
+
+## Connectors & credentials
+
+- **Firecrawl** and **SEMrush** connectors: connect flow triggered during build.
+- Platform publishing/lead-webhook credentials (Meta app + Page token, LinkedIn approval, X tier, YouTube OAuth): requested via secrets as obtained; adapters stay manual until then.
+- AI via Lovable AI Gateway (no key needed).
+
+## Guardrails
+
+- Public website, SEO, forms, navigation, routing untouched.
+- No CRM/ERP/ops/workflow-automation/employee features.
+- Nothing publishes without approval.
+- Calendar and Repurpose stay lightweight and content-focused.
+- Provider/publisher/language pieces are adapters → long-term, India-focused, multi-provider ready.
+
+## Suggested build order
+
+1. Auth + Studio shell + DB tables + storage bucket.
+2. Knowledge Base module.
+3. Trend Research (Firecrawl + SEMrush + AI + historical blend, calendar-aware).
+4. AI Content Generation (multi-channel, EN/TE).
+5. Creative Generation (AI + upload, preview/download).
+6. Reuse & Repurpose Engine.
+7. Editorial Calendar (month/week, DnD, indicators, theme map).
+8. Review & Approval gate.
+9. Publishing (adapters + cron, approved-only).
+10. Campaigns + Lead source tagging + webhook scaffolding + learning loop.
 
 ## Verify
 
-Build passes; load the page (desktop + mobile), confirm single H1, working internal links incl. the new Related Funding Solutions cards, card hover/lift, table, new SEO section placement, and a test submission (DB row + generated case reference + correct lead priority + stored PDF + emails enqueued with case ref/priority + sheet append attempt + success screen showing the case reference).
+Build passes; public routes unchanged; Studio reachable only after login; Knowledge Base grounds generated content; a research run returns India-first, calendar-fitting lead recommendations; content + creatives generate, preview, download; the Repurpose Engine fans one source into selected formats as editable drafts; the Editorial Calendar shows month/week with platform + campaign indicators and supports drag-to-reschedule; a post cannot schedule/publish until approved; a manual asset downloads correctly; a test website lead lands in DB + Sheet tagged with source; metrics/outcomes record and feed back into recommendations.
