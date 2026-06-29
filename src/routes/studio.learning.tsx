@@ -92,7 +92,7 @@ function LearningPage() {
   return (
     <div>
       <StudioPageHeader
-        title="Learning Engine"
+        title="Marketing Intelligence"
         description="Learn from CredUnique's own results — which topics, platforms, CTAs, formats and posting times generate the most enquiries. Record results once a post is live, and the engine ranks what works."
       />
 
