@@ -85,7 +85,18 @@ const STATUS_VARIANT: Record<string, "default" | "secondary" | "outline" | "dest
   approved: "default",
   scheduled: "default",
   published: "secondary",
+  partial: "outline",
+  failed: "destructive",
 };
+
+interface TargetRow {
+  post_id: string;
+  platform: string;
+  mode: string;
+  status: string;
+  error: string | null;
+  platform_post_id: string | null;
+}
 
 function toLocalInputValue(d: Date): string {
   const off = d.getTimezoneOffset();
