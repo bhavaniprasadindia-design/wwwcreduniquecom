@@ -367,8 +367,9 @@ export async function retryTarget(
   const trackedUrl = buildTrackedUrl(post);
   const assets = await signAssets(supabase, post.asset_ids ?? []);
   const ctx = buildContext(target.post_id, target.platform, variants, trackedUrl, assets, post.title);
+  const contexts = await loadConnectionContexts();
 
-  const outcome = await publishTarget(supabase, ctx, trackedUrl, actor);
+  const outcome = await publishTarget(supabase, ctx, trackedUrl, actor, contexts);
 
   // If this retry made every auto target succeed, lift the post out of "failed".
   if (outcome.status === "published") {
