@@ -50,8 +50,12 @@ function LoginPage() {
   const signedInNonAdmin = !loading && user && !isAdmin;
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[var(--gradient-hero)] px-4">
+    <div
+      className="flex min-h-screen items-center justify-center px-4"
+      style={{ background: "var(--gradient-hero)" }}
+    >
       <div className="w-full max-w-sm rounded-2xl border border-white/10 bg-card p-8 shadow-premium">
+
         <div className="mb-6 flex flex-col items-center text-center">
           <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-primary text-primary-foreground">
             <Lock className="h-5 w-5" />
