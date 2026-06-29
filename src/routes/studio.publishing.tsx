@@ -114,7 +114,7 @@ function PublishingPage() {
     const { data, error } = await supabase
       .from("studio_posts")
       .select(
-        "id, title, status, platforms, language, variants, asset_ids, schedule_at, destination_url, campaign_name, utm_source, utm_medium, utm_campaign, utm_content, updated_at",
+        "id, title, status, platforms, language, variants, asset_ids, schedule_at, destination_url, campaign_name, format, cta_label, utm_source, utm_medium, utm_campaign, utm_content, updated_at",
       )
       .in("status", ["approved", "scheduled", "published"])
       .order("updated_at", { ascending: false });
@@ -125,6 +125,24 @@ function PublishingPage() {
     }
     const posts = (data as unknown as PostRow[]) ?? [];
     setRows(posts);
+
+    // Load any results already recorded for these posts (for prefill + status).
+    const postIds = posts.map((p) => p.id);
+    if (postIds.length > 0) {
+      const { data: metricData } = await supabase
+        .from("studio_post_metrics")
+        .select("post_id, platform, reach, impressions, likes, comments, shares, clicks, leads_count, notes")
+        .in("post_id", postIds);
+      const byPost = new Map<string, RecordResultsMetric[]>();
+      for (const m of (metricData as (RecordResultsMetric & { post_id: string })[]) ?? []) {
+        const list = byPost.get(m.post_id) ?? [];
+        list.push(m);
+        byPost.set(m.post_id, list);
+      }
+      setMetricsByPost(byPost);
+    } else {
+      setMetricsByPost(new Map());
+    }
 
     const assetIds = Array.from(new Set(posts.flatMap((p) => p.asset_ids ?? [])));
     if (assetIds.length > 0) {
