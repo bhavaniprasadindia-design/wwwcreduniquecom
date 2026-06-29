@@ -158,6 +158,14 @@ function PublishingPage() {
   );
   const published = useMemo(() => rows.filter((r) => r.status === "published"), [rows]);
 
+  // Final-review dialog state (shared by schedule + publish, both modes).
+  const [review, setReview] = useState<{
+    post: PostRow;
+    intent: "schedule" | "publish";
+    scheduleAt: string | null;
+  } | null>(null);
+  const [mode, setMode] = useState<PublishMode>("manual");
+
   const runAction = async (id: string, fn: () => Promise<unknown>, msg: string) => {
     setBusy(id);
     try {
@@ -171,15 +179,42 @@ function PublishingPage() {
     }
   };
 
-  const schedule = (p: PostRow) => {
+  const openSchedule = (p: PostRow) => {
     const value = when[p.id];
     if (!value) {
       toast.error("Pick a date and time first.");
       return;
     }
-    const iso = new Date(value).toISOString();
-    return runAction(p.id, () => scheduleFn({ data: { id: p.id, scheduleAt: iso } }), "Scheduled");
+    setMode("manual");
+    setReview({ post: p, intent: "schedule", scheduleAt: new Date(value).toISOString() });
   };
+
+  const openPublish = (p: PostRow) => {
+    setMode("manual");
+    setReview({ post: p, intent: "publish", scheduleAt: p.schedule_at ?? null });
+  };
+
+  const confirmReview = async () => {
+    if (!review) return;
+    const { post, intent, scheduleAt } = review;
+    setBusy(post.id);
+    try {
+      if (intent === "schedule") {
+        await scheduleFn({ data: { id: post.id, scheduleAt: scheduleAt! } });
+        toast.success("Scheduled");
+      } else {
+        await publishFn({ data: { id: post.id, mode } });
+        toast.success(mode === "direct" ? "Published via APIs" : "Marked published");
+      }
+      setReview(null);
+      await load();
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setBusy(null);
+    }
+  };
+
 
   const copyPackage = async (p: PostRow) => {
     const text = p.variants
