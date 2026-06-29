@@ -110,12 +110,13 @@ const HOUR_BUCKETS: { label: string; from: number; to: number }[] = [
 interface Acc {
   posts: Set<string>;
   reach: number;
+  views: number; // impressions where available, else reach — denominator for rates
   engagement: number;
   clicks: number;
   leads: number;
 }
 
-const newAcc = (): Acc => ({ posts: new Set(), reach: 0, engagement: 0, clicks: 0, leads: 0 });
+const newAcc = (): Acc => ({ posts: new Set(), reach: 0, views: 0, engagement: 0, clicks: 0, leads: 0 });
 
 const finalize = (key: string, a: Acc): GroupStat => ({
   key,
@@ -124,8 +125,8 @@ const finalize = (key: string, a: Acc): GroupStat => ({
   engagement: a.engagement,
   clicks: a.clicks,
   leads: a.leads,
-  engagementRate: rate(a.engagement, a.reach),
-  leadConversion: rate(a.leads, a.reach),
+  engagementRate: rate(a.engagement, a.views),
+  leadConversion: rate(a.leads, a.views),
 });
 
 function groupBy(
