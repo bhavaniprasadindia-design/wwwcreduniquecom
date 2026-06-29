@@ -8,6 +8,7 @@ import {
   TrendingUp,
   Target,
   ArrowRight,
+  PenLine,
   RefreshCw,
 } from "lucide-react";
 import { toast } from "sonner";
