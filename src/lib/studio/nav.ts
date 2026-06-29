@@ -41,7 +41,7 @@ export const STUDIO_NAV: StudioNavItem[] = [
     label: "Content Studio",
     to: "/studio/content",
     icon: "PenLine",
-    status: "soon",
+    status: "active",
     description: "Generate per-channel content in English & Telugu, grounded in the Knowledge Base.",
   },
   {

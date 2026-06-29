@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import {
   Loader2,
@@ -8,6 +8,7 @@ import {
   TrendingUp,
   Target,
   ArrowRight,
+  PenLine,
   RefreshCw,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -236,6 +237,19 @@ function TrendResearchPage() {
                         {rec.destination_url && (
                           <div className="truncate text-xs text-primary">{rec.destination_url}</div>
                         )}
+                        <Link
+                          to="/studio/content"
+                          search={{
+                            topic: rec.title,
+                            cta: rec.suggested_cta,
+                            destination_url: rec.destination_url,
+                            trend_report_id: active.id,
+                          }}
+                          className="inline-flex items-center gap-1 pt-0.5 text-xs font-medium text-primary hover:underline"
+                        >
+                          <PenLine className="h-3.5 w-3.5" />
+                          Generate content
+                        </Link>
                       </div>
                     </Card>
                   ))}
