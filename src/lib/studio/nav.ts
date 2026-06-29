@@ -77,7 +77,7 @@ export const STUDIO_NAV: StudioNavItem[] = [
     to: "/studio/publishing",
     icon: "Send",
     status: "active",
-    description: "Schedule approved packages and record publishing; copy + downloadable assets for every channel.",
+    description: "Final-review screen, then schedule or publish — manual now, direct platform APIs later (same workflow).",
   },
   {
     label: "Drafts",
