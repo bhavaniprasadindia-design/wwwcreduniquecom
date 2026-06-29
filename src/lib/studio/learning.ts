@@ -93,6 +93,8 @@ export interface LearningInsights {
 
 const n = (v: number | null | undefined): number => (typeof v === "number" && Number.isFinite(v) ? v : 0);
 const engagementOf = (m: LearningMetric): number => n(m.likes) + n(m.comments) + n(m.shares);
+// Prefer impressions as the rate denominator when available; fall back to reach.
+const viewsOf = (m: LearningMetric): number => (n(m.impressions) > 0 ? n(m.impressions) : n(m.reach));
 const rate = (num: number, den: number): number => (den > 0 ? num / den : 0);
 
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
