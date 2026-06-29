@@ -235,6 +235,11 @@ function PublishingPage() {
       }
       setReview(null);
       await load();
+      // Make recording performance part of the publish flow: Publish → Record Results.
+      if (intent === "publish") {
+        toast.info("Once it's live, record the results so the Learning Engine can learn from it.");
+        setRecordFor({ ...post, status: "published" });
+      }
     } catch (e) {
       toast.error((e as Error).message);
     } finally {
