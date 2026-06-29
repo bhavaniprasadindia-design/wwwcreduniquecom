@@ -19,15 +19,8 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 export const REVIEW_DECISIONS = ["approve", "request_changes", "reject"] as const;
 export type ReviewDecision = (typeof REVIEW_DECISIONS)[number];
 
-async function assertAdmin(
-  supabase: Parameters<Parameters<typeof requireSupabaseAuth>[number]> extends never
-    ? never
-    : never,
-): Promise<never> {
-  throw new Error("unused");
-}
-
 const SubmitInput = z.object({ id: z.string().uuid() });
+
 
 /** Send a draft (or a previously-rejected post) into the review queue. */
 export const submitForReview = createServerFn({ method: "POST" })
