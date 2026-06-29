@@ -301,14 +301,15 @@ export const updatePostVariants = createServerFn({ method: "POST" })
     if (!isAdmin) throw new Error("Forbidden: admin role required.");
 
     const platforms = Array.from(new Set(data.variants.map((v) => v.channel)));
-    const update: Record<string, unknown> = {
-      variants: data.variants as unknown as Json,
-      platforms,
-      updated_at: new Date().toISOString(),
-    };
-    if (data.title) update.title = data.title;
-
-    const { error } = await supabase.from("studio_posts").update(update).eq("id", data.id);
+    const { error } = await supabase
+      .from("studio_posts")
+      .update({
+        variants: data.variants as unknown as Json,
+        platforms,
+        updated_at: new Date().toISOString(),
+        ...(data.title ? { title: data.title } : {}),
+      })
+      .eq("id", data.id);
     if (error) throw new Error(error.message);
     return { ok: true };
   });
