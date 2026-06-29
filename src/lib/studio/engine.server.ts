@@ -25,7 +25,7 @@ import {
 } from "./publishing";
 import { resolveAdapter } from "./publishers/registry.server";
 import type { PublishAsset, PublishContext } from "./publishers/types";
-import { runWithCreds } from "./publishers/creds.server";
+import { runWithCreds, runWithCredsSync } from "./publishers/creds.server";
 import { loadConnectionContexts, type ConnectionContext } from "./connections/store.server";
 
 const BUCKET = "studio-assets";
