@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { PLATFORMS, type PlatformConnection } from "@/lib/studio/publishing";
 
 /**
  * Publishing — scheduling and publishing of APPROVED packages.
@@ -157,4 +158,99 @@ export const markPublished = createServerFn({ method: "POST" })
     });
 
     return { ok: true, status: "published" as const, mode: data.mode };
+  });
+
+/**
+ * Direct / automatic publishing — the permanent engine.
+ *
+ * These functions power the adapter-based architecture: detect platform
+ * capability + connected credentials, then publish automatically wherever
+ * supported and prepare a manual handoff everywhere else. They are admin-only
+ * and the heavy engine is imported lazily inside each handler so the server-only
+ * adapter code never leaks into the client bundle.
+ */
+
+/** Live connection status for every known platform (admin Settings + routing). */
+export const getPlatformConnections = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<PlatformConnection[]> => {
+    const { supabase, userId } = context;
+    await assertAdmin(supabase, userId);
+    const { getConnections } = await import("@/lib/studio/engine.server");
+    return getConnections(Object.keys(PLATFORMS));
+  });
+
+/**
+ * Publish an approved/scheduled post NOW across all its platforms. Auto where
+ * credentials are connected, manual handoff elsewhere — detected per platform.
+ */
+export const publishPostNow = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: unknown) => IdInput.parse(data))
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    await assertAdmin(supabase, userId);
+
+    const { data: post, error } = await supabase
+      .from("studio_posts")
+      .select("id, status")
+      .eq("id", data.id)
+      .single();
+    if (error) throw new Error(error.message);
+    if (!["approved", "scheduled", "failed", "published"].includes(post.status)) {
+      throw new Error(`Only approved/scheduled posts can be published (current: ${post.status}).`);
+    }
+
+    const { runPublishForPost } = await import("@/lib/studio/engine.server");
+    return runPublishForPost(supabase, data.id, userId);
+  });
+
+/** Retry a single failed automatic platform target. */
+export const retryPublishTarget = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: unknown) => z.object({ targetId: z.string().uuid() }).parse(data))
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    await assertAdmin(supabase, userId);
+    const { retryTarget } = await import("@/lib/studio/engine.server");
+    return retryTarget(supabase, data.targetId, userId);
+  });
+
+/** Mark a manual platform target as posted (optionally store the permalink). */
+export const markManualTargetDone = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: unknown) =>
+    z
+      .object({
+        targetId: z.string().uuid(),
+        permalink: z.string().trim().url().max(500).optional().or(z.literal("")),
+      })
+      .parse(data),
+  )
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    await assertAdmin(supabase, userId);
+
+    const { data: target, error } = await supabase
+      .from("studio_publish_targets")
+      .update({
+        status: "manual_done",
+        permalink: data.permalink || null,
+        error: null,
+      })
+      .eq("id", data.targetId)
+      .select("post_id, platform")
+      .single();
+    if (error) throw new Error(error.message);
+
+    await supabase.from("studio_publish_log").insert({
+      post_id: target.post_id,
+      action: "manual_posted",
+      platform: target.platform,
+      status: "ok",
+      actor: userId,
+      detail: { permalink: data.permalink || null },
+    });
+
+    return { ok: true as const };
   });

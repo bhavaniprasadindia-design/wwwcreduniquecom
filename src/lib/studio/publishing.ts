@@ -20,6 +20,23 @@
 
 export type PublishMode = "manual" | "direct";
 
+/**
+ * How a single platform target is routed by the engine:
+ *  - "auto"   — published automatically through the official platform API
+ *  - "manual" — prepared for one-click manual posting (copy + assets + open)
+ */
+export type TargetMode = "auto" | "manual";
+
+/** Lifecycle status of a per-platform publish target (studio_publish_targets). */
+export type TargetStatus =
+  | "pending"
+  | "publishing"
+  | "published"
+  | "failed"
+  | "manual_ready"
+  | "manual_done"
+  | "skipped";
+
 export interface PlatformMeta {
   /** channel key as stored in studio_posts.platforms / variant.channel */
   key: string;
@@ -34,33 +51,35 @@ export interface PlatformMeta {
    */
   intent?: (text: string, url?: string) => string;
   /**
-   * Direct Publish (Future): whether an official API integration + credentials
-   * are connected for this platform. All `false` today — manual stays default.
+   * Whether this platform CAN be published automatically through an official
+   * API at all. This is a permanent capability of the platform — independent
+   * of whether credentials are connected yet. Manual-only platforms
+   * (WhatsApp Status, blog articles, YouTube Community) are `false`.
    */
-  directConnected: boolean;
+  autoCapable: boolean;
 }
 
 export const PLATFORMS: Record<string, PlatformMeta> = {
   facebook: {
     key: "facebook",
-    label: "Facebook",
+    label: "Facebook Page",
     icon: "Facebook",
     openUrl: "https://business.facebook.com/latest/composer",
-    directConnected: false,
+    autoCapable: true,
   },
   instagram: {
     key: "instagram",
-    label: "Instagram",
+    label: "Instagram Business",
     icon: "Instagram",
     openUrl: "https://www.instagram.com/",
-    directConnected: false,
+    autoCapable: true,
   },
   linkedin: {
     key: "linkedin",
-    label: "LinkedIn",
+    label: "LinkedIn Page",
     icon: "Linkedin",
     openUrl: "https://www.linkedin.com/feed/?shareActive=true",
-    directConnected: false,
+    autoCapable: true,
   },
   x: {
     key: "x",
@@ -71,35 +90,35 @@ export const PLATFORMS: Record<string, PlatformMeta> = {
       `https://twitter.com/intent/tweet?text=${encodeURIComponent(
         [text, url].filter(Boolean).join("\n\n"),
       )}`,
-    directConnected: false,
+    autoCapable: true,
+  },
+  youtube_shorts: {
+    key: "youtube_shorts",
+    label: "YouTube",
+    icon: "Youtube",
+    openUrl: "https://studio.youtube.com/",
+    autoCapable: true,
   },
   whatsapp_status: {
     key: "whatsapp_status",
     label: "WhatsApp Status",
     icon: "MessageCircle",
     openUrl: "https://web.whatsapp.com/",
-    directConnected: false,
+    autoCapable: false,
   },
   youtube_community: {
     key: "youtube_community",
     label: "YouTube Community",
     icon: "Youtube",
     openUrl: "https://studio.youtube.com/",
-    directConnected: false,
-  },
-  youtube_shorts: {
-    key: "youtube_shorts",
-    label: "YouTube Shorts",
-    icon: "Youtube",
-    openUrl: "https://studio.youtube.com/",
-    directConnected: false,
+    autoCapable: false,
   },
   article: {
     key: "article",
     label: "Article / Blog",
     icon: "FileText",
     openUrl: "https://credunique.com/",
-    directConnected: false,
+    autoCapable: false,
   },
 };
 
@@ -110,20 +129,48 @@ export function platformMeta(key: string): PlatformMeta {
       label: key.replace(/_/g, " "),
       icon: "Globe",
       openUrl: "#",
-      directConnected: false,
+      autoCapable: false,
     }
   );
 }
 
-/** True only when EVERY selected platform has a live direct integration. */
-export function canDirectPublish(platforms: string[]): boolean {
-  if (!platforms.length) return false;
-  return platforms.every((p) => platformMeta(p).directConnected);
+/**
+ * Live connection status for a platform, resolved on the server from whether
+ * the required credentials are present. Sent to the client so the Publishing
+ * and Settings UIs can show the routing the engine will use.
+ */
+export interface PlatformConnection {
+  key: string;
+  label: string;
+  /** platform supports automatic publishing via an official API */
+  autoCapable: boolean;
+  /** required credentials are all present in the environment */
+  configured: boolean;
+  /** the mode the engine will use right now for this platform */
+  mode: TargetMode;
+  /** names of the secrets that must be set to enable automatic publishing */
+  requiredSecrets: string[];
 }
 
-/** Platforms (of those selected) still waiting on an API connection. */
-export function pendingDirectPlatforms(platforms: string[]): string[] {
-  return platforms.filter((p) => !platformMeta(p).directConnected);
+/** Decide the engine routing for a platform given its live connection state. */
+export function effectiveMode(conn: Pick<PlatformConnection, "autoCapable" | "configured">): TargetMode {
+  return conn.autoCapable && conn.configured ? "auto" : "manual";
+}
+
+/** Of the selected platforms, those that will publish automatically. */
+export function autoPlatforms(
+  platforms: string[],
+  connections: Record<string, PlatformConnection>,
+): string[] {
+  return platforms.filter((p) => connections[p] && effectiveMode(connections[p]) === "auto");
+}
+
+/** Of the selected platforms, those that will require manual posting. */
+export function manualPlatforms(
+  platforms: string[],
+  connections: Record<string, PlatformConnection>,
+): string[] {
+  return platforms.filter((p) => !connections[p] || effectiveMode(connections[p]) === "manual");
 }
 
 export interface UtmParts {
