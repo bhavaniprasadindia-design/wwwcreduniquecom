@@ -542,6 +542,14 @@ function PublishingPage() {
         busy={!!review && busy === review.post.id}
         onConfirm={confirmReview}
       />
+
+      <RecordResultsDialog
+        open={!!recordFor}
+        onOpenChange={(v) => !v && setRecordFor(null)}
+        post={recordFor}
+        existing={recordFor ? metricsByPost.get(recordFor.id) ?? [] : []}
+        onSaved={load}
+      />
     </div>
   );
 }
