@@ -34,7 +34,7 @@ export const STUDIO_NAV: StudioNavItem[] = [
     label: "Trend Research",
     to: "/studio/research",
     icon: "TrendingUp",
-    status: "soon",
+    status: "active",
     description: "India-first research producing ranked lead-opportunity recommendations.",
   },
   {
