@@ -19,8 +19,11 @@ export const Route = createFileRoute("/api/public/hooks/publish-due")({
           request.headers.get("apikey") ??
           request.headers.get("authorization")?.replace("Bearer ", "") ??
           "";
-        const expected = process.env.SUPABASE_PUBLISHABLE_KEY ?? "";
-        if (!expected || provided !== expected) {
+        const accepted = [
+          process.env.SUPABASE_PUBLISHABLE_KEY,
+          process.env.SUPABASE_SERVICE_ROLE_KEY,
+        ].filter((v): v is string => !!v);
+        if (!accepted.length || !accepted.includes(provided)) {
           return new Response(JSON.stringify({ error: "Unauthorized" }), {
             status: 401,
             headers: { "Content-Type": "application/json" },
