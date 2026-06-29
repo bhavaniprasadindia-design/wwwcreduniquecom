@@ -26,8 +26,16 @@ import { Route as BusinessBankingSolutionsRouteImport } from './routes/business-
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as StudioIndexRouteImport } from './routes/studio.index'
+import { Route as StudioReviewRouteImport } from './routes/studio.review'
+import { Route as StudioResearchRouteImport } from './routes/studio.research'
+import { Route as StudioRepurposeRouteImport } from './routes/studio.repurpose'
+import { Route as StudioPublishingRouteImport } from './routes/studio.publishing'
+import { Route as StudioLeadsRouteImport } from './routes/studio.leads'
 import { Route as StudioKnowledgeRouteImport } from './routes/studio.knowledge'
 import { Route as StudioDraftsRouteImport } from './routes/studio.drafts'
+import { Route as StudioCreativeRouteImport } from './routes/studio.creative'
+import { Route as StudioContentRouteImport } from './routes/studio.content'
+import { Route as StudioCalendarRouteImport } from './routes/studio.calendar'
 import { Route as EmailUnsubscribeRouteImport } from './routes/email/unsubscribe'
 import { Route as LovableEmailSuppressionRouteImport } from './routes/lovable/email/suppression'
 import { Route as ApiPublicLeadsRouteImport } from './routes/api/public/leads'
@@ -126,6 +134,31 @@ const StudioIndexRoute = StudioIndexRouteImport.update({
   path: '/',
   getParentRoute: () => StudioRoute,
 } as any)
+const StudioReviewRoute = StudioReviewRouteImport.update({
+  id: '/review',
+  path: '/review',
+  getParentRoute: () => StudioRoute,
+} as any)
+const StudioResearchRoute = StudioResearchRouteImport.update({
+  id: '/research',
+  path: '/research',
+  getParentRoute: () => StudioRoute,
+} as any)
+const StudioRepurposeRoute = StudioRepurposeRouteImport.update({
+  id: '/repurpose',
+  path: '/repurpose',
+  getParentRoute: () => StudioRoute,
+} as any)
+const StudioPublishingRoute = StudioPublishingRouteImport.update({
+  id: '/publishing',
+  path: '/publishing',
+  getParentRoute: () => StudioRoute,
+} as any)
+const StudioLeadsRoute = StudioLeadsRouteImport.update({
+  id: '/leads',
+  path: '/leads',
+  getParentRoute: () => StudioRoute,
+} as any)
 const StudioKnowledgeRoute = StudioKnowledgeRouteImport.update({
   id: '/knowledge',
   path: '/knowledge',
@@ -134,6 +167,21 @@ const StudioKnowledgeRoute = StudioKnowledgeRouteImport.update({
 const StudioDraftsRoute = StudioDraftsRouteImport.update({
   id: '/drafts',
   path: '/drafts',
+  getParentRoute: () => StudioRoute,
+} as any)
+const StudioCreativeRoute = StudioCreativeRouteImport.update({
+  id: '/creative',
+  path: '/creative',
+  getParentRoute: () => StudioRoute,
+} as any)
+const StudioContentRoute = StudioContentRouteImport.update({
+  id: '/content',
+  path: '/content',
+  getParentRoute: () => StudioRoute,
+} as any)
+const StudioCalendarRoute = StudioCalendarRouteImport.update({
+  id: '/calendar',
+  path: '/calendar',
   getParentRoute: () => StudioRoute,
 } as any)
 const EmailUnsubscribeRoute = EmailUnsubscribeRouteImport.update({
@@ -194,8 +242,16 @@ export interface FileRoutesByFullPath {
   '/terms': typeof TermsRoute
   '/working-capital-funding-hyderabad': typeof WorkingCapitalFundingHyderabadRoute
   '/email/unsubscribe': typeof EmailUnsubscribeRoute
+  '/studio/calendar': typeof StudioCalendarRoute
+  '/studio/content': typeof StudioContentRoute
+  '/studio/creative': typeof StudioCreativeRoute
   '/studio/drafts': typeof StudioDraftsRoute
   '/studio/knowledge': typeof StudioKnowledgeRoute
+  '/studio/leads': typeof StudioLeadsRoute
+  '/studio/publishing': typeof StudioPublishingRoute
+  '/studio/repurpose': typeof StudioRepurposeRoute
+  '/studio/research': typeof StudioResearchRoute
+  '/studio/review': typeof StudioReviewRoute
   '/studio/': typeof StudioIndexRoute
   '/api/public/credit-resolution': typeof ApiPublicCreditResolutionRoute
   '/api/public/leads': typeof ApiPublicLeadsRoute
@@ -221,8 +277,16 @@ export interface FileRoutesByTo {
   '/terms': typeof TermsRoute
   '/working-capital-funding-hyderabad': typeof WorkingCapitalFundingHyderabadRoute
   '/email/unsubscribe': typeof EmailUnsubscribeRoute
+  '/studio/calendar': typeof StudioCalendarRoute
+  '/studio/content': typeof StudioContentRoute
+  '/studio/creative': typeof StudioCreativeRoute
   '/studio/drafts': typeof StudioDraftsRoute
   '/studio/knowledge': typeof StudioKnowledgeRoute
+  '/studio/leads': typeof StudioLeadsRoute
+  '/studio/publishing': typeof StudioPublishingRoute
+  '/studio/repurpose': typeof StudioRepurposeRoute
+  '/studio/research': typeof StudioResearchRoute
+  '/studio/review': typeof StudioReviewRoute
   '/studio': typeof StudioIndexRoute
   '/api/public/credit-resolution': typeof ApiPublicCreditResolutionRoute
   '/api/public/leads': typeof ApiPublicLeadsRoute
@@ -250,8 +314,16 @@ export interface FileRoutesById {
   '/terms': typeof TermsRoute
   '/working-capital-funding-hyderabad': typeof WorkingCapitalFundingHyderabadRoute
   '/email/unsubscribe': typeof EmailUnsubscribeRoute
+  '/studio/calendar': typeof StudioCalendarRoute
+  '/studio/content': typeof StudioContentRoute
+  '/studio/creative': typeof StudioCreativeRoute
   '/studio/drafts': typeof StudioDraftsRoute
   '/studio/knowledge': typeof StudioKnowledgeRoute
+  '/studio/leads': typeof StudioLeadsRoute
+  '/studio/publishing': typeof StudioPublishingRoute
+  '/studio/repurpose': typeof StudioRepurposeRoute
+  '/studio/research': typeof StudioResearchRoute
+  '/studio/review': typeof StudioReviewRoute
   '/studio/': typeof StudioIndexRoute
   '/api/public/credit-resolution': typeof ApiPublicCreditResolutionRoute
   '/api/public/leads': typeof ApiPublicLeadsRoute
@@ -280,8 +352,16 @@ export interface FileRouteTypes {
     | '/terms'
     | '/working-capital-funding-hyderabad'
     | '/email/unsubscribe'
+    | '/studio/calendar'
+    | '/studio/content'
+    | '/studio/creative'
     | '/studio/drafts'
     | '/studio/knowledge'
+    | '/studio/leads'
+    | '/studio/publishing'
+    | '/studio/repurpose'
+    | '/studio/research'
+    | '/studio/review'
     | '/studio/'
     | '/api/public/credit-resolution'
     | '/api/public/leads'
@@ -307,8 +387,16 @@ export interface FileRouteTypes {
     | '/terms'
     | '/working-capital-funding-hyderabad'
     | '/email/unsubscribe'
+    | '/studio/calendar'
+    | '/studio/content'
+    | '/studio/creative'
     | '/studio/drafts'
     | '/studio/knowledge'
+    | '/studio/leads'
+    | '/studio/publishing'
+    | '/studio/repurpose'
+    | '/studio/research'
+    | '/studio/review'
     | '/studio'
     | '/api/public/credit-resolution'
     | '/api/public/leads'
@@ -335,8 +423,16 @@ export interface FileRouteTypes {
     | '/terms'
     | '/working-capital-funding-hyderabad'
     | '/email/unsubscribe'
+    | '/studio/calendar'
+    | '/studio/content'
+    | '/studio/creative'
     | '/studio/drafts'
     | '/studio/knowledge'
+    | '/studio/leads'
+    | '/studio/publishing'
+    | '/studio/repurpose'
+    | '/studio/research'
+    | '/studio/review'
     | '/studio/'
     | '/api/public/credit-resolution'
     | '/api/public/leads'
@@ -493,6 +589,41 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StudioIndexRouteImport
       parentRoute: typeof StudioRoute
     }
+    '/studio/review': {
+      id: '/studio/review'
+      path: '/review'
+      fullPath: '/studio/review'
+      preLoaderRoute: typeof StudioReviewRouteImport
+      parentRoute: typeof StudioRoute
+    }
+    '/studio/research': {
+      id: '/studio/research'
+      path: '/research'
+      fullPath: '/studio/research'
+      preLoaderRoute: typeof StudioResearchRouteImport
+      parentRoute: typeof StudioRoute
+    }
+    '/studio/repurpose': {
+      id: '/studio/repurpose'
+      path: '/repurpose'
+      fullPath: '/studio/repurpose'
+      preLoaderRoute: typeof StudioRepurposeRouteImport
+      parentRoute: typeof StudioRoute
+    }
+    '/studio/publishing': {
+      id: '/studio/publishing'
+      path: '/publishing'
+      fullPath: '/studio/publishing'
+      preLoaderRoute: typeof StudioPublishingRouteImport
+      parentRoute: typeof StudioRoute
+    }
+    '/studio/leads': {
+      id: '/studio/leads'
+      path: '/leads'
+      fullPath: '/studio/leads'
+      preLoaderRoute: typeof StudioLeadsRouteImport
+      parentRoute: typeof StudioRoute
+    }
     '/studio/knowledge': {
       id: '/studio/knowledge'
       path: '/knowledge'
@@ -505,6 +636,27 @@ declare module '@tanstack/react-router' {
       path: '/drafts'
       fullPath: '/studio/drafts'
       preLoaderRoute: typeof StudioDraftsRouteImport
+      parentRoute: typeof StudioRoute
+    }
+    '/studio/creative': {
+      id: '/studio/creative'
+      path: '/creative'
+      fullPath: '/studio/creative'
+      preLoaderRoute: typeof StudioCreativeRouteImport
+      parentRoute: typeof StudioRoute
+    }
+    '/studio/content': {
+      id: '/studio/content'
+      path: '/content'
+      fullPath: '/studio/content'
+      preLoaderRoute: typeof StudioContentRouteImport
+      parentRoute: typeof StudioRoute
+    }
+    '/studio/calendar': {
+      id: '/studio/calendar'
+      path: '/calendar'
+      fullPath: '/studio/calendar'
+      preLoaderRoute: typeof StudioCalendarRouteImport
       parentRoute: typeof StudioRoute
     }
     '/email/unsubscribe': {
@@ -560,14 +712,30 @@ declare module '@tanstack/react-router' {
 }
 
 interface StudioRouteChildren {
+  StudioCalendarRoute: typeof StudioCalendarRoute
+  StudioContentRoute: typeof StudioContentRoute
+  StudioCreativeRoute: typeof StudioCreativeRoute
   StudioDraftsRoute: typeof StudioDraftsRoute
   StudioKnowledgeRoute: typeof StudioKnowledgeRoute
+  StudioLeadsRoute: typeof StudioLeadsRoute
+  StudioPublishingRoute: typeof StudioPublishingRoute
+  StudioRepurposeRoute: typeof StudioRepurposeRoute
+  StudioResearchRoute: typeof StudioResearchRoute
+  StudioReviewRoute: typeof StudioReviewRoute
   StudioIndexRoute: typeof StudioIndexRoute
 }
 
 const StudioRouteChildren: StudioRouteChildren = {
+  StudioCalendarRoute: StudioCalendarRoute,
+  StudioContentRoute: StudioContentRoute,
+  StudioCreativeRoute: StudioCreativeRoute,
   StudioDraftsRoute: StudioDraftsRoute,
   StudioKnowledgeRoute: StudioKnowledgeRoute,
+  StudioLeadsRoute: StudioLeadsRoute,
+  StudioPublishingRoute: StudioPublishingRoute,
+  StudioRepurposeRoute: StudioRepurposeRoute,
+  StudioResearchRoute: StudioResearchRoute,
+  StudioReviewRoute: StudioReviewRoute,
   StudioIndexRoute: StudioIndexRoute,
 }
 
