@@ -222,7 +222,7 @@ async function publishTarget(
     last_attempt_at: new Date().toISOString(),
   });
   try {
-    const result = await adapter!.publish(ctx);
+    const result = await runWithCreds(creds, () => adapter!.publish(ctx));
     await upsertTarget(supabase, ctx.postId, ctx.platform, {
       status: "published",
       platform_post_id: result.platformPostId,
