@@ -138,7 +138,7 @@ function PublishingPage() {
       .select(
         "id, title, status, platforms, language, variants, asset_ids, schedule_at, destination_url, campaign_name, format, cta_label, utm_source, utm_medium, utm_campaign, utm_content, updated_at",
       )
-      .in("status", ["approved", "scheduled", "published"])
+      .in("status", ["approved", "scheduled", "published", "partial", "failed"])
       .order("updated_at", { ascending: false });
     if (error) {
       toast.error(error.message);
