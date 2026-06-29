@@ -376,6 +376,12 @@ function ContentStudioPage() {
                       )}
                       Save
                     </Button>
+                    <Button asChild variant="outline" size="sm">
+                      <Link to="/studio/creative" search={{ post_id: active.id }}>
+                        <ImageIcon className="mr-1.5 h-4 w-4" />
+                        Add creatives
+                      </Link>
+                    </Button>
                     <Button
                       variant="ghost"
                       size="sm"
