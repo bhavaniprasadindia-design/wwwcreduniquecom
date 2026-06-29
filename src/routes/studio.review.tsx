@@ -104,7 +104,13 @@ function ReviewPage() {
       const paths = aRows.map((a) => a.storage_path);
       if (paths.length > 0) {
         const { data: signed } = await supabase.storage.from(BUCKET).createSignedUrls(paths, 3600);
-        setUrls(new Map((signed ?? []).map((s) => [s.path, s.signedUrl])));
+        setUrls(
+          new Map(
+            (signed ?? [])
+              .filter((s) => s.path && s.signedUrl)
+              .map((s) => [s.path as string, s.signedUrl]),
+          ),
+        );
       }
     } else {
       setAssets(new Map());
