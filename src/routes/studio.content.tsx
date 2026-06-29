@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { createFileRoute, useSearch } from "@tanstack/react-router";
+import { createFileRoute, useSearch, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import {
   Loader2,
@@ -10,6 +10,7 @@ import {
   PenLine,
   RefreshCw,
   Trash2,
+  Image as ImageIcon,
 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -375,6 +376,12 @@ function ContentStudioPage() {
                         <Save className="mr-1.5 h-4 w-4" />
                       )}
                       Save
+                    </Button>
+                    <Button asChild variant="outline" size="sm">
+                      <Link to="/studio/creative" search={{ post_id: active.id }}>
+                        <ImageIcon className="mr-1.5 h-4 w-4" />
+                        Add creatives
+                      </Link>
                     </Button>
                     <Button
                       variant="ghost"

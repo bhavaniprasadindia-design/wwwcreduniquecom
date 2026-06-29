@@ -48,7 +48,7 @@ export const STUDIO_NAV: StudioNavItem[] = [
     label: "Creative Studio",
     to: "/studio/creative",
     icon: "Image",
-    status: "soon",
+    status: "active",
     description: "AI images, carousels and short videos, plus uploads — preview & download.",
   },
   {
