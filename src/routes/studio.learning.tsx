@@ -68,7 +68,7 @@ function LearningPage() {
       supabase
         .from("studio_post_metrics")
         .select(
-          "post_id, platform, reach, likes, comments, shares, clicks, leads_count, recorded_at",
+          "post_id, platform, reach, impressions, likes, comments, shares, clicks, leads_count, notes, recorded_at",
         ),
     ]);
     if (postsRes.error) toast.error(postsRes.error.message);
