@@ -121,6 +121,10 @@ function PublishingPage() {
   const [metricsByPost, setMetricsByPost] = useState<Map<string, RecordResultsMetric[]>>(new Map());
   const [recordFor, setRecordFor] = useState<PostRow | null>(null);
   const [connections, setConnections] = useState<Record<string, PlatformConnection>>({});
+  const [targets, setTargets] = useState<Map<string, TargetRow[]>>(new Map());
+
+  const retryFn = useServerFn(retryPublishTarget);
+  const markDoneFn = useServerFn(markManualTargetDone);
 
   const scheduleFn = useServerFn(schedulePost);
   const unscheduleFn = useServerFn(unschedulePost);
