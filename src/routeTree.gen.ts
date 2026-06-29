@@ -27,6 +27,7 @@ import { Route as AboutRouteImport } from './routes/about'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as StudioIndexRouteImport } from './routes/studio.index'
 import { Route as StudioKnowledgeRouteImport } from './routes/studio.knowledge'
+import { Route as StudioDraftsRouteImport } from './routes/studio.drafts'
 import { Route as EmailUnsubscribeRouteImport } from './routes/email/unsubscribe'
 import { Route as LovableEmailSuppressionRouteImport } from './routes/lovable/email/suppression'
 import { Route as ApiPublicLeadsRouteImport } from './routes/api/public/leads'
@@ -130,6 +131,11 @@ const StudioKnowledgeRoute = StudioKnowledgeRouteImport.update({
   path: '/knowledge',
   getParentRoute: () => StudioRoute,
 } as any)
+const StudioDraftsRoute = StudioDraftsRouteImport.update({
+  id: '/drafts',
+  path: '/drafts',
+  getParentRoute: () => StudioRoute,
+} as any)
 const EmailUnsubscribeRoute = EmailUnsubscribeRouteImport.update({
   id: '/email/unsubscribe',
   path: '/email/unsubscribe',
@@ -188,6 +194,7 @@ export interface FileRoutesByFullPath {
   '/terms': typeof TermsRoute
   '/working-capital-funding-hyderabad': typeof WorkingCapitalFundingHyderabadRoute
   '/email/unsubscribe': typeof EmailUnsubscribeRoute
+  '/studio/drafts': typeof StudioDraftsRoute
   '/studio/knowledge': typeof StudioKnowledgeRoute
   '/studio/': typeof StudioIndexRoute
   '/api/public/credit-resolution': typeof ApiPublicCreditResolutionRoute
@@ -214,6 +221,7 @@ export interface FileRoutesByTo {
   '/terms': typeof TermsRoute
   '/working-capital-funding-hyderabad': typeof WorkingCapitalFundingHyderabadRoute
   '/email/unsubscribe': typeof EmailUnsubscribeRoute
+  '/studio/drafts': typeof StudioDraftsRoute
   '/studio/knowledge': typeof StudioKnowledgeRoute
   '/studio': typeof StudioIndexRoute
   '/api/public/credit-resolution': typeof ApiPublicCreditResolutionRoute
@@ -242,6 +250,7 @@ export interface FileRoutesById {
   '/terms': typeof TermsRoute
   '/working-capital-funding-hyderabad': typeof WorkingCapitalFundingHyderabadRoute
   '/email/unsubscribe': typeof EmailUnsubscribeRoute
+  '/studio/drafts': typeof StudioDraftsRoute
   '/studio/knowledge': typeof StudioKnowledgeRoute
   '/studio/': typeof StudioIndexRoute
   '/api/public/credit-resolution': typeof ApiPublicCreditResolutionRoute
@@ -271,6 +280,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/working-capital-funding-hyderabad'
     | '/email/unsubscribe'
+    | '/studio/drafts'
     | '/studio/knowledge'
     | '/studio/'
     | '/api/public/credit-resolution'
@@ -297,6 +307,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/working-capital-funding-hyderabad'
     | '/email/unsubscribe'
+    | '/studio/drafts'
     | '/studio/knowledge'
     | '/studio'
     | '/api/public/credit-resolution'
@@ -324,6 +335,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/working-capital-funding-hyderabad'
     | '/email/unsubscribe'
+    | '/studio/drafts'
     | '/studio/knowledge'
     | '/studio/'
     | '/api/public/credit-resolution'
@@ -488,6 +500,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StudioKnowledgeRouteImport
       parentRoute: typeof StudioRoute
     }
+    '/studio/drafts': {
+      id: '/studio/drafts'
+      path: '/drafts'
+      fullPath: '/studio/drafts'
+      preLoaderRoute: typeof StudioDraftsRouteImport
+      parentRoute: typeof StudioRoute
+    }
     '/email/unsubscribe': {
       id: '/email/unsubscribe'
       path: '/email/unsubscribe'
@@ -541,11 +560,13 @@ declare module '@tanstack/react-router' {
 }
 
 interface StudioRouteChildren {
+  StudioDraftsRoute: typeof StudioDraftsRoute
   StudioKnowledgeRoute: typeof StudioKnowledgeRoute
   StudioIndexRoute: typeof StudioIndexRoute
 }
 
 const StudioRouteChildren: StudioRouteChildren = {
+  StudioDraftsRoute: StudioDraftsRoute,
   StudioKnowledgeRoute: StudioKnowledgeRoute,
   StudioIndexRoute: StudioIndexRoute,
 }
