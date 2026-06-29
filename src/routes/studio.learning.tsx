@@ -35,12 +35,12 @@ import {
 } from "@/components/ui/select";
 import {
   buildInsights,
-  FORMAT_OPTIONS,
   type GroupStat,
   type LearningMetric,
   type LearningPost,
   type TimeStat,
 } from "@/lib/studio/learning";
+import { RecordResultsDialog } from "@/components/studio/RecordResultsDialog";
 
 export const Route = createFileRoute("/studio/learning")({
   component: LearningPage,
