@@ -259,7 +259,7 @@ function AboutPage() {
                   <MessageCircle /> Talk on WhatsApp
                 </Button>
               </a>
-              <Link to="/contact" search={{}}>
+              <Link to="/contact" search={{ interest: undefined }}>
                 <Button
                   size="lg"
                   variant="outline"
