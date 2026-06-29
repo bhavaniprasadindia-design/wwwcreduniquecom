@@ -94,7 +94,7 @@ export const STUDIO_NAV: StudioNavItem[] = [
     description: "Source-tagged enquiries flowing into your existing database and Google Sheet.",
   },
   {
-    label: "Learning Engine",
+    label: "Marketing Intelligence",
     to: "/studio/learning",
     icon: "Brain",
     status: "active",
