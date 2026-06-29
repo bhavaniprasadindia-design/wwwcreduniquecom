@@ -25,10 +25,45 @@ import {
 } from "./publishing";
 import { resolveAdapter } from "./publishers/registry.server";
 import type { PublishAsset, PublishContext } from "./publishers/types";
+import { runWithCreds } from "./publishers/creds.server";
+import { loadConnectionContexts, type ConnectionContext } from "./connections/store.server";
 
 const BUCKET = "studio-assets";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type DB = SupabaseClient<any, any, any>;
+
+type ConnCtxMap = Map<string, ConnectionContext>;
+
+/**
+ * Resolve whether a platform is configured + auto-enabled, using the encrypted
+ * stored connection when present and falling back to env secrets otherwise.
+ * The adapter's `isConfigured()` reads credentials through the request-scoped
+ * resolver, so we evaluate it inside `runWithCreds`.
+ */
+function resolveConfig(
+  key: string,
+  contexts: ConnCtxMap,
+): { configured: boolean; autoEnabled: boolean; creds: Record<string, string> } {
+  const adapter = resolveAdapter(key);
+  const ctx = contexts.get(key);
+  const creds = ctx?.creds ?? {};
+  const configured = adapter ? runScopedSync(creds, () => adapter.isConfigured()) : false;
+  // A stored connection must be connected AND have auto-publish enabled.
+  // Env-only setups (no stored row) keep the legacy "auto when configured" behavior.
+  const autoEnabled = ctx ? ctx.connected && ctx.autoPublish : true;
+  return { configured, autoEnabled, creds };
+}
+
+/** Run a synchronous function with credentials scoped for the resolver. */
+function runScopedSync<T>(creds: Record<string, string>, fn: () => T): T {
+  let out!: T;
+  // runWithCreds returns a promise, but our fn is sync; capture synchronously.
+  // AsyncLocalStorage.run executes the callback synchronously, so this is safe.
+  void runWithCreds(creds, async () => {
+    out = fn();
+  });
+  return out;
+}
 
 interface Variant {
   channel: string;
