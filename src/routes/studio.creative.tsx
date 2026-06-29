@@ -1,16 +1,624 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { ModulePlaceholder } from "@/components/studio/ModulePlaceholder";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { createFileRoute, useSearch } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
+import {
+  Loader2,
+  Sparkles,
+  Upload,
+  Download,
+  RefreshCw,
+  Replace as ReplaceIcon,
+  Trash2,
+  Image as ImageIcon,
+  Film,
+  Link2,
+} from "lucide-react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import {
+  generateCreative,
+  recordUploadedAsset,
+  setAssetPost,
+  deleteCreativeAsset,
+  CREATIVE_TYPES,
+  CREATIVE_ASPECTS,
+  type CreativeAsset,
+} from "@/lib/studio/creative.functions";
+import { StudioPageHeader } from "@/components/studio/StudioPageHeader";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 export const Route = createFileRoute("/studio/creative")({
-  component: () => (
-    <ModulePlaceholder
-      title="Creative Studio"
-      description="AI images, infographics, carousels and short videos — plus uploads — at platform-correct aspect ratios."
-      points={[
-        "AI creatives via Lovable image/video models; manual uploads (JPG, PNG, WebP, MP4, MOV) supported.",
-        "Stored in the private studio-assets bucket; every asset is previewable and downloadable.",
-        "Generate on demand only — no automatic batch rendering.",
-      ]}
-    />
-  ),
+  validateSearch: (search: Record<string, unknown>) => ({
+    post_id: typeof search.post_id === "string" ? search.post_id : undefined,
+  }),
+  component: CreativeStudioPage,
 });
+
+const BUCKET = "studio-assets";
+const TYPE_LABEL: Record<string, string> = Object.fromEntries(
+  CREATIVE_TYPES.map((c) => [c.value, c.label]),
+);
+const DEFAULT_ASPECT = (type: string) =>
+  CREATIVE_TYPES.find((c) => c.value === type)?.defaultAspect ?? "square";
+
+const IMAGE_EXT = ["jpg", "jpeg", "png", "webp"];
+const VIDEO_EXT = ["mp4", "mov"];
+const ACCEPT = ".jpg,.jpeg,.png,.webp,.mp4,.mov,image/jpeg,image/png,image/webp,video/mp4,video/quicktime";
+const MAX_UPLOAD_BYTES = 50 * 1024 * 1024; // 50 MB
+
+interface PostOption {
+  id: string;
+  title: string;
+}
+interface AssetWithUrl extends CreativeAsset {
+  url: string | null;
+}
+
+function fileExt(name: string) {
+  return name.split(".").pop()?.toLowerCase() ?? "";
+}
+function prettyBytes(n: number | null) {
+  if (!n) return "";
+  if (n < 1024) return `${n} B`;
+  if (n < 1024 * 1024) return `${(n / 1024).toFixed(0)} KB`;
+  return `${(n / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function CreativeStudioPage() {
+  const search = useSearch({ from: "/studio/creative" });
+  const genFn = useServerFn(generateCreative);
+  const recordFn = useServerFn(recordUploadedAsset);
+  const linkFn = useServerFn(setAssetPost);
+  const deleteFn = useServerFn(deleteCreativeAsset);
+
+  const [posts, setPosts] = useState<PostOption[]>([]);
+  const [activePostId, setActivePostId] = useState<string>(search.post_id ?? "");
+  const [onlyThisPackage, setOnlyThisPackage] = useState(false);
+
+  const [assets, setAssets] = useState<AssetWithUrl[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const [creativeType, setCreativeType] = useState<string>(CREATIVE_TYPES[0].value);
+  const [aspect, setAspect] = useState<string>(DEFAULT_ASPECT(CREATIVE_TYPES[0].value));
+  const [prompt, setPrompt] = useState("");
+  const [generating, setGenerating] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [busyId, setBusyId] = useState<string | null>(null);
+
+  const uploadInputRef = useRef<HTMLInputElement>(null);
+  const replaceInputRef = useRef<HTMLInputElement>(null);
+  const replaceTarget = useRef<AssetWithUrl | null>(null);
+
+  const onTypeChange = (value: string) => {
+    setCreativeType(value);
+    setAspect(DEFAULT_ASPECT(value));
+  };
+
+  const loadPosts = async () => {
+    const { data } = await supabase
+      .from("studio_posts")
+      .select("id, title")
+      .order("created_at", { ascending: false });
+    setPosts((data ?? []) as PostOption[]);
+  };
+
+  const signAssets = async (rows: CreativeAsset[]): Promise<AssetWithUrl[]> => {
+    if (rows.length === 0) return [];
+    const paths = rows.map((r) => r.storage_path);
+    const { data } = await supabase.storage.from(BUCKET).createSignedUrls(paths, 3600);
+    const map = new Map((data ?? []).map((d) => [d.path, d.signedUrl]));
+    return rows.map((r) => ({ ...r, url: map.get(r.storage_path) ?? null }));
+  };
+
+  const loadAssets = async () => {
+    setLoading(true);
+    const { data, error } = await supabase
+      .from("studio_assets")
+      .select(
+        "id, asset_type, creative_type, source, storage_path, mime_type, width, height, size_bytes, aspect, prompt, title, original_name, post_id, created_at",
+      )
+      .order("created_at", { ascending: false });
+    if (error) toast.error(error.message);
+    setAssets(await signAssets((data ?? []) as CreativeAsset[]));
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    void loadPosts();
+    void loadAssets();
+  }, []);
+
+  const visibleAssets = useMemo(
+    () =>
+      onlyThisPackage && activePostId
+        ? assets.filter((a) => a.post_id === activePostId)
+        : assets,
+    [assets, onlyThisPackage, activePostId],
+  );
+
+  const postTitle = (id: string | null) =>
+    id ? (posts.find((p) => p.id === id)?.title ?? "Linked post") : null;
+
+  const onGenerate = async () => {
+    if (prompt.trim().length < 3) {
+      toast.error("Describe the creative you want.");
+      return;
+    }
+    setGenerating(true);
+    try {
+      await genFn({
+        data: {
+          creative_type: creativeType as never,
+          prompt: prompt.trim(),
+          aspect: aspect as never,
+          post_id: activePostId || undefined,
+        },
+      });
+      toast.success("Creative generated");
+      setPrompt("");
+      await loadAssets();
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setGenerating(false);
+    }
+  };
+
+  const uploadToBucket = async (file: File) => {
+    const ext = fileExt(file.name);
+    const isImage = IMAGE_EXT.includes(ext);
+    const isVideo = VIDEO_EXT.includes(ext);
+    if (!isImage && !isVideo) {
+      throw new Error(`Unsupported file type: .${ext}. Use JPG, PNG, WebP, MP4 or MOV.`);
+    }
+    if (file.size > MAX_UPLOAD_BYTES) {
+      throw new Error("File is too large (max 50 MB).");
+    }
+    const { data: userData } = await supabase.auth.getUser();
+    const uid = userData.user?.id ?? "anon";
+    const path = `uploads/${uid}/${crypto.randomUUID()}.${ext}`;
+    const { error } = await supabase.storage.from(BUCKET).upload(path, file, {
+      contentType: file.type || (isVideo ? "video/mp4" : "image/png"),
+      upsert: false,
+    });
+    if (error) throw new Error(error.message);
+    return { path, isVideo, contentType: file.type };
+  };
+
+  const onUploadFiles = async (files: FileList | null) => {
+    if (!files || files.length === 0) return;
+    setUploading(true);
+    try {
+      for (const file of Array.from(files)) {
+        const { path, isVideo, contentType } = await uploadToBucket(file);
+        await recordFn({
+          data: {
+            storage_path: path,
+            mime_type: contentType || (isVideo ? "video/mp4" : "image/png"),
+            original_name: file.name,
+            size_bytes: file.size,
+            asset_type: isVideo ? "video" : "image",
+            post_id: activePostId || undefined,
+          },
+        });
+      }
+      toast.success(`${files.length} asset${files.length === 1 ? "" : "s"} uploaded`);
+      await loadAssets();
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setUploading(false);
+      if (uploadInputRef.current) uploadInputRef.current.value = "";
+    }
+  };
+
+  const onReplaceFile = async (file: File) => {
+    const target = replaceTarget.current;
+    if (!target) return;
+    setBusyId(target.id);
+    try {
+      const { path, isVideo, contentType } = await uploadToBucket(file);
+      await recordFn({
+        data: {
+          storage_path: path,
+          mime_type: contentType || (isVideo ? "video/mp4" : "image/png"),
+          original_name: file.name,
+          size_bytes: file.size,
+          asset_type: isVideo ? "video" : "image",
+          replace_asset_id: target.id,
+        },
+      });
+      toast.success("Asset replaced");
+      await loadAssets();
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setBusyId(null);
+      replaceTarget.current = null;
+      if (replaceInputRef.current) replaceInputRef.current.value = "";
+    }
+  };
+
+  const onRegenerate = async (asset: AssetWithUrl) => {
+    if (!asset.creative_type || !asset.prompt) {
+      toast.error("This asset has no AI brief to regenerate from.");
+      return;
+    }
+    setBusyId(asset.id);
+    try {
+      await genFn({
+        data: {
+          creative_type: asset.creative_type as never,
+          prompt: asset.prompt,
+          aspect: (asset.aspect ?? "square") as never,
+          replace_asset_id: asset.id,
+        },
+      });
+      toast.success("Creative regenerated");
+      await loadAssets();
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const onDelete = async (asset: AssetWithUrl) => {
+    if (!confirm("Delete this asset permanently?")) return;
+    setBusyId(asset.id);
+    try {
+      await deleteFn({ data: { asset_id: asset.id } });
+      toast.success("Asset deleted");
+      await loadAssets();
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const onChangeLink = async (asset: AssetWithUrl, value: string) => {
+    setBusyId(asset.id);
+    try {
+      await linkFn({ data: { asset_id: asset.id, post_id: value || null } });
+      await loadAssets();
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const onDownload = async (asset: AssetWithUrl) => {
+    if (!asset.url) return;
+    try {
+      const res = await fetch(asset.url);
+      const blob = await res.blob();
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = asset.original_name ?? `${asset.id}.${asset.asset_type === "video" ? "mp4" : "png"}`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    } catch {
+      toast.error("Download failed");
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <StudioPageHeader
+        title="Creative Studio"
+        description="Generate on-brand CredUnique creatives or upload Canva exports, then link them to a content draft so the whole marketing package — text + visuals — moves through review and publishing together."
+      />
+
+      {/* Package selector */}
+      <Card className="space-y-3 p-4 sm:p-5">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+          <div className="space-y-1.5">
+            <Label className="text-sm">Working package (content draft)</Label>
+            <Select value={activePostId || "none"} onValueChange={(v) => setActivePostId(v === "none" ? "" : v)}>
+              <SelectTrigger className="w-full sm:w-[360px]">
+                <SelectValue placeholder="No draft selected — assets stay unlinked" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="none">No draft (unlinked)</SelectItem>
+                {posts.map((p) => (
+                  <SelectItem key={p.id} value={p.id}>
+                    {p.title}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <p className="max-w-sm text-xs text-muted-foreground">
+            New creatives and uploads are permanently linked to this draft:
+            <span className="text-foreground"> Trend → Content → Creatives → Campaign → Published.</span>
+          </p>
+        </div>
+      </Card>
+
+      {/* AI generation */}
+      <Card className="space-y-4 p-4 sm:p-5">
+        <div className="flex items-center gap-2">
+          <Sparkles className="h-4 w-4 text-primary" />
+          <h2 className="text-sm font-semibold">AI generation</h2>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <Label className="text-sm">Creative type</Label>
+            <Select value={creativeType} onValueChange={onTypeChange}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {CREATIVE_TYPES.map((c) => (
+                  <SelectItem key={c.value} value={c.value}>
+                    {c.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-1.5">
+            <Label className="text-sm">Format</Label>
+            <Select value={aspect} onValueChange={setAspect}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {CREATIVE_ASPECTS.map((a) => (
+                  <SelectItem key={a.value} value={a.value}>
+                    {a.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="prompt" className="text-sm">
+            Brief
+          </Label>
+          <Textarea
+            id="prompt"
+            rows={3}
+            value={prompt}
+            onChange={(e) => setPrompt(e.target.value)}
+            placeholder="e.g. Diwali greeting promoting business loan readiness for Hyderabad traders, festive diya motifs, headline 'Fund your festive growth'"
+            disabled={generating}
+          />
+        </div>
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-xs text-muted-foreground">
+            CredUnique branding (navy, royal blue, gold) is applied automatically. One low-cost AI
+            run per click.
+          </p>
+          <Button onClick={() => void onGenerate()} disabled={generating} className="shrink-0">
+            {generating ? (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            ) : (
+              <Sparkles className="mr-2 h-4 w-4" />
+            )}
+            {generating ? "Generating…" : "Generate creative"}
+          </Button>
+        </div>
+      </Card>
+
+      {/* Upload */}
+      <Card className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+        <div className="flex items-center gap-2">
+          <Upload className="h-4 w-4 text-primary" />
+          <div>
+            <h2 className="text-sm font-semibold">Upload assets</h2>
+            <p className="text-xs text-muted-foreground">
+              Canva & external exports — Images: JPG, PNG, WebP · Videos: MP4, MOV (max 50 MB each).
+            </p>
+          </div>
+        </div>
+        <input
+          ref={uploadInputRef}
+          type="file"
+          accept={ACCEPT}
+          multiple
+          className="hidden"
+          onChange={(e) => void onUploadFiles(e.target.files)}
+        />
+        <Button
+          variant="outline"
+          className="shrink-0"
+          disabled={uploading}
+          onClick={() => uploadInputRef.current?.click()}
+        >
+          {uploading ? (
+            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+          ) : (
+            <Upload className="mr-2 h-4 w-4" />
+          )}
+          {uploading ? "Uploading…" : "Choose files"}
+        </Button>
+      </Card>
+
+      {/* hidden replace input */}
+      <input
+        ref={replaceInputRef}
+        type="file"
+        accept={ACCEPT}
+        className="hidden"
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          if (f) void onReplaceFile(f);
+        }}
+      />
+
+      {/* Asset library */}
+      <div className="flex items-center justify-between">
+        <h2 className="text-sm font-semibold">Asset library</h2>
+        <div className="flex items-center gap-3">
+          {activePostId && (
+            <label className="flex cursor-pointer items-center gap-1.5 text-xs text-muted-foreground">
+              <input
+                type="checkbox"
+                checked={onlyThisPackage}
+                onChange={(e) => setOnlyThisPackage(e.target.checked)}
+              />
+              Only this package
+            </label>
+          )}
+          <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => void loadAssets()}>
+            <RefreshCw className="h-3.5 w-3.5" />
+          </Button>
+        </div>
+      </div>
+
+      {loading ? (
+        <div className="flex items-center justify-center py-16">
+          <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+        </div>
+      ) : visibleAssets.length === 0 ? (
+        <Card className="flex flex-col items-center justify-center gap-2 py-16 text-center">
+          <ImageIcon className="h-8 w-8 text-muted-foreground" />
+          <p className="text-sm font-medium">No creatives yet</p>
+          <p className="max-w-sm text-sm text-muted-foreground">
+            Generate an on-brand creative or upload your Canva exports above.
+          </p>
+        </Card>
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {visibleAssets.map((asset) => {
+            const isVideo = asset.asset_type === "video";
+            const busy = busyId === asset.id;
+            return (
+              <Card key={asset.id} className="flex flex-col overflow-hidden">
+                <div className="relative flex aspect-square items-center justify-center bg-muted">
+                  {asset.url ? (
+                    isVideo ? (
+                      <video src={asset.url} controls className="h-full w-full object-contain" />
+                    ) : (
+                      <img
+                        src={asset.url}
+                        alt={asset.title ?? "creative"}
+                        className="h-full w-full object-contain"
+                      />
+                    )
+                  ) : (
+                    <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+                  )}
+                  {busy && (
+                    <div className="absolute inset-0 flex items-center justify-center bg-background/60">
+                      <Loader2 className="h-6 w-6 animate-spin text-primary" />
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex flex-1 flex-col gap-2 p-3">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <Badge variant="outline" className="gap-1">
+                      {isVideo ? <Film className="h-3 w-3" /> : <ImageIcon className="h-3 w-3" />}
+                      {asset.creative_type ? TYPE_LABEL[asset.creative_type] : isVideo ? "Video" : "Image"}
+                    </Badge>
+                    <Badge variant={asset.source === "ai" ? "secondary" : "outline"} className="text-[10px]">
+                      {asset.source === "ai" ? "AI" : "Upload"}
+                    </Badge>
+                    {asset.size_bytes ? (
+                      <span className="text-[10px] text-muted-foreground">
+                        {prettyBytes(asset.size_bytes)}
+                      </span>
+                    ) : null}
+                  </div>
+
+                  <p className="line-clamp-2 text-xs text-muted-foreground">
+                    {asset.prompt ?? asset.original_name ?? asset.title ?? "Untitled"}
+                  </p>
+
+                  {/* Link to package */}
+                  <div className="flex items-center gap-1.5">
+                    <Link2 className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                    <Select
+                      value={asset.post_id ?? "none"}
+                      onValueChange={(v) => void onChangeLink(asset, v === "none" ? "" : v)}
+                    >
+                      <SelectTrigger className="h-8 text-xs">
+                        <SelectValue placeholder="Link to draft" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="none">Unlinked</SelectItem>
+                        {posts.map((p) => (
+                          <SelectItem key={p.id} value={p.id}>
+                            {p.title}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  {asset.post_id && (
+                    <p className="truncate text-[10px] text-muted-foreground">
+                      In package: {postTitle(asset.post_id)}
+                    </p>
+                  )}
+
+                  <div className="mt-auto flex flex-wrap gap-1.5 pt-1">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="h-8 px-2 text-xs"
+                      onClick={() => void onDownload(asset)}
+                      disabled={!asset.url}
+                    >
+                      <Download className="mr-1 h-3.5 w-3.5" />
+                      Download
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="h-8 px-2 text-xs"
+                      disabled={busy}
+                      onClick={() => {
+                        replaceTarget.current = asset;
+                        replaceInputRef.current?.click();
+                      }}
+                    >
+                      <ReplaceIcon className="mr-1 h-3.5 w-3.5" />
+                      Replace
+                    </Button>
+                    {asset.source === "ai" && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="h-8 px-2 text-xs"
+                        disabled={busy}
+                        onClick={() => void onRegenerate(asset)}
+                      >
+                        <RefreshCw className="mr-1 h-3.5 w-3.5" />
+                        Regenerate
+                      </Button>
+                    )}
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-8 px-2 text-xs text-destructive hover:text-destructive"
+                      disabled={busy}
+                      onClick={() => void onDelete(asset)}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
+                </div>
+              </Card>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
