@@ -67,6 +67,8 @@ interface PostRow {
   schedule_at: string | null;
   destination_url: string | null;
   campaign_name: string | null;
+  format: string | null;
+  cta_label: string | null;
   utm_source: string | null;
   utm_medium: string | null;
   utm_campaign: string | null;
