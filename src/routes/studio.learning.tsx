@@ -407,8 +407,6 @@ function TimeCard({
 
 /* ----------------------------- Record view ------------------------------- */
 
-const PLATFORM_CHOICES = ["Facebook", "Instagram", "LinkedIn", "X", "WhatsApp", "YouTube", "Website"];
-
 function RecordView({
   posts,
   metrics,
@@ -418,6 +416,8 @@ function RecordView({
   metrics: LearningMetric[];
   onSaved: () => void;
 }) {
+  const [recordFor, setRecordFor] = useState<LearningPost | null>(null);
+
   if (posts.length === 0) {
     return (
       <div className="rounded-2xl border border-dashed border-border bg-card p-10 text-center">
@@ -438,205 +438,44 @@ function RecordView({
           format and CTA so the engine can compare what works. Saving costs no AI credits.
         </p>
       </div>
-      {posts.map((p) => (
-        <RecordRow
-          key={p.id}
-          post={p}
-          existing={metrics.filter((m) => m.post_id === p.id)}
-          onSaved={onSaved}
-        />
-      ))}
-    </div>
-  );
-}
-
-function RecordRow({
-  post,
-  existing,
-  onSaved,
-}: {
-  post: LearningPost;
-  existing: LearningMetric[];
-  onSaved: () => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [format, setFormat] = useState(post.format ?? "");
-  const [cta, setCta] = useState(post.cta_label ?? "");
-  const [platform, setPlatform] = useState(
-    post.platforms?.[0] ?? PLATFORM_CHOICES[0],
-  );
-
-  const prefill = existing.find((m) => m.platform === platform);
-  const [vals, setVals] = useState({
-    reach: "",
-    likes: "",
-    comments: "",
-    shares: "",
-    clicks: "",
-    leads_count: "",
-  });
-
-  // Sync prefill when platform changes / dialog opens.
-  useEffect(() => {
-    const m = existing.find((x) => x.platform === platform);
-    setVals({
-      reach: m?.reach != null ? String(m.reach) : "",
-      likes: m?.likes != null ? String(m.likes) : "",
-      comments: m?.comments != null ? String(m.comments) : "",
-      shares: m?.shares != null ? String(m.shares) : "",
-      clicks: m?.clicks != null ? String(m.clicks) : "",
-      leads_count: m?.leads_count != null ? String(m.leads_count) : "",
-    });
-  }, [platform, existing]);
-
-  const toInt = (s: string) => {
-    const v = parseInt(s, 10);
-    return Number.isFinite(v) && v >= 0 ? v : 0;
-  };
-
-  const save = async () => {
-    setSaving(true);
-    // Persist post-level tags (format + CTA) if changed.
-    if ((format || null) !== (post.format ?? null) || (cta || null) !== (post.cta_label ?? null)) {
-      const { error: postErr } = await supabase
-        .from("studio_posts")
-        .update({ format: format || null, cta_label: cta || null })
-        .eq("id", post.id);
-      if (postErr) {
-        toast.error(postErr.message);
-        setSaving(false);
-        return;
-      }
-    }
-    const { error } = await supabase.from("studio_post_metrics").upsert(
-      {
-        post_id: post.id,
-        platform,
-        reach: toInt(vals.reach),
-        likes: toInt(vals.likes),
-        comments: toInt(vals.comments),
-        shares: toInt(vals.shares),
-        clicks: toInt(vals.clicks),
-        leads_count: toInt(vals.leads_count),
-        recorded_at: new Date().toISOString(),
-      },
-      { onConflict: "post_id,platform" },
-    );
-    setSaving(false);
-    if (error) {
-      toast.error(error.message);
-      return;
-    }
-    toast.success(`Results saved for ${platform}`);
-    setOpen(false);
-    onSaved();
-  };
-
-  const totalLeads = existing.reduce((s, m) => s + (m.leads_count ?? 0), 0);
-
-  return (
-    <div className="rounded-xl border border-border bg-card p-4 shadow-card">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-0">
-          <div className="mb-1 flex flex-wrap items-center gap-2">
-            <Badge variant="outline">{post.status.replace("_", " ")}</Badge>
-            {post.format && <Badge variant="secondary" className="capitalize">{post.format}</Badge>}
-            <span className="truncate font-medium text-foreground">{post.title}</span>
-          </div>
-          <p className="text-xs text-muted-foreground">
-            {existing.length
-              ? `${existing.length} platform${existing.length > 1 ? "s" : ""} measured · ${totalLeads} enquiries`
-              : "No results recorded yet"}
-          </p>
-        </div>
-        <Button variant={open ? "secondary" : "outline"} size="sm" onClick={() => setOpen((o) => !o)}>
-          {open ? "Close" : "Record results"}
-        </Button>
-      </div>
-
-      {open && (
-        <div className="mt-4 space-y-4 border-t border-border pt-4">
-          <div className="grid gap-3 sm:grid-cols-3">
-            <div>
-              <Label className="text-xs">Platform</Label>
-              <Select value={platform} onValueChange={setPlatform}>
-                <SelectTrigger className="mt-1">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {PLATFORM_CHOICES.map((c) => (
-                    <SelectItem key={c} value={c}>
-                      {c}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div>
-              <Label className="text-xs">Format</Label>
-              <Select value={format || undefined} onValueChange={setFormat}>
-                <SelectTrigger className="mt-1">
-                  <SelectValue placeholder="Select format" />
-                </SelectTrigger>
-                <SelectContent>
-                  {FORMAT_OPTIONS.map((f) => (
-                    <SelectItem key={f} value={f} className="capitalize">
-                      {f}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div>
-              <Label className="text-xs">CTA used</Label>
-              <Input
-                className="mt-1"
-                value={cta}
-                onChange={(e) => setCta(e.target.value)}
-                placeholder='e.g. "WhatsApp us"'
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-            {(
-              [
-                ["reach", "Reach"],
-                ["likes", "Likes"],
-                ["comments", "Comments"],
-                ["shares", "Shares"],
-                ["clicks", "Clicks"],
-                ["leads_count", "Enquiries"],
-              ] as const
-            ).map(([key, label]) => (
-              <div key={key}>
-                <Label className="text-xs">{label}</Label>
-                <Input
-                  className="mt-1"
-                  type="number"
-                  min={0}
-                  inputMode="numeric"
-                  value={vals[key]}
-                  onChange={(e) => setVals((v) => ({ ...v, [key]: e.target.value }))}
-                  placeholder="0"
-                />
+      {posts.map((p) => {
+        const existing = metrics.filter((m) => m.post_id === p.id);
+        const totalLeads = existing.reduce((s, m) => s + (m.leads_count ?? 0), 0);
+        return (
+          <div key={p.id} className="rounded-xl border border-border bg-card p-4 shadow-card">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="min-w-0">
+                <div className="mb-1 flex flex-wrap items-center gap-2">
+                  <Badge variant="outline">{p.status.replace("_", " ")}</Badge>
+                  {p.format && (
+                    <Badge variant="secondary" className="capitalize">
+                      {p.format}
+                    </Badge>
+                  )}
+                  <span className="truncate font-medium text-foreground">{p.title}</span>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {existing.length
+                    ? `${existing.length} platform${existing.length > 1 ? "s" : ""} measured · ${totalLeads} enquiries`
+                    : "No results recorded yet"}
+                </p>
               </div>
-            ))}
+              <Button variant="outline" size="sm" onClick={() => setRecordFor(p)}>
+                <Save className="mr-1.5 h-4 w-4" /> Record results
+              </Button>
+            </div>
           </div>
+        );
+      })}
 
-          <div className="flex justify-end">
-            <Button size="sm" onClick={save} disabled={saving}>
-              {saving ? (
-                <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
-              ) : (
-                <Save className="mr-1.5 h-4 w-4" />
-              )}
-              Save results
-            </Button>
-          </div>
-        </div>
-      )}
+      <RecordResultsDialog
+        open={!!recordFor}
+        onOpenChange={(v) => !v && setRecordFor(null)}
+        post={recordFor}
+        existing={recordFor ? metrics.filter((m) => m.post_id === recordFor.id) : []}
+        onSaved={onSaved}
+      />
     </div>
   );
 }
+
