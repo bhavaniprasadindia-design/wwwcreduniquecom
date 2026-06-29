@@ -87,10 +87,17 @@ export const STUDIO_NAV: StudioNavItem[] = [
     description: "All saved posts across every status.",
   },
   {
-    label: "Leads & Learning",
+    label: "Leads",
     to: "/studio/leads",
     icon: "Target",
     status: "soon",
-    description: "Source-tagged enquiries and the performance learning loop.",
+    description: "Source-tagged enquiries flowing into your existing database and Google Sheet.",
+  },
+  {
+    label: "Learning Engine",
+    to: "/studio/learning",
+    icon: "Brain",
+    status: "active",
+    description: "Learn from your own results — top topics, platforms, CTAs, formats and posting times that generate enquiries.",
   },
 ];

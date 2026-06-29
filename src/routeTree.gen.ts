@@ -30,6 +30,7 @@ import { Route as StudioReviewRouteImport } from './routes/studio.review'
 import { Route as StudioResearchRouteImport } from './routes/studio.research'
 import { Route as StudioRepurposeRouteImport } from './routes/studio.repurpose'
 import { Route as StudioPublishingRouteImport } from './routes/studio.publishing'
+import { Route as StudioLearningRouteImport } from './routes/studio.learning'
 import { Route as StudioLeadsRouteImport } from './routes/studio.leads'
 import { Route as StudioKnowledgeRouteImport } from './routes/studio.knowledge'
 import { Route as StudioDraftsRouteImport } from './routes/studio.drafts'
@@ -154,6 +155,11 @@ const StudioPublishingRoute = StudioPublishingRouteImport.update({
   path: '/publishing',
   getParentRoute: () => StudioRoute,
 } as any)
+const StudioLearningRoute = StudioLearningRouteImport.update({
+  id: '/learning',
+  path: '/learning',
+  getParentRoute: () => StudioRoute,
+} as any)
 const StudioLeadsRoute = StudioLeadsRouteImport.update({
   id: '/leads',
   path: '/leads',
@@ -248,6 +254,7 @@ export interface FileRoutesByFullPath {
   '/studio/drafts': typeof StudioDraftsRoute
   '/studio/knowledge': typeof StudioKnowledgeRoute
   '/studio/leads': typeof StudioLeadsRoute
+  '/studio/learning': typeof StudioLearningRoute
   '/studio/publishing': typeof StudioPublishingRoute
   '/studio/repurpose': typeof StudioRepurposeRoute
   '/studio/research': typeof StudioResearchRoute
@@ -283,6 +290,7 @@ export interface FileRoutesByTo {
   '/studio/drafts': typeof StudioDraftsRoute
   '/studio/knowledge': typeof StudioKnowledgeRoute
   '/studio/leads': typeof StudioLeadsRoute
+  '/studio/learning': typeof StudioLearningRoute
   '/studio/publishing': typeof StudioPublishingRoute
   '/studio/repurpose': typeof StudioRepurposeRoute
   '/studio/research': typeof StudioResearchRoute
@@ -320,6 +328,7 @@ export interface FileRoutesById {
   '/studio/drafts': typeof StudioDraftsRoute
   '/studio/knowledge': typeof StudioKnowledgeRoute
   '/studio/leads': typeof StudioLeadsRoute
+  '/studio/learning': typeof StudioLearningRoute
   '/studio/publishing': typeof StudioPublishingRoute
   '/studio/repurpose': typeof StudioRepurposeRoute
   '/studio/research': typeof StudioResearchRoute
@@ -358,6 +367,7 @@ export interface FileRouteTypes {
     | '/studio/drafts'
     | '/studio/knowledge'
     | '/studio/leads'
+    | '/studio/learning'
     | '/studio/publishing'
     | '/studio/repurpose'
     | '/studio/research'
@@ -393,6 +403,7 @@ export interface FileRouteTypes {
     | '/studio/drafts'
     | '/studio/knowledge'
     | '/studio/leads'
+    | '/studio/learning'
     | '/studio/publishing'
     | '/studio/repurpose'
     | '/studio/research'
@@ -429,6 +440,7 @@ export interface FileRouteTypes {
     | '/studio/drafts'
     | '/studio/knowledge'
     | '/studio/leads'
+    | '/studio/learning'
     | '/studio/publishing'
     | '/studio/repurpose'
     | '/studio/research'
@@ -617,6 +629,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StudioPublishingRouteImport
       parentRoute: typeof StudioRoute
     }
+    '/studio/learning': {
+      id: '/studio/learning'
+      path: '/learning'
+      fullPath: '/studio/learning'
+      preLoaderRoute: typeof StudioLearningRouteImport
+      parentRoute: typeof StudioRoute
+    }
     '/studio/leads': {
       id: '/studio/leads'
       path: '/leads'
@@ -718,6 +737,7 @@ interface StudioRouteChildren {
   StudioDraftsRoute: typeof StudioDraftsRoute
   StudioKnowledgeRoute: typeof StudioKnowledgeRoute
   StudioLeadsRoute: typeof StudioLeadsRoute
+  StudioLearningRoute: typeof StudioLearningRoute
   StudioPublishingRoute: typeof StudioPublishingRoute
   StudioRepurposeRoute: typeof StudioRepurposeRoute
   StudioResearchRoute: typeof StudioResearchRoute
@@ -732,6 +752,7 @@ const StudioRouteChildren: StudioRouteChildren = {
   StudioDraftsRoute: StudioDraftsRoute,
   StudioKnowledgeRoute: StudioKnowledgeRoute,
   StudioLeadsRoute: StudioLeadsRoute,
+  StudioLearningRoute: StudioLearningRoute,
   StudioPublishingRoute: StudioPublishingRoute,
   StudioRepurposeRoute: StudioRepurposeRoute,
   StudioResearchRoute: StudioResearchRoute,
