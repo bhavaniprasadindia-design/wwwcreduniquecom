@@ -316,7 +316,7 @@ export async function runPublishForPost(
       outcomes.push({ platform, mode: "manual", status: "manual_ready" });
       continue;
     }
-    outcomes.push(await publishTarget(supabase, ctx, trackedUrl, actor));
+    outcomes.push(await publishTarget(supabase, ctx, trackedUrl, actor, contexts));
   }
 
   // Decide overall post status.
