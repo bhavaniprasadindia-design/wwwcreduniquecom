@@ -77,17 +77,20 @@ export interface PublishSummary {
 }
 
 /** All known platforms with their live connection status (server-resolved). */
-export function getConnections(platformKeys: string[]): PlatformConnection[] {
+export async function getConnections(platformKeys: string[]): Promise<PlatformConnection[]> {
+  const contexts = await loadConnectionContexts();
   return platformKeys.map((key) => {
     const meta = platformMeta(key);
     const adapter = resolveAdapter(key);
     const autoCapable = meta.autoCapable && !!adapter;
-    const configured = adapter ? adapter.isConfigured() : false;
+    const { configured, autoEnabled } = resolveConfig(key, contexts);
+    // Treat a connected-but-paused platform (auto disabled) as not configured for
+    // mode purposes so the engine routes it to manual until re-enabled.
     const conn = {
       key,
       label: meta.label,
       autoCapable,
-      configured,
+      configured: configured && autoEnabled,
       requiredSecrets: adapter?.requiredSecrets ?? [],
     };
     return { ...conn, mode: effectiveMode(conn) };
