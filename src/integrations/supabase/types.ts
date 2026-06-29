@@ -265,42 +265,68 @@ export type Database = {
       }
       studio_assets: {
         Row: {
+          aspect: string | null
           asset_type: string
           created_at: string
           created_by: string | null
+          creative_type: string | null
           height: number | null
           id: string
           mime_type: string | null
+          original_name: string | null
+          post_id: string | null
+          prompt: string | null
+          size_bytes: number | null
           source: string
           storage_path: string
           title: string | null
           width: number | null
         }
         Insert: {
+          aspect?: string | null
           asset_type?: string
           created_at?: string
           created_by?: string | null
+          creative_type?: string | null
           height?: number | null
           id?: string
           mime_type?: string | null
+          original_name?: string | null
+          post_id?: string | null
+          prompt?: string | null
+          size_bytes?: number | null
           source?: string
           storage_path: string
           title?: string | null
           width?: number | null
         }
         Update: {
+          aspect?: string | null
           asset_type?: string
           created_at?: string
           created_by?: string | null
+          creative_type?: string | null
           height?: number | null
           id?: string
           mime_type?: string | null
+          original_name?: string | null
+          post_id?: string | null
+          prompt?: string | null
+          size_bytes?: number | null
           source?: string
           storage_path?: string
           title?: string | null
           width?: number | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "studio_assets_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "studio_posts"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       studio_calendar_themes: {
         Row: {
