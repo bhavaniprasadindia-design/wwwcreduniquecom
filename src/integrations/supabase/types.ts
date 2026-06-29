@@ -397,8 +397,10 @@ export type Database = {
           comments: number
           created_at: string
           id: string
+          impressions: number
           leads_count: number
           likes: number
+          notes: string | null
           platform: string | null
           post_id: string | null
           reach: number
@@ -411,8 +413,10 @@ export type Database = {
           comments?: number
           created_at?: string
           id?: string
+          impressions?: number
           leads_count?: number
           likes?: number
+          notes?: string | null
           platform?: string | null
           post_id?: string | null
           reach?: number
@@ -425,8 +429,10 @@ export type Database = {
           comments?: number
           created_at?: string
           id?: string
+          impressions?: number
           leads_count?: number
           likes?: number
+          notes?: string | null
           platform?: string | null
           post_id?: string | null
           reach?: number
