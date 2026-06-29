@@ -31,11 +31,13 @@ export interface LearningMetric {
   post_id: string;
   platform: string;
   reach: number | null;
+  impressions?: number | null;
   likes: number | null;
   comments: number | null;
   shares: number | null;
   clicks: number | null;
   leads_count: number | null;
+  notes?: string | null;
   recorded_at: string;
 }
 
