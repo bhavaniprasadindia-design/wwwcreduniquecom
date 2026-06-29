@@ -102,6 +102,8 @@ function PublishingPage() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
   const [when, setWhen] = useState<Record<string, string>>({});
+  const [metricsByPost, setMetricsByPost] = useState<Map<string, RecordResultsMetric[]>>(new Map());
+  const [recordFor, setRecordFor] = useState<PostRow | null>(null);
 
   const scheduleFn = useServerFn(schedulePost);
   const unscheduleFn = useServerFn(unschedulePost);
