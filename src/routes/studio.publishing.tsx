@@ -105,7 +105,7 @@ function PublishingPage() {
     const { data, error } = await supabase
       .from("studio_posts")
       .select(
-        "id, title, status, platforms, language, variants, asset_ids, schedule_at, destination_url, campaign_name, updated_at",
+        "id, title, status, platforms, language, variants, asset_ids, schedule_at, destination_url, campaign_name, utm_source, utm_medium, utm_campaign, utm_content, updated_at",
       )
       .in("status", ["approved", "scheduled", "published"])
       .order("updated_at", { ascending: false });
