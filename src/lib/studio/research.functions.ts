@@ -219,8 +219,8 @@ Return JSON with this exact shape:
         title,
         source: "ai_synthesis",
         status: "ready",
-        recommendations: recommendations as unknown as object,
-        raw_signals: raw_signals as unknown as object,
+        recommendations: recommendations as unknown as Json,
+        raw_signals: raw_signals as unknown as Json,
         created_by: userId,
       })
       .select("id, title, source, status, recommendations, raw_signals, created_at")
