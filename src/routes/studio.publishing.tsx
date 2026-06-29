@@ -23,6 +23,8 @@ import {
   markPublished,
 } from "@/lib/studio/publishing.functions";
 import { StudioPageHeader } from "@/components/studio/StudioPageHeader";
+import { PublishReviewDialog } from "@/components/studio/PublishReviewDialog";
+import type { PublishMode } from "@/lib/studio/publishing";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
