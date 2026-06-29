@@ -442,7 +442,9 @@ export type Database = {
           campaign_name: string | null
           created_at: string
           created_by: string | null
+          cta_label: string | null
           destination_url: string | null
+          format: string | null
           id: string
           language: string
           platforms: string[]
@@ -465,7 +467,9 @@ export type Database = {
           campaign_name?: string | null
           created_at?: string
           created_by?: string | null
+          cta_label?: string | null
           destination_url?: string | null
+          format?: string | null
           id?: string
           language?: string
           platforms?: string[]
@@ -488,7 +492,9 @@ export type Database = {
           campaign_name?: string | null
           created_at?: string
           created_by?: string | null
+          cta_label?: string | null
           destination_url?: string | null
+          format?: string | null
           id?: string
           language?: string
           platforms?: string[]
