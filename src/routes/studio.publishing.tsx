@@ -503,14 +503,24 @@ function PublishingPage() {
                         <span className="truncate text-sm font-medium text-foreground">
                           {p.title}
                         </span>
+                        {(metricsByPost.get(p.id)?.length ?? 0) > 0 && (
+                          <Badge variant="outline" className="text-[10px]">
+                            results recorded
+                          </Badge>
+                        )}
                       </div>
                       <p className="truncate text-xs text-muted-foreground">
                         {(p.platforms ?? []).join(", ") || "—"} · {fmt(p.updated_at)}
                       </p>
                     </div>
-                    <Button size="sm" variant="ghost" onClick={() => copyPackage(p)}>
-                      <Copy className="mr-1.5 h-4 w-4" /> Copy
-                    </Button>
+                    <div className="flex shrink-0 items-center gap-1">
+                      <Button size="sm" variant="outline" onClick={() => setRecordFor(p)}>
+                        <BarChart3 className="mr-1.5 h-4 w-4" /> Record results
+                      </Button>
+                      <Button size="sm" variant="ghost" onClick={() => copyPackage(p)}>
+                        <Copy className="mr-1.5 h-4 w-4" /> Copy
+                      </Button>
+                    </div>
                   </div>
                 ))}
               </div>
