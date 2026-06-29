@@ -69,7 +69,7 @@ export function StudioSidebar({ onNavigate }: { onNavigate?: () => void }) {
                   className={cn(
                     "rounded px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wide",
                     active
-                      ? "bg-white/20 text-white"
+                      ? "bg-sidebar-primary-foreground/20 text-sidebar-primary-foreground"
                       : "bg-muted text-muted-foreground",
                   )}
                 >
