@@ -12,6 +12,7 @@ import {
   FileText,
   Target,
   Brain,
+  Settings2,
   type LucideIcon,
 } from "lucide-react";
 import { STUDIO_NAV } from "@/lib/studio/nav";
@@ -30,6 +31,7 @@ const ICONS: Record<string, LucideIcon> = {
   FileText,
   Target,
   Brain,
+  Settings2,
 };
 
 export function StudioSidebar({ onNavigate }: { onNavigate?: () => void }) {

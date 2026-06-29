@@ -553,6 +553,71 @@ export type Database = {
         }
         Relationships: []
       }
+      studio_publish_targets: {
+        Row: {
+          attempts: number
+          created_at: string
+          error: string | null
+          id: string
+          last_attempt_at: string | null
+          max_attempts: number
+          mode: string
+          payload: Json
+          permalink: string | null
+          platform: string
+          platform_post_id: string | null
+          post_id: string
+          scheduled_at: string | null
+          status: string
+          tracked_url: string | null
+          updated_at: string
+        }
+        Insert: {
+          attempts?: number
+          created_at?: string
+          error?: string | null
+          id?: string
+          last_attempt_at?: string | null
+          max_attempts?: number
+          mode?: string
+          payload?: Json
+          permalink?: string | null
+          platform: string
+          platform_post_id?: string | null
+          post_id: string
+          scheduled_at?: string | null
+          status?: string
+          tracked_url?: string | null
+          updated_at?: string
+        }
+        Update: {
+          attempts?: number
+          created_at?: string
+          error?: string | null
+          id?: string
+          last_attempt_at?: string | null
+          max_attempts?: number
+          mode?: string
+          payload?: Json
+          permalink?: string | null
+          platform?: string
+          platform_post_id?: string | null
+          post_id?: string
+          scheduled_at?: string | null
+          status?: string
+          tracked_url?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "studio_publish_targets_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "studio_posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       studio_trend_reports: {
         Row: {
           created_at: string

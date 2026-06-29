@@ -28,13 +28,12 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
-  PLATFORMS,
   platformMeta,
-  canDirectPublish,
-  pendingDirectPlatforms,
   buildTrackedUrl,
   utmEntries,
-  type PublishMode,
+  autoPlatforms,
+  manualPlatforms,
+  type PlatformConnection,
 } from "@/lib/studio/publishing";
 
 export interface ReviewVariant {
@@ -95,8 +94,7 @@ export function PublishReviewDialog({
   post,
   assets,
   urls,
-  mode,
-  onModeChange,
+  connections,
   busy,
   onConfirm,
 }: {
@@ -107,8 +105,7 @@ export function PublishReviewDialog({
   post: ReviewPost | null;
   assets: Map<string, ReviewAsset>;
   urls: Map<string, string>;
-  mode: PublishMode;
-  onModeChange: (m: PublishMode) => void;
+  connections: Record<string, PlatformConnection>;
   busy: boolean;
   onConfirm: () => void;
 }) {
@@ -128,8 +125,9 @@ export function PublishReviewDialog({
 
   const trackedUrl = buildTrackedUrl(post);
   const utms = utmEntries(post);
-  const directReady = canDirectPublish(post.platforms);
-  const pending = pendingDirectPlatforms(post.platforms);
+  const autoList = autoPlatforms(post.platforms, connections);
+  const manualList = manualPlatforms(post.platforms, connections);
+
 
   const fullText = post.variants
     .map((v) => {
@@ -185,9 +183,9 @@ export function PublishReviewDialog({
   const confirmLabel =
     intent === "schedule"
       ? "Confirm & schedule"
-      : mode === "direct"
-        ? "Confirm & publish via APIs"
-        : "Confirm & mark published";
+      : autoList.length > 0
+        ? "Confirm & publish"
+        : "Confirm & prepare manual";
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -207,58 +205,43 @@ export function PublishReviewDialog({
           </DialogDescription>
         </DialogHeader>
 
-        {/* Publish mode toggle (shared workflow for both modes) */}
+        {/* Auto-detected routing — no manual toggle, the engine decides per platform */}
         <div className="rounded-xl border border-border bg-card p-3">
           <p className="mb-2 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-            Publishing mode
+            Detected publishing routing
           </p>
-          <div className="grid gap-2 sm:grid-cols-2">
-            <button
-              type="button"
-              onClick={() => onModeChange("manual")}
-              className={`flex items-start gap-2 rounded-lg border p-3 text-left transition ${
-                mode === "manual"
-                  ? "border-primary bg-primary/5 ring-1 ring-primary"
-                  : "border-border hover:bg-muted/40"
-              }`}
-            >
-              <Hand className="mt-0.5 h-4 w-4 text-primary" />
-              <span>
-                <span className="block text-sm font-medium text-foreground">Manual</span>
-                <span className="block text-xs text-muted-foreground">
-                  Copy text, download creatives & videos, one-click open each platform.
+          <div className="space-y-2">
+            {autoList.length > 0 && (
+              <div className="flex items-start gap-2 rounded-lg border border-primary/40 bg-primary/5 p-3">
+                <Zap className="mt-0.5 h-4 w-4 text-primary" />
+                <span>
+                  <span className="block text-sm font-medium text-foreground">
+                    Automatic publish
+                  </span>
+                  <span className="block text-xs text-muted-foreground">
+                    Published via official APIs: {autoList.map((p) => platformMeta(p).label).join(", ")}
+                  </span>
                 </span>
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => directReady && onModeChange("direct")}
-              disabled={!directReady}
-              className={`flex items-start gap-2 rounded-lg border p-3 text-left transition disabled:cursor-not-allowed disabled:opacity-60 ${
-                mode === "direct"
-                  ? "border-primary bg-primary/5 ring-1 ring-primary"
-                  : "border-border hover:bg-muted/40"
-              }`}
-            >
-              <Zap className="mt-0.5 h-4 w-4 text-primary" />
-              <span>
-                <span className="block text-sm font-medium text-foreground">
-                  Direct publish
+              </div>
+            )}
+            {manualList.length > 0 && (
+              <div className="flex items-start gap-2 rounded-lg border border-border bg-muted/40 p-3">
+                <Hand className="mt-0.5 h-4 w-4 text-primary" />
+                <span>
+                  <span className="block text-sm font-medium text-foreground">Manual handoff</span>
+                  <span className="block text-xs text-muted-foreground">
+                    Copy text, download creatives & open each platform:{" "}
+                    {manualList.map((p) => platformMeta(p).label).join(", ")}
+                  </span>
                 </span>
-                <span className="block text-xs text-muted-foreground">
-                  {directReady
-                    ? "Publish automatically via official platform APIs."
-                    : "Future — connect Meta, LinkedIn, X & YouTube APIs to enable."}
-                </span>
-              </span>
-            </button>
+              </div>
+            )}
+            {autoList.length === 0 && manualList.length === 0 && (
+              <p className="text-xs text-muted-foreground">No platforms selected for this post.</p>
+            )}
           </div>
-          {mode === "direct" && !directReady && (
-            <p className="mt-2 text-xs text-destructive">
-              Not connected: {pending.map((p) => platformMeta(p).label).join(", ")}
-            </p>
-          )}
         </div>
+
 
         {/* Meta fields grid */}
         <div className="grid gap-3 sm:grid-cols-2">
@@ -450,14 +433,14 @@ export function PublishReviewDialog({
           )}
         </div>
 
-        {/* Manual-mode one-click platform handoff */}
-        {mode === "manual" && post.platforms.length > 0 && (
+        {/* Manual handoff — one-click open for platforms without connected APIs */}
+        {manualList.length > 0 && (
           <div className="rounded-xl border border-border bg-card p-3">
             <p className="mb-2 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
               Quick post — open platform
             </p>
             <div className="flex flex-wrap gap-2">
-              {post.platforms.map((p) => (
+              {manualList.map((p) => (
                 <Button
                   key={p}
                   size="sm"
@@ -469,19 +452,19 @@ export function PublishReviewDialog({
               ))}
             </div>
             <p className="mt-2 text-[11px] text-muted-foreground">
-              {PLATFORMS.x && post.platforms.includes("x")
-                ? "X opens with your text pre-filled. Other platforms open their composer — paste the copied text and attach the downloaded creatives."
-                : "Opens each platform's composer — paste the copied text and attach the downloaded creatives."}
+              Opens each platform's composer — paste the copied text and attach the downloaded
+              creatives.
             </p>
           </div>
         )}
+
 
         {/* Confirm */}
         <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-4">
           <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={busy}>
             Cancel
           </Button>
-          <Button onClick={onConfirm} disabled={busy || (mode === "direct" && !directReady)}>
+          <Button onClick={onConfirm} disabled={busy}>
             {busy ? (
               <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
             ) : intent === "schedule" ? (

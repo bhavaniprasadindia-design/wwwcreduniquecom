@@ -26,6 +26,7 @@ import { Route as BusinessBankingSolutionsRouteImport } from './routes/business-
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as StudioIndexRouteImport } from './routes/studio.index'
+import { Route as StudioSettingsRouteImport } from './routes/studio.settings'
 import { Route as StudioReviewRouteImport } from './routes/studio.review'
 import { Route as StudioResearchRouteImport } from './routes/studio.research'
 import { Route as StudioRepurposeRouteImport } from './routes/studio.repurpose'
@@ -44,6 +45,7 @@ import { Route as ApiPublicCreditResolutionRouteImport } from './routes/api/publ
 import { Route as LovableEmailTransactionalSendRouteImport } from './routes/lovable/email/transactional/send'
 import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
 import { Route as LovableEmailQueueProcessRouteImport } from './routes/lovable/email/queue/process'
+import { Route as ApiPublicHooksPublishDueRouteImport } from './routes/api/public/hooks/publish-due'
 
 const WorkingCapitalFundingHyderabadRoute =
   WorkingCapitalFundingHyderabadRouteImport.update({
@@ -133,6 +135,11 @@ const IndexRoute = IndexRouteImport.update({
 const StudioIndexRoute = StudioIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => StudioRoute,
+} as any)
+const StudioSettingsRoute = StudioSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
   getParentRoute: () => StudioRoute,
 } as any)
 const StudioReviewRoute = StudioReviewRouteImport.update({
@@ -229,6 +236,12 @@ const LovableEmailQueueProcessRoute =
     path: '/lovable/email/queue/process',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicHooksPublishDueRoute =
+  ApiPublicHooksPublishDueRouteImport.update({
+    id: '/api/public/hooks/publish-due',
+    path: '/api/public/hooks/publish-due',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -259,10 +272,12 @@ export interface FileRoutesByFullPath {
   '/studio/repurpose': typeof StudioRepurposeRoute
   '/studio/research': typeof StudioResearchRoute
   '/studio/review': typeof StudioReviewRoute
+  '/studio/settings': typeof StudioSettingsRoute
   '/studio/': typeof StudioIndexRoute
   '/api/public/credit-resolution': typeof ApiPublicCreditResolutionRoute
   '/api/public/leads': typeof ApiPublicLeadsRoute
   '/lovable/email/suppression': typeof LovableEmailSuppressionRoute
+  '/api/public/hooks/publish-due': typeof ApiPublicHooksPublishDueRoute
   '/lovable/email/queue/process': typeof LovableEmailQueueProcessRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/lovable/email/transactional/send': typeof LovableEmailTransactionalSendRoute
@@ -295,10 +310,12 @@ export interface FileRoutesByTo {
   '/studio/repurpose': typeof StudioRepurposeRoute
   '/studio/research': typeof StudioResearchRoute
   '/studio/review': typeof StudioReviewRoute
+  '/studio/settings': typeof StudioSettingsRoute
   '/studio': typeof StudioIndexRoute
   '/api/public/credit-resolution': typeof ApiPublicCreditResolutionRoute
   '/api/public/leads': typeof ApiPublicLeadsRoute
   '/lovable/email/suppression': typeof LovableEmailSuppressionRoute
+  '/api/public/hooks/publish-due': typeof ApiPublicHooksPublishDueRoute
   '/lovable/email/queue/process': typeof LovableEmailQueueProcessRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/lovable/email/transactional/send': typeof LovableEmailTransactionalSendRoute
@@ -333,10 +350,12 @@ export interface FileRoutesById {
   '/studio/repurpose': typeof StudioRepurposeRoute
   '/studio/research': typeof StudioResearchRoute
   '/studio/review': typeof StudioReviewRoute
+  '/studio/settings': typeof StudioSettingsRoute
   '/studio/': typeof StudioIndexRoute
   '/api/public/credit-resolution': typeof ApiPublicCreditResolutionRoute
   '/api/public/leads': typeof ApiPublicLeadsRoute
   '/lovable/email/suppression': typeof LovableEmailSuppressionRoute
+  '/api/public/hooks/publish-due': typeof ApiPublicHooksPublishDueRoute
   '/lovable/email/queue/process': typeof LovableEmailQueueProcessRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/lovable/email/transactional/send': typeof LovableEmailTransactionalSendRoute
@@ -372,10 +391,12 @@ export interface FileRouteTypes {
     | '/studio/repurpose'
     | '/studio/research'
     | '/studio/review'
+    | '/studio/settings'
     | '/studio/'
     | '/api/public/credit-resolution'
     | '/api/public/leads'
     | '/lovable/email/suppression'
+    | '/api/public/hooks/publish-due'
     | '/lovable/email/queue/process'
     | '/lovable/email/transactional/preview'
     | '/lovable/email/transactional/send'
@@ -408,10 +429,12 @@ export interface FileRouteTypes {
     | '/studio/repurpose'
     | '/studio/research'
     | '/studio/review'
+    | '/studio/settings'
     | '/studio'
     | '/api/public/credit-resolution'
     | '/api/public/leads'
     | '/lovable/email/suppression'
+    | '/api/public/hooks/publish-due'
     | '/lovable/email/queue/process'
     | '/lovable/email/transactional/preview'
     | '/lovable/email/transactional/send'
@@ -445,10 +468,12 @@ export interface FileRouteTypes {
     | '/studio/repurpose'
     | '/studio/research'
     | '/studio/review'
+    | '/studio/settings'
     | '/studio/'
     | '/api/public/credit-resolution'
     | '/api/public/leads'
     | '/lovable/email/suppression'
+    | '/api/public/hooks/publish-due'
     | '/lovable/email/queue/process'
     | '/lovable/email/transactional/preview'
     | '/lovable/email/transactional/send'
@@ -475,6 +500,7 @@ export interface RootRouteChildren {
   ApiPublicCreditResolutionRoute: typeof ApiPublicCreditResolutionRoute
   ApiPublicLeadsRoute: typeof ApiPublicLeadsRoute
   LovableEmailSuppressionRoute: typeof LovableEmailSuppressionRoute
+  ApiPublicHooksPublishDueRoute: typeof ApiPublicHooksPublishDueRoute
   LovableEmailQueueProcessRoute: typeof LovableEmailQueueProcessRoute
   LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
   LovableEmailTransactionalSendRoute: typeof LovableEmailTransactionalSendRoute
@@ -599,6 +625,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/studio/'
       preLoaderRoute: typeof StudioIndexRouteImport
+      parentRoute: typeof StudioRoute
+    }
+    '/studio/settings': {
+      id: '/studio/settings'
+      path: '/settings'
+      fullPath: '/studio/settings'
+      preLoaderRoute: typeof StudioSettingsRouteImport
       parentRoute: typeof StudioRoute
     }
     '/studio/review': {
@@ -727,6 +760,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LovableEmailQueueProcessRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/hooks/publish-due': {
+      id: '/api/public/hooks/publish-due'
+      path: '/api/public/hooks/publish-due'
+      fullPath: '/api/public/hooks/publish-due'
+      preLoaderRoute: typeof ApiPublicHooksPublishDueRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -742,6 +782,7 @@ interface StudioRouteChildren {
   StudioRepurposeRoute: typeof StudioRepurposeRoute
   StudioResearchRoute: typeof StudioResearchRoute
   StudioReviewRoute: typeof StudioReviewRoute
+  StudioSettingsRoute: typeof StudioSettingsRoute
   StudioIndexRoute: typeof StudioIndexRoute
 }
 
@@ -757,6 +798,7 @@ const StudioRouteChildren: StudioRouteChildren = {
   StudioRepurposeRoute: StudioRepurposeRoute,
   StudioResearchRoute: StudioResearchRoute,
   StudioReviewRoute: StudioReviewRoute,
+  StudioSettingsRoute: StudioSettingsRoute,
   StudioIndexRoute: StudioIndexRoute,
 }
 
@@ -784,6 +826,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicCreditResolutionRoute: ApiPublicCreditResolutionRoute,
   ApiPublicLeadsRoute: ApiPublicLeadsRoute,
   LovableEmailSuppressionRoute: LovableEmailSuppressionRoute,
+  ApiPublicHooksPublishDueRoute: ApiPublicHooksPublishDueRoute,
   LovableEmailQueueProcessRoute: LovableEmailQueueProcessRoute,
   LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,
   LovableEmailTransactionalSendRoute: LovableEmailTransactionalSendRoute,

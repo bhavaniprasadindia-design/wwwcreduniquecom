@@ -77,7 +77,14 @@ export const STUDIO_NAV: StudioNavItem[] = [
     to: "/studio/publishing",
     icon: "Send",
     status: "active",
-    description: "Final-review screen, then schedule or publish — manual now, direct platform APIs later (same workflow).",
+    description: "Final review, then auto-publish via official APIs where connected and one-click manual handoff everywhere else — the engine detects the right route per platform.",
+  },
+  {
+    label: "Settings",
+    to: "/studio/settings",
+    icon: "Settings2",
+    status: "active",
+    description: "Connect platform credentials and see which platforms publish automatically.",
   },
   {
     label: "Drafts",

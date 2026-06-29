@@ -21,7 +21,10 @@ import { supabase } from "@/integrations/supabase/client";
 import {
   schedulePost,
   unschedulePost,
-  markPublished,
+  publishPostNow,
+  getPlatformConnections,
+  retryPublishTarget,
+  markManualTargetDone,
 } from "@/lib/studio/publishing.functions";
 import { StudioPageHeader } from "@/components/studio/StudioPageHeader";
 import { PublishReviewDialog } from "@/components/studio/PublishReviewDialog";
@@ -29,7 +32,9 @@ import {
   RecordResultsDialog,
   type RecordResultsMetric,
 } from "@/components/studio/RecordResultsDialog";
-import type { PublishMode } from "@/lib/studio/publishing";
+import { Link } from "@tanstack/react-router";
+import { Settings2, Zap, Hand } from "lucide-react";
+import type { PlatformConnection } from "@/lib/studio/publishing";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -104,10 +109,12 @@ function PublishingPage() {
   const [when, setWhen] = useState<Record<string, string>>({});
   const [metricsByPost, setMetricsByPost] = useState<Map<string, RecordResultsMetric[]>>(new Map());
   const [recordFor, setRecordFor] = useState<PostRow | null>(null);
+  const [connections, setConnections] = useState<Record<string, PlatformConnection>>({});
 
   const scheduleFn = useServerFn(schedulePost);
   const unscheduleFn = useServerFn(unschedulePost);
-  const publishFn = useServerFn(markPublished);
+  const publishFn = useServerFn(publishPostNow);
+  const connectionsFn = useServerFn(getPlatformConnections);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -174,6 +181,17 @@ function PublishingPage() {
     void load();
   }, [load]);
 
+  useEffect(() => {
+    void (async () => {
+      try {
+        const list = await connectionsFn();
+        setConnections(Object.fromEntries(list.map((c) => [c.key, c])));
+      } catch {
+        // Non-fatal: routing falls back to manual until connections resolve.
+      }
+    })();
+  }, [connectionsFn]);
+
   const now = Date.now();
   const approved = useMemo(() => rows.filter((r) => r.status === "approved"), [rows]);
   const scheduled = useMemo(
@@ -191,7 +209,7 @@ function PublishingPage() {
     intent: "schedule" | "publish";
     scheduleAt: string | null;
   } | null>(null);
-  const [mode, setMode] = useState<PublishMode>("manual");
+  
 
   const runAction = async (id: string, fn: () => Promise<unknown>, msg: string) => {
     setBusy(id);
@@ -212,12 +230,10 @@ function PublishingPage() {
       toast.error("Pick a date and time first.");
       return;
     }
-    setMode("manual");
     setReview({ post: p, intent: "schedule", scheduleAt: new Date(value).toISOString() });
   };
 
   const openPublish = (p: PostRow) => {
-    setMode("manual");
     setReview({ post: p, intent: "publish", scheduleAt: p.schedule_at ?? null });
   };
 
@@ -228,10 +244,18 @@ function PublishingPage() {
     try {
       if (intent === "schedule") {
         await scheduleFn({ data: { id: post.id, scheduleAt: scheduleAt! } });
-        toast.success("Scheduled");
+        toast.success("Scheduled — it'll auto-publish when due.");
       } else {
-        await publishFn({ data: { id: post.id, mode } });
-        toast.success(mode === "direct" ? "Published via APIs" : "Marked published");
+        const summary = await publishFn({ data: { id: post.id } });
+        const autoOk = summary.targets.filter((t) => t.status === "published").length;
+        const failed = summary.targets.filter((t) => t.status === "failed").length;
+        const manual = summary.targets.filter((t) => t.mode === "manual").length;
+        const parts: string[] = [];
+        if (autoOk) parts.push(`${autoOk} auto-published`);
+        if (manual) parts.push(`${manual} ready for manual posting`);
+        if (failed) parts.push(`${failed} failed`);
+        if (failed && !autoOk) toast.error(`Publish issues: ${parts.join(", ")}`);
+        else toast.success(parts.length ? parts.join(" · ") : "Publishing complete");
       }
       setReview(null);
       await load();
@@ -240,6 +264,7 @@ function PublishingPage() {
         toast.info("Once it's live, record the results so the Learning Engine can learn from it.");
         setRecordFor({ ...post, status: "published" });
       }
+
     } catch (e) {
       toast.error((e as Error).message);
     } finally {
@@ -345,12 +370,47 @@ function PublishingPage() {
     );
   };
 
+  const connList = Object.values(connections);
+  const autoCount = connList.filter((c) => c.mode === "auto").length;
+
   return (
     <div>
       <StudioPageHeader
         title="Publishing"
-        description="One workflow, two modes. Every schedule or publish opens a final review screen (content, creatives, video, destination URL, UTMs, platforms, time, campaign). Manual mode is the default — copy text, download assets, one-click open each platform. Direct publish via platform APIs unlocks once Meta, LinkedIn, X & YouTube are connected."
+        description="Your single publishing workspace. Every schedule or publish opens a final review screen, then the engine detects each platform's capability and connected credentials — publishing automatically via official APIs where connected, and preparing a one-click manual handoff everywhere else."
       />
+
+      {connList.length > 0 && (
+        <div className="mb-6 flex flex-wrap items-center gap-2 rounded-2xl border border-border bg-card p-3">
+          <span className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+            Connections
+          </span>
+          {connList.map((c) => (
+            <Badge
+              key={c.key}
+              variant={c.mode === "auto" ? "default" : "outline"}
+              className="gap-1 text-[10px]"
+            >
+              {c.mode === "auto" ? (
+                <Zap className="h-3 w-3" />
+              ) : (
+                <Hand className="h-3 w-3" />
+              )}
+              {c.label}
+            </Badge>
+          ))}
+          <span className="text-[11px] text-muted-foreground">
+            {autoCount} automatic · {connList.length - autoCount} manual
+          </span>
+          <Button asChild size="sm" variant="outline" className="ml-auto">
+            <Link to="/studio/settings">
+              <Settings2 className="mr-1.5 h-4 w-4" /> Settings
+            </Link>
+          </Button>
+        </div>
+      )}
+
+
 
 
       {loading ? (
@@ -537,8 +597,7 @@ function PublishingPage() {
         post={review?.post ?? null}
         assets={assets}
         urls={urls}
-        mode={mode}
-        onModeChange={setMode}
+        connections={connections}
         busy={!!review && busy === review.post.id}
         onConfirm={confirmReview}
       />
