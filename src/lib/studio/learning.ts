@@ -144,6 +144,7 @@ function groupBy(
     }
     acc.posts.add(m.post_id);
     acc.reach += n(m.reach);
+    acc.views += viewsOf(m);
     acc.engagement += engagementOf(m);
     acc.clicks += n(m.clicks);
     acc.leads += n(m.leads_count);
@@ -167,6 +168,7 @@ export function buildInsights(posts: LearningPost[], metrics: LearningMetric[]):
   for (const m of valid) {
     totalsAcc.posts.add(m.post_id);
     totalsAcc.reach += n(m.reach);
+    totalsAcc.views += viewsOf(m);
     totalsAcc.engagement += engagementOf(m);
     totalsAcc.clicks += n(m.clicks);
     totalsAcc.leads += n(m.leads_count);
@@ -213,6 +215,7 @@ export function buildInsights(posts: LearningPost[], metrics: LearningMetric[]):
     }
     wacc.posts.add(m.post_id);
     wacc.reach += n(m.reach);
+    wacc.views += viewsOf(m);
     wacc.engagement += engagementOf(m);
     wacc.leads += n(m.leads_count);
 
@@ -224,6 +227,7 @@ export function buildInsights(posts: LearningPost[], metrics: LearningMetric[]):
       }
       bacc.posts.add(m.post_id);
       bacc.reach += n(m.reach);
+      bacc.views += viewsOf(m);
       bacc.engagement += engagementOf(m);
       bacc.leads += n(m.leads_count);
     }
@@ -263,6 +267,7 @@ export function buildInsights(posts: LearningPost[], metrics: LearningMetric[]):
     }
     acc.posts.add(m.post_id);
     acc.reach += n(m.reach);
+    acc.views += viewsOf(m);
     acc.engagement += engagementOf(m);
     acc.clicks += n(m.clicks);
     acc.leads += n(m.leads_count);
