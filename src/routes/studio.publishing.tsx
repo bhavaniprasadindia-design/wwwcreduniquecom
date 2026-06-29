@@ -317,8 +317,9 @@ function PublishingPage() {
     <div>
       <StudioPageHeader
         title="Publishing"
-        description="Schedule and publish approved packages. Publishing is manual-first: copy the prepared text and download the creatives, post to each channel, then record it here to keep a full audit trail."
+        description="One workflow, two modes. Every schedule or publish opens a final review screen (content, creatives, video, destination URL, UTMs, platforms, time, campaign). Manual mode is the default — copy text, download assets, one-click open each platform. Direct publish via platform APIs unlocks once Meta, LinkedIn, X & YouTube are connected."
       />
+
 
       {loading ? (
         <div className="flex justify-center py-16">
