@@ -108,7 +108,7 @@ function ReviewPage() {
           new Map(
             (signed ?? [])
               .filter((s) => s.path && s.signedUrl)
-              .map((s) => [s.path as string, s.signedUrl]),
+              .map((s) => [s.path as string, s.signedUrl as string]),
           ),
         );
       }
