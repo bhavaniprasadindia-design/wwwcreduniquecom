@@ -72,10 +72,7 @@ export interface CreativeAsset {
 const ASSET_SELECT =
   "id, asset_type, creative_type, source, storage_path, mime_type, width, height, size_bytes, aspect, prompt, title, original_name, post_id, created_at";
 
-async function assertAdmin(
-  supabase: { rpc: (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: { message: string } | null }> },
-  userId: string,
-) {
+async function assertAdmin(supabase: StudioSupabase, userId: string) {
   const { data: isAdmin, error } = await supabase.rpc("has_role", {
     _user_id: userId,
     _role: "admin",
