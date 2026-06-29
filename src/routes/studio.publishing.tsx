@@ -14,6 +14,7 @@ import {
   Hash,
   Rocket,
   History,
+  BarChart3,
 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -24,6 +25,10 @@ import {
 } from "@/lib/studio/publishing.functions";
 import { StudioPageHeader } from "@/components/studio/StudioPageHeader";
 import { PublishReviewDialog } from "@/components/studio/PublishReviewDialog";
+import {
+  RecordResultsDialog,
+  type RecordResultsMetric,
+} from "@/components/studio/RecordResultsDialog";
 import type { PublishMode } from "@/lib/studio/publishing";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -62,6 +67,8 @@ interface PostRow {
   schedule_at: string | null;
   destination_url: string | null;
   campaign_name: string | null;
+  format: string | null;
+  cta_label: string | null;
   utm_source: string | null;
   utm_medium: string | null;
   utm_campaign: string | null;
@@ -95,6 +102,8 @@ function PublishingPage() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
   const [when, setWhen] = useState<Record<string, string>>({});
+  const [metricsByPost, setMetricsByPost] = useState<Map<string, RecordResultsMetric[]>>(new Map());
+  const [recordFor, setRecordFor] = useState<PostRow | null>(null);
 
   const scheduleFn = useServerFn(schedulePost);
   const unscheduleFn = useServerFn(unschedulePost);
@@ -105,7 +114,7 @@ function PublishingPage() {
     const { data, error } = await supabase
       .from("studio_posts")
       .select(
-        "id, title, status, platforms, language, variants, asset_ids, schedule_at, destination_url, campaign_name, utm_source, utm_medium, utm_campaign, utm_content, updated_at",
+        "id, title, status, platforms, language, variants, asset_ids, schedule_at, destination_url, campaign_name, format, cta_label, utm_source, utm_medium, utm_campaign, utm_content, updated_at",
       )
       .in("status", ["approved", "scheduled", "published"])
       .order("updated_at", { ascending: false });
@@ -116,6 +125,24 @@ function PublishingPage() {
     }
     const posts = (data as unknown as PostRow[]) ?? [];
     setRows(posts);
+
+    // Load any results already recorded for these posts (for prefill + status).
+    const postIds = posts.map((p) => p.id);
+    if (postIds.length > 0) {
+      const { data: metricData } = await supabase
+        .from("studio_post_metrics")
+        .select("post_id, platform, reach, impressions, likes, comments, shares, clicks, leads_count, notes")
+        .in("post_id", postIds);
+      const byPost = new Map<string, RecordResultsMetric[]>();
+      for (const m of (metricData as (RecordResultsMetric & { post_id: string })[]) ?? []) {
+        const list = byPost.get(m.post_id) ?? [];
+        list.push(m);
+        byPost.set(m.post_id, list);
+      }
+      setMetricsByPost(byPost);
+    } else {
+      setMetricsByPost(new Map());
+    }
 
     const assetIds = Array.from(new Set(posts.flatMap((p) => p.asset_ids ?? [])));
     if (assetIds.length > 0) {
@@ -208,6 +235,11 @@ function PublishingPage() {
       }
       setReview(null);
       await load();
+      // Make recording performance part of the publish flow: Publish → Record Results.
+      if (intent === "publish") {
+        toast.info("Once it's live, record the results so the Learning Engine can learn from it.");
+        setRecordFor({ ...post, status: "published" });
+      }
     } catch (e) {
       toast.error((e as Error).message);
     } finally {
@@ -471,14 +503,24 @@ function PublishingPage() {
                         <span className="truncate text-sm font-medium text-foreground">
                           {p.title}
                         </span>
+                        {(metricsByPost.get(p.id)?.length ?? 0) > 0 && (
+                          <Badge variant="outline" className="text-[10px]">
+                            results recorded
+                          </Badge>
+                        )}
                       </div>
                       <p className="truncate text-xs text-muted-foreground">
                         {(p.platforms ?? []).join(", ") || "—"} · {fmt(p.updated_at)}
                       </p>
                     </div>
-                    <Button size="sm" variant="ghost" onClick={() => copyPackage(p)}>
-                      <Copy className="mr-1.5 h-4 w-4" /> Copy
-                    </Button>
+                    <div className="flex shrink-0 items-center gap-1">
+                      <Button size="sm" variant="outline" onClick={() => setRecordFor(p)}>
+                        <BarChart3 className="mr-1.5 h-4 w-4" /> Record results
+                      </Button>
+                      <Button size="sm" variant="ghost" onClick={() => copyPackage(p)}>
+                        <Copy className="mr-1.5 h-4 w-4" /> Copy
+                      </Button>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -499,6 +541,14 @@ function PublishingPage() {
         onModeChange={setMode}
         busy={!!review && busy === review.post.id}
         onConfirm={confirmReview}
+      />
+
+      <RecordResultsDialog
+        open={!!recordFor}
+        onOpenChange={(v) => !v && setRecordFor(null)}
+        post={recordFor}
+        existing={recordFor ? metricsByPost.get(recordFor.id) ?? [] : []}
+        onSaved={load}
       />
     </div>
   );

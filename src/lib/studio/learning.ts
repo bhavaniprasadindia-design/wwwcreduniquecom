@@ -31,11 +31,13 @@ export interface LearningMetric {
   post_id: string;
   platform: string;
   reach: number | null;
+  impressions?: number | null;
   likes: number | null;
   comments: number | null;
   shares: number | null;
   clicks: number | null;
   leads_count: number | null;
+  notes?: string | null;
   recorded_at: string;
 }
 
@@ -91,6 +93,8 @@ export interface LearningInsights {
 
 const n = (v: number | null | undefined): number => (typeof v === "number" && Number.isFinite(v) ? v : 0);
 const engagementOf = (m: LearningMetric): number => n(m.likes) + n(m.comments) + n(m.shares);
+// Prefer impressions as the rate denominator when available; fall back to reach.
+const viewsOf = (m: LearningMetric): number => (n(m.impressions) > 0 ? n(m.impressions) : n(m.reach));
 const rate = (num: number, den: number): number => (den > 0 ? num / den : 0);
 
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -106,12 +110,13 @@ const HOUR_BUCKETS: { label: string; from: number; to: number }[] = [
 interface Acc {
   posts: Set<string>;
   reach: number;
+  views: number; // impressions where available, else reach — denominator for rates
   engagement: number;
   clicks: number;
   leads: number;
 }
 
-const newAcc = (): Acc => ({ posts: new Set(), reach: 0, engagement: 0, clicks: 0, leads: 0 });
+const newAcc = (): Acc => ({ posts: new Set(), reach: 0, views: 0, engagement: 0, clicks: 0, leads: 0 });
 
 const finalize = (key: string, a: Acc): GroupStat => ({
   key,
@@ -120,8 +125,8 @@ const finalize = (key: string, a: Acc): GroupStat => ({
   engagement: a.engagement,
   clicks: a.clicks,
   leads: a.leads,
-  engagementRate: rate(a.engagement, a.reach),
-  leadConversion: rate(a.leads, a.reach),
+  engagementRate: rate(a.engagement, a.views),
+  leadConversion: rate(a.leads, a.views),
 });
 
 function groupBy(
@@ -139,6 +144,7 @@ function groupBy(
     }
     acc.posts.add(m.post_id);
     acc.reach += n(m.reach);
+    acc.views += viewsOf(m);
     acc.engagement += engagementOf(m);
     acc.clicks += n(m.clicks);
     acc.leads += n(m.leads_count);
@@ -162,6 +168,7 @@ export function buildInsights(posts: LearningPost[], metrics: LearningMetric[]):
   for (const m of valid) {
     totalsAcc.posts.add(m.post_id);
     totalsAcc.reach += n(m.reach);
+    totalsAcc.views += viewsOf(m);
     totalsAcc.engagement += engagementOf(m);
     totalsAcc.clicks += n(m.clicks);
     totalsAcc.leads += n(m.leads_count);
@@ -174,8 +181,8 @@ export function buildInsights(posts: LearningPost[], metrics: LearningMetric[]):
     engagement: totalsAcc.engagement,
     clicks: totalsAcc.clicks,
     leads: totalsAcc.leads,
-    engagementRate: rate(totalsAcc.engagement, totalsAcc.reach),
-    leadRate: rate(totalsAcc.leads, totalsAcc.reach),
+    engagementRate: rate(totalsAcc.engagement, totalsAcc.views),
+    leadRate: rate(totalsAcc.leads, totalsAcc.views),
   };
 
   const byTopic = groupBy(valid, (m) => {
@@ -208,6 +215,7 @@ export function buildInsights(posts: LearningPost[], metrics: LearningMetric[]):
     }
     wacc.posts.add(m.post_id);
     wacc.reach += n(m.reach);
+    wacc.views += viewsOf(m);
     wacc.engagement += engagementOf(m);
     wacc.leads += n(m.leads_count);
 
@@ -219,6 +227,7 @@ export function buildInsights(posts: LearningPost[], metrics: LearningMetric[]):
       }
       bacc.posts.add(m.post_id);
       bacc.reach += n(m.reach);
+      bacc.views += viewsOf(m);
       bacc.engagement += engagementOf(m);
       bacc.leads += n(m.leads_count);
     }
@@ -232,7 +241,7 @@ export function buildInsights(posts: LearningPost[], metrics: LearningMetric[]):
       engagement: a.engagement,
       leads: a.leads,
       reach: a.reach,
-      engagementRate: rate(a.engagement, a.reach),
+      engagementRate: rate(a.engagement, a.views),
     }))
     .sort((x, y) => x.index - y.index);
 
@@ -244,7 +253,7 @@ export function buildInsights(posts: LearningPost[], metrics: LearningMetric[]):
       engagement: a.engagement,
       leads: a.leads,
       reach: a.reach,
-      engagementRate: rate(a.engagement, a.reach),
+      engagementRate: rate(a.engagement, a.views),
     }))
     .sort((x, y) => x.index - y.index);
 
@@ -258,6 +267,7 @@ export function buildInsights(posts: LearningPost[], metrics: LearningMetric[]):
     }
     acc.posts.add(m.post_id);
     acc.reach += n(m.reach);
+    acc.views += viewsOf(m);
     acc.engagement += engagementOf(m);
     acc.clicks += n(m.clicks);
     acc.leads += n(m.leads_count);
