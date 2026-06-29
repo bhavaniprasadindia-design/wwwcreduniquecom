@@ -10,6 +10,7 @@ import {
   PenLine,
   RefreshCw,
   Trash2,
+  Image as ImageIcon,
 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
