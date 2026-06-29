@@ -286,6 +286,7 @@ export async function runPublishForPost(
   const variants: Variant[] = Array.isArray(post.variants) ? (post.variants as Variant[]) : [];
   const trackedUrl = buildTrackedUrl(post);
   const assets = await signAssets(supabase, post.asset_ids ?? []);
+  const contexts = await loadConnectionContexts();
 
   const outcomes: TargetOutcome[] = [];
   for (const platform of platforms) {
