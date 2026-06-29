@@ -11,6 +11,7 @@ import {
   Send,
   FileText,
   Target,
+  Brain,
   type LucideIcon,
 } from "lucide-react";
 import { STUDIO_NAV } from "@/lib/studio/nav";
@@ -28,6 +29,7 @@ const ICONS: Record<string, LucideIcon> = {
   Send,
   FileText,
   Target,
+  Brain,
 };
 
 export function StudioSidebar({ onNavigate }: { onNavigate?: () => void }) {
