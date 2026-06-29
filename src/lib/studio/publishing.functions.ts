@@ -27,6 +27,7 @@ const IdInput = z.object({ id: z.string().uuid() });
 const PublishInput = z.object({
   id: z.string().uuid(),
   note: z.string().trim().max(1000).optional().default(""),
+  mode: z.enum(["manual", "direct"]).optional().default("manual"),
 });
 
 async function assertAdmin(supabase: typeof import("@/integrations/supabase/client").supabase, userId: string) {
