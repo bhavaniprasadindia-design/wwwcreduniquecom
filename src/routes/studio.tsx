@@ -14,7 +14,6 @@ import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "@/components/ui/s
 import { Toaster } from "@/components/ui/sonner";
 
 export const Route = createFileRoute("/studio")({
-  ssr: false,
   head: () => ({
     meta: [
       { title: "CredUnique Studio" },
