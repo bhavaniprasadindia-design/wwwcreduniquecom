@@ -189,6 +189,24 @@ function PublishingPage() {
       setAssets(new Map());
       setUrls(new Map());
     }
+
+    // Per-platform publish targets (status, retry/manual handoff).
+    if (postIds.length > 0) {
+      const { data: targetData } = await supabase
+        .from("studio_publish_targets")
+        .select("post_id, platform, mode, status, error, platform_post_id")
+        .in("post_id", postIds);
+      const byPost = new Map<string, TargetRow[]>();
+      for (const t of (targetData as unknown as TargetRow[]) ?? []) {
+        const list = byPost.get(t.post_id) ?? [];
+        list.push(t);
+        byPost.set(t.post_id, list);
+      }
+      setTargets(byPost);
+    } else {
+      setTargets(new Map());
+    }
+
     setLoading(false);
   }, []);
 
