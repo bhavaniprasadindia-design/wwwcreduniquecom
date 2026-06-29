@@ -190,12 +190,13 @@ async function publishTarget(
   ctx: PublishContext,
   trackedUrl: string | null,
   actor: string | null,
+  contexts: ConnCtxMap,
 ): Promise<TargetOutcome> {
   const adapter = resolveAdapter(ctx.platform);
   const meta = platformMeta(ctx.platform);
   const autoCapable = meta.autoCapable && !!adapter;
-  const configured = adapter ? adapter.isConfigured() : false;
-  const mode: TargetMode = autoCapable && configured ? "auto" : "manual";
+  const { configured, autoEnabled, creds } = resolveConfig(ctx.platform, contexts);
+  const mode: TargetMode = autoCapable && configured && autoEnabled ? "auto" : "manual";
 
   const base = {
     mode,
