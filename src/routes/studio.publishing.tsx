@@ -90,6 +90,7 @@ const STATUS_VARIANT: Record<string, "default" | "secondary" | "outline" | "dest
 };
 
 interface TargetRow {
+  id: string;
   post_id: string;
   platform: string;
   mode: string;
