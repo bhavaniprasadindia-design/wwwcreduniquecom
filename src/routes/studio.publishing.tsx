@@ -195,7 +195,7 @@ function PublishingPage() {
     if (postIds.length > 0) {
       const { data: targetData } = await supabase
         .from("studio_publish_targets")
-        .select("post_id, platform, mode, status, error, platform_post_id")
+        .select("id, post_id, platform, mode, status, error, platform_post_id")
         .in("post_id", postIds);
       const byPost = new Map<string, TargetRow[]>();
       for (const t of (targetData as unknown as TargetRow[]) ?? []) {
@@ -436,7 +436,7 @@ function PublishingPage() {
                           onClick={async () => {
                             setBusy(p.id);
                             try {
-                              await retryFn({ data: { postId: p.id, platform: t.platform } });
+                              await retryFn({ data: { targetId: t.id } });
                               toast.success(`Retried ${meta.label}`);
                               await load();
                             } catch (e) {
@@ -458,7 +458,7 @@ function PublishingPage() {
                           onClick={async () => {
                             setBusy(p.id);
                             try {
-                              await markDoneFn({ data: { postId: p.id, platform: t.platform } });
+                              await markDoneFn({ data: { targetId: t.id } });
                               toast.success(`Marked ${meta.label} posted`);
                               await load();
                             } catch (e) {
