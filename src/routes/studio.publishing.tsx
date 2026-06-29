@@ -485,6 +485,20 @@ function PublishingPage() {
           )}
         </div>
       )}
+
+      <PublishReviewDialog
+        open={!!review}
+        onOpenChange={(v) => !v && setReview(null)}
+        intent={review?.intent ?? "publish"}
+        scheduleAt={review?.scheduleAt ?? null}
+        post={review?.post ?? null}
+        assets={assets}
+        urls={urls}
+        mode={mode}
+        onModeChange={setMode}
+        busy={!!review && busy === review.post.id}
+        onConfirm={confirmReview}
+      />
     </div>
   );
 }
