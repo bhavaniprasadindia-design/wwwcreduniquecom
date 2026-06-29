@@ -17,8 +17,8 @@ import {
   type PublishContext,
   type PublishResult,
   ensureOk,
-  hasSecrets,
 } from "./types";
+import { getCred, hasCreds } from "./creds.server";
 
 const ENDPOINT = "https://api.twitter.com/2/tweets";
 const REQUIRED = ["X_CONSUMER_KEY", "X_CONSUMER_SECRET", "X_ACCESS_TOKEN", "X_ACCESS_SECRET"];
@@ -31,10 +31,10 @@ function rfc3986(str: string): string {
 }
 
 function oauthHeader(method: string, url: string): string {
-  const consumerKey = process.env.X_CONSUMER_KEY!;
-  const consumerSecret = process.env.X_CONSUMER_SECRET!;
-  const token = process.env.X_ACCESS_TOKEN!;
-  const tokenSecret = process.env.X_ACCESS_SECRET!;
+  const consumerKey = getCred("X_CONSUMER_KEY")!;
+  const consumerSecret = getCred("X_CONSUMER_SECRET")!;
+  const token = getCred("X_ACCESS_TOKEN")!;
+  const tokenSecret = getCred("X_ACCESS_SECRET")!;
 
   const oauth: Record<string, string> = {
     oauth_consumer_key: consumerKey,
@@ -76,7 +76,7 @@ export const xAdapter: PlatformAdapter = {
   label: "X (Twitter)",
   studioKeys: ["x"],
   requiredSecrets: REQUIRED,
-  isConfigured: () => hasSecrets(REQUIRED),
+  isConfigured: () => hasCreds(REQUIRED),
   async publish(ctx: PublishContext): Promise<PublishResult> {
     const res = await fetch(ENDPOINT, {
       method: "POST",
