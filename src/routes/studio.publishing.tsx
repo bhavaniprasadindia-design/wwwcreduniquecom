@@ -23,6 +23,8 @@ import {
   markPublished,
 } from "@/lib/studio/publishing.functions";
 import { StudioPageHeader } from "@/components/studio/StudioPageHeader";
+import { PublishReviewDialog } from "@/components/studio/PublishReviewDialog";
+import type { PublishMode } from "@/lib/studio/publishing";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -60,6 +62,10 @@ interface PostRow {
   schedule_at: string | null;
   destination_url: string | null;
   campaign_name: string | null;
+  utm_source: string | null;
+  utm_medium: string | null;
+  utm_campaign: string | null;
+  utm_content: string | null;
   updated_at: string;
 }
 
@@ -99,7 +105,7 @@ function PublishingPage() {
     const { data, error } = await supabase
       .from("studio_posts")
       .select(
-        "id, title, status, platforms, language, variants, asset_ids, schedule_at, destination_url, campaign_name, updated_at",
+        "id, title, status, platforms, language, variants, asset_ids, schedule_at, destination_url, campaign_name, utm_source, utm_medium, utm_campaign, utm_content, updated_at",
       )
       .in("status", ["approved", "scheduled", "published"])
       .order("updated_at", { ascending: false });
@@ -152,6 +158,14 @@ function PublishingPage() {
   );
   const published = useMemo(() => rows.filter((r) => r.status === "published"), [rows]);
 
+  // Final-review dialog state (shared by schedule + publish, both modes).
+  const [review, setReview] = useState<{
+    post: PostRow;
+    intent: "schedule" | "publish";
+    scheduleAt: string | null;
+  } | null>(null);
+  const [mode, setMode] = useState<PublishMode>("manual");
+
   const runAction = async (id: string, fn: () => Promise<unknown>, msg: string) => {
     setBusy(id);
     try {
@@ -165,15 +179,42 @@ function PublishingPage() {
     }
   };
 
-  const schedule = (p: PostRow) => {
+  const openSchedule = (p: PostRow) => {
     const value = when[p.id];
     if (!value) {
       toast.error("Pick a date and time first.");
       return;
     }
-    const iso = new Date(value).toISOString();
-    return runAction(p.id, () => scheduleFn({ data: { id: p.id, scheduleAt: iso } }), "Scheduled");
+    setMode("manual");
+    setReview({ post: p, intent: "schedule", scheduleAt: new Date(value).toISOString() });
   };
+
+  const openPublish = (p: PostRow) => {
+    setMode("manual");
+    setReview({ post: p, intent: "publish", scheduleAt: p.schedule_at ?? null });
+  };
+
+  const confirmReview = async () => {
+    if (!review) return;
+    const { post, intent, scheduleAt } = review;
+    setBusy(post.id);
+    try {
+      if (intent === "schedule") {
+        await scheduleFn({ data: { id: post.id, scheduleAt: scheduleAt! } });
+        toast.success("Scheduled");
+      } else {
+        await publishFn({ data: { id: post.id, mode } });
+        toast.success(mode === "direct" ? "Published via APIs" : "Marked published");
+      }
+      setReview(null);
+      await load();
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setBusy(null);
+    }
+  };
+
 
   const copyPackage = async (p: PostRow) => {
     const text = p.variants
@@ -276,8 +317,9 @@ function PublishingPage() {
     <div>
       <StudioPageHeader
         title="Publishing"
-        description="Schedule and publish approved packages. Publishing is manual-first: copy the prepared text and download the creatives, post to each channel, then record it here to keep a full audit trail."
+        description="One workflow, two modes. Every schedule or publish opens a final review screen (content, creatives, video, destination URL, UTMs, platforms, time, campaign). Manual mode is the default — copy text, download assets, one-click open each platform. Direct publish via platform APIs unlocks once Meta, LinkedIn, X & YouTube are connected."
       />
+
 
       {loading ? (
         <div className="flex justify-center py-16">
@@ -318,9 +360,7 @@ function PublishingPage() {
                       <div className="mt-4 flex flex-wrap gap-2 border-t border-border pt-4">
                         <Button
                           size="sm"
-                          onClick={() =>
-                            runAction(p.id, () => publishFn({ data: { id: p.id } }), "Marked published")
-                          }
+                          onClick={() => openPublish(p)}
                           disabled={busy === p.id}
                         >
                           {busy === p.id ? (
@@ -328,7 +368,7 @@ function PublishingPage() {
                           ) : (
                             <Rocket className="mr-1.5 h-4 w-4" />
                           )}
-                          Mark published
+                          Review &amp; publish
                         </Button>
                         <Button
                           size="sm"
@@ -386,7 +426,7 @@ function PublishingPage() {
                       <Button
                         size="sm"
                         variant="outline"
-                        onClick={() => schedule(p)}
+                        onClick={() => openSchedule(p)}
                         disabled={busy === p.id}
                       >
                         {busy === p.id ? (
@@ -394,16 +434,14 @@ function PublishingPage() {
                         ) : (
                           <CalendarClock className="mr-1.5 h-4 w-4" />
                         )}
-                        Schedule
+                        Review &amp; schedule
                       </Button>
                       <Button
                         size="sm"
-                        onClick={() =>
-                          runAction(p.id, () => publishFn({ data: { id: p.id } }), "Marked published")
-                        }
+                        onClick={() => openPublish(p)}
                         disabled={busy === p.id}
                       >
-                        <Rocket className="mr-1.5 h-4 w-4" /> Publish now
+                        <Rocket className="mr-1.5 h-4 w-4" /> Review &amp; publish
                       </Button>
                     </div>
                   </Card>
@@ -448,6 +486,20 @@ function PublishingPage() {
           )}
         </div>
       )}
+
+      <PublishReviewDialog
+        open={!!review}
+        onOpenChange={(v) => !v && setReview(null)}
+        intent={review?.intent ?? "publish"}
+        scheduleAt={review?.scheduleAt ?? null}
+        post={review?.post ?? null}
+        assets={assets}
+        urls={urls}
+        mode={mode}
+        onModeChange={setMode}
+        busy={!!review && busy === review.post.id}
+        onConfirm={confirmReview}
+      />
     </div>
   );
 }

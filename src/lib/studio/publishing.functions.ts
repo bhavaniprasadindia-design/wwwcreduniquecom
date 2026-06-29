@@ -27,6 +27,7 @@ const IdInput = z.object({ id: z.string().uuid() });
 const PublishInput = z.object({
   id: z.string().uuid(),
   note: z.string().trim().max(1000).optional().default(""),
+  mode: z.enum(["manual", "direct"]).optional().default("manual"),
 });
 
 async function assertAdmin(supabase: typeof import("@/integrations/supabase/client").supabase, userId: string) {
@@ -131,6 +132,15 @@ export const markPublished = createServerFn({ method: "POST" })
       throw new Error(`Only approved or scheduled posts can be published (current: ${post.status}).`);
     }
 
+    // Direct Publish Mode (Future): requires connected platform APIs. Until the
+    // Meta / LinkedIn / X / YouTube integrations + credentials are wired up,
+    // direct publishing is unavailable and the engine stays in manual mode.
+    if (data.mode === "direct") {
+      throw new Error(
+        "Direct publishing is not connected yet. Connect the platform APIs (Meta, LinkedIn, X, YouTube) to enable it; use Manual mode for now.",
+      );
+    }
+
     const stamp = new Date().toISOString();
     const { error } = await supabase
       .from("studio_posts")
@@ -143,8 +153,8 @@ export const markPublished = createServerFn({ method: "POST" })
       action: "published",
       status: "ok",
       actor: userId,
-      detail: { note: data.note, platforms: post.platforms ?? [] },
+      detail: { note: data.note, mode: data.mode, platforms: post.platforms ?? [] },
     });
 
-    return { ok: true, status: "published" as const };
+    return { ok: true, status: "published" as const, mode: data.mode };
   });
