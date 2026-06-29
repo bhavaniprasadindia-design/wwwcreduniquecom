@@ -181,8 +181,8 @@ export function buildInsights(posts: LearningPost[], metrics: LearningMetric[]):
     engagement: totalsAcc.engagement,
     clicks: totalsAcc.clicks,
     leads: totalsAcc.leads,
-    engagementRate: rate(totalsAcc.engagement, totalsAcc.reach),
-    leadRate: rate(totalsAcc.leads, totalsAcc.reach),
+    engagementRate: rate(totalsAcc.engagement, totalsAcc.views),
+    leadRate: rate(totalsAcc.leads, totalsAcc.views),
   };
 
   const byTopic = groupBy(valid, (m) => {
@@ -241,7 +241,7 @@ export function buildInsights(posts: LearningPost[], metrics: LearningMetric[]):
       engagement: a.engagement,
       leads: a.leads,
       reach: a.reach,
-      engagementRate: rate(a.engagement, a.reach),
+      engagementRate: rate(a.engagement, a.views),
     }))
     .sort((x, y) => x.index - y.index);
 
@@ -253,7 +253,7 @@ export function buildInsights(posts: LearningPost[], metrics: LearningMetric[]):
       engagement: a.engagement,
       leads: a.leads,
       reach: a.reach,
-      engagementRate: rate(a.engagement, a.reach),
+      engagementRate: rate(a.engagement, a.views),
     }))
     .sort((x, y) => x.index - y.index);
 
