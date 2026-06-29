@@ -1,0 +1,96 @@
+/**
+ * Studio navigation config — modular modules ordered along the lead-gen funnel:
+ * Research → Plan → Create → Reuse → Review → Publish → Leads → Learn.
+ * `status: "active"` modules are built; "soon" modules are placeholders that
+ * plug into the same shell as they are implemented.
+ */
+export type ModuleStatus = "active" | "soon";
+
+export interface StudioNavItem {
+  label: string;
+  to: string;
+  /** lucide-react icon name */
+  icon: string;
+  status: ModuleStatus;
+  description: string;
+}
+
+export const STUDIO_NAV: StudioNavItem[] = [
+  {
+    label: "Dashboard",
+    to: "/studio",
+    icon: "LayoutDashboard",
+    status: "active",
+    description: "Overview of the marketing engine and the lead-gen funnel.",
+  },
+  {
+    label: "Knowledge Base",
+    to: "/studio/knowledge",
+    icon: "BookOpen",
+    status: "active",
+    description: "Services, brand voice, compliance rules, FAQs and top posts that ground every AI output.",
+  },
+  {
+    label: "Trend Research",
+    to: "/studio/research",
+    icon: "TrendingUp",
+    status: "soon",
+    description: "India-first research producing ranked lead-opportunity recommendations.",
+  },
+  {
+    label: "Content Studio",
+    to: "/studio/content",
+    icon: "PenLine",
+    status: "soon",
+    description: "Generate per-channel content in English & Telugu, grounded in the Knowledge Base.",
+  },
+  {
+    label: "Creative Studio",
+    to: "/studio/creative",
+    icon: "Image",
+    status: "soon",
+    description: "AI images, carousels and short videos, plus uploads — preview & download.",
+  },
+  {
+    label: "Reuse & Repurpose",
+    to: "/studio/repurpose",
+    icon: "Recycle",
+    status: "soon",
+    description: "Turn one article, video or infographic into many channel variants.",
+  },
+  {
+    label: "Calendar",
+    to: "/studio/calendar",
+    icon: "CalendarDays",
+    status: "soon",
+    description: "Plan posts on a month/week view with a weekly theme map and drag-to-reschedule.",
+  },
+  {
+    label: "Review & Approve",
+    to: "/studio/review",
+    icon: "ShieldCheck",
+    status: "soon",
+    description: "Mandatory human approval gate before anything schedules or publishes.",
+  },
+  {
+    label: "Publishing",
+    to: "/studio/publishing",
+    icon: "Send",
+    status: "soon",
+    description: "Schedule and publish approved posts; manual assets for API-restricted channels.",
+  },
+  {
+    label: "Drafts",
+    to: "/studio/drafts",
+    icon: "FileText",
+    status: "active",
+    description: "All saved posts across every status.",
+  },
+  {
+    label: "Leads & Learning",
+    to: "/studio/leads",
+    icon: "Target",
+    status: "soon",
+    description: "Source-tagged enquiries and the performance learning loop.",
+  },
+];

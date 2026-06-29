@@ -221,6 +221,7 @@ export type Database = {
           email_notified_at: string | null
           full_name: string
           id: string
+          lead_source: string
           meta_event_id: string | null
           notes: string | null
           sheet_synced_at: string | null
@@ -236,6 +237,7 @@ export type Database = {
           email_notified_at?: string | null
           full_name: string
           id?: string
+          lead_source?: string
           meta_event_id?: string | null
           notes?: string | null
           sheet_synced_at?: string | null
@@ -251,11 +253,300 @@ export type Database = {
           email_notified_at?: string | null
           full_name?: string
           id?: string
+          lead_source?: string
           meta_event_id?: string | null
           notes?: string | null
           sheet_synced_at?: string | null
           source_page?: string | null
           status?: Database["public"]["Enums"]["lead_status"]
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      studio_assets: {
+        Row: {
+          asset_type: string
+          created_at: string
+          created_by: string | null
+          height: number | null
+          id: string
+          mime_type: string | null
+          source: string
+          storage_path: string
+          title: string | null
+          width: number | null
+        }
+        Insert: {
+          asset_type?: string
+          created_at?: string
+          created_by?: string | null
+          height?: number | null
+          id?: string
+          mime_type?: string | null
+          source?: string
+          storage_path: string
+          title?: string | null
+          width?: number | null
+        }
+        Update: {
+          asset_type?: string
+          created_at?: string
+          created_by?: string | null
+          height?: number | null
+          id?: string
+          mime_type?: string | null
+          source?: string
+          storage_path?: string
+          title?: string | null
+          width?: number | null
+        }
+        Relationships: []
+      }
+      studio_calendar_themes: {
+        Row: {
+          created_at: string
+          day_of_week: number
+          id: string
+          is_active: boolean
+          theme: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          day_of_week: number
+          id?: string
+          is_active?: boolean
+          theme: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          day_of_week?: number
+          id?: string
+          is_active?: boolean
+          theme?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      studio_knowledge_base: {
+        Row: {
+          content: string
+          created_at: string
+          created_by: string | null
+          entry_type: string
+          id: string
+          is_active: boolean
+          metadata: Json
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          content?: string
+          created_at?: string
+          created_by?: string | null
+          entry_type?: string
+          id?: string
+          is_active?: boolean
+          metadata?: Json
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          created_by?: string | null
+          entry_type?: string
+          id?: string
+          is_active?: boolean
+          metadata?: Json
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      studio_post_metrics: {
+        Row: {
+          clicks: number
+          comments: number
+          created_at: string
+          id: string
+          leads_count: number
+          likes: number
+          platform: string | null
+          post_id: string | null
+          reach: number
+          recorded_at: string
+          shares: number
+          updated_at: string
+        }
+        Insert: {
+          clicks?: number
+          comments?: number
+          created_at?: string
+          id?: string
+          leads_count?: number
+          likes?: number
+          platform?: string | null
+          post_id?: string | null
+          reach?: number
+          recorded_at?: string
+          shares?: number
+          updated_at?: string
+        }
+        Update: {
+          clicks?: number
+          comments?: number
+          created_at?: string
+          id?: string
+          leads_count?: number
+          likes?: number
+          platform?: string | null
+          post_id?: string | null
+          reach?: number
+          recorded_at?: string
+          shares?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      studio_posts: {
+        Row: {
+          asset_ids: string[]
+          campaign_name: string | null
+          created_at: string
+          created_by: string | null
+          destination_url: string | null
+          id: string
+          language: string
+          platforms: string[]
+          review_notes: string | null
+          schedule_at: string | null
+          source_post_id: string | null
+          status: string
+          theme: string | null
+          title: string
+          trend_report_id: string | null
+          updated_at: string
+          utm_campaign: string | null
+          utm_content: string | null
+          utm_medium: string | null
+          utm_source: string | null
+          variants: Json
+        }
+        Insert: {
+          asset_ids?: string[]
+          campaign_name?: string | null
+          created_at?: string
+          created_by?: string | null
+          destination_url?: string | null
+          id?: string
+          language?: string
+          platforms?: string[]
+          review_notes?: string | null
+          schedule_at?: string | null
+          source_post_id?: string | null
+          status?: string
+          theme?: string | null
+          title?: string
+          trend_report_id?: string | null
+          updated_at?: string
+          utm_campaign?: string | null
+          utm_content?: string | null
+          utm_medium?: string | null
+          utm_source?: string | null
+          variants?: Json
+        }
+        Update: {
+          asset_ids?: string[]
+          campaign_name?: string | null
+          created_at?: string
+          created_by?: string | null
+          destination_url?: string | null
+          id?: string
+          language?: string
+          platforms?: string[]
+          review_notes?: string | null
+          schedule_at?: string | null
+          source_post_id?: string | null
+          status?: string
+          theme?: string | null
+          title?: string
+          trend_report_id?: string | null
+          updated_at?: string
+          utm_campaign?: string | null
+          utm_content?: string | null
+          utm_medium?: string | null
+          utm_source?: string | null
+          variants?: Json
+        }
+        Relationships: []
+      }
+      studio_publish_log: {
+        Row: {
+          action: string
+          actor: string | null
+          created_at: string
+          detail: Json
+          id: string
+          platform: string | null
+          post_id: string | null
+          status: string | null
+        }
+        Insert: {
+          action: string
+          actor?: string | null
+          created_at?: string
+          detail?: Json
+          id?: string
+          platform?: string | null
+          post_id?: string | null
+          status?: string | null
+        }
+        Update: {
+          action?: string
+          actor?: string | null
+          created_at?: string
+          detail?: Json
+          id?: string
+          platform?: string | null
+          post_id?: string | null
+          status?: string | null
+        }
+        Relationships: []
+      }
+      studio_trend_reports: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          raw_signals: Json
+          recommendations: Json
+          source: string
+          status: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          raw_signals?: Json
+          recommendations?: Json
+          source?: string
+          status?: string
+          title?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          raw_signals?: Json
+          recommendations?: Json
+          source?: string
+          status?: string
+          title?: string
           updated_at?: string
         }
         Relationships: []
