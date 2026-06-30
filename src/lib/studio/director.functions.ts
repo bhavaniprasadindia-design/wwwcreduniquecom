@@ -10,6 +10,7 @@ import {
   type ContentMixItem,
   type ChecklistItem,
 } from "./director.ts";
+import { clampScore } from "./score.ts";
 
 /**
  * AI Marketing Director — strategy brief generation.
