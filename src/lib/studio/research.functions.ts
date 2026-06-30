@@ -4,24 +4,29 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Json } from "@/integrations/supabase/types";
 
 /**
- * Trend Research — credit-light, on-demand.
+ * Trend Research — Asset-driven, credit-light, on-demand.
  *
- * Runs only when an admin clicks "Run research". It grounds a single
- * low-cost Lovable AI (Gemini Flash) call in the Studio Knowledge Base and
- * returns ranked *lead-opportunity* recommendations (not just trends), then
- * persists them to `studio_trend_reports` so they are reused, never re-billed.
+ * Runs only when an admin clicks. It grounds a SINGLE low-cost Lovable AI
+ * (Gemini Flash) call in the Business Assets library + Knowledge Base and
+ * returns one combined, structured strategic report. Saved to
+ * `studio_trend_reports` so it is reused, favorited, re-run and never
+ * re-billed automatically.
  */
 
 const RunInput = z.object({
-  focus: z
-    .string()
-    .trim()
-    .min(2, "Add a short focus, e.g. 'MSME working capital in Hyderabad'")
-    .max(280),
-  market: z.string().trim().max(120).optional().default("India (Telugu states + pan-India)"),
-  count: z.number().int().min(3).max(8).optional().default(6),
+  loans: z.array(z.string().trim().max(80)).max(20).optional().default([]),
+  industries: z.array(z.string().trim().max(80)).max(20).optional().default([]),
+  cities: z.array(z.string().trim().max(80)).max(20).optional().default([]),
+  languages: z.array(z.string().trim().max(40)).max(10).optional().default([]),
+  offers: z.array(z.string().trim().max(80)).max(20).optional().default([]),
+  campaignTypes: z.array(z.string().trim().max(80)).max(20).optional().default([]),
+  customTopic: z.string().trim().max(400).optional().default(""),
+  depth: z.enum(["quick", "standard", "deep"]).optional().default("standard"),
 });
 
+export type ResearchParams = z.infer<typeof RunInput>;
+
+/** A content idea doubles as a lead-opportunity recommendation. */
 export interface LeadRecommendation {
   title: string;
   rationale: string;
@@ -35,41 +40,63 @@ export interface LeadRecommendation {
   destination_url: string;
 }
 
+export interface CalendarItem {
+  when: string;
+  theme: string;
+  channel: string;
+  action: string;
+}
+
+/** Full structured strategic report. */
+export interface StructuredResearchReport {
+  opportunity_score: number;
+  opportunity_label: "High" | "Medium" | "Low";
+  summary: string;
+  market_insights: string[];
+  target_audience: string[];
+  search_trends: string[];
+  seo_keywords: string[];
+  content_ideas: LeadRecommendation[];
+  social_media_angles: string[];
+  telugu_content_ideas: string[];
+  short_video_ideas: string[];
+  lead_magnet_ideas: string[];
+  cta_recommendations: string[];
+  competitor_observations: string[];
+  banking_regulatory_updates: string[];
+  seasonal_opportunities: string[];
+  risks_compliance_notes: string[];
+  ai_recommendations: string[];
+  campaign_calendar: CalendarItem[];
+  next_action: string;
+}
+
 export interface TrendReport {
   id: string;
   title: string;
   source: string;
   status: string;
+  is_favorite: boolean;
   recommendations: LeadRecommendation[];
-  raw_signals: { focus: string; market: string; grounded_entries: number; note: string };
+  report: StructuredResearchReport;
+  params: ResearchParams;
   created_at: string;
 }
 
-const REC_KEYS: (keyof LeadRecommendation)[] = [
-  "title",
-  "rationale",
-  "estimated_lead_opportunity",
-  "opportunity_reason",
-  "platform",
-  "format",
-  "language",
-  "hook",
-  "suggested_cta",
-  "destination_url",
-];
+const asStringArray = (v: unknown, cap = 24): string[] =>
+  (Array.isArray(v) ? v : [])
+    .map((x) => String(x ?? "").trim())
+    .filter(Boolean)
+    .slice(0, cap);
 
 function normalizeRecommendations(value: unknown): LeadRecommendation[] {
-  const arr = Array.isArray(value)
-    ? value
-    : Array.isArray((value as { recommendations?: unknown })?.recommendations)
-      ? (value as { recommendations: unknown[] }).recommendations
-      : [];
+  const arr = Array.isArray(value) ? value : [];
   return arr
     .map((raw) => {
       const r = (raw ?? {}) as Record<string, unknown>;
       const opp = String(r.estimated_lead_opportunity ?? "Medium");
       const lang = String(r.language ?? "English");
-      const out: LeadRecommendation = {
+      return {
         title: String(r.title ?? "").slice(0, 160),
         rationale: String(r.rationale ?? "").slice(0, 600),
         estimated_lead_opportunity: (["High", "Medium", "Low"].includes(opp)
@@ -84,10 +111,73 @@ function normalizeRecommendations(value: unknown): LeadRecommendation[] {
         hook: String(r.hook ?? "").slice(0, 280),
         suggested_cta: String(r.suggested_cta ?? "").slice(0, 160),
         destination_url: String(r.destination_url ?? "").slice(0, 300),
-      };
-      return out;
+      } satisfies LeadRecommendation;
     })
-    .filter((r) => r.title.length > 0 && REC_KEYS.every((k) => k in r));
+    .filter((r) => r.title.length > 0);
+}
+
+function normalizeCalendar(value: unknown): CalendarItem[] {
+  const arr = Array.isArray(value) ? value : [];
+  return arr
+    .map((raw) => {
+      const r = (raw ?? {}) as Record<string, unknown>;
+      return {
+        when: String(r.when ?? r.week ?? "").slice(0, 60),
+        theme: String(r.theme ?? "").slice(0, 160),
+        channel: String(r.channel ?? "").slice(0, 80),
+        action: String(r.action ?? "").slice(0, 200),
+      } satisfies CalendarItem;
+    })
+    .filter((c) => c.theme.length > 0 || c.action.length > 0)
+    .slice(0, 16);
+}
+
+function normalizeReport(value: unknown): StructuredResearchReport {
+  const r = (value ?? {}) as Record<string, unknown>;
+  const scoreRaw = Number(r.opportunity_score);
+  const score = Number.isFinite(scoreRaw)
+    ? Math.max(0, Math.min(100, Math.round(scoreRaw)))
+    : 0;
+  const labelRaw = String(r.opportunity_label ?? "");
+  const label = (["High", "Medium", "Low"].includes(labelRaw)
+    ? labelRaw
+    : score >= 70
+      ? "High"
+      : score >= 40
+        ? "Medium"
+        : "Low") as StructuredResearchReport["opportunity_label"];
+
+  return {
+    opportunity_score: score,
+    opportunity_label: label,
+    summary: String(r.summary ?? "").slice(0, 800),
+    market_insights: asStringArray(r.market_insights),
+    target_audience: asStringArray(r.target_audience),
+    search_trends: asStringArray(r.search_trends),
+    seo_keywords: asStringArray(r.seo_keywords, 40),
+    content_ideas: normalizeRecommendations(r.content_ideas).slice(0, 12),
+    social_media_angles: asStringArray(r.social_media_angles),
+    telugu_content_ideas: asStringArray(r.telugu_content_ideas),
+    short_video_ideas: asStringArray(r.short_video_ideas),
+    lead_magnet_ideas: asStringArray(r.lead_magnet_ideas),
+    cta_recommendations: asStringArray(r.cta_recommendations),
+    competitor_observations: asStringArray(r.competitor_observations),
+    banking_regulatory_updates: asStringArray(r.banking_regulatory_updates),
+    seasonal_opportunities: asStringArray(r.seasonal_opportunities),
+    risks_compliance_notes: asStringArray(r.risks_compliance_notes),
+    ai_recommendations: asStringArray(r.ai_recommendations),
+    campaign_calendar: normalizeCalendar(r.campaign_calendar),
+    next_action: String(r.next_action ?? "").slice(0, 400),
+  };
+}
+
+function buildTitle(p: ResearchParams): string {
+  const topics = [...p.loans, ...p.campaignTypes];
+  const where = p.cities.length ? ` · ${p.cities.join(", ")}` : "";
+  if (p.customTopic) return `${p.customTopic.slice(0, 70)}${where}`;
+  if (topics.length) return `${topics.slice(0, 3).join(", ")}${where}`;
+  if (p.industries.length) return `${p.industries.slice(0, 3).join(", ")}${where}`;
+  return `Research run${where}`;
 }
 
 export const runTrendResearch = createServerFn({ method: "POST" })
@@ -104,6 +194,17 @@ export const runTrendResearch = createServerFn({ method: "POST" })
     if (roleErr) throw new Error(roleErr.message);
     if (!isAdmin) throw new Error("Forbidden: admin role required.");
 
+    const hasSelection =
+      data.loans.length ||
+      data.industries.length ||
+      data.cities.length ||
+      data.offers.length ||
+      data.campaignTypes.length ||
+      data.customTopic.length;
+    if (!hasSelection) {
+      throw new Error("Pick at least one asset or enter a custom topic.");
+    }
+
     const apiKey = process.env.LOVABLE_API_KEY;
     if (!apiKey) throw new Error("AI is not configured (missing LOVABLE_API_KEY).");
 
@@ -111,9 +212,7 @@ export const runTrendResearch = createServerFn({ method: "POST" })
     const { data: kb } = await supabase
       .from("studio_knowledge_base")
       .select("entry_type, title, content")
-      .eq("is_active", true)
-      .order("entry_type", { ascending: true });
-
+      .eq("is_active", true);
     const entries = kb ?? [];
     const grouped = (type: string) =>
       entries
@@ -122,22 +221,66 @@ export const runTrendResearch = createServerFn({ method: "POST" })
         .join("\n");
 
     const services = grouped("services") || "(none provided)";
-    const brandVoice = grouped("brand_voice") || "Advisory-first, trustworthy, India-first, no false promises.";
-    const compliance = grouped("compliance") || "No guaranteed-approval claims. RBI-compliant, factual tone.";
+    const brandVoice =
+      grouped("brand_voice") ||
+      "Advisory-first, trustworthy, India-first, no false promises.";
+    const compliance =
+      grouped("compliance") ||
+      "No guaranteed-approval claims. RBI-compliant, factual tone.";
     const destinations = grouped("destination_url") || "- Default: /contact";
 
+    // Pull the live Business Assets to use as the single source of truth.
+    const { data: assetRows } = await supabase
+      .from("studio_assets_library")
+      .select("category, name")
+      .eq("is_active", true);
+    const assetsByCat = (cat: string) =>
+      (assetRows ?? [])
+        .filter((a) => a.category === cat)
+        .map((a) => a.name)
+        .join(", ") || "(none)";
+
+    const selections = [
+      data.loans.length ? `Loan products: ${data.loans.join(", ")}` : "",
+      data.industries.length ? `Industries: ${data.industries.join(", ")}` : "",
+      data.cities.length ? `Cities: ${data.cities.join(", ")}` : "",
+      data.languages.length ? `Languages: ${data.languages.join(", ")}` : "",
+      data.offers.length ? `Offers: ${data.offers.join(", ")}` : "",
+      data.campaignTypes.length
+        ? `Campaign types: ${data.campaignTypes.join(", ")}`
+        : "",
+      data.customTopic ? `Custom focus: ${data.customTopic}` : "",
+    ]
+      .filter(Boolean)
+      .join("\n");
+
+    const depthNote =
+      data.depth === "quick"
+        ? "Keep each list to 3-4 of the strongest items."
+        : data.depth === "deep"
+          ? "Be thorough: 6-8 items per list where useful."
+          : "Aim for 4-6 items per list.";
+
     const system = [
-      "You are CredUnique's India-first marketing strategist.",
-      "CredUnique is an advisory platform: Strategic Loan Guidance, Business Banking Solutions & Financial Advisory.",
-      "Produce ranked LEAD-OPPORTUNITY recommendations (content ideas that will generate enquiries), not generic trends.",
-      "Stay strictly grounded in the provided Knowledge Base. Respect brand voice and compliance rules.",
-      "Every recommendation MUST map a CTA to a real destination URL from the Knowledge Base destinations list.",
-      "Return ONLY valid JSON.",
+      "You are CredUnique's India-first marketing strategist and financial-services research assistant.",
+      "CredUnique is an advisory platform: Strategic Loan Guidance, Business Banking Solutions & Financial Advisory, focused on Telangana (Hyderabad, Warangal, Karimnagar, Khammam) and pan-India.",
+      "Produce ONE combined, lead-generation-focused strategic research report for the selected assets.",
+      "Stay grounded in the provided Business Assets, Knowledge Base, brand voice and compliance rules.",
+      "Map every CTA/destination to a real URL from the destinations list. Never promise guaranteed approval.",
+      "Return ONLY valid minified JSON, no markdown, no commentary.",
     ].join(" ");
 
-    const userPrompt = `Focus: ${data.focus}
-Target market: ${data.market}
-Generate ${data.count} recommendations.
+    const userPrompt = `RESEARCH REQUEST
+${selections}
+Detail level: ${depthNote}
+
+BUSINESS ASSETS (single source of truth)
+Loans: ${assetsByCat("loan")}
+Industries: ${assetsByCat("industry")}
+Cities: ${assetsByCat("city")}
+Languages: ${assetsByCat("language")}
+Offers: ${assetsByCat("offer")}
+Campaign types: ${assetsByCat("campaign_type")}
 
 KNOWLEDGE BASE
 Services / Offers:
@@ -152,8 +295,29 @@ ${compliance}
 Destination URLs (pick CTAs from these):
 ${destinations}
 
-Return JSON with this exact shape:
-{"recommendations":[{"title":"string","rationale":"why this earns enquiries now","estimated_lead_opportunity":"High|Medium|Low","opportunity_reason":"short why for the rating","platform":"Instagram|LinkedIn|YouTube Shorts|WhatsApp|Blog|Facebook","format":"Reel|Carousel|Article|Short Video|Post","language":"English|Telugu|Both","hook":"scroll-stopping opening line","suggested_cta":"action-oriented CTA","destination_url":"one URL from the destinations list"}]}`;
+Return JSON with EXACTLY this shape (fill every field; arrays of short strings unless noted):
+{
+ "opportunity_score": 0-100 integer,
+ "opportunity_label": "High|Medium|Low",
+ "summary": "2-3 sentence executive summary",
+ "market_insights": ["..."],
+ "target_audience": ["specific customer profiles for the selected assets"],
+ "search_trends": ["what people are searching now"],
+ "seo_keywords": ["high-intent keyword phrases"],
+ "content_ideas": [{"title":"","rationale":"why it earns enquiries","estimated_lead_opportunity":"High|Medium|Low","opportunity_reason":"","platform":"Instagram|LinkedIn|YouTube Shorts|WhatsApp|Blog|Facebook","format":"Reel|Carousel|Article|Short Video|Post","language":"English|Telugu|Both","hook":"scroll-stopping line","suggested_cta":"","destination_url":"one URL from destinations"}],
+ "social_media_angles": ["..."],
+ "telugu_content_ideas": ["ideas in/for Telugu audiences"],
+ "short_video_ideas": ["reel/short concepts"],
+ "lead_magnet_ideas": ["checklists, calculators, guides"],
+ "cta_recommendations": ["..."],
+ "competitor_observations": ["what other loan advisors are doing"],
+ "banking_regulatory_updates": ["relevant RBI/banking/scheme notes"],
+ "seasonal_opportunities": ["festivals, financial-year, tax-season hooks"],
+ "risks_compliance_notes": ["claims to avoid, disclaimers to include"],
+ "ai_recommendations": ["prioritised next moves"],
+ "campaign_calendar": [{"when":"Week 1","theme":"","channel":"","action":""}],
+ "next_action": "the single recommended next step"
+}`;
 
     let res: Response;
     try {
@@ -176,12 +340,10 @@ Return JSON with this exact shape:
       throw new Error(`AI request failed: ${(e as Error).message}`);
     }
 
-    if (res.status === 429) {
+    if (res.status === 429)
       throw new Error("AI is rate-limited right now. Please try again in a moment.");
-    }
-    if (res.status === 402) {
+    if (res.status === 402)
       throw new Error("AI credits are exhausted. Add credits to continue.");
-    }
     if (!res.ok) {
       const body = await res.text().catch(() => "");
       throw new Error(`AI error ${res.status}: ${body.slice(0, 300)}`);
@@ -195,23 +357,21 @@ Return JSON with this exact shape:
     try {
       parsed = JSON.parse(content);
     } catch {
-      // Try to salvage a JSON object substring.
       const m = content.match(/\{[\s\S]*\}/);
-      parsed = m ? JSON.parse(m[0]) : { recommendations: [] };
+      parsed = m ? JSON.parse(m[0]) : {};
     }
 
-    const recommendations = normalizeRecommendations(parsed);
-    if (recommendations.length === 0) {
-      throw new Error("The AI returned no usable recommendations. Try a more specific focus.");
+    const report = normalizeReport(parsed);
+    const recommendations = report.content_ideas;
+    if (
+      recommendations.length === 0 &&
+      report.market_insights.length === 0 &&
+      report.seo_keywords.length === 0
+    ) {
+      throw new Error("The AI returned an empty report. Try a different selection.");
     }
 
-    const title = `${data.focus.slice(0, 80)} — ${recommendations.length} lead ideas`;
-    const raw_signals = {
-      focus: data.focus,
-      market: data.market,
-      grounded_entries: entries.length,
-      note: "Generated on-demand from the Knowledge Base via Lovable AI (Gemini Flash).",
-    };
+    const title = buildTitle(data);
 
     const { data: inserted, error: insErr } = await supabase
       .from("studio_trend_reports")
@@ -220,10 +380,15 @@ Return JSON with this exact shape:
         source: "ai_synthesis",
         status: "ready",
         recommendations: recommendations as unknown as Json,
-        raw_signals: raw_signals as unknown as Json,
+        report: report as unknown as Json,
+        params: data as unknown as Json,
+        raw_signals: {
+          grounded_entries: entries.length,
+          note: "Combined structured research via Lovable AI (Gemini Flash).",
+        } as unknown as Json,
         created_by: userId,
       })
-      .select("id, title, source, status, recommendations, raw_signals, created_at")
+      .select("id, title, source, status, is_favorite, created_at")
       .single();
 
     if (insErr) throw new Error(insErr.message);
@@ -233,8 +398,10 @@ Return JSON with this exact shape:
       title: inserted.title,
       source: inserted.source,
       status: inserted.status,
+      is_favorite: inserted.is_favorite,
       recommendations,
-      raw_signals,
+      report,
+      params: data,
       created_at: inserted.created_at,
     };
   });

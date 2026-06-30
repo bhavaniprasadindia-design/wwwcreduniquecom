@@ -34,6 +34,7 @@ export const Route = createFileRoute("/studio/content")({
   validateSearch: (search: Record<string, unknown>) => ({
     topic: typeof search.topic === "string" ? search.topic : undefined,
     cta: typeof search.cta === "string" ? search.cta : undefined,
+    notes: typeof search.notes === "string" ? search.notes : undefined,
     destination_url:
       typeof search.destination_url === "string" ? search.destination_url : undefined,
     trend_report_id:
@@ -65,7 +66,7 @@ function ContentStudioPage() {
   const saveFn = useServerFn(updatePostVariants);
 
   const [topic, setTopic] = useState(search.topic ?? "");
-  const [notes, setNotes] = useState("");
+  const [notes, setNotes] = useState(search.notes ?? "");
   const [cta, setCta] = useState(search.cta ?? "");
   const [destinationUrl, setDestinationUrl] = useState(search.destination_url ?? "");
   const [channels, setChannels] = useState<string[]>(DEFAULT_CHANNELS);

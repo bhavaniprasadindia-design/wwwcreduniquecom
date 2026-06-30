@@ -785,8 +785,11 @@ export type Database = {
           created_at: string
           created_by: string | null
           id: string
+          is_favorite: boolean
+          params: Json
           raw_signals: Json
           recommendations: Json
+          report: Json
           source: string
           status: string
           title: string
@@ -796,8 +799,11 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           id?: string
+          is_favorite?: boolean
+          params?: Json
           raw_signals?: Json
           recommendations?: Json
+          report?: Json
           source?: string
           status?: string
           title?: string
@@ -807,8 +813,11 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           id?: string
+          is_favorite?: boolean
+          params?: Json
           raw_signals?: Json
           recommendations?: Json
+          report?: Json
           source?: string
           status?: string
           title?: string
