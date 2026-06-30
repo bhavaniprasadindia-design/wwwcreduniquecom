@@ -1,45 +1,47 @@
-## Phase 1 — Lead-capture foundation (build now)
+## Goal
 
-Only Phase 1 is built this turn. **Every later phase (2–5) needs your explicit go-ahead before I build it** — I'll re-state this roadmap at the start of future sessions so we never lose the thread.
+Turn the "Free Consultation" / "Book a consultation" buttons into a real booking flow using your Calendly link:
 
-Two standing rules carried into the build:
-1. Website and Studio stay separate — connected only by leads + analytics, never by direct editing.
-2. The Marketing Director never edits the public website. It advises; you approve.
+`https://calendly.com/credunique/new-meeting`
 
-### 1. Floating WhatsApp + Call + Consultation bar (site-wide)
-- New `src/components/layout/FloatingContactBar.tsx`: fixed bottom-right with three actions — **WhatsApp** (`waLink()`), **Call** (`tel:` → `PHONE`), **Consultation** (→ `/contact`).
-- Replaces the current single `StickyWhatsApp`; mounted once in `__root.tsx`; hidden on `/studio/*` and `/login`.
-- Existing design tokens (navy/gold, `--whatsapp`); mobile-first compact icons that expand on larger screens.
-- Each tap fires tracking (Meta `Contact` + Google Ads conversion helper).
+Visitor taps **Free Consultation** → Calendly opens in a **popup over your site** → they pick a convenient time → **Calendly automatically emails both you and the visitor** a confirmation + calendar invite → popup closes back to your page. No backend, no API keys needed for this.
 
-### 2. Google Ads landing pages (conversion-only, noindex)
-Five focused pages — one offer, one CTA, one form each — under `/lp/`:
+## Why a popup (not a redirect)
+
+- The visitor never fully leaves credunique.com — the calendar floats on top and closes back to the same page. This is the smoothest version of the "go to Calendly, then come back" flow you described.
+- Calendly handles all confirmation emails, reminders and Google Calendar invites natively, for free. We don't build any email logic.
+
+## What gets built
 
 ```text
-/lp/business-loan-hyderabad   /lp/working-capital   /lp/lap-hyderabad
-/lp/personal-loan             /lp/home-loan
+1. Load Calendly's official popup widget (script + stylesheet) once, site-wide.
+2. A small helper that opens your booking link in the Calendly popup.
+3. Repoint the consultation buttons to use it.
 ```
 
-- Each `noindex, follow` so it never competes with your ranking SEO pages (which are untouched).
-- Shared `src/components/lp/LandingTemplate.tsx` + `src/components/lp/LpLeadForm.tsx` drive all five: headline, sub-head, 3–4 trust points, single focused form (name, phone, optional email), strong CTA, minimal chrome (logo + phone, no nav).
-- Form posts to existing `/api/public/leads` (same DB → Google Sheet mirror), tagging `source` per page (e.g. `ads:business-loan-hyderabad`).
-- On success: fire Meta Lead + Google Ads conversion + thank-you state.
-- Template is parameterised so future city/industry variants can be added later with unique copy — no mass generation now.
-- `/lp/*` excluded from `sitemap.xml` (paid-only, noindex).
+### 1. Load the Calendly widget
+- Add Calendly's official widget script + CSS to the root route head (`src/routes/__root.tsx`), loaded lazily so it never slows the first paint.
+- Store your booking URL in one place — `src/lib/contact.ts` (new `CALENDLY_URL` constant = `https://calendly.com/credunique/new-meeting`) — so it's easy to change later.
 
-### 3. Google Ads conversion tracking (wired, ready to switch on)
-- Add the Google Ads global tag beside the existing GA4 tag in `__root.tsx`, gated by a config constant in `src/lib/ga4.ts`.
-- Add `trackAdsConversion(label)`; call it on every lead submit (LP forms, contact form, floating-bar taps).
-- Conversion ID + label sit in one clearly-marked `TODO: paste from Google Ads` block — no rebuild to go live.
-- You have no Google Ads account yet; I'll give you the exact steps to create the account + conversion action, then you paste two values.
+### 2. Consultation helper
+- New tiny helper `openCalendly()` in `src/lib/contact.ts` that calls Calendly's popup API, with a safe fallback: if the script hasn't loaded yet (or JS is blocked), it opens the booking link in a new tab instead. Nothing ever breaks.
+- Each open fires your existing tracking — Meta Pixel `Contact` + the Google Ads conversion helper `trackAdsConversion("lead")` — exactly like the Call / WhatsApp buttons already do. So once your Google Ads conversion ID is pasted in, booking taps count as conversions automatically.
 
-### Technical notes
-- New files: `src/components/layout/FloatingContactBar.tsx`, `src/components/lp/*`, `src/routes/lp.*.tsx`; small edits to `__root.tsx` and `src/lib/ga4.ts`.
-- Reuses `src/lib/contact.ts`, `src/lib/meta-pixel.ts`, `/api/public/leads` — no backend/schema changes.
-- Saved to project memory: the phased roadmap, that Phases 2–5 require your permission, and the Website/Studio separation + Director-never-edits-website rules.
+### 3. Repoint the buttons
+- **Floating bar** (`src/components/layout/FloatingContactBar.tsx`): the "Free Consultation" button changes from a link to `/contact` into a button that opens the Calendly popup. The calendar icon and styling stay exactly the same.
+- **Contact page** (`src/routes/contact.tsx`): the primary "Book a consultation" CTA also opens Calendly. The contact form stays as-is (a second option for people who prefer to message instead of book a slot).
 
-### Later phases (locked — need your permission to start)
-- **Phase 2:** Lead magnet (eligibility/readiness reports) + Referral/partner page.
-- **Phase 3:** Google Ads go-live (your account + budget).
-- **Phase 4:** Blog / SEO content engine.
-- **Phase 5:** Studio upgrades — Director business-memory, Marketing Assets media library, Campaign History view.
+Other CTAs across the site keep going to the Contact page / form as they do now — only the explicit "consultation" buttons become live booking buttons.
+
+## Notes / decisions
+
+- **No design changes** — same buttons, same navy/gold styling, same icons.
+- **Confirmation emails**: handled entirely by Calendly. Make sure email notifications + reminders are switched on inside your Calendly event settings.
+- **Lead capture into your Google Sheet/CRM**: left for *later*. Calendly bookings will email you but won't auto-appear in your leads Sheet yet. When you want that, it's a Phase-2 add-on (Calendly API + webhook to mirror each booking into the same Sheet). Just say the word.
+
+## Technical summary
+- Edit `src/lib/contact.ts`: add `CALENDLY_URL` + `openCalendly()` helper (popup with new-tab fallback + tracking calls).
+- Edit `src/routes/__root.tsx`: lazy-load Calendly widget script + CSS.
+- Edit `src/components/layout/FloatingContactBar.tsx`: consultation button opens Calendly.
+- Edit `src/routes/contact.tsx`: primary consultation CTA opens Calendly.
+- No database, no secrets, no new dependencies.
