@@ -197,7 +197,7 @@ export const publishPostNow = createServerFn({ method: "POST" })
       .eq("id", data.id)
       .single();
     if (error) throw new Error(error.message);
-    if (!["approved", "scheduled", "failed", "published"].includes(post.status)) {
+    if (!["approved", "scheduled", "partial", "failed", "published"].includes(post.status)) {
       throw new Error(`Only approved/scheduled posts can be published (current: ${post.status}).`);
     }
 
