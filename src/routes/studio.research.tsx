@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useMemo, useState } from "react";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import {
   Loader2,
@@ -8,19 +8,34 @@ import {
   TrendingUp,
   Target,
   ArrowRight,
-  PenLine,
   RefreshCw,
+  Star,
+  Rocket,
+  Zap,
+  ChevronRight,
+  PenLine,
 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { runTrendResearch } from "@/lib/studio/research.functions";
-import type { LeadRecommendation } from "@/lib/studio/research.functions";
+import type {
+  LeadRecommendation,
+  StructuredResearchReport,
+  ResearchParams,
+} from "@/lib/studio/research.functions";
 import { StudioPageHeader } from "@/components/studio/StudioPageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
+import {
+  ASSET_CATEGORIES,
+  groupAssets,
+  type AssetCategory,
+  type StudioAsset,
+} from "@/lib/studio/assets";
 
 export const Route = createFileRoute("/studio/research")({
   component: TrendResearchPage,
@@ -29,35 +44,118 @@ export const Route = createFileRoute("/studio/research")({
 interface ReportRow {
   id: string;
   title: string;
-  source: string;
   status: string;
+  is_favorite: boolean;
   recommendations: LeadRecommendation[];
+  report: StructuredResearchReport;
+  params: ResearchParams;
   created_at: string;
 }
+
+// The asset categories that map to research selections.
+const SELECT_CATS: AssetCategory[] = [
+  "loan",
+  "industry",
+  "city",
+  "language",
+  "offer",
+  "campaign_type",
+];
+
+const CAT_TO_PARAM: Record<AssetCategory, keyof ResearchParams> = {
+  loan: "loans",
+  industry: "industries",
+  city: "cities",
+  language: "languages",
+  offer: "offers",
+  campaign_type: "campaignTypes",
+};
+
+const emptySelection = (): Record<AssetCategory, string[]> => ({
+  loan: [],
+  industry: [],
+  city: [],
+  language: [],
+  offer: [],
+  campaign_type: [],
+});
 
 const oppVariant = (o: string) =>
   o === "High" ? "default" : o === "Medium" ? "secondary" : "outline";
 
+function selectionToParams(
+  sel: Record<AssetCategory, string[]>,
+  customTopic: string,
+  depth: ResearchParams["depth"],
+): ResearchParams {
+  return {
+    loans: sel.loan,
+    industries: sel.industry,
+    cities: sel.city,
+    languages: sel.language,
+    offers: sel.offer,
+    campaignTypes: sel.campaign_type,
+    customTopic,
+    depth,
+  };
+}
+
+function paramsToSelection(p: ResearchParams): Record<AssetCategory, string[]> {
+  return {
+    loan: p.loans ?? [],
+    industry: p.industries ?? [],
+    city: p.cities ?? [],
+    language: p.languages ?? [],
+    offer: p.offers ?? [],
+    campaign_type: p.campaignTypes ?? [],
+  };
+}
+
 function TrendResearchPage() {
+  const navigate = useNavigate();
   const run = useServerFn(runTrendResearch);
-  const [focus, setFocus] = useState("");
+
+  const [assets, setAssets] = useState<StudioAsset[]>([]);
+  const [selection, setSelection] = useState<Record<AssetCategory, string[]>>(
+    emptySelection(),
+  );
+  const [customTopic, setCustomTopic] = useState("");
+  const [depth, setDepth] = useState<ResearchParams["depth"]>("standard");
+
   const [running, setRunning] = useState(false);
   const [reports, setReports] = useState<ReportRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [favOnly, setFavOnly] = useState(false);
   const [activeId, setActiveId] = useState<string | null>(null);
+
+  const grouped = useMemo(() => groupAssets(assets), [assets]);
+
+  const loadAssets = async () => {
+    const { data } = await supabase
+      .from("studio_assets_library")
+      .select("id, category, name, emoji, description, meta, sort_order, is_active, is_favorite")
+      .eq("is_active", true);
+    setAssets((data as StudioAsset[]) ?? []);
+  };
 
   const load = async () => {
     setLoading(true);
     const { data, error } = await supabase
       .from("studio_trend_reports")
-      .select("id, title, source, status, recommendations, created_at")
+      .select("id, title, status, is_favorite, recommendations, report, params, created_at")
       .order("created_at", { ascending: false });
     if (error) toast.error(error.message);
     const rows = (data ?? []).map((r) => ({
-      ...r,
+      id: r.id,
+      title: r.title,
+      status: r.status,
+      is_favorite: r.is_favorite,
       recommendations: (Array.isArray(r.recommendations)
         ? r.recommendations
         : []) as unknown as LeadRecommendation[],
+      report: (r.report ?? {}) as unknown as StructuredResearchReport,
+      params: (r.params ?? {}) as unknown as ResearchParams,
+      created_at: r.created_at,
     })) as ReportRow[];
     setReports(rows);
     setActiveId((prev) => prev ?? rows[0]?.id ?? null);
@@ -65,19 +163,30 @@ function TrendResearchPage() {
   };
 
   useEffect(() => {
+    void loadAssets();
     void load();
   }, []);
 
-  const onRun = async () => {
-    if (focus.trim().length < 2) {
-      toast.error("Add a short focus first.");
-      return;
-    }
+  const toggle = (cat: AssetCategory, name: string) =>
+    setSelection((s) => {
+      const has = s[cat].includes(name);
+      return { ...s, [cat]: has ? s[cat].filter((n) => n !== name) : [...s[cat], name] };
+    });
+
+  const clearSelection = () => {
+    setSelection(emptySelection());
+    setCustomTopic("");
+  };
+
+  const totalSelected =
+    Object.values(selection).reduce((n, arr) => n + arr.length, 0) +
+    (customTopic.trim() ? 1 : 0);
+
+  const runWith = async (params: ResearchParams) => {
     setRunning(true);
     try {
-      const report = await run({ data: { focus: focus.trim() } });
-      toast.success(`${report.recommendations.length} lead ideas generated`);
-      setFocus("");
+      const report = await run({ data: params });
+      toast.success("Research report ready");
       await load();
       setActiveId(report.id);
     } catch (e) {
@@ -87,7 +196,59 @@ function TrendResearchPage() {
     }
   };
 
+  const onRun = () => {
+    if (totalSelected === 0) {
+      toast.error("Pick at least one asset or add a custom topic.");
+      return;
+    }
+    void runWith(selectionToParams(selection, customTopic.trim(), depth));
+  };
+
+  // One-click templates built from favorite (or first) loan assets.
+  const loanTemplates = useMemo(() => {
+    const loans = (grouped.loan ?? []).slice(0, 6);
+    const defaultCity = (grouped.city ?? [])[0]?.name;
+    return loans.map((loan) => ({
+      key: loan.id,
+      label: `${loan.emoji ?? ""} ${loan.name}`.trim(),
+      params: {
+        loans: [loan.name],
+        industries: [],
+        cities: defaultCity ? [defaultCity] : [],
+        languages: ["English", "Telugu"],
+        offers: [],
+        campaignTypes: ["Lead Generation"],
+        customTopic: "",
+        depth: "standard" as const,
+      } satisfies ResearchParams,
+    }));
+  }, [grouped]);
+
+  const onRerun = (r: ReportRow) => void runWith(r.params);
+
+  const onToggleFav = async (r: ReportRow) => {
+    setReports((prev) =>
+      prev.map((x) => (x.id === r.id ? { ...x, is_favorite: !x.is_favorite } : x)),
+    );
+    const { error } = await supabase
+      .from("studio_trend_reports")
+      .update({ is_favorite: !r.is_favorite })
+      .eq("id", r.id);
+    if (error) {
+      toast.error(error.message);
+      void load();
+    }
+  };
+
+  const onLoadIntoBuilder = (r: ReportRow) => {
+    setSelection(paramsToSelection(r.params));
+    setCustomTopic(r.params.customTopic ?? "");
+    setDepth(r.params.depth ?? "standard");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
   const onDelete = async (id: string) => {
+    if (!confirm("Delete this research report?")) return;
     const { error } = await supabase.from("studio_trend_reports").delete().eq("id", id);
     if (error) {
       toast.error(error.message);
@@ -98,32 +259,158 @@ function TrendResearchPage() {
     await load();
   };
 
+  const generateCampaign = (r: ReportRow, rec?: LeadRecommendation) => {
+    const rep = r.report ?? ({} as StructuredResearchReport);
+    const lead = rec ?? r.recommendations[0];
+    const notes = [
+      rep.summary ? `Summary: ${rep.summary}` : "",
+      rep.target_audience?.length ? `Audience: ${rep.target_audience.join("; ")}` : "",
+      rep.market_insights?.length
+        ? `Insights: ${rep.market_insights.slice(0, 3).join("; ")}`
+        : "",
+      rep.seo_keywords?.length ? `Keywords: ${rep.seo_keywords.slice(0, 8).join(", ")}` : "",
+    ]
+      .filter(Boolean)
+      .join("\n");
+    void navigate({
+      to: "/studio/content",
+      search: {
+        topic: rec?.title ?? r.title,
+        cta: lead?.suggested_cta ?? rep.cta_recommendations?.[0],
+        destination_url: lead?.destination_url,
+        notes: notes || undefined,
+        trend_report_id: r.id,
+      },
+    });
+  };
+
   const active = reports.find((r) => r.id === activeId) ?? null;
+  const visibleReports = favOnly ? reports.filter((r) => r.is_favorite) : reports;
 
   return (
     <div className="space-y-6">
       <StudioPageHeader
         title="Trend Research"
-        description="India-first research that produces ranked lead-opportunity recommendations — grounded in your Knowledge Base. Runs only when you click, and results are saved so you never pay to re-run."
+        description="Pick from your Business Assets — no typing required — and get one combined, structured research report built for lead generation. Every report is saved, favoritable and re-runnable, and flows straight into the Campaign builder."
       />
 
-      {/* Run panel */}
+      {/* One-click templates */}
+      {loanTemplates.length > 0 && (
+        <Card className="p-4 sm:p-5">
+          <div className="mb-2 flex items-center gap-2">
+            <Zap className="h-4 w-4 text-[var(--gold)]" />
+            <Label className="text-sm font-medium">One-click research</Label>
+            <span className="text-xs text-muted-foreground">
+              Instant report for a loan in {(grouped.city ?? [])[0]?.name ?? "your city"} (EN + Telugu)
+            </span>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {loanTemplates.map((t) => (
+              <Button
+                key={t.key}
+                variant="outline"
+                size="sm"
+                disabled={running}
+                onClick={() => void runWith(t.params)}
+              >
+                {t.label}
+              </Button>
+            ))}
+          </div>
+        </Card>
+      )}
+
+      {/* Custom builder */}
       <Card className="p-4 sm:p-5">
-        <Label htmlFor="focus" className="text-sm font-medium">
-          What should we find lead opportunities for?
-        </Label>
-        <div className="mt-2 flex flex-col gap-2 sm:flex-row">
-          <Input
-            id="focus"
-            value={focus}
-            onChange={(e) => setFocus(e.target.value)}
-            placeholder="e.g. MSME working capital for Hyderabad traders this quarter"
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !running) void onRun();
-            }}
-            disabled={running}
-          />
-          <Button onClick={() => void onRun()} disabled={running} className="shrink-0">
+        <div className="mb-3 flex items-center justify-between">
+          <Label className="text-sm font-medium">Build a custom research</Label>
+          {totalSelected > 0 && (
+            <Button variant="ghost" size="sm" onClick={clearSelection} disabled={running}>
+              Clear
+            </Button>
+          )}
+        </div>
+
+        <div className="space-y-3">
+          {SELECT_CATS.map((cat) => {
+            const meta = ASSET_CATEGORIES.find((c) => c.value === cat)!;
+            const items = grouped[cat] ?? [];
+            if (items.length === 0) return null;
+            return (
+              <div key={cat}>
+                <div className="mb-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                  {meta.label}
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {items.map((a) => {
+                    const selected = selection[cat].includes(a.name);
+                    return (
+                      <button
+                        key={a.id}
+                        type="button"
+                        disabled={running}
+                        onClick={() => toggle(cat, a.name)}
+                        className={cn(
+                          "rounded-full border px-3 py-1 text-sm transition-colors",
+                          selected
+                            ? "border-primary bg-primary text-primary-foreground"
+                            : "border-border bg-background hover:bg-muted",
+                        )}
+                      >
+                        {a.emoji ? `${a.emoji} ` : ""}
+                        {a.name}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
+
+          <div className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
+            <div>
+              <Label htmlFor="custom" className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                Custom focus (optional)
+              </Label>
+              <Input
+                id="custom"
+                className="mt-1.5"
+                value={customTopic}
+                onChange={(e) => setCustomTopic(e.target.value)}
+                placeholder="e.g. festival-season working capital for retailers"
+                disabled={running}
+              />
+            </div>
+            <div className="flex items-center gap-2">
+              <div className="inline-flex rounded-lg border border-border p-0.5">
+                {(["quick", "standard", "deep"] as const).map((d) => (
+                  <button
+                    key={d}
+                    type="button"
+                    disabled={running}
+                    onClick={() => setDepth(d)}
+                    className={cn(
+                      "rounded-md px-2.5 py-1 text-xs capitalize transition-colors",
+                      depth === d
+                        ? "bg-primary text-primary-foreground"
+                        : "text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    {d}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-4 flex items-center justify-between gap-3">
+          <p className="text-xs text-muted-foreground">
+            {totalSelected > 0
+              ? `${totalSelected} selected · one combined report (one AI call).`
+              : "Select assets above to combine them into one report."}
+          </p>
+          <Button onClick={onRun} disabled={running || totalSelected === 0}>
             {running ? (
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
             ) : (
@@ -132,10 +419,6 @@ function TrendResearchPage() {
             {running ? "Researching…" : "Run research"}
           </Button>
         </div>
-        <p className="mt-2 text-xs text-muted-foreground">
-          Uses a low-cost model and your Knowledge Base. Add services, brand voice and destination
-          URLs there for sharper, on-brand ideas.
-        </p>
       </Card>
 
       {loading ? (
@@ -147,122 +430,269 @@ function TrendResearchPage() {
           <TrendingUp className="h-8 w-8 text-muted-foreground" />
           <p className="text-sm font-medium">No research yet</p>
           <p className="max-w-sm text-sm text-muted-foreground">
-            Run your first research above to get ranked, ready-to-use lead-opportunity ideas.
+            Use a one-click template or build a custom selection to generate your first
+            structured report.
           </p>
         </Card>
       ) : (
-        <div className="grid gap-4 lg:grid-cols-[280px_1fr]">
-          {/* Report list */}
+        <div className="grid gap-4 lg:grid-cols-[300px_1fr]">
+          {/* Research library */}
           <div className="space-y-2">
             <div className="flex items-center justify-between px-1">
               <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                Saved research
+                Research library
               </span>
-              <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => void load()}>
-                <RefreshCw className="h-3.5 w-3.5" />
-              </Button>
+              <div className="flex items-center gap-1">
+                <Button
+                  variant={favOnly ? "secondary" : "ghost"}
+                  size="icon"
+                  className="h-7 w-7"
+                  onClick={() => setFavOnly((v) => !v)}
+                  title="Show favorites only"
+                >
+                  <Star className={cn("h-3.5 w-3.5", favOnly && "fill-[var(--gold)] text-[var(--gold)]")} />
+                </Button>
+                <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => void load()}>
+                  <RefreshCw className="h-3.5 w-3.5" />
+                </Button>
+              </div>
             </div>
-            {reports.map((r) => (
-              <button
+            {visibleReports.map((r) => (
+              <div
                 key={r.id}
-                onClick={() => setActiveId(r.id)}
-                className={`w-full rounded-lg border p-3 text-left transition-colors ${
-                  r.id === activeId
-                    ? "border-primary bg-primary/5"
-                    : "border-border hover:bg-muted/50"
-                }`}
+                className={cn(
+                  "rounded-lg border p-3 transition-colors",
+                  r.id === activeId ? "border-primary bg-primary/5" : "border-border hover:bg-muted/50",
+                )}
               >
-                <div className="line-clamp-2 text-sm font-medium">{r.title}</div>
-                <div className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
-                  <span>{new Date(r.created_at).toLocaleDateString()}</span>
-                  <span>·</span>
-                  <span>{r.recommendations.length} ideas</span>
+                <button onClick={() => setActiveId(r.id)} className="block w-full text-left">
+                  <div className="line-clamp-2 text-sm font-medium">{r.title}</div>
+                  <div className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
+                    <span>{new Date(r.created_at).toLocaleDateString()}</span>
+                    {typeof r.report?.opportunity_score === "number" && (
+                      <>
+                        <span>·</span>
+                        <span>Score {r.report.opportunity_score}</span>
+                      </>
+                    )}
+                  </div>
+                </button>
+                <div className="mt-2 flex items-center gap-1">
+                  <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => onToggleFav(r)} title="Favorite">
+                    <Star className={cn("h-3.5 w-3.5", r.is_favorite && "fill-[var(--gold)] text-[var(--gold)]")} />
+                  </Button>
+                  <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => onRerun(r)} disabled={running} title="Re-run">
+                    <RefreshCw className="h-3.5 w-3.5" />
+                  </Button>
+                  <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => onLoadIntoBuilder(r)} title="Load into builder">
+                    <PenLine className="h-3.5 w-3.5" />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-7 w-7 text-destructive hover:text-destructive"
+                    onClick={() => void onDelete(r.id)}
+                    title="Delete"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </Button>
                 </div>
-              </button>
+              </div>
             ))}
           </div>
 
           {/* Active report */}
-          <div className="space-y-3">
+          <div className="space-y-4">
             {active ? (
-              <>
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <h2 className="text-base font-semibold">{active.title}</h2>
-                    <p className="text-xs text-muted-foreground">
-                      {new Date(active.created_at).toLocaleString()}
-                    </p>
-                  </div>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="text-destructive hover:text-destructive"
-                    onClick={() => void onDelete(active.id)}
-                  >
-                    <Trash2 className="mr-1.5 h-4 w-4" />
-                    Delete
-                  </Button>
-                </div>
-
-                <div className="grid gap-3 sm:grid-cols-2">
-                  {active.recommendations.map((rec, i) => (
-                    <Card key={i} className="flex flex-col gap-2 p-4">
-                      <div className="flex items-start justify-between gap-2">
-                        <h3 className="text-sm font-semibold leading-snug">{rec.title}</h3>
-                        <Badge variant={oppVariant(rec.estimated_lead_opportunity)} className="shrink-0">
-                          {rec.estimated_lead_opportunity}
-                        </Badge>
-                      </div>
-                      <p className="text-xs text-muted-foreground">{rec.rationale}</p>
-
-                      <div className="flex flex-wrap gap-1.5">
-                        <Badge variant="outline">{rec.platform}</Badge>
-                        <Badge variant="outline">{rec.format}</Badge>
-                        <Badge variant="outline">{rec.language}</Badge>
-                      </div>
-
-                      {rec.hook && (
-                        <p className="rounded-md bg-muted/60 p-2 text-xs italic">“{rec.hook}”</p>
-                      )}
-
-                      <div className="mt-auto space-y-1.5 border-t border-border pt-2">
-                        <div className="flex items-center gap-1.5 text-xs">
-                          <Target className="h-3.5 w-3.5 text-muted-foreground" />
-                          <span className="text-muted-foreground">{rec.opportunity_reason}</span>
-                        </div>
-                        <div className="flex items-center gap-1.5 text-xs font-medium">
-                          <ArrowRight className="h-3.5 w-3.5 text-primary" />
-                          <span>{rec.suggested_cta}</span>
-                        </div>
-                        {rec.destination_url && (
-                          <div className="truncate text-xs text-primary">{rec.destination_url}</div>
-                        )}
-                        <Link
-                          to="/studio/content"
-                          search={{
-                            topic: rec.title,
-                            cta: rec.suggested_cta,
-                            destination_url: rec.destination_url,
-                            trend_report_id: active.id,
-                          }}
-                          className="inline-flex items-center gap-1 pt-0.5 text-xs font-medium text-primary hover:underline"
-                        >
-                          <PenLine className="h-3.5 w-3.5" />
-                          Generate content
-                        </Link>
-                      </div>
-                    </Card>
-                  ))}
-                </div>
-              </>
+              <ReportView
+                row={active}
+                onGenerateCampaign={(rec) => generateCampaign(active, rec)}
+              />
             ) : (
               <Card className="flex items-center justify-center py-16 text-sm text-muted-foreground">
-                Select a report to view its recommendations.
+                Select a report to view it.
               </Card>
             )}
           </div>
         </div>
       )}
     </div>
+  );
+}
+
+function ListSection({ title, items }: { title: string; items?: string[] }) {
+  if (!items || items.length === 0) return null;
+  return (
+    <Card className="p-4">
+      <h3 className="mb-2 text-sm font-semibold">{title}</h3>
+      <ul className="space-y-1.5">
+        {items.map((it, i) => (
+          <li key={i} className="flex gap-2 text-sm text-muted-foreground">
+            <ChevronRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
+            <span>{it}</span>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
+function ChipSection({ title, items }: { title: string; items?: string[] }) {
+  if (!items || items.length === 0) return null;
+  return (
+    <Card className="p-4">
+      <h3 className="mb-2 text-sm font-semibold">{title}</h3>
+      <div className="flex flex-wrap gap-1.5">
+        {items.map((it, i) => (
+          <Badge key={i} variant="secondary" className="font-normal">
+            {it}
+          </Badge>
+        ))}
+      </div>
+    </Card>
+  );
+}
+
+function ReportView({
+  row,
+  onGenerateCampaign,
+}: {
+  row: ReportRow;
+  onGenerateCampaign: (rec?: LeadRecommendation) => void;
+}) {
+  const r = row.report ?? ({} as StructuredResearchReport);
+  const score = r.opportunity_score ?? 0;
+  const scoreColor =
+    r.opportunity_label === "High"
+      ? "text-emerald-600"
+      : r.opportunity_label === "Low"
+        ? "text-muted-foreground"
+        : "text-amber-600";
+
+  return (
+    <>
+      {/* Header + opportunity score */}
+      <Card className="p-4 sm:p-5">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="min-w-0">
+            <h2 className="text-base font-semibold">{row.title}</h2>
+            <p className="text-xs text-muted-foreground">
+              {new Date(row.created_at).toLocaleString()}
+            </p>
+            {r.summary && <p className="mt-2 max-w-2xl text-sm text-muted-foreground">{r.summary}</p>}
+          </div>
+          <div className="flex flex-col items-center rounded-xl border border-border px-4 py-2">
+            <span className="text-[10px] uppercase tracking-wide text-muted-foreground">
+              Opportunity
+            </span>
+            <span className={cn("text-2xl font-bold leading-none", scoreColor)}>{score}</span>
+            <Badge variant={oppVariant(r.opportunity_label)} className="mt-1">
+              {r.opportunity_label ?? "—"}
+            </Badge>
+          </div>
+        </div>
+
+        {r.next_action && (
+          <div className="mt-4 flex flex-col gap-3 rounded-lg bg-primary/5 p-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-2 text-sm">
+              <Target className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+              <span><span className="font-medium">Next action:</span> {r.next_action}</span>
+            </div>
+            <Button className="shrink-0" onClick={() => onGenerateCampaign()}>
+              <Rocket className="mr-2 h-4 w-4" />
+              Generate Campaign
+            </Button>
+          </div>
+        )}
+      </Card>
+
+      {/* Content ideas (lead opportunities) */}
+      {row.recommendations.length > 0 && (
+        <div>
+          <h3 className="mb-2 px-1 text-sm font-semibold">Content ideas</h3>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {row.recommendations.map((rec, i) => (
+              <Card key={i} className="flex flex-col gap-2 p-4">
+                <div className="flex items-start justify-between gap-2">
+                  <h4 className="text-sm font-semibold leading-snug">{rec.title}</h4>
+                  <Badge variant={oppVariant(rec.estimated_lead_opportunity)} className="shrink-0">
+                    {rec.estimated_lead_opportunity}
+                  </Badge>
+                </div>
+                <p className="text-xs text-muted-foreground">{rec.rationale}</p>
+                <div className="flex flex-wrap gap-1.5">
+                  <Badge variant="outline">{rec.platform}</Badge>
+                  <Badge variant="outline">{rec.format}</Badge>
+                  <Badge variant="outline">{rec.language}</Badge>
+                </div>
+                {rec.hook && (
+                  <p className="rounded-md bg-muted/60 p-2 text-xs italic">“{rec.hook}”</p>
+                )}
+                <div className="mt-auto space-y-1.5 border-t border-border pt-2">
+                  {rec.suggested_cta && (
+                    <div className="flex items-center gap-1.5 text-xs font-medium">
+                      <ArrowRight className="h-3.5 w-3.5 text-primary" />
+                      <span>{rec.suggested_cta}</span>
+                    </div>
+                  )}
+                  {rec.destination_url && (
+                    <div className="truncate text-xs text-primary">{rec.destination_url}</div>
+                  )}
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="mt-1 w-full"
+                    onClick={() => onGenerateCampaign(rec)}
+                  >
+                    <PenLine className="mr-1.5 h-3.5 w-3.5" />
+                    Generate Campaign
+                  </Button>
+                </div>
+              </Card>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Structured sections */}
+      <div className="grid gap-3 md:grid-cols-2">
+        <ListSection title="Market insights" items={r.market_insights} />
+        <ListSection title="Target audience" items={r.target_audience} />
+        <ListSection title="Search trends" items={r.search_trends} />
+        <ChipSection title="SEO keywords" items={r.seo_keywords} />
+        <ListSection title="Social media angles" items={r.social_media_angles} />
+        <ListSection title="Telugu content ideas" items={r.telugu_content_ideas} />
+        <ListSection title="Short video ideas" items={r.short_video_ideas} />
+        <ListSection title="Lead magnet ideas" items={r.lead_magnet_ideas} />
+        <ChipSection title="CTA recommendations" items={r.cta_recommendations} />
+        <ListSection title="Competitor observations" items={r.competitor_observations} />
+        <ListSection title="Banking & regulatory updates" items={r.banking_regulatory_updates} />
+        <ListSection title="Seasonal opportunities" items={r.seasonal_opportunities} />
+        <ListSection title="Risks & compliance notes" items={r.risks_compliance_notes} />
+        <ListSection title="AI recommendations" items={r.ai_recommendations} />
+      </div>
+
+      {/* Campaign calendar */}
+      {r.campaign_calendar && r.campaign_calendar.length > 0 && (
+        <Card className="p-4">
+          <h3 className="mb-3 text-sm font-semibold">Suggested campaign calendar</h3>
+          <div className="space-y-2">
+            {r.campaign_calendar.map((c, i) => (
+              <div
+                key={i}
+                className="flex flex-col gap-1 rounded-lg border border-border p-3 sm:flex-row sm:items-center sm:gap-3"
+              >
+                <Badge variant="outline" className="w-fit shrink-0">{c.when || `Step ${i + 1}`}</Badge>
+                <div className="min-w-0 flex-1">
+                  <div className="text-sm font-medium">{c.theme}</div>
+                  <div className="text-xs text-muted-foreground">{c.action}</div>
+                </div>
+                {c.channel && <Badge variant="secondary" className="w-fit shrink-0">{c.channel}</Badge>}
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
+    </>
   );
 }
