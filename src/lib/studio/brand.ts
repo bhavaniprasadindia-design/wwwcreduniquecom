@@ -327,6 +327,12 @@ export interface BuildPromptOptions {
   platform?: string;
   /** Extra brand-voice grounding from the Knowledge Base. */
   brandVoiceContext?: string;
+  /**
+   * Art-director corrections from the AI review pass. When a previous attempt
+   * failed review (e.g. the logo overlapped the headline), the critique is fed
+   * back here so the regeneration explicitly fixes those issues.
+   */
+  reviewFeedback?: string;
 }
 
 export function buildCreativePrompt(profile: BrandProfile, opts: BuildPromptOptions): string {
