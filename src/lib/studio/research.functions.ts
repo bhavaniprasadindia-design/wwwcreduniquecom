@@ -319,47 +319,15 @@ Return JSON with EXACTLY this shape (fill every field; arrays of short strings u
  "next_action": "the single recommended next step"
 }`;
 
-    let res: Response;
-    try {
-      res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${apiKey}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          model: "google/gemini-3-flash-preview",
-          messages: [
-            { role: "system", content: system },
-            { role: "user", content: userPrompt },
-          ],
-          response_format: { type: "json_object" },
-        }),
-      });
-    } catch (e) {
-      throw new Error(`AI request failed: ${(e as Error).message}`);
-    }
-
-    if (res.status === 429)
-      throw new Error("AI is rate-limited right now. Please try again in a moment.");
-    if (res.status === 402)
-      throw new Error("AI credits are exhausted. Add credits to continue.");
-    if (!res.ok) {
-      const body = await res.text().catch(() => "");
-      throw new Error(`AI error ${res.status}: ${body.slice(0, 300)}`);
-    }
-
-    const payload = (await res.json()) as {
-      choices?: { message?: { content?: string } }[];
-    };
-    const content = payload.choices?.[0]?.message?.content ?? "";
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(content);
-    } catch {
-      const m = content.match(/\{[\s\S]*\}/);
-      parsed = m ? JSON.parse(m[0]) : {};
-    }
+    const { aiChatJson } = await import("./ai-gateway.server");
+    const parsed = await aiChatJson({
+      apiKey,
+      model: "google/gemini-3-flash-preview",
+      system,
+      user: userPrompt,
+      module: "research",
+      operation: "runTrendResearch",
+    });
 
     const report = normalizeReport(parsed);
     const recommendations = report.content_ideas;
