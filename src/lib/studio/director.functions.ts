@@ -104,7 +104,54 @@ function normalizeBrief(value: unknown): StrategyBrief {
   };
 }
 
+/**
+ * Build a compact, credit-free "what's worked so far" note from CredUnique's
+ * OWN published posts + recorded metrics, so each new brief learns from real
+ * results (best topics, platforms, formats, CTAs). Pure arithmetic — no AI.
+ */
+async function loadPerformanceLessons(
+  supabase: Parameters<typeof generateDirectorBrief.handler> extends never ? never : any, // narrowed below
+): Promise<string> {
+  const { buildInsights } = await import("./learning.ts");
+  const [postsRes, metricsRes] = await Promise.all([
+    supabase
+      .from("studio_posts")
+      .select(
+        "id, title, theme, format, cta_label, platforms, language, schedule_at, status, campaign_name",
+      ),
+    supabase
+      .from("studio_post_metrics")
+      .select(
+        "post_id, platform, reach, impressions, likes, comments, shares, clicks, leads_count, notes, recorded_at",
+      ),
+  ]);
+  const posts = postsRes.data ?? [];
+  const metrics = metricsRes.data ?? [];
+  if (!metrics.length) return "";
+
+  const insights = buildInsights(posts, metrics);
+  if (insights.totals.measuredPosts === 0) return "";
+
+  const names = (arr: { key: string }[], n: number) =>
+    arr.slice(0, n).map((g) => g.key).filter(Boolean).join(", ");
+  const parts: string[] = [];
+  const topics = names(insights.byTopic, 3);
+  const platforms = names(insights.byPlatform, 2);
+  const formats = names(insights.byFormat, 2);
+  const ctas = names(insights.byCta, 2);
+  const time = insights.byHourBucket
+    .slice()
+    .sort((a, b) => b.engagementRate - a.engagementRate)[0]?.key;
+  if (topics) parts.push(`Best-performing topics: ${topics}`);
+  if (platforms) parts.push(`Best platforms: ${platforms}`);
+  if (formats) parts.push(`Best formats: ${formats}`);
+  if (ctas) parts.push(`Best CTAs: ${ctas}`);
+  if (time) parts.push(`Best posting window: ${time}`);
+  return parts.join(". ").slice(0, 600);
+}
+
 /* --------------------------- server fn ----------------------------- */
+
 
 export const generateDirectorBrief = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
