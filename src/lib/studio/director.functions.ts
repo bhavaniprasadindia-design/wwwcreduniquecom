@@ -1,11 +1,18 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import type { Json } from "@/integrations/supabase/types";
+import type { Database, Json } from "@/integrations/supabase/types";
+import type { LearningPost, LearningMetric } from "./learning.ts";
+
+type StudioSupabase = SupabaseClient<Database>;
 import {
   emptyStages,
   computeHealth,
+  stageGateError,
   OBJECTIVE_LABEL,
+  type CampaignStages,
+  type CreativeReadiness,
   type StrategyBrief,
   type ContentMixItem,
   type ChecklistItem,
@@ -101,7 +108,54 @@ function normalizeBrief(value: unknown): StrategyBrief {
   };
 }
 
+/**
+ * Build a compact, credit-free "what's worked so far" note from CredUnique's
+ * OWN published posts + recorded metrics, so each new brief learns from real
+ * results (best topics, platforms, formats, CTAs). Pure arithmetic — no AI.
+ */
+async function loadPerformanceLessons(
+  supabase: StudioSupabase,
+): Promise<string> {
+  const { buildInsights } = await import("./learning.ts");
+  const [postsRes, metricsRes] = await Promise.all([
+    supabase
+      .from("studio_posts")
+      .select(
+        "id, title, theme, format, cta_label, platforms, language, schedule_at, status, campaign_name",
+      ),
+    supabase
+      .from("studio_post_metrics")
+      .select(
+        "post_id, platform, reach, impressions, likes, comments, shares, clicks, leads_count, notes, recorded_at",
+      ),
+  ]);
+  const posts = (postsRes.data ?? []) as unknown as LearningPost[];
+  const metrics = (metricsRes.data ?? []) as unknown as LearningMetric[];
+  if (!metrics.length) return "";
+
+  const insights = buildInsights(posts, metrics);
+  if (insights.totals.measuredPosts === 0) return "";
+
+  const names = (arr: { key: string }[], n: number) =>
+    arr.slice(0, n).map((g) => g.key).filter(Boolean).join(", ");
+  const parts: string[] = [];
+  const topics = names(insights.byTopic, 3);
+  const platforms = names(insights.byPlatform, 2);
+  const formats = names(insights.byFormat, 2);
+  const ctas = names(insights.byCta, 2);
+  const time = insights.byHourBucket
+    .slice()
+    .sort((a, b) => b.engagementRate - a.engagementRate)[0]?.key;
+  if (topics) parts.push(`Best-performing topics: ${topics}`);
+  if (platforms) parts.push(`Best platforms: ${platforms}`);
+  if (formats) parts.push(`Best formats: ${formats}`);
+  if (ctas) parts.push(`Best CTAs: ${ctas}`);
+  if (time) parts.push(`Best posting window: ${time}`);
+  return parts.join(". ").slice(0, 600);
+}
+
 /* --------------------------- server fn ----------------------------- */
+
 
 export const generateDirectorBrief = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -194,6 +248,9 @@ export const generateDirectorBrief = createServerFn({ method: "POST" })
       "For director_checklist, answer these questions for this campaign: objective, audience, pain point, campaign angle, platforms, content mix, creative style, compliance, brand fit, and what to learn/measure.",
     ].join("\n");
 
+    // Feed real, past-campaign performance back into the brief (learning loop).
+    const performanceLessons = await loadPerformanceLessons(supabase);
+
     const userPrompt = [
       "=== BRAND VOICE ===",
       brandVoice,
@@ -210,11 +267,18 @@ export const generateDirectorBrief = createServerFn({ method: "POST" })
       `Languages: ${assetsByCat("language")}`,
       `Offers: ${assetsByCat("offer")}`,
       `Campaign types: ${assetsByCat("campaign_type")}`,
+      ...(performanceLessons
+        ? [
+            "=== WHAT'S WORKED SO FAR (from our own past results — prefer these) ===",
+            performanceLessons,
+          ]
+        : []),
       "=== THIS CAMPAIGN ===",
       briefInputs,
       "",
       "Produce the strategy brief now as the JSON object.",
     ].join("\n");
+
 
     const { aiChatJson } = await import("./ai-gateway.server");
     const parsed = await aiChatJson({
@@ -292,15 +356,36 @@ export const updateCampaignStages = createServerFn({ method: "POST" })
       ...emptyStages(),
       ...((row.stages ?? {}) as Record<string, unknown>),
       ...data.stages,
-    } as Parameters<typeof computeHealth>[1];
+    } as CampaignStages;
     const brief = (row.brief ?? null) as StrategyBrief | null;
 
-    // Aggregate metrics from posts linked to this campaign.
+    // Posts linked to this campaign — used for both the creative gate and metrics.
     const { data: posts } = await supabase
       .from("studio_posts")
       .select("id")
       .eq("campaign_id", data.id);
     const postIds = (posts ?? []).map((p) => p.id);
+
+    // Director-gate readiness of the campaign's creatives (state-machine guard).
+    const creatives: CreativeReadiness = { total: 0, approved: 0, needsAttention: 0 };
+    if (postIds.length) {
+      const { data: assets } = await supabase
+        .from("studio_assets")
+        .select("director_status")
+        .in("post_id", postIds);
+      for (const a of assets ?? []) {
+        creatives.total += 1;
+        if (a.director_status === "approved") creatives.approved += 1;
+        else if (a.director_status === "held" || a.director_status === "review_unavailable")
+          creatives.needsAttention += 1;
+      }
+    }
+
+    // Enforce the closed-loop state machine before persisting any stage change.
+    const gateError = stageGateError(stages, creatives);
+    if (gateError) throw new Error(gateError);
+
+    // Aggregate metrics from posts linked to this campaign.
     let metrics: Parameters<typeof computeHealth>[2] = null;
     if (postIds.length) {
       const { data: m } = await supabase
@@ -320,6 +405,7 @@ export const updateCampaignStages = createServerFn({ method: "POST" })
         );
       }
     }
+
 
     const health = computeHealth(brief, stages, metrics);
 

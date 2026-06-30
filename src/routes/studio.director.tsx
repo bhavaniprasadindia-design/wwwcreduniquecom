@@ -40,6 +40,7 @@ import {
   HEALTH_COMPONENT_LABEL,
   priorityVariant,
   stageDotClass,
+  stageReached,
   type Campaign,
   type CampaignInputs,
   type CampaignPriority,
@@ -747,21 +748,34 @@ function BriefView({
             )}
           </div>
 
-          {/* Orchestration */}
-          <div className="mt-5 flex flex-wrap gap-2">
-            <Button onClick={onResearch}>
-              <Search className="h-4 w-4" /> Send to Research
-            </Button>
-            <Button variant="outline" onClick={onContent}>
-              <PenLine className="h-4 w-4" /> Generate content
-            </Button>
-            <Button
-              variant="ghost"
-              onClick={() => onStage(campaign.id, "research", "approved")}
-            >
-              ✓ Approve research
-            </Button>
-          </div>
+          {/* Orchestration — follows the Director's state machine */}
+          {(() => {
+            const researchApproved = stageReached(campaign.stages.research, "approved");
+            return (
+              <div className="mt-5 flex flex-wrap items-center gap-2">
+                <Button onClick={onResearch}>
+                  <Search className="h-4 w-4" /> Send to Research
+                </Button>
+                {!researchApproved && (
+                  <Button
+                    variant="ghost"
+                    onClick={() => onStage(campaign.id, "research", "approved")}
+                  >
+                    ✓ Approve research
+                  </Button>
+                )}
+                <Button variant="outline" onClick={onContent} disabled={!researchApproved}>
+                  <PenLine className="h-4 w-4" /> Generate content
+                </Button>
+                {!researchApproved && (
+                  <span className="text-xs text-muted-foreground">
+                    Approve research to unlock content.
+                  </span>
+                )}
+              </div>
+            );
+          })()}
+
         </Card>
       )}
     </div>

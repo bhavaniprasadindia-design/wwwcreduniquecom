@@ -179,3 +179,33 @@ Before Phase 1 starts, record a quick baseline (creative generation time, Direct
 - Behaviour unchanged: extracted component is byte-identical logic; `clampScore` matches each original (director briefs keep the 70 fallback).
 
 **Acceptance:** Phase PASS ✓ · Typecheck PASS ✓ · Build PASS ✓ · No existing functionality broken ✓ · Performance unaffected (pure refactor) ✓ · Stability Report generated ✓
+
+---
+
+## Phase 4 — Director Campaign Flow (Stability Report)
+
+**Goal:** Make the Director's campaign lifecycle a real, enforced state machine and close the learning loop into brief generation.
+
+### Changes
+- `src/lib/studio/director.ts`
+  - Added `STAGE_RANK`, `stageReached(state, atLeast)` pure helper.
+  - Added `CreativeReadiness` type and `stageGateError(next, creatives)` — the single source of truth for legal stage transitions:
+    - Content cannot advance until **research is approved**.
+    - Creative stage cannot be approved/done unless ≥1 creative **passed the Director gate** and none are **held / awaiting manual review**.
+    - Publishing requires the **Creative stage approved**.
+    - Results require Publishing started; Learning requires Results.
+- `src/lib/studio/director.functions.ts`
+  - `updateCampaignStages` now loads true creative readiness from `studio_assets.director_status` and rejects illegal transitions via `stageGateError` (server-enforced, not just UI).
+  - Added `loadPerformanceLessons()` — credit-free, pure-arithmetic summary of CredUnique's own past results (best topics / platforms / formats / CTAs / posting window) via `buildInsights`.
+  - `generateDirectorBrief` now injects a "WHAT'S WORKED SO FAR" grounding block so each new brief learns from real performance.
+- `src/routes/studio.director.tsx`
+  - Orchestration buttons follow the state machine: "Generate content" is disabled until research is approved, with an inline hint; "Approve research" hidden once approved.
+
+### Acceptance
+- ✓ Typecheck PASS
+- ✓ Build PASS
+- ✓ No existing functionality removed (gating only blocks illegal transitions; happy path unchanged)
+- ✓ Learning loop now feeds both creatives (existing) **and** briefs (new)
+
+### Rollback
+Revert the four files above; helpers are additive and isolated, so reverting `director.ts`/`director.functions.ts` restores prior unguarded behaviour.
