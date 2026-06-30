@@ -213,7 +213,7 @@ function MarketingDirectorPage() {
   };
 
   // Options from assets, by category
-  const opts = (cat: "loan" | "industry" | "city" | "offer") =>
+  const opts = (cat: "loan" | "industry" | "audience" | "city" | "offer") =>
     (grouped[cat] ?? []).map((a) => a.name);
 
   return (
