@@ -275,7 +275,7 @@ export function computeHealth(
     research: stageScore(stages.research),
     content: stageScore(stages.content),
     creative: stageScore(stages.creative),
-    compliance: brief ? clamp(brief.compliance_score) : null,
+    compliance: brief ? clampScore(brief.compliance_score) : null,
     publishing: stageScore(stages.publishing),
     performance: performanceScore(metrics),
     learning: stages.learning === "done" ? 100 : stageScore(stages.learning),
