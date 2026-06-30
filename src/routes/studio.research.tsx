@@ -262,21 +262,40 @@ function TrendResearchPage() {
   const generateCampaign = (r: ReportRow, rec?: LeadRecommendation) => {
     const rep = r.report ?? ({} as StructuredResearchReport);
     const lead = rec ?? r.recommendations[0];
-    const notes = [
-      rep.summary ? `Summary: ${rep.summary}` : "",
-      rep.target_audience?.length ? `Audience: ${rep.target_audience.join("; ")}` : "",
-      rep.market_insights?.length
-        ? `Insights: ${rep.market_insights.slice(0, 3).join("; ")}`
-        : "",
-      rep.seo_keywords?.length ? `Keywords: ${rep.seo_keywords.slice(0, 8).join(", ")}` : "",
-    ]
-      .filter(Boolean)
-      .join("\n");
+    const p = r.params ?? ({} as ResearchParams);
+
+    const cta = lead?.suggested_cta ?? rep.cta_recommendations?.[0] ?? "";
+    const loanType = (p.loans ?? []).slice(0, 2).join(", ");
+    const location = (p.cities ?? []).slice(0, 2).join(", ");
+    const language = (p.languages ?? []).join(", ");
+    const audience = (rep.target_audience ?? []).slice(0, 2).join("; ");
+    // Key message = first sentence of the summary, kept short.
+    const keyMessage = (rep.summary ?? "").split(/(?<=[.!?])\s/)[0]?.slice(0, 160) ?? "";
+    const seoKeywords = (rep.seo_keywords ?? []).slice(0, 5).join(", ");
+
+    // Build a concise, labeled campaign brief — essentials only.
+    // The full research report stays in the Research Library (trend_report_id).
+    const lines: string[] = [
+      `Objective: ${rec?.title ?? r.title}`,
+      loanType ? `Loan type: ${loanType}` : "",
+      location ? `Location: ${location}` : "",
+      audience ? `Audience: ${audience}` : "",
+      keyMessage ? `Key message: ${keyMessage}` : "",
+      "Tone: Advisory-first, trustworthy, plain-spoken",
+      seoKeywords ? `SEO keywords: ${seoKeywords}` : "",
+      language ? `Language: ${language}` : "",
+      cta ? `CTA: ${cta}` : "",
+    ].filter(Boolean);
+
+    // Hard cap at the 800-char form validation limit (with safety margin).
+    let notes = lines.join("\n");
+    if (notes.length > 800) notes = notes.slice(0, 797).trimEnd() + "…";
+
     void navigate({
       to: "/studio/content",
       search: {
         topic: rec?.title ?? r.title,
-        cta: lead?.suggested_cta ?? rep.cta_recommendations?.[0],
+        cta: cta || undefined,
         destination_url: lead?.destination_url,
         notes: notes || undefined,
         trend_report_id: r.id,
