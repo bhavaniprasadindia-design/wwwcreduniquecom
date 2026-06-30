@@ -11,6 +11,9 @@
  * and Learning — into one meaningful "Campaign Health Score".
  */
 
+import { clampScore } from "./score.ts";
+
+
 /* ------------------------------------------------------------------ */
 /* Objectives                                                          */
 /* ------------------------------------------------------------------ */
