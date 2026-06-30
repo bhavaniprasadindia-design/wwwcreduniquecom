@@ -10,6 +10,7 @@
 export type AssetCategory =
   | "loan"
   | "industry"
+  | "audience"
   | "city"
   | "language"
   | "offer"
@@ -35,6 +36,12 @@ export const ASSET_CATEGORIES: AssetCategoryMeta[] = [
     label: "Industries",
     icon: "Factory",
     helper: "Customer segments you serve — used for audience targeting.",
+  },
+  {
+    value: "audience",
+    label: "Audiences",
+    icon: "Users",
+    helper: "Broad borrower types (Business Owner, Salaried, etc.) — used for campaign audience targeting.",
   },
   {
     value: "city",

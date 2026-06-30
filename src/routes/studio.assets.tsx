@@ -8,6 +8,7 @@ import {
   Star,
   Landmark,
   Factory,
+  Users,
   MapPin,
   Languages,
   Gift,
@@ -52,6 +53,7 @@ export const Route = createFileRoute("/studio/assets")({
 const CATEGORY_ICONS: Record<string, LucideIcon> = {
   Landmark,
   Factory,
+  Users,
   MapPin,
   Languages,
   Gift,

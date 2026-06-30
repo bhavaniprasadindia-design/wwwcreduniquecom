@@ -213,7 +213,7 @@ function MarketingDirectorPage() {
   };
 
   // Options from assets, by category
-  const opts = (cat: "loan" | "industry" | "city" | "offer") =>
+  const opts = (cat: "loan" | "industry" | "audience" | "city" | "offer") =>
     (grouped[cat] ?? []).map((a) => a.name);
 
   return (
@@ -308,10 +308,10 @@ function MarketingDirectorPage() {
                   onChange={(v) => setInputs((s) => ({ ...s, city: v }))}
                 />
                 <AssetSelect
-                  label="Audience (industry)"
+                  label="Audience"
                   placeholder="Any audience"
                   value={inputs.audience}
-                  options={opts("industry")}
+                  options={opts("audience")}
                   onChange={(v) => setInputs((s) => ({ ...s, audience: v }))}
                 />
                 <AssetSelect
