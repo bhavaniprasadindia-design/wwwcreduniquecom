@@ -22,7 +22,15 @@ import {
   type ReviewCriterion,
 } from "./report";
 
-const REVIEW_MODEL = "google/gemini-2.5-pro";
+// Fast, multimodal Director. gemini-2.5-pro is a reasoning model that routinely
+// times out (Cloudflare 524) when judging a full-resolution creative on the edge
+// worker — when that happens the review silently returns null and EVERY creative
+// is auto-approved with no real gate and no logo-collision check. gemini-3-flash
+// is vision-capable and answers in ~2s, so the Director gate actually runs.
+const REVIEW_MODEL = "google/gemini-3-flash-preview";
+
+/** Hard cap so a slow review fails fast instead of hanging the whole worker. */
+const REVIEW_TIMEOUT_MS = 60_000;
 
 export interface CreativeReview {
   /** true = approved to ship; false = has a blocking problem. */
@@ -153,9 +161,12 @@ export async function reviewCreative(
 
   const dataUrl = `data:image/png;base64,${toBase64(pngBytes)}`;
 
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), REVIEW_TIMEOUT_MS);
   try {
     const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
+      signal: controller.signal,
       headers: {
         Authorization: `Bearer ${apiKey}`,
         "Content-Type": "application/json",
@@ -192,5 +203,7 @@ export async function reviewCreative(
   } catch (e) {
     console.error("[review] creative-director review error:", (e as Error).message);
     return null;
+  } finally {
+    clearTimeout(timer);
   }
 }
