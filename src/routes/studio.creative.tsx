@@ -1157,7 +1157,6 @@ function DirectorApprovalPanel({
 }) {
   const unavailable = status === DIRECTOR_STATUS.REVIEW_UNAVAILABLE;
   const held = status === DIRECTOR_STATUS.HELD;
-  const attention = held || unavailable;
   // Don't show a fabricated 0/100 for never-reviewed creatives.
   const shown = unavailable ? null : (score ?? report?.score ?? null);
   const criteria = report?.criteria ?? {};
