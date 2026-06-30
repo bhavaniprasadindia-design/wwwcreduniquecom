@@ -360,8 +360,12 @@ export function buildCreativePrompt(profile: BrandProfile, opts: BuildPromptOpti
     `BRIEF: ${opts.brief}`,
     `TOPIC: ${topic.label}. CREATIVE TYPE: ${opts.creativeTypeLabel}.`,
     platform ? `PLATFORM: ${platform.label} — ${platform.safeMargins}.` : ``,
+    opts.reviewFeedback
+      ? `ART-DIRECTOR CORRECTIONS (HIGHEST PRIORITY — the previous attempt was rejected, you MUST fix these): ${opts.reviewFeedback}`
+      : ``,
     ``,
-    `LAYOUT — use ${template.direction}. Clean corporate layout with a strong grid, generous whitespace and high readability — a premium financial-consultancy look.`,
+    `TOP BRAND ZONE (NON-NEGOTIABLE) — the official CredUnique logo is composited into the TOP-LEFT corner afterwards. Reserve the entire top ~20% of the image as a clean, calm zone: keep that band visually quiet, and keep the TOP-LEFT corner (roughly the top-left 28% width × top 20% height) COMPLETELY empty of any headline, text, icon, photo subject, drawn logo or graphic. The headline and all other content MUST start BELOW this top zone — never let the headline ride up into or behind the logo corner.`,
+    `LAYOUT — use ${template.direction}. Clean corporate layout with a strong grid, generous whitespace and high readability — a premium financial-consultancy look. Place the headline clearly below the top brand zone so nothing collides with the logo.`,
     story
       ? `STORY ANGLE — frame the narrative as a realistic professional business scenario: "${story}". Show process, planning and readiness — NEVER imply a guaranteed outcome, guaranteed approval or guaranteed financial success.`
       : ``,
