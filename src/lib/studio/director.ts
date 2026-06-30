@@ -271,7 +271,7 @@ export function computeHealth(
   metrics: CampaignMetrics | null,
 ): HealthScore {
   const components: HealthComponents = {
-    strategy: brief ? clamp(brief.strategy_score) : null,
+    strategy: brief ? clampScore(brief.strategy_score) : null,
     research: stageScore(stages.research),
     content: stageScore(stages.content),
     creative: stageScore(stages.creative),
