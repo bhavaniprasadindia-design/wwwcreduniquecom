@@ -71,6 +71,19 @@ const TYPE_LABEL: Record<string, string> = Object.fromEntries(
 const DEFAULT_ASPECT = (type: string) =>
   CREATIVE_TYPES.find((c) => c.value === type)?.defaultAspect ?? "square";
 
+// Maps each batch creative format to the connectable Studio platform that can
+// publish it. `null` = no auto-publish channel (manual posting only).
+const FORMAT_TO_PLATFORM: Record<string, WizardPlatform | null> = {
+  instagram_post: "instagram",
+  instagram_story: "instagram",
+  facebook_post: "facebook",
+  linkedin_post: "linkedin",
+  youtube_thumbnail: "youtube",
+  whatsapp_status: null,
+};
+
+type PlatformConnState = "connected" | "disconnected" | "manual";
+
 const IMAGE_EXT = ["jpg", "jpeg", "png", "webp"];
 const VIDEO_EXT = ["mp4", "mov"];
 const ACCEPT = ".jpg,.jpeg,.png,.webp,.mp4,.mov,image/jpeg,image/png,image/webp,video/mp4,video/quicktime";
