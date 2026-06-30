@@ -32,6 +32,10 @@ const REVIEW_MODEL = "google/gemini-3-flash-preview";
 /** Hard cap so a slow review fails fast instead of hanging the whole worker. */
 const REVIEW_TIMEOUT_MS = 60_000;
 
+/** Retry transient review failures (timeout / network / 5xx) before giving up. */
+const REVIEW_MAX_ATTEMPTS = 3;
+const REVIEW_RETRY_BASE_MS = 800;
+
 export interface CreativeReview {
   /** true = approved to ship; false = has a blocking problem. */
   pass: boolean;
