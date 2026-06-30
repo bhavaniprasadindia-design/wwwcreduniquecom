@@ -333,6 +333,11 @@ export interface BuildPromptOptions {
    * back here so the regeneration explicitly fixes those issues.
    */
   reviewFeedback?: string;
+  /**
+   * Lessons learned from the Director's recent approvals/rejections, so the
+   * generation repeats what worked and avoids common failure reasons.
+   */
+  lessonsLearned?: string;
 }
 
 export function buildCreativePrompt(profile: BrandProfile, opts: BuildPromptOptions): string {
@@ -379,6 +384,7 @@ export function buildCreativePrompt(profile: BrandProfile, opts: BuildPromptOpti
     `OVERALL STYLE — ${profile.layout_style || DEFAULT_LAYOUT_STYLE}`,
     profile.brand_voice ? `BRAND VOICE — ${profile.brand_voice}` : ``,
     opts.brandVoiceContext ? `BRAND CONTEXT — ${opts.brandVoiceContext}` : ``,
+    opts.lessonsLearned ? `DIRECTOR'S LESSONS (apply these learnings from past reviews) — ${opts.lessonsLearned}` : ``,
     ``,
     `LOGO PLACEMENT — reserve a clean, uncluttered area in the TOP-LEFT corner for the official CredUnique logo (the real logo is composited there afterwards). Leave that corner completely empty of any drawn mark, text, photo or graphic, and ensure the headline does NOT extend into or sit behind it.`,
     `FOOTER — reserve a clean solid-navy band along the bottom for the website (${footerContact}) and the small disclaimer line. Keep it tidy and legible. Do NOT draw any logo in the footer and do NOT draw footer text yourself beyond the website/contact line.`,

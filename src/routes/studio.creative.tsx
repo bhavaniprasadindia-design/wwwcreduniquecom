@@ -32,7 +32,19 @@ import {
   CREATIVE_TEMPLATES,
   PLATFORM_FORMATS,
 } from "@/lib/studio/brand";
-import { ShieldCheck, ImageOff, Layers, AlertTriangle } from "lucide-react";
+import {
+  CRITERION_LABEL,
+  DIRECTOR_PASS_THRESHOLD,
+  scoreColor,
+  type DirectorReport,
+  type ReviewCriterion,
+} from "@/lib/studio/creative/report";
+import { ShieldCheck, ImageOff, Layers, AlertTriangle, Award, ChevronDown } from "lucide-react";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
 import { StudioPageHeader } from "@/components/studio/StudioPageHeader";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -174,11 +186,11 @@ function CreativeStudioPage() {
     const { data, error } = await supabase
       .from("studio_assets")
       .select(
-        "id, asset_type, creative_type, source, storage_path, mime_type, width, height, size_bytes, aspect, prompt, title, original_name, post_id, created_at",
+        "id, asset_type, creative_type, source, storage_path, mime_type, width, height, size_bytes, aspect, prompt, title, original_name, post_id, created_at, director_score, director_pass, director_status, director_report, director_reviewed_at",
       )
       .order("created_at", { ascending: false });
     if (error) toast.error(error.message);
-    setAssets(await signAssets((data ?? []) as CreativeAsset[]));
+    setAssets(await signAssets((data ?? []) as unknown as CreativeAsset[]));
     setLoading(false);
   };
 
@@ -245,6 +257,19 @@ function CreativeStudioPage() {
         : assets,
     [assets, onlyThisPackage, activePostId],
   );
+
+  // The Library shows only Director-approved creatives. Anything the Director
+  // held (failed its gate after retries) waits in a separate "Needs attention"
+  // strip so it never silently ships.
+  const approvedAssets = useMemo(
+    () => visibleAssets.filter((a) => a.director_status !== "held"),
+    [visibleAssets],
+  );
+  const heldAssets = useMemo(
+    () => visibleAssets.filter((a) => a.director_status === "held"),
+    [visibleAssets],
+  );
+
 
   const postTitle = (id: string | null) =>
     id ? (posts.find((p) => p.id === id)?.title ?? "Linked post") : null;
@@ -1025,3 +1050,131 @@ function CreativeStudioPage() {
     </div>
   );
 }
+
+/**
+ * Director Approval panel — shown beside every creative so you can see WHY the
+ * Marketing Director (acting as senior Creative Director) approved or held it.
+ */
+function DirectorApprovalPanel({
+  score,
+  status,
+  report,
+}: {
+  score: number | null;
+  status: string;
+  report: DirectorReport | null;
+}) {
+  const held = status === "held";
+  const shown = score ?? report?.score ?? null;
+  const criteria = report?.criteria ?? {};
+  const criteriaEntries = Object.entries(criteria) as [ReviewCriterion, number][];
+
+  return (
+    <Collapsible>
+      <div
+        className={`rounded-md border p-2 ${
+          held ? "border-red-200 bg-red-50/60" : "border-emerald-200 bg-emerald-50/60"
+        }`}
+      >
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5">
+            <Award className={`h-3.5 w-3.5 ${held ? "text-red-600" : "text-emerald-600"}`} />
+            <span className="text-[11px] font-semibold">
+              {held ? "Director held" : "Director approved"}
+            </span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            {shown !== null && (
+              <span className={`text-xs font-bold ${scoreColor(shown)}`}>{shown}/100</span>
+            )}
+            <CollapsibleTrigger asChild>
+              <Button variant="ghost" size="icon" className="h-6 w-6">
+                <ChevronDown className="h-3.5 w-3.5" />
+              </Button>
+            </CollapsibleTrigger>
+          </div>
+        </div>
+
+        {report?.reasons && report.reasons.length > 0 && (
+          <p className="mt-1 line-clamp-2 text-[10px] text-muted-foreground">
+            {report.reasons[0]}
+          </p>
+        )}
+
+        <CollapsibleContent className="mt-2 space-y-2">
+          {report ? (
+            <>
+              {criteriaEntries.length > 0 && (
+                <div className="grid grid-cols-2 gap-x-3 gap-y-0.5">
+                  {criteriaEntries.map(([k, v]) => (
+                    <div key={k} className="flex items-center justify-between text-[10px]">
+                      <span className="text-muted-foreground">{CRITERION_LABEL[k] ?? k}</span>
+                      <span className={`font-medium ${scoreColor(v)}`}>{v}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {report.issues.length > 0 && (
+                <div>
+                  <p className="text-[10px] font-semibold text-red-700">Issues found</p>
+                  <ul className="list-disc pl-3.5 text-[10px] text-muted-foreground">
+                    {report.issues.map((s, i) => (
+                      <li key={i}>{s}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {report.improvements_made.length > 0 && (
+                <div>
+                  <p className="text-[10px] font-semibold text-emerald-700">Improvements made</p>
+                  <ul className="list-disc pl-3.5 text-[10px] text-muted-foreground">
+                    {report.improvements_made.map((s, i) => (
+                      <li key={i}>{s}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {report.reasons.length > 0 && (
+                <div>
+                  <p className="text-[10px] font-semibold">Reasons for verdict</p>
+                  <ul className="list-disc pl-3.5 text-[10px] text-muted-foreground">
+                    {report.reasons.map((s, i) => (
+                      <li key={i}>{s}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              <div className="flex flex-wrap gap-1.5 pt-0.5">
+                <Badge variant="outline" className="text-[9px]">
+                  Brief {report.matched.brief ? "✓" : "✗"}
+                </Badge>
+                <Badge variant="outline" className="text-[9px]">
+                  Audience {report.matched.audience ? "✓" : "✗"}
+                </Badge>
+                <Badge variant="outline" className="text-[9px]">
+                  Platform {report.matched.platform ? "✓" : "✗"}
+                </Badge>
+                <Badge variant="outline" className="text-[9px]">
+                  {report.attempts} attempt{report.attempts === 1 ? "" : "s"}
+                </Badge>
+              </div>
+            </>
+          ) : (
+            <p className="text-[10px] text-muted-foreground">
+              No Director report available for this asset.
+            </p>
+          )}
+          <p className="text-[9px] text-muted-foreground">
+            Pass threshold: {DIRECTOR_PASS_THRESHOLD}/100. You remain the final approver before
+            publishing.
+          </p>
+        </CollapsibleContent>
+      </div>
+    </Collapsible>
+  );
+}
+

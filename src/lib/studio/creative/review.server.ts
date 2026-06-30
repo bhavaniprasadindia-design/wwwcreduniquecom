@@ -1,32 +1,55 @@
 /**
- * AI Art-Director review pass ("senior designer QA").
+ * AI Marketing/Creative Director review pass.
  *
  * After a creative is generated AND the official logo is composited, this sends
- * the FINAL image to a multimodal model that acts as a senior poster/video
- * designer. It checks the things that ruin a brand creative — logo overlapping
- * the headline, off-brand colours, illegible/misspelled text, broken margins —
- * and returns a structured verdict.
+ * the FINAL image to a multimodal model that acts as a senior agency Creative
+ * Director. It judges the creative against the full campaign brief, the target
+ * audience, the platform and the CredUnique brand guidelines — strategy, copy,
+ * branding, layout, composition, typography, logo placement, whitespace, CTA
+ * visibility, visual hierarchy and platform suitability — and returns a
+ * structured verdict with a 0–100 Director Approval Score.
  *
- * The caller uses the verdict to auto-regenerate once (feeding the critique
- * back into the prompt) and ship the best result. On any failure the review
- * returns null so generation never hard-fails on the QA step.
+ * The caller uses the verdict to auto-regenerate (feeding the critique back into
+ * the prompt) until it passes the quality threshold or hits the retry limit,
+ * then attaches the report to the asset. On any failure the review returns null
+ * so generation never hard-fails on the QA step.
  */
 
-import { BRAND_COLORS, COMPLIANCE_POSITIONING } from "../brand";
+import { BRAND_COLORS, COMPLIANCE_POSITIONING, COMPLIANCE_FORBIDDEN } from "../brand";
+import {
+  DIRECTOR_PASS_THRESHOLD,
+  REVIEW_CRITERIA,
+  type ReviewCriterion,
+} from "./report";
 
 const REVIEW_MODEL = "google/gemini-2.5-pro";
 
 export interface CreativeReview {
-  /** true = ready to ship; false = has a blocking design problem. */
+  /** true = approved to ship; false = has a blocking problem. */
   pass: boolean;
-  /** 0–100 overall design quality score. */
+  /** 0–100 overall Director Approval Score. */
   score: number;
   /** true when the composited logo overlaps/touches headline or other text. */
   logoOverlap: boolean;
-  /** Short, specific issues an art director would flag. */
+  /** Per-criterion scores (0–100). */
+  criteria: Partial<Record<ReviewCriterion, number>>;
+  /** Short, specific issues the Director would flag. */
   issues: string[];
+  /** Why the Director approved or rejected the creative. */
+  reasons: string[];
   /** Actionable corrections to feed back into a regeneration. */
   corrections: string;
+}
+
+/** Context the Director needs to judge the creative against the brief. */
+export interface ReviewContext {
+  brief: string;
+  creativeTypeLabel?: string;
+  platform?: string;
+  audience?: string;
+  loanProduct?: string;
+  offer?: string;
+  campaignObjective?: string;
 }
 
 /** Encode bytes to base64 in chunks (avoids call-stack limits on large images). */
@@ -39,22 +62,40 @@ function toBase64(bytes: Uint8Array): string {
   return btoa(binary);
 }
 
+function clampScore(n: unknown): number {
+  return typeof n === "number" && Number.isFinite(n)
+    ? Math.max(0, Math.min(100, Math.round(n)))
+    : 0;
+}
+
 function safeParse(text: string): CreativeReview | null {
   // Models sometimes wrap JSON in ```json fences or prose — extract the object.
   const match = text.match(/\{[\s\S]*\}/);
   if (!match) return null;
   try {
-    const raw = JSON.parse(match[0]) as Partial<CreativeReview>;
+    const raw = JSON.parse(match[0]) as Record<string, unknown>;
     const logoOverlap = Boolean(raw.logoOverlap);
-    const score = typeof raw.score === "number" ? Math.max(0, Math.min(100, raw.score)) : 0;
+    const score = clampScore(raw.score);
+
+    const criteria: Partial<Record<ReviewCriterion, number>> = {};
+    const rawCriteria = (raw.criteria ?? {}) as Record<string, unknown>;
+    for (const key of REVIEW_CRITERIA) {
+      if (rawCriteria[key] !== undefined) criteria[key] = clampScore(rawCriteria[key]);
+    }
+
     // Hard rule: a logo overlapping text is always a failure.
-    const pass = !logoOverlap && (typeof raw.pass === "boolean" ? raw.pass : score >= 75);
+    const pass =
+      !logoOverlap &&
+      (typeof raw.pass === "boolean" ? raw.pass : score >= DIRECTOR_PASS_THRESHOLD);
+
     return {
       pass,
       score,
       logoOverlap,
-      issues: Array.isArray(raw.issues) ? raw.issues.map(String).slice(0, 8) : [],
-      corrections: typeof raw.corrections === "string" ? raw.corrections.slice(0, 600) : "",
+      criteria,
+      issues: Array.isArray(raw.issues) ? raw.issues.map(String).slice(0, 10) : [],
+      reasons: Array.isArray(raw.reasons) ? raw.reasons.map(String).slice(0, 8) : [],
+      corrections: typeof raw.corrections === "string" ? raw.corrections.slice(0, 700) : "",
     };
   } catch {
     return null;
@@ -62,29 +103,53 @@ function safeParse(text: string): CreativeReview | null {
 }
 
 /**
- * Review a finished (logo-composited) PNG. Returns null when the review can't
- * run (no key, network/model error) so the caller ships the current image.
+ * Review a finished (logo-composited) PNG as the CredUnique Creative Director.
+ * Returns null when the review can't run (no key, network/model error) so the
+ * caller can decide how to proceed.
  */
 export async function reviewCreative(
   pngBytes: Uint8Array,
-  ctx: { brief: string },
+  ctx: ReviewContext,
 ): Promise<CreativeReview | null> {
   const apiKey = process.env.LOVABLE_API_KEY;
   if (!apiKey) return null;
 
   const c = BRAND_COLORS;
   const system = [
-    "You are the senior-most poster and brand creative director reviewing a finished CredUnique marketing creative before it ships.",
-    "CredUnique is a premium India-first financial advisory brand (NOT a lender). The official CredUnique logo is composited into the TOP-LEFT corner.",
-    "Judge it like a demanding art director. Check, in priority order:",
-    `1. LOGO: does the top-left logo overlap, touch, or sit on top of the headline or any other text/important subject? Any overlap = logoOverlap true and a fail.`,
-    `2. COLOUR: are only the brand colours used — navy ${c.navy}, royal blue ${c.royalBlue}, white ${c.white}, gold ${c.gold}? Flag off-brand colours or unrelated gradients.`,
-    "3. TEXT: is on-image text legible, correctly spelled, not cut off, and not crammed? Flag misspellings and clutter.",
-    "4. LAYOUT: balanced composition, sensible safe margins, clear hierarchy, nothing clipped at edges.",
-    `5. POSITIONING: advisory/consultancy tone (${COMPLIANCE_POSITIONING.slice(0, 4).join(", ")}), never guaranteed-outcome claims.`,
+    "You are the senior-most Creative Director at a premium marketing agency, doing the FINAL sign-off on a CredUnique marketing creative before it can enter the library. Be demanding — only approve work you would proudly ship to a paying client.",
+    "CredUnique is a premium India-first financial advisory brand (Strategic Loan Guidance, Business Banking Solutions & Financial Advisory) — it is NOT a lender. The official CredUnique logo is already composited into the TOP-LEFT corner.",
+    "Score the creative 0–100 on EACH of these criteria and weigh them into one overall Director Approval Score:",
+    "- brief_match: does it deliver the campaign brief's message and intent?",
+    "- audience_fit: is it right for the stated target audience?",
+    "- copy: headline/subhead/benefit/CTA wording — clear, concise, correctly spelled, compelling, not crammed.",
+    "- branding: on-brand identity and tone.",
+    `- branding colours: ONLY navy ${c.navy}, royal blue ${c.royalBlue}, white ${c.white}, gold ${c.gold}. Flag any off-brand colours or unrelated gradients.`,
+    "- layout: strong grid, sensible safe margins, nothing clipped at edges.",
+    "- composition: balanced, intentional, no large dead/empty zones, no awkward gaps.",
+    "- typography: clean professional sans-serif, clear hierarchy, legible at platform size.",
+    "- logo_placement: the top-left logo must NOT overlap/touch the headline or any text/important subject; set logoOverlap=true if it does (this is an automatic fail).",
+    "- whitespace: used intentionally, never an empty white band with a lonely logo.",
+    "- cta_visibility: a single, clearly visible call-to-action.",
+    "- visual_hierarchy: the eye is led headline → key message → CTA.",
+    "- platform_suitability: fits the target platform's format and safe zones.",
+    `- compliance: advisory/consultancy positioning (${COMPLIANCE_POSITIONING.slice(0, 4).join(", ")}); NEVER imply ${COMPLIANCE_FORBIDDEN.slice(0, 4).join(", ")} or any guaranteed outcome.`,
+    `An overall score of ${DIRECTOR_PASS_THRESHOLD} or higher AND no logo overlap is required to pass.`,
     "Respond with ONLY a JSON object, no prose, no markdown fences:",
-    `{"pass": boolean, "score": 0-100, "logoOverlap": boolean, "issues": string[], "corrections": "specific instructions to fix the issues in a regeneration"}`,
+    `{"pass": boolean, "score": 0-100, "logoOverlap": boolean, "criteria": {"brief_match":0-100,"audience_fit":0-100,"copy":0-100,"branding":0-100,"layout":0-100,"composition":0-100,"typography":0-100,"logo_placement":0-100,"whitespace":0-100,"cta_visibility":0-100,"visual_hierarchy":0-100,"platform_suitability":0-100,"compliance":0-100}, "issues": ["short specific problems"], "reasons": ["why approved or rejected"], "corrections": "specific instructions to fix the issues in a regeneration"}`,
   ].join("\n");
+
+  const briefLines = [
+    `Campaign brief: "${ctx.brief}".`,
+    ctx.creativeTypeLabel ? `Creative type: ${ctx.creativeTypeLabel}.` : "",
+    ctx.platform ? `Target platform: ${ctx.platform}.` : "",
+    ctx.audience ? `Target audience: ${ctx.audience}.` : "",
+    ctx.loanProduct ? `Loan/advisory product: ${ctx.loanProduct}.` : "",
+    ctx.offer ? `Offer: ${ctx.offer}.` : "",
+    ctx.campaignObjective ? `Campaign objective: ${ctx.campaignObjective}.` : "",
+    "Review the attached final creative against ALL of the above and the CredUnique brand guidelines, then return the JSON verdict.",
+  ]
+    .filter(Boolean)
+    .join(" ");
 
   const dataUrl = `data:image/png;base64,${toBase64(pngBytes)}`;
 
@@ -102,10 +167,7 @@ export async function reviewCreative(
           {
             role: "user",
             content: [
-              {
-                type: "text",
-                text: `Brief for this creative: "${ctx.brief}". Review the attached final creative and return the JSON verdict.`,
-              },
+              { type: "text", text: briefLines },
               { type: "image_url", image_url: { url: dataUrl } },
             ],
           },
@@ -114,7 +176,11 @@ export async function reviewCreative(
     });
 
     if (!res.ok) {
-      console.error("[review] art-director review failed:", res.status, (await res.text().catch(() => "")).slice(0, 200));
+      console.error(
+        "[review] creative-director review failed:",
+        res.status,
+        (await res.text().catch(() => "")).slice(0, 200),
+      );
       return null;
     }
 
@@ -124,7 +190,7 @@ export async function reviewCreative(
     const text = payload.choices?.[0]?.message?.content ?? "";
     return safeParse(text);
   } catch (e) {
-    console.error("[review] art-director review error:", (e as Error).message);
+    console.error("[review] creative-director review error:", (e as Error).message);
     return null;
   }
 }

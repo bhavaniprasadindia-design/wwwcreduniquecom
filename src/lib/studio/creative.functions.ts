@@ -5,6 +5,11 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Database } from "@/integrations/supabase/types";
 import { loadBrandProfile } from "./brand.functions";
 import { buildCreativePrompt, platformByValue } from "./brand";
+import {
+  DIRECTOR_MAX_ATTEMPTS,
+  DIRECTOR_PASS_THRESHOLD,
+  type DirectorReport,
+} from "./creative/report";
 
 type StudioSupabase = SupabaseClient<Database>;
 
@@ -69,10 +74,15 @@ export interface CreativeAsset {
   original_name: string | null;
   post_id: string | null;
   created_at: string;
+  director_score: number | null;
+  director_pass: boolean | null;
+  director_status: string;
+  director_report: DirectorReport | null;
+  director_reviewed_at: string | null;
 }
 
 const ASSET_SELECT =
-  "id, asset_type, creative_type, source, storage_path, mime_type, width, height, size_bytes, aspect, prompt, title, original_name, post_id, created_at";
+  "id, asset_type, creative_type, source, storage_path, mime_type, width, height, size_bytes, aspect, prompt, title, original_name, post_id, created_at, director_score, director_pass, director_status, director_report, director_reviewed_at";
 
 async function assertAdmin(supabase: StudioSupabase, userId: string) {
   const { data: isAdmin, error } = await supabase.rpc("has_role", {
@@ -125,6 +135,92 @@ async function removeAssetFromPost(
   }
 }
 
+interface CampaignContext {
+  audience?: string;
+  loanProduct?: string;
+  offer?: string;
+  objective?: string;
+}
+
+/**
+ * Resolve the campaign brief context for a creative via its linked post, so the
+ * Director can judge brief / audience / platform match — not just the prompt.
+ */
+async function loadCampaignContext(
+  supabase: StudioSupabase,
+  postId: string | undefined,
+): Promise<CampaignContext> {
+  if (!postId) return {};
+  const { data: post } = await supabase
+    .from("studio_posts")
+    .select("campaign_id")
+    .eq("id", postId)
+    .single();
+  const campaignId = post?.campaign_id;
+  if (!campaignId) return {};
+  const { data: campaign } = await supabase
+    .from("studio_campaigns")
+    .select("objective, inputs")
+    .eq("id", campaignId)
+    .single();
+  if (!campaign) return {};
+  const inputs = (campaign.inputs ?? {}) as Record<string, unknown>;
+  const str = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : undefined);
+  return {
+    audience: str(inputs.audience),
+    loanProduct: str(inputs.loanProduct),
+    offer: str(inputs.offer),
+    objective: str(campaign.objective),
+  };
+}
+
+/**
+ * Build a compact "lessons learned" note from the Director's recent verdicts so
+ * future generations repeat what worked and avoid common failure reasons.
+ */
+async function loadDirectorLessons(supabase: StudioSupabase): Promise<string> {
+  const { data } = await supabase
+    .from("studio_assets")
+    .select("director_status, director_report")
+    .eq("source", "ai")
+    .not("director_report", "is", null)
+    .order("created_at", { ascending: false })
+    .limit(20);
+  if (!data || data.length === 0) return "";
+
+  const wins: string[] = [];
+  const fails: string[] = [];
+  for (const row of data) {
+    const report = row.director_report as unknown as DirectorReport | null;
+    if (!report) continue;
+    if (row.director_status === "held" || !report.pass) {
+      for (const issue of report.issues ?? []) fails.push(issue);
+    } else {
+      for (const reason of report.reasons ?? []) wins.push(reason);
+    }
+  }
+
+  const top = (arr: string[], n: number) => {
+    const counts = new Map<string, number>();
+    for (const s of arr) {
+      const key = s.trim().toLowerCase().slice(0, 90);
+      if (!key) continue;
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+    return [...counts.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, n)
+      .map(([s]) => s);
+  };
+
+  const avoid = top(fails, 4);
+  const keep = top(wins, 3);
+  const parts: string[] = [];
+  if (avoid.length) parts.push(`Avoid these recurring problems: ${avoid.join("; ")}.`);
+  if (keep.length) parts.push(`Keep doing what works: ${keep.join("; ")}.`);
+  return parts.join(" ").slice(0, 600);
+}
+
 const GenerateInput = z.object({
   creative_type: z.enum(CREATIVE_TYPE_VALUES),
   prompt: z.string().trim().min(3, "Describe the creative you want.").max(800),
@@ -171,6 +267,15 @@ export const generateCreative = createServerFn({ method: "POST" })
       .limit(3);
     const brandVoice = (kb ?? []).map((e) => e.content).join(" ").slice(0, 600);
 
+    // Campaign context — when the creative is linked to a post that belongs to
+    // a campaign, the Director judges it against the real brief / audience /
+    // platform, not just the raw prompt.
+    const campaignCtx = await loadCampaignContext(supabase, data.post_id);
+
+    // Learning loop — feed lessons from the Director's recent approvals and
+    // rejections into the prompt so future creatives avoid repeat mistakes.
+    const lessons = await loadDirectorLessons(supabase);
+
     const { applyBrandLogo } = await import("./creative/overlay.server");
     const { reviewCreative } = await import("./creative/review.server");
 
@@ -214,14 +319,17 @@ export const generateCreative = createServerFn({ method: "POST" })
       return applyBrandLogo(rawBytes);
     };
 
-    // Generate → senior art-director review → auto-regenerate once on failure,
-    // then ship the best-scoring result.
-    const MAX_ATTEMPTS = 2;
+    // Creative Director gate: generate → Director review → if it fails the
+    // quality threshold, regenerate with specific corrective feedback, up to the
+    // retry limit. Track the best attempt, what was improved, and the verdict.
     let bytes: Uint8Array | null = null;
-    let bestScore = -1;
+    let bestReview: import("./creative/review.server").CreativeReview | null = null;
     let feedback: string | undefined;
+    const improvements: string[] = [];
+    let attemptsRun = 0;
 
-    for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+    for (let attempt = 0; attempt < DIRECTOR_MAX_ATTEMPTS; attempt++) {
+      attemptsRun = attempt + 1;
       const fullPrompt = buildCreativePrompt(brand, {
         brief: data.prompt,
         creativeTypeLabel: TYPE_LABEL[data.creative_type],
@@ -230,26 +338,41 @@ export const generateCreative = createServerFn({ method: "POST" })
         platform: data.platform,
         brandVoiceContext: brandVoice || undefined,
         reviewFeedback: feedback,
+        lessonsLearned: lessons || undefined,
       });
 
       const candidate = await generateOne(fullPrompt);
-      const review = await reviewCreative(candidate, { brief: data.prompt });
+      const review = await reviewCreative(candidate, {
+        brief: data.prompt,
+        creativeTypeLabel: TYPE_LABEL[data.creative_type],
+        platform: platform?.label ?? data.platform,
+        audience: campaignCtx.audience,
+        loanProduct: campaignCtx.loanProduct || data.loan_topic,
+        offer: campaignCtx.offer,
+        campaignObjective: campaignCtx.objective,
+      });
 
       // Review unavailable (no key / model error): accept the first candidate.
       if (!review) {
         bytes = candidate;
+        bestReview = null;
         break;
       }
-      if (review.score > bestScore) {
-        bestScore = review.score;
+
+      if (!bestReview || review.score > bestReview.score) {
+        bestReview = review;
         bytes = candidate;
       }
-      // Passed the art-director check — ship it.
+
+      // Passed the Director's gate — approve and ship.
       if (review.pass) {
+        bestReview = review;
         bytes = candidate;
         break;
       }
-      // Failed: feed the critique back so the next attempt fixes it.
+
+      // Failed: record what we'll try to improve and feed the critique back.
+      if (review.corrections) improvements.push(review.corrections);
       feedback = [review.corrections, review.issues.join("; ")]
         .filter(Boolean)
         .join(" — ")
@@ -258,12 +381,41 @@ export const generateCreative = createServerFn({ method: "POST" })
 
     if (!bytes) throw new Error("The AI did not return an image. Try a clearer brief.");
 
+    // Assemble the Director Approval report + status.
+    const report: DirectorReport = {
+      score: bestReview ? bestReview.score : 100,
+      pass: bestReview ? bestReview.pass : true,
+      attempts: attemptsRun,
+      criteria: bestReview ? bestReview.criteria : {},
+      issues: bestReview ? bestReview.issues : [],
+      improvements_made: improvements.slice(0, 8),
+      reasons: bestReview
+        ? bestReview.reasons
+        : ["Director review unavailable — accepted without scoring."],
+      matched: {
+        brief: bestReview ? (bestReview.criteria.brief_match ?? 0) >= 60 : true,
+        audience: bestReview ? (bestReview.criteria.audience_fit ?? 0) >= 60 : true,
+        platform: bestReview ? (bestReview.criteria.platform_suitability ?? 0) >= 60 : true,
+      },
+      reviewed_at: new Date().toISOString(),
+    };
+    // No creative enters the Library unless it passed the Director's gate.
+    const directorStatus = report.pass ? "approved" : "held";
+
     const path = `creatives/${userId}/${crypto.randomUUID()}.png`;
 
     const { error: upErr } = await supabase.storage
       .from(STORAGE_BUCKET)
       .upload(path, bytes, { contentType: "image/png", upsert: false });
     if (upErr) throw new Error(`Upload failed: ${upErr.message}`);
+
+    const directorFields = {
+      director_score: report.score,
+      director_pass: report.pass,
+      director_status: directorStatus,
+      director_report: report as unknown as Database["public"]["Tables"]["studio_assets"]["Row"]["director_report"],
+      director_reviewed_at: report.reviewed_at,
+    };
 
     // Regenerate: replace an existing AI asset in place (keep its post link).
     if (data.replace_asset_id) {
@@ -288,6 +440,7 @@ export const generateCreative = createServerFn({ method: "POST" })
           prompt: data.prompt,
           source: "ai",
           asset_type: "image",
+          ...directorFields,
         })
         .eq("id", data.replace_asset_id)
         .select(ASSET_SELECT)
@@ -312,6 +465,7 @@ export const generateCreative = createServerFn({ method: "POST" })
         title: `${TYPE_LABEL[data.creative_type]} — ${data.prompt.slice(0, 60)}`,
         post_id: data.post_id ?? null,
         created_by: userId,
+        ...directorFields,
       })
       .select(ASSET_SELECT)
       .single();

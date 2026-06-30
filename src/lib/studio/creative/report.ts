@@ -1,0 +1,81 @@
+/**
+ * Client-safe types and labels for the Director Approval report.
+ *
+ * Shared between the server-only reviewer (`review.server.ts`), the generation
+ * functions, and the Creative Studio UI. Keep this free of any server imports.
+ */
+
+/** Default Director pass threshold (0–100). */
+export const DIRECTOR_PASS_THRESHOLD = 80;
+
+/** Maximum generate → review attempts before a creative is held. */
+export const DIRECTOR_MAX_ATTEMPTS = 3;
+
+/** The criteria the Director scores, in priority order. */
+export const REVIEW_CRITERIA = [
+  "brief_match",
+  "audience_fit",
+  "copy",
+  "branding",
+  "layout",
+  "composition",
+  "typography",
+  "logo_placement",
+  "whitespace",
+  "cta_visibility",
+  "visual_hierarchy",
+  "platform_suitability",
+  "compliance",
+] as const;
+
+export type ReviewCriterion = (typeof REVIEW_CRITERIA)[number];
+
+export const CRITERION_LABEL: Record<ReviewCriterion, string> = {
+  brief_match: "Brief match",
+  audience_fit: "Audience fit",
+  copy: "Copy",
+  branding: "Branding",
+  layout: "Layout",
+  composition: "Composition",
+  typography: "Typography",
+  logo_placement: "Logo placement",
+  whitespace: "Whitespace",
+  cta_visibility: "CTA visibility",
+  visual_hierarchy: "Visual hierarchy",
+  platform_suitability: "Platform suitability",
+  compliance: "Compliance",
+};
+
+/**
+ * The full Director Approval report persisted on `studio_assets.director_report`
+ * and rendered beside every creative.
+ */
+export interface DirectorReport {
+  /** 0–100 Director Approval Score. */
+  score: number;
+  /** true = approved to ship. */
+  pass: boolean;
+  /** How many generate→review attempts were made. */
+  attempts: number;
+  /** Per-criterion scores (0–100). */
+  criteria: Partial<Record<ReviewCriterion, number>>;
+  /** Specific problems the Director flagged on the final creative. */
+  issues: string[];
+  /** What was improved across regenerations to reach approval. */
+  improvements_made: string[];
+  /** Why the Director approved (or, when held, why it was rejected). */
+  reasons: string[];
+  /** Whether the creative matched the brief / audience / platform. */
+  matched: {
+    brief: boolean;
+    audience: boolean;
+    platform: boolean;
+  };
+  reviewed_at: string;
+}
+
+export function scoreColor(score: number): string {
+  if (score >= DIRECTOR_PASS_THRESHOLD) return "text-emerald-600";
+  if (score >= 60) return "text-amber-600";
+  return "text-red-600";
+}
