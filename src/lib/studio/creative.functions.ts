@@ -8,6 +8,7 @@ import { buildCreativePrompt, platformByValue } from "./brand";
 import {
   DIRECTOR_MAX_ATTEMPTS,
   DIRECTOR_PASS_THRESHOLD,
+  DIRECTOR_STATUS,
   type DirectorReport,
 } from "./creative/report";
 
@@ -327,6 +328,7 @@ export const generateCreative = createServerFn({ method: "POST" })
     let feedback: string | undefined;
     const improvements: string[] = [];
     let attemptsRun = 0;
+    let reviewUnavailable = false;
 
     for (let attempt = 0; attempt < DIRECTOR_MAX_ATTEMPTS; attempt++) {
       attemptsRun = attempt + 1;
@@ -352,10 +354,13 @@ export const generateCreative = createServerFn({ method: "POST" })
         campaignObjective: campaignCtx.objective,
       });
 
-      // Review unavailable (no key / model error): accept the first candidate.
+      // Review could NOT run (timeout / model / config error) even after the
+      // reviewer's own retries. Keep the candidate image so work isn't lost, but
+      // NEVER fake an approval — flag it for manual review and stop.
       if (!review) {
         bytes = candidate;
         bestReview = null;
+        reviewUnavailable = true;
         break;
       }
 
@@ -381,26 +386,34 @@ export const generateCreative = createServerFn({ method: "POST" })
 
     if (!bytes) throw new Error("The AI did not return an image. Try a clearer brief.");
 
-    // Assemble the Director Approval report + status.
+    // Assemble the honest Director Approval report + status. There is NO
+    // fake-approve path: a creative is only "approved" when the Director
+    // actually reviewed it AND it passed the gate.
+    const reviewed = !reviewUnavailable && bestReview !== null;
     const report: DirectorReport = {
-      score: bestReview ? bestReview.score : 100,
-      pass: bestReview ? bestReview.pass : true,
+      score: reviewed ? bestReview!.score : 0,
+      pass: reviewed ? bestReview!.pass : false,
       attempts: attemptsRun,
-      criteria: bestReview ? bestReview.criteria : {},
-      issues: bestReview ? bestReview.issues : [],
+      criteria: reviewed ? bestReview!.criteria : {},
+      issues: reviewed ? bestReview!.issues : [],
       improvements_made: improvements.slice(0, 8),
-      reasons: bestReview
-        ? bestReview.reasons
-        : ["Director review unavailable — accepted without scoring."],
+      reasons: reviewed
+        ? bestReview!.reasons
+        : ["Director review could not run — needs manual review."],
       matched: {
-        brief: bestReview ? (bestReview.criteria.brief_match ?? 0) >= 60 : true,
-        audience: bestReview ? (bestReview.criteria.audience_fit ?? 0) >= 60 : true,
-        platform: bestReview ? (bestReview.criteria.platform_suitability ?? 0) >= 60 : true,
+        brief: reviewed ? (bestReview!.criteria.brief_match ?? 0) >= 60 : false,
+        audience: reviewed ? (bestReview!.criteria.audience_fit ?? 0) >= 60 : false,
+        platform: reviewed ? (bestReview!.criteria.platform_suitability ?? 0) >= 60 : false,
       },
       reviewed_at: new Date().toISOString(),
     };
-    // No creative enters the Library unless it passed the Director's gate.
-    const directorStatus = report.pass ? "approved" : "held";
+    // Library = approved only. Reviewed-but-failed → held. Never-reviewed →
+    // review_unavailable. Neither held nor unavailable can silently ship.
+    const directorStatus = reviewed
+      ? report.pass
+        ? DIRECTOR_STATUS.APPROVED
+        : DIRECTOR_STATUS.HELD
+      : DIRECTOR_STATUS.REVIEW_UNAVAILABLE;
 
     const path = `creatives/${userId}/${crypto.randomUUID()}.png`;
 

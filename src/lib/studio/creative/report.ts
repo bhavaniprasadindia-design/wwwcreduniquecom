@@ -11,6 +11,33 @@ export const DIRECTOR_PASS_THRESHOLD = 80;
 /** Maximum generate → review attempts before a creative is held. */
 export const DIRECTOR_MAX_ATTEMPTS = 3;
 
+/**
+ * Canonical Director verdict statuses persisted on `studio_assets.director_status`.
+ * - approved           → passed the gate (≥ threshold, no logo overlap). Library-ready.
+ * - held               → reviewed and FAILED the gate after retries. Needs attention.
+ * - review_unavailable → the gate could NOT run (timeout / model / config error).
+ *                        NEVER silently approved — needs a manual review.
+ */
+export const DIRECTOR_STATUS = {
+  APPROVED: "approved",
+  HELD: "held",
+  REVIEW_UNAVAILABLE: "review_unavailable",
+} as const;
+
+export type DirectorStatus = (typeof DIRECTOR_STATUS)[keyof typeof DIRECTOR_STATUS];
+
+/** Only genuinely approved creatives are shown in the shippable Library. */
+export function isLibraryReady(status: string): boolean {
+  return status === DIRECTOR_STATUS.APPROVED;
+}
+
+/** Held or un-reviewed creatives must surface in a "Needs attention" strip. */
+export function needsAttention(status: string): boolean {
+  return (
+    status === DIRECTOR_STATUS.HELD || status === DIRECTOR_STATUS.REVIEW_UNAVAILABLE
+  );
+}
+
 /** The criteria the Director scores, in priority order. */
 export const REVIEW_CRITERIA = [
   "brief_match",

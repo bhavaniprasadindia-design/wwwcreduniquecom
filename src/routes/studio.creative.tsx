@@ -35,6 +35,9 @@ import {
 import {
   CRITERION_LABEL,
   DIRECTOR_PASS_THRESHOLD,
+  DIRECTOR_STATUS,
+  isLibraryReady,
+  needsAttention,
   scoreColor,
   type DirectorReport,
   type ReviewCriterion,
@@ -259,15 +262,15 @@ function CreativeStudioPage() {
     [assets, onlyThisPackage, activePostId],
   );
 
-  // The Library shows only Director-approved creatives. Anything the Director
-  // held (failed its gate after retries) waits in a separate "Needs attention"
-  // strip so it never silently ships.
+  // The Library shows only genuinely Director-approved creatives. Anything the
+  // Director held (failed its gate) OR could not review waits in a separate
+  // "Needs attention" strip so nothing un-approved silently ships.
   const approvedAssets = useMemo(
-    () => visibleAssets.filter((a) => a.director_status !== "held"),
+    () => visibleAssets.filter((a) => isLibraryReady(a.director_status)),
     [visibleAssets],
   );
   const heldAssets = useMemo(
-    () => visibleAssets.filter((a) => a.director_status === "held"),
+    () => visibleAssets.filter((a) => needsAttention(a.director_status)),
     [visibleAssets],
   );
 
@@ -282,7 +285,7 @@ function CreativeStudioPage() {
     }
     setGenerating(true);
     try {
-      await genFn({
+      const asset = await genFn({
         data: {
           creative_type: creativeType as never,
           prompt: prompt.trim(),
@@ -293,7 +296,15 @@ function CreativeStudioPage() {
           post_id: activePostId || undefined,
         },
       });
-      toast.success("Creative generated");
+      if (asset.director_status === DIRECTOR_STATUS.APPROVED) {
+        toast.success(`Director approved (${asset.director_score ?? "—"}/100)`);
+      } else if (asset.director_status === DIRECTOR_STATUS.REVIEW_UNAVAILABLE) {
+        toast.warning(
+          "Generated, but the Director review could not run — held for manual review.",
+        );
+      } else {
+        toast.warning("Generated, but the Director held it — see Needs attention.");
+      }
       setPrompt("");
       await loadAssets();
     } catch (e) {
@@ -915,13 +926,15 @@ function CreativeStudioPage() {
           <div className="mb-2 flex items-center gap-1.5">
             <AlertTriangle className="h-4 w-4 text-red-600" />
             <p className="text-sm font-semibold text-red-700">
-              Needs attention — held by the Director ({heldAssets.length})
+              Needs attention — held or unreviewed ({heldAssets.length})
             </p>
           </div>
           <p className="mb-3 text-xs text-muted-foreground">
-            These creatives did not pass the Director's quality gate after retries, so they are kept
-            out of the Library. Review the report and regenerate.
+            These creatives either did not pass the Director's quality gate after retries, or the
+            Director review could not run — so they are kept out of the Library. Review the report
+            and regenerate.
           </p>
+
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {heldAssets.map((asset) => {
               const busy = busyId === asset.id;
@@ -1152,24 +1165,36 @@ function DirectorApprovalPanel({
   status: string;
   report: DirectorReport | null;
 }) {
-  const held = status === "held";
-  const shown = score ?? report?.score ?? null;
+  const unavailable = status === DIRECTOR_STATUS.REVIEW_UNAVAILABLE;
+  const held = status === DIRECTOR_STATUS.HELD;
+  // Don't show a fabricated 0/100 for never-reviewed creatives.
+  const shown = unavailable ? null : (score ?? report?.score ?? null);
   const criteria = report?.criteria ?? {};
   const criteriaEntries = Object.entries(criteria) as [ReviewCriterion, number][];
 
+  const headline = unavailable
+    ? "Needs manual review"
+    : held
+      ? "Director held"
+      : "Director approved";
+  const toneBorder = unavailable
+    ? "border-amber-200 bg-amber-50/60"
+    : held
+      ? "border-red-200 bg-red-50/60"
+      : "border-emerald-200 bg-emerald-50/60";
+  const toneIcon = unavailable
+    ? "text-amber-600"
+    : held
+      ? "text-red-600"
+      : "text-emerald-600";
+
   return (
     <Collapsible>
-      <div
-        className={`rounded-md border p-2 ${
-          held ? "border-red-200 bg-red-50/60" : "border-emerald-200 bg-emerald-50/60"
-        }`}
-      >
+      <div className={`rounded-md border p-2 ${toneBorder}`}>
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5">
-            <Award className={`h-3.5 w-3.5 ${held ? "text-red-600" : "text-emerald-600"}`} />
-            <span className="text-[11px] font-semibold">
-              {held ? "Director held" : "Director approved"}
-            </span>
+            <Award className={`h-3.5 w-3.5 ${toneIcon}`} />
+            <span className="text-[11px] font-semibold">{headline}</span>
           </div>
           <div className="flex items-center gap-1.5">
             {shown !== null && (
@@ -1182,6 +1207,7 @@ function DirectorApprovalPanel({
             </CollapsibleTrigger>
           </div>
         </div>
+
 
         {report?.reasons && report.reasons.length > 0 && (
           <p className="mt-1 line-clamp-2 text-[10px] text-muted-foreground">
