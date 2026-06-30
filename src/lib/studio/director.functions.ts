@@ -248,6 +248,9 @@ export const generateDirectorBrief = createServerFn({ method: "POST" })
       "For director_checklist, answer these questions for this campaign: objective, audience, pain point, campaign angle, platforms, content mix, creative style, compliance, brand fit, and what to learn/measure.",
     ].join("\n");
 
+    // Feed real, past-campaign performance back into the brief (learning loop).
+    const performanceLessons = await loadPerformanceLessons(supabase);
+
     const userPrompt = [
       "=== BRAND VOICE ===",
       brandVoice,
@@ -264,11 +267,18 @@ export const generateDirectorBrief = createServerFn({ method: "POST" })
       `Languages: ${assetsByCat("language")}`,
       `Offers: ${assetsByCat("offer")}`,
       `Campaign types: ${assetsByCat("campaign_type")}`,
+      ...(performanceLessons
+        ? [
+            "=== WHAT'S WORKED SO FAR (from our own past results — prefer these) ===",
+            performanceLessons,
+          ]
+        : []),
       "=== THIS CAMPAIGN ===",
       briefInputs,
       "",
       "Produce the strategy brief now as the JSON object.",
     ].join("\n");
+
 
     const { aiChatJson } = await import("./ai-gateway.server");
     const parsed = await aiChatJson({
