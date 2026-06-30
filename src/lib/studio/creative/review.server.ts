@@ -198,7 +198,8 @@ export async function reviewCreative(
 
       if (!res.ok) {
         const detail = (await res.text().catch(() => "")).slice(0, 200);
-        console.error("[review] creative-director review failed:", res.status, detail);
+        const { logStudioFailure } = await import("../ai-gateway.server");
+        logStudioFailure("creative", "directorReview", `HTTP ${res.status}: ${detail}`);
         // 429 (rate limit) and 5xx (incl. 524 gateway timeout) are transient.
         const retryable = res.status === 429 || res.status >= 500;
         return { ok: false, retryable };
