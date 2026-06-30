@@ -22,7 +22,15 @@ import {
   type ReviewCriterion,
 } from "./report";
 
-const REVIEW_MODEL = "google/gemini-2.5-pro";
+// Fast, multimodal Director. gemini-2.5-pro is a reasoning model that routinely
+// times out (Cloudflare 524) when judging a full-resolution creative on the edge
+// worker — when that happens the review silently returns null and EVERY creative
+// is auto-approved with no real gate and no logo-collision check. gemini-3-flash
+// is vision-capable and answers in ~2s, so the Director gate actually runs.
+const REVIEW_MODEL = "google/gemini-3-flash-preview";
+
+/** Hard cap so a slow review fails fast instead of hanging the whole worker. */
+const REVIEW_TIMEOUT_MS = 60_000;
 
 export interface CreativeReview {
   /** true = approved to ship; false = has a blocking problem. */
