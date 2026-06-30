@@ -39,6 +39,7 @@ import { Route as StudioCreativeRouteImport } from './routes/studio.creative'
 import { Route as StudioContentRouteImport } from './routes/studio.content'
 import { Route as StudioCalendarRouteImport } from './routes/studio.calendar'
 import { Route as StudioBrandRouteImport } from './routes/studio.brand'
+import { Route as StudioAssetsRouteImport } from './routes/studio.assets'
 import { Route as EmailUnsubscribeRouteImport } from './routes/email/unsubscribe'
 import { Route as LovableEmailSuppressionRouteImport } from './routes/lovable/email/suppression'
 import { Route as ApiPublicLeadsRouteImport } from './routes/api/public/leads'
@@ -203,6 +204,11 @@ const StudioBrandRoute = StudioBrandRouteImport.update({
   path: '/brand',
   getParentRoute: () => StudioRoute,
 } as any)
+const StudioAssetsRoute = StudioAssetsRouteImport.update({
+  id: '/assets',
+  path: '/assets',
+  getParentRoute: () => StudioRoute,
+} as any)
 const EmailUnsubscribeRoute = EmailUnsubscribeRouteImport.update({
   id: '/email/unsubscribe',
   path: '/email/unsubscribe',
@@ -267,6 +273,7 @@ export interface FileRoutesByFullPath {
   '/terms': typeof TermsRoute
   '/working-capital-funding-hyderabad': typeof WorkingCapitalFundingHyderabadRoute
   '/email/unsubscribe': typeof EmailUnsubscribeRoute
+  '/studio/assets': typeof StudioAssetsRoute
   '/studio/brand': typeof StudioBrandRoute
   '/studio/calendar': typeof StudioCalendarRoute
   '/studio/content': typeof StudioContentRoute
@@ -306,6 +313,7 @@ export interface FileRoutesByTo {
   '/terms': typeof TermsRoute
   '/working-capital-funding-hyderabad': typeof WorkingCapitalFundingHyderabadRoute
   '/email/unsubscribe': typeof EmailUnsubscribeRoute
+  '/studio/assets': typeof StudioAssetsRoute
   '/studio/brand': typeof StudioBrandRoute
   '/studio/calendar': typeof StudioCalendarRoute
   '/studio/content': typeof StudioContentRoute
@@ -347,6 +355,7 @@ export interface FileRoutesById {
   '/terms': typeof TermsRoute
   '/working-capital-funding-hyderabad': typeof WorkingCapitalFundingHyderabadRoute
   '/email/unsubscribe': typeof EmailUnsubscribeRoute
+  '/studio/assets': typeof StudioAssetsRoute
   '/studio/brand': typeof StudioBrandRoute
   '/studio/calendar': typeof StudioCalendarRoute
   '/studio/content': typeof StudioContentRoute
@@ -389,6 +398,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/working-capital-funding-hyderabad'
     | '/email/unsubscribe'
+    | '/studio/assets'
     | '/studio/brand'
     | '/studio/calendar'
     | '/studio/content'
@@ -428,6 +438,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/working-capital-funding-hyderabad'
     | '/email/unsubscribe'
+    | '/studio/assets'
     | '/studio/brand'
     | '/studio/calendar'
     | '/studio/content'
@@ -468,6 +479,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/working-capital-funding-hyderabad'
     | '/email/unsubscribe'
+    | '/studio/assets'
     | '/studio/brand'
     | '/studio/calendar'
     | '/studio/content'
@@ -730,6 +742,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StudioBrandRouteImport
       parentRoute: typeof StudioRoute
     }
+    '/studio/assets': {
+      id: '/studio/assets'
+      path: '/assets'
+      fullPath: '/studio/assets'
+      preLoaderRoute: typeof StudioAssetsRouteImport
+      parentRoute: typeof StudioRoute
+    }
     '/email/unsubscribe': {
       id: '/email/unsubscribe'
       path: '/email/unsubscribe'
@@ -790,6 +809,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface StudioRouteChildren {
+  StudioAssetsRoute: typeof StudioAssetsRoute
   StudioBrandRoute: typeof StudioBrandRoute
   StudioCalendarRoute: typeof StudioCalendarRoute
   StudioContentRoute: typeof StudioContentRoute
@@ -807,6 +827,7 @@ interface StudioRouteChildren {
 }
 
 const StudioRouteChildren: StudioRouteChildren = {
+  StudioAssetsRoute: StudioAssetsRoute,
   StudioBrandRoute: StudioBrandRoute,
   StudioCalendarRoute: StudioCalendarRoute,
   StudioContentRoute: StudioContentRoute,
