@@ -1,0 +1,202 @@
+/**
+ * Shared Lovable AI Gateway helper (server-only).
+ *
+ * Every Studio module (Research, Content, Creative, Director) previously
+ * repeated the same inline fetch + 429/402/error mapping + JSON-parse fallback.
+ * Those copies drifted and none of them had a timeout, so a hung gateway could
+ * stall the whole worker. This module centralises:
+ *   - one consistent error surface (rate-limit / credits / generic),
+ *   - a hard request timeout (no more silent hangs),
+ *   - safe JSON parsing for chat responses, and
+ *   - structured failure logging for production observability.
+ *
+ * `.server.ts` filename → stripped from the client bundle by import protection.
+ * Import it dynamically inside server-function handlers.
+ */
+
+const GATEWAY_BASE = "https://ai.gateway.lovable.dev/v1";
+
+/** Default hard timeout so a slow/hung gateway fails fast instead of hanging. */
+const DEFAULT_TIMEOUT_MS = 60_000;
+
+/** Error thrown for any AI-gateway failure, carrying the HTTP status when known. */
+export class AiGatewayError extends Error {
+  status?: number;
+  constructor(message: string, status?: number) {
+    super(message);
+    this.name = "AiGatewayError";
+    this.status = status;
+  }
+}
+
+/**
+ * Structured server-side failure log. Always includes the module + operation so
+ * production issues can be traced. Never logs secrets (callers pass no keys).
+ */
+export function logStudioFailure(
+  module: string,
+  operation: string,
+  error: unknown,
+  extra?: Record<string, unknown>,
+): void {
+  const message = error instanceof Error ? error.message : String(error);
+  const status =
+    error instanceof AiGatewayError && error.status ? ` status=${error.status}` : "";
+  const detail = extra && Object.keys(extra).length ? ` ${JSON.stringify(extra)}` : "";
+  console.error(`[studio:${module}] ${operation} failed${status}: ${message}${detail}`);
+}
+
+/** Map a non-OK gateway response to a clear, user-facing message. */
+function messageForStatus(status: number, body: string): string {
+  if (status === 429)
+    return "AI is rate-limited right now. Please try again in a moment.";
+  if (status === 402) return "AI credits are exhausted. Add credits to continue.";
+  return `AI error ${status}: ${body.slice(0, 300)}`;
+}
+
+/** Parse model JSON output, tolerating markdown fences / surrounding prose. */
+export function safeJsonParse(content: string): unknown {
+  try {
+    return JSON.parse(content);
+  } catch {
+    const match = content.match(/\{[\s\S]*\}/);
+    if (match) {
+      try {
+        return JSON.parse(match[0]);
+      } catch {
+        return {};
+      }
+    }
+    return {};
+  }
+}
+
+async function gatewayFetch(
+  path: string,
+  apiKey: string,
+  body: unknown,
+  module: string,
+  operation: string,
+  timeoutMs: number,
+  externalSignal?: AbortSignal,
+): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  if (externalSignal) {
+    if (externalSignal.aborted) controller.abort();
+    else externalSignal.addEventListener("abort", () => controller.abort(), { once: true });
+  }
+
+  let res: Response;
+  try {
+    res = await fetch(`${GATEWAY_BASE}${path}`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(body),
+      signal: controller.signal,
+    });
+  } catch (e) {
+    const aborted = (e as Error)?.name === "AbortError";
+    const err = new AiGatewayError(
+      aborted
+        ? "AI request timed out. Please try again."
+        : `AI request failed: ${(e as Error).message}`,
+    );
+    logStudioFailure(module, operation, err);
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
+
+  if (!res.ok) {
+    const text = await res.text().catch(() => "");
+    const err = new AiGatewayError(messageForStatus(res.status, text), res.status);
+    logStudioFailure(module, operation, err, { body: text.slice(0, 300) });
+    throw err;
+  }
+
+  return res;
+}
+
+/**
+ * Run a chat completion that returns a JSON object, with consistent error
+ * handling, timeout and safe parsing. Returns the parsed object (or `{}` when
+ * the model returns unparseable output — callers normalise the shape).
+ */
+export async function aiChatJson(opts: {
+  apiKey: string;
+  model: string;
+  system: string;
+  user: string;
+  module: string;
+  operation: string;
+  timeoutMs?: number;
+  signal?: AbortSignal;
+}): Promise<unknown> {
+  const res = await gatewayFetch(
+    "/chat/completions",
+    opts.apiKey,
+    {
+      model: opts.model,
+      messages: [
+        { role: "system", content: opts.system },
+        { role: "user", content: opts.user },
+      ],
+      response_format: { type: "json_object" },
+    },
+    opts.module,
+    opts.operation,
+    opts.timeoutMs ?? DEFAULT_TIMEOUT_MS,
+    opts.signal,
+  );
+
+  const payload = (await res.json()) as {
+    choices?: { message?: { content?: string } }[];
+  };
+  const content = payload.choices?.[0]?.message?.content ?? "";
+  return safeJsonParse(content);
+}
+
+/**
+ * Generate a single image and return the raw decoded bytes, with consistent
+ * error handling and timeout. Callers do any post-processing (e.g. brand logo).
+ */
+export async function aiGenerateImageBytes(opts: {
+  apiKey: string;
+  model: string;
+  prompt: string;
+  size: string;
+  quality?: string;
+  module: string;
+  operation: string;
+  timeoutMs?: number;
+  signal?: AbortSignal;
+}): Promise<Uint8Array> {
+  const res = await gatewayFetch(
+    "/images/generations",
+    opts.apiKey,
+    {
+      model: opts.model,
+      prompt: opts.prompt,
+      size: opts.size,
+      quality: opts.quality ?? "low",
+      n: 1,
+    },
+    opts.module,
+    opts.operation,
+    opts.timeoutMs ?? DEFAULT_TIMEOUT_MS,
+    opts.signal,
+  );
+
+  const payload = (await res.json()) as { data?: { b64_json?: string }[] };
+  const b64 = payload.data?.[0]?.b64_json;
+  if (!b64) {
+    const err = new AiGatewayError("The AI did not return an image. Try a clearer brief.");
+    logStudioFailure(opts.module, opts.operation, err);
+    throw err;
+  }
+  return Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+}
