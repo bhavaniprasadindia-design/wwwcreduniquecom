@@ -19,6 +19,7 @@ import {
   listPlatformConnections,
   setAutoPublish,
   disconnectPlatform,
+  refreshMetaToken,
 } from "@/lib/studio/connections.functions";
 import {
   PLATFORM_WIZARDS,
