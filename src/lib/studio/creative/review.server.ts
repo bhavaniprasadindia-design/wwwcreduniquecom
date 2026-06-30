@@ -21,6 +21,7 @@ import {
   REVIEW_CRITERIA,
   type ReviewCriterion,
 } from "./report";
+import { clampScore } from "../score";
 
 // Fast, multimodal Director. gemini-2.5-pro is a reasoning model that routinely
 // times out (Cloudflare 524) when judging a full-resolution creative on the edge
