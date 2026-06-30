@@ -114,6 +114,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "icon", type: "image/png", sizes: "32x32", href: "/favicon-32x32.png" },
       { rel: "apple-touch-icon", sizes: "180x180", href: "/apple-touch-icon.png" },
       { rel: "manifest", href: "/site.webmanifest" },
+      // Calendly popup widget stylesheet — powers the in-page booking popup
+      // opened by the "Free Consultation" buttons (openCalendly in contact.ts).
+      { rel: "stylesheet", href: "https://assets.calendly.com/assets/external/widget.css" },
     ],
     scripts: [
       // Meta Pixel base code (frontend only). Initialises the pixel; PageView
