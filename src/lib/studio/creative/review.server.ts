@@ -75,11 +75,8 @@ function toBase64(bytes: Uint8Array): string {
   return btoa(binary);
 }
 
-function clampScore(n: unknown): number {
-  return typeof n === "number" && Number.isFinite(n)
-    ? Math.max(0, Math.min(100, Math.round(n)))
-    : 0;
-}
+
+
 
 function safeParse(text: string): CreativeReview | null {
   // Models sometimes wrap JSON in ```json fences or prose — extract the object.
