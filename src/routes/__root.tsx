@@ -15,8 +15,10 @@ import { META_PIXEL_BASE_SNIPPET, trackPageView } from "@/lib/meta-pixel";
 import {
   GA4_BASE_SNIPPET,
   GA4_MEASUREMENT_ID,
+  GOOGLE_ADS_CONFIG_SNIPPET,
   trackPageView as trackGa4PageView,
 } from "@/lib/ga4";
+import { FloatingContactBar } from "@/components/layout/FloatingContactBar";
 
 function NotFoundComponent() {
   return (
@@ -122,6 +124,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       // in-app tracker so SPA navigations are counted without duplicates.
       { src: `https://www.googletagmanager.com/gtag/js?id=${GA4_MEASUREMENT_ID}`, async: true },
       { children: GA4_BASE_SNIPPET },
+      // Google Ads tag — registers the AW- conversion id on the shared gtag
+      // loader. Empty (no script) until a Google Ads id is pasted into ga4.ts.
+      ...(GOOGLE_ADS_CONFIG_SNIPPET ? [{ children: GOOGLE_ADS_CONFIG_SNIPPET }] : []),
     ],
   }),
   shellComponent: RootShell,
@@ -157,11 +162,16 @@ function AnalyticsPageView() {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  // Hide the floating contact bar inside the internal Marketing Studio and on
+  // auth screens — it's a public-site conversion tool only.
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const hideContactBar = pathname.startsWith("/studio") || pathname.startsWith("/login");
 
   return (
     <QueryClientProvider client={queryClient}>
       <AnalyticsPageView />
       <Outlet />
+      {!hideContactBar && <FloatingContactBar />}
     </QueryClientProvider>
   );
 }
