@@ -50,6 +50,7 @@ import {
 } from "@/components/ui/collapsible";
 import { StudioPageHeader } from "@/components/studio/StudioPageHeader";
 import { StudioNextStep } from "@/components/studio/StudioNextStep";
+import { DirectorApprovalPanel } from "@/components/studio/DirectorApprovalPanel";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
