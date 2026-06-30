@@ -118,8 +118,8 @@ export const STUDIO_NAV: StudioNavItem[] = [
     label: "Leads",
     to: "/studio/leads",
     icon: "Target",
-    status: "soon",
-    description: "Source-tagged enquiries flowing into your existing database and Google Sheet.",
+    status: "active",
+    description: "Manage every enquiry live from your Google Sheet — search, filter, call, WhatsApp, email and move leads through your pipeline.",
   },
   {
     label: "Marketing Intelligence",
