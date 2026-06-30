@@ -11,6 +11,7 @@ import {
   MessageCircle,
   Phone,
   CheckCircle2,
+  CalendarCheck,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Header } from "@/components/layout/Header";
