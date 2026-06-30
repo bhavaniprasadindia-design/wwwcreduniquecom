@@ -1,14 +1,15 @@
 /**
  * LinkedIn Page adapter — via the Lovable connector gateway (UGC Posts API).
  *
- * Posts to a LinkedIn Organization (Company Page) feed. Uses the gateway so
- * OAuth tokens refresh automatically. Active once the LinkedIn connector is
- * connected AND the organization id is set.
+ * Posts to a LinkedIn Organization (Company Page) feed. The current managed
+ * connector exposes member posting by default; Page publishing must stay off
+ * unless organization posting has been explicitly enabled for the connector.
  *
  * Required secrets:
  *  - LINKEDIN_API_KEY   injected automatically by the LinkedIn connector
  *  - LINKEDIN_ORG_ID    the numeric Organization ID for the Company Page
  *  - LOVABLE_API_KEY    present by default (gateway auth)
+ *  - LINKEDIN_PAGE_PUBLISH_ENABLED=true when org posting scope is available
  */
 import {
   type PlatformAdapter,
@@ -31,8 +32,8 @@ export const linkedinAdapter: PlatformAdapter = {
   id: "linkedin",
   label: "LinkedIn Page",
   studioKeys: ["linkedin"],
-  requiredSecrets: ["LINKEDIN_API_KEY", "LINKEDIN_ORG_ID"],
-  isConfigured: () => hasCreds(REQUIRED),
+  requiredSecrets: ["LINKEDIN_API_KEY", "LINKEDIN_ORG_ID", "LINKEDIN_PAGE_PUBLISH_ENABLED"],
+  isConfigured: () => hasCreds(REQUIRED) && getCred("LINKEDIN_PAGE_PUBLISH_ENABLED") === "true",
   async publish(ctx: PublishContext): Promise<PublishResult> {
     const lovableKey = getCred("LOVABLE_API_KEY")!;
     const connKey = getCred("LINKEDIN_API_KEY")!;
