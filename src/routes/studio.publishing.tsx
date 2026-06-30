@@ -28,6 +28,7 @@ import {
   markManualTargetDone,
 } from "@/lib/studio/publishing.functions";
 import { StudioPageHeader } from "@/components/studio/StudioPageHeader";
+import { StudioNextStep } from "@/components/studio/StudioNextStep";
 import { PublishReviewDialog } from "@/components/studio/PublishReviewDialog";
 import {
   RecordResultsDialog,
@@ -768,6 +769,12 @@ function PublishingPage() {
         post={recordFor}
         existing={recordFor ? metricsByPost.get(recordFor.id) ?? [] : []}
         onSaved={load}
+      />
+      <StudioNextStep
+        steps={[
+          { to: "/studio/leads", label: "Leads", hint: "See the enquiries your posts generate" },
+          { to: "/studio/learning", label: "Marketing Intelligence", hint: "Record results and learn what works" },
+        ]}
       />
     </div>
   );

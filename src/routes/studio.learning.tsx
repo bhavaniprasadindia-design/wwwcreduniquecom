@@ -14,6 +14,7 @@ import {
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { StudioPageHeader } from "@/components/studio/StudioPageHeader";
+import { StudioNextStep } from "@/components/studio/StudioNextStep";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -120,6 +121,13 @@ function LearningPage() {
           </TabsContent>
         </Tabs>
       )}
+      <StudioNextStep
+        title="Close the loop"
+        steps={[
+          { to: "/studio/research", label: "Trend Research", hint: "Feed these insights into your next campaign" },
+          { to: "/studio/leads", label: "Leads", hint: "Review the enquiries behind these numbers" },
+        ]}
+      />
     </div>
   );
 }
