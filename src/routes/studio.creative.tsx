@@ -114,6 +114,7 @@ function CreativeStudioPage() {
   const recordFn = useServerFn(recordUploadedAsset);
   const linkFn = useServerFn(setAssetPost);
   const deleteFn = useServerFn(deleteCreativeAsset);
+  const connFn = useServerFn(listPlatformConnections);
 
   const [posts, setPosts] = useState<PostOption[]>([]);
   const [activePostId, setActivePostId] = useState<string>(search.post_id ?? "");
