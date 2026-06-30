@@ -280,45 +280,23 @@ export const generateCreative = createServerFn({ method: "POST" })
     const { applyBrandLogo } = await import("./creative/overlay.server");
     const { reviewCreative } = await import("./creative/review.server");
 
+    const { aiGenerateImageBytes } = await import("./ai-gateway.server");
+
     // Generate one finished (logo-composited) creative for a given prompt.
     const generateOne = async (promptText: string): Promise<Uint8Array> => {
-      let res: Response;
-      try {
-        res = await fetch("https://ai.gateway.lovable.dev/v1/images/generations", {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${apiKey}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            model: "openai/gpt-image-2",
-            prompt: promptText,
-            size: aspect.size,
-            quality: "low",
-            n: 1,
-          }),
-        });
-      } catch (e) {
-        throw new Error(`AI request failed: ${(e as Error).message}`);
-      }
-
-      if (res.status === 429)
-        throw new Error("AI is rate-limited right now. Please try again in a moment.");
-      if (res.status === 402)
-        throw new Error("AI credits are exhausted. Add credits to continue.");
-      if (!res.ok) {
-        const body = await res.text().catch(() => "");
-        throw new Error(`AI error ${res.status}: ${body.slice(0, 300)}`);
-      }
-
-      const payload = (await res.json()) as { data?: { b64_json?: string }[] };
-      const b64 = payload.data?.[0]?.b64_json;
-      if (!b64) throw new Error("The AI did not return an image. Try a clearer brief.");
-
-      const rawBytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+      const rawBytes = await aiGenerateImageBytes({
+        apiKey,
+        model: "openai/gpt-image-2",
+        prompt: promptText,
+        size: aspect.size,
+        quality: "low",
+        module: "creative",
+        operation: "generateImage",
+      });
       // Brand lock: composite the OFFICIAL CredUnique logo into the top-left.
       return applyBrandLogo(rawBytes);
     };
+
 
     // Creative Director gate: generate → Director review → if it fails the
     // quality threshold, regenerate with specific corrective feedback, up to the
