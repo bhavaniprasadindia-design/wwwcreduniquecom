@@ -292,8 +292,7 @@ export function computeHealth(
 }
 
 function clamp(n: number): number {
-  if (!Number.isFinite(n)) return 0;
-  return Math.max(0, Math.min(100, Math.round(n)));
+  return clampScore(n);
 }
 
 function stageScore(state: StageState): number | null {
