@@ -35,6 +35,9 @@ import {
 import {
   CRITERION_LABEL,
   DIRECTOR_PASS_THRESHOLD,
+  DIRECTOR_STATUS,
+  isLibraryReady,
+  needsAttention,
   scoreColor,
   type DirectorReport,
   type ReviewCriterion,
