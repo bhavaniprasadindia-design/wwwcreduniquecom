@@ -124,6 +124,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       // in-app tracker so SPA navigations are counted without duplicates.
       { src: `https://www.googletagmanager.com/gtag/js?id=${GA4_MEASUREMENT_ID}`, async: true },
       { children: GA4_BASE_SNIPPET },
+      // Google Ads tag — registers the AW- conversion id on the shared gtag
+      // loader. Empty (no script) until a Google Ads id is pasted into ga4.ts.
+      ...(GOOGLE_ADS_CONFIG_SNIPPET ? [{ children: GOOGLE_ADS_CONFIG_SNIPPET }] : []),
     ],
   }),
   shellComponent: RootShell,
