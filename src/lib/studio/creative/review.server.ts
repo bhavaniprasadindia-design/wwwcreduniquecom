@@ -164,50 +164,67 @@ export async function reviewCreative(
     .join(" ");
 
   const dataUrl = `data:image/png;base64,${toBase64(pngBytes)}`;
-
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), REVIEW_TIMEOUT_MS);
-  try {
-    const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-      method: "POST",
-      signal: controller.signal,
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: REVIEW_MODEL,
-        messages: [
-          { role: "system", content: system },
-          {
-            role: "user",
-            content: [
-              { type: "text", text: briefLines },
-              { type: "image_url", image_url: { url: dataUrl } },
-            ],
-          },
+  const body = JSON.stringify({
+    model: REVIEW_MODEL,
+    messages: [
+      { role: "system", content: system },
+      {
+        role: "user",
+        content: [
+          { type: "text", text: briefLines },
+          { type: "image_url", image_url: { url: dataUrl } },
         ],
-      }),
-    });
+      },
+    ],
+  });
 
-    if (!res.ok) {
-      console.error(
-        "[review] creative-director review failed:",
-        res.status,
-        (await res.text().catch(() => "")).slice(0, 200),
-      );
-      return null;
+  // One review round-trip. Returns the verdict, or a {retryable} signal so the
+  // caller can distinguish a transient failure (worth retrying) from a hard one.
+  const attempt = async (): Promise<
+    { ok: true; review: CreativeReview | null } | { ok: false; retryable: boolean }
+  > => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), REVIEW_TIMEOUT_MS);
+    try {
+      const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+        method: "POST",
+        signal: controller.signal,
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          "Content-Type": "application/json",
+        },
+        body,
+      });
+
+      if (!res.ok) {
+        const detail = (await res.text().catch(() => "")).slice(0, 200);
+        console.error("[review] creative-director review failed:", res.status, detail);
+        // 429 (rate limit) and 5xx (incl. 524 gateway timeout) are transient.
+        const retryable = res.status === 429 || res.status >= 500;
+        return { ok: false, retryable };
+      }
+
+      const payload = (await res.json()) as {
+        choices?: { message?: { content?: string } }[];
+      };
+      const text = payload.choices?.[0]?.message?.content ?? "";
+      // A successful HTTP call that we simply can't parse is NOT retryable.
+      return { ok: true, review: safeParse(text) };
+    } catch (e) {
+      // AbortError (timeout) and network errors are transient.
+      console.error("[review] creative-director review error:", (e as Error).message);
+      return { ok: false, retryable: true };
+    } finally {
+      clearTimeout(timer);
     }
+  };
 
-    const payload = (await res.json()) as {
-      choices?: { message?: { content?: string } }[];
-    };
-    const text = payload.choices?.[0]?.message?.content ?? "";
-    return safeParse(text);
-  } catch (e) {
-    console.error("[review] creative-director review error:", (e as Error).message);
-    return null;
-  } finally {
-    clearTimeout(timer);
+  for (let i = 0; i < REVIEW_MAX_ATTEMPTS; i++) {
+    const result = await attempt();
+    if (result.ok) return result.review;
+    if (!result.retryable || i === REVIEW_MAX_ATTEMPTS - 1) return null;
+    // Exponential backoff before retrying a transient failure.
+    await new Promise((r) => setTimeout(r, REVIEW_RETRY_BASE_MS * 2 ** i));
   }
+  return null;
 }
