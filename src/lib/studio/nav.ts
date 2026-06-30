@@ -31,6 +31,13 @@ export const STUDIO_NAV: StudioNavItem[] = [
     description: "Services, brand voice, compliance rules, FAQs and top posts that ground every AI output.",
   },
   {
+    label: "Business Assets",
+    to: "/studio/assets",
+    icon: "Boxes",
+    status: "active",
+    description: "The single source of truth — loans, industries, cities, languages, offers and campaign types that every module reuses. Update once, and it flows everywhere.",
+  },
+  {
     label: "Trend Research",
     to: "/studio/research",
     icon: "TrendingUp",

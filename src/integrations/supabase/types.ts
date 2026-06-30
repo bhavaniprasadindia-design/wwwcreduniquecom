@@ -328,6 +328,51 @@ export type Database = {
           },
         ]
       }
+      studio_assets_library: {
+        Row: {
+          category: string
+          created_at: string
+          created_by: string | null
+          description: string | null
+          emoji: string | null
+          id: string
+          is_active: boolean
+          is_favorite: boolean
+          meta: Json
+          name: string
+          sort_order: number
+          updated_at: string
+        }
+        Insert: {
+          category: string
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          emoji?: string | null
+          id?: string
+          is_active?: boolean
+          is_favorite?: boolean
+          meta?: Json
+          name: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          emoji?: string | null
+          id?: string
+          is_active?: boolean
+          is_favorite?: boolean
+          meta?: Json
+          name?: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       studio_brand_profile: {
         Row: {
           brand_voice: string
