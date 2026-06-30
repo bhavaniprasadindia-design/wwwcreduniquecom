@@ -88,7 +88,7 @@ const oppVariant = (o: string) =>
   o === "High" ? "default" : o === "Medium" ? "secondary" : "outline";
 
 function selectionToParams(
-  sel: Record<AssetCategory, string[]>,
+  sel: Record<ResearchCat, string[]>,
   customTopic: string,
   depth: ResearchParams["depth"],
 ): ResearchParams {
@@ -104,7 +104,7 @@ function selectionToParams(
   };
 }
 
-function paramsToSelection(p: ResearchParams): Record<AssetCategory, string[]> {
+function paramsToSelection(p: ResearchParams): Record<ResearchCat, string[]> {
   return {
     loan: p.loans ?? [],
     industry: p.industries ?? [],
@@ -120,7 +120,7 @@ function TrendResearchPage() {
   const run = useServerFn(runTrendResearch);
 
   const [assets, setAssets] = useState<StudioAsset[]>([]);
-  const [selection, setSelection] = useState<Record<AssetCategory, string[]>>(
+  const [selection, setSelection] = useState<Record<ResearchCat, string[]>>(
     emptySelection(),
   );
   const [customTopic, setCustomTopic] = useState("");
@@ -171,7 +171,7 @@ function TrendResearchPage() {
     void load();
   }, []);
 
-  const toggle = (cat: AssetCategory, name: string) =>
+  const toggle = (cat: ResearchCat, name: string) =>>
     setSelection((s) => {
       const has = s[cat].includes(name);
       return { ...s, [cat]: has ? s[cat].filter((n) => n !== name) : [...s[cat], name] };
