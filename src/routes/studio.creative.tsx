@@ -30,7 +30,7 @@ import {
   CREATIVE_TEMPLATES,
   PLATFORM_FORMATS,
 } from "@/lib/studio/brand";
-import { ShieldCheck, ImageOff } from "lucide-react";
+import { ShieldCheck, ImageOff, Layers } from "lucide-react";
 import { StudioPageHeader } from "@/components/studio/StudioPageHeader";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -44,6 +44,16 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 export const Route = createFileRoute("/studio/creative")({
   validateSearch: (search: Record<string, unknown>) => ({
