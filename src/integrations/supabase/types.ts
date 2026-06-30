@@ -472,6 +472,57 @@ export type Database = {
         }
         Relationships: []
       }
+      studio_campaigns: {
+        Row: {
+          brief: Json | null
+          created_at: string
+          created_by: string
+          health: Json | null
+          id: string
+          inputs: Json
+          name: string
+          objective: string
+          priority: string
+          recommendation: string | null
+          stages: Json
+          status: string
+          trend_report_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          brief?: Json | null
+          created_at?: string
+          created_by: string
+          health?: Json | null
+          id?: string
+          inputs?: Json
+          name: string
+          objective: string
+          priority?: string
+          recommendation?: string | null
+          stages?: Json
+          status?: string
+          trend_report_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          brief?: Json | null
+          created_at?: string
+          created_by?: string
+          health?: Json | null
+          id?: string
+          inputs?: Json
+          name?: string
+          objective?: string
+          priority?: string
+          recommendation?: string | null
+          stages?: Json
+          status?: string
+          trend_report_id?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       studio_knowledge_base: {
         Row: {
           content: string
@@ -607,6 +658,7 @@ export type Database = {
       studio_posts: {
         Row: {
           asset_ids: string[]
+          campaign_id: string | null
           campaign_name: string | null
           created_at: string
           created_by: string | null
@@ -632,6 +684,7 @@ export type Database = {
         }
         Insert: {
           asset_ids?: string[]
+          campaign_id?: string | null
           campaign_name?: string | null
           created_at?: string
           created_by?: string | null
@@ -657,6 +710,7 @@ export type Database = {
         }
         Update: {
           asset_ids?: string[]
+          campaign_id?: string | null
           campaign_name?: string | null
           created_at?: string
           created_by?: string | null
