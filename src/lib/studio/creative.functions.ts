@@ -8,6 +8,7 @@ import { buildCreativePrompt, platformByValue } from "./brand";
 import {
   DIRECTOR_MAX_ATTEMPTS,
   DIRECTOR_PASS_THRESHOLD,
+  DIRECTOR_STATUS,
   type DirectorReport,
 } from "./creative/report";
 
