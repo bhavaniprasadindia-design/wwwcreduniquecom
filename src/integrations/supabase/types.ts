@@ -270,6 +270,11 @@ export type Database = {
           created_at: string
           created_by: string | null
           creative_type: string | null
+          director_pass: boolean | null
+          director_report: Json | null
+          director_reviewed_at: string | null
+          director_score: number | null
+          director_status: string
           height: number | null
           id: string
           mime_type: string | null
@@ -288,6 +293,11 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           creative_type?: string | null
+          director_pass?: boolean | null
+          director_report?: Json | null
+          director_reviewed_at?: string | null
+          director_score?: number | null
+          director_status?: string
           height?: number | null
           id?: string
           mime_type?: string | null
@@ -306,6 +316,11 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           creative_type?: string | null
+          director_pass?: boolean | null
+          director_report?: Json | null
+          director_reviewed_at?: string | null
+          director_score?: number | null
+          director_status?: string
           height?: number | null
           id?: string
           mime_type?: string | null
