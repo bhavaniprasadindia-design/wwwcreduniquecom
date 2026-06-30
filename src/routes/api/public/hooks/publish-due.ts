@@ -68,7 +68,7 @@ export const Route = createFileRoute("/api/public/hooks/publish-due")({
         }
 
         return new Response(
-          JSON.stringify({ ok: true, processed: results.length, results, ranAt: nowIso }),
+          JSON.stringify({ ok: true, processed: results.length, results, tokenRefresh, ranAt: nowIso }),
           { headers: { "Content-Type": "application/json" } },
         );
       },
