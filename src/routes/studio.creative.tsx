@@ -568,7 +568,108 @@ function CreativeStudioPage() {
             {generating ? "Generating…" : "Generate creative"}
           </Button>
         </div>
+
+        {/* Multi-platform batch generation */}
+        <div className="space-y-3 rounded-lg border border-dashed border-border bg-muted/30 p-4">
+          <div className="flex items-center gap-2">
+            <Layers className="h-4 w-4 text-primary" />
+            <h3 className="text-sm font-semibold">Generate for several platforms at once</h3>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            One design concept, rendered at each platform's correct size (feed, story, thumbnail).
+            Uses the same brief, loan topic, template & creative type above — one AI run per
+            selected platform, all linked to the working package.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {PLATFORM_FORMATS.map((p) => {
+              const active = batchPlatforms.includes(p.value);
+              return (
+                <button
+                  key={p.value}
+                  type="button"
+                  onClick={() => togglePlatform(p.value)}
+                  disabled={generating}
+                  className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
+                    active
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "border-border bg-background text-muted-foreground hover:border-primary/50 hover:text-foreground"
+                  } disabled:opacity-50`}
+                >
+                  {p.label}
+                </button>
+              );
+            })}
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setBatchPlatforms(PLATFORM_FORMATS.map((p) => p.value))}
+                disabled={generating}
+                className="text-xs font-medium text-primary hover:underline disabled:opacity-50"
+              >
+                Select all
+              </button>
+              {batchPlatforms.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setBatchPlatforms([])}
+                  disabled={generating}
+                  className="text-xs font-medium text-muted-foreground hover:underline disabled:opacity-50"
+                >
+                  Clear
+                </button>
+              )}
+              {batchProgress && (
+                <span className="text-xs text-muted-foreground">
+                  Generating {batchProgress.done + 1} of {batchProgress.total}…
+                </span>
+              )}
+            </div>
+            <Button
+              variant="secondary"
+              onClick={() => setConfirmOpen(true)}
+              disabled={
+                generating ||
+                logoReady === false ||
+                batchPlatforms.length === 0 ||
+                prompt.trim().length < 3
+              }
+              className="shrink-0"
+            >
+              {generating && batchProgress ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : (
+                <Layers className="mr-2 h-4 w-4" />
+              )}
+              Generate all creatives
+              {batchPlatforms.length > 0 ? ` (${batchPlatforms.length})` : ""}
+            </Button>
+          </div>
+        </div>
       </Card>
+
+      <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Generate {batchPlatforms.length} creatives?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will run {batchPlatforms.length} AI image generation
+              {batchPlatforms.length === 1 ? "" : "s"} — one for each selected platform — and uses{" "}
+              {batchPlatforms.length} image credit{batchPlatforms.length === 1 ? "" : "s"}. Each
+              creative is sized for its platform and linked to the working package.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={() => void runBatch()}>
+              Generate {batchPlatforms.length}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+
 
       {/* Upload */}
       <Card className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
