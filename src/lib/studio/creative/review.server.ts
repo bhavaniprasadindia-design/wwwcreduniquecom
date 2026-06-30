@@ -213,7 +213,8 @@ export async function reviewCreative(
       return { ok: true, review: safeParse(text) };
     } catch (e) {
       // AbortError (timeout) and network errors are transient.
-      console.error("[review] creative-director review error:", (e as Error).message);
+      const { logStudioFailure } = await import("../ai-gateway.server");
+      logStudioFailure("creative", "directorReview", e);
       return { ok: false, retryable: true };
     } finally {
       clearTimeout(timer);
