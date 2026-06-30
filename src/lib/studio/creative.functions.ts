@@ -3,6 +3,8 @@ import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Database } from "@/integrations/supabase/types";
+import { loadBrandProfile } from "./brand.functions";
+import { buildCreativePrompt, platformByValue } from "./brand";
 
 type StudioSupabase = SupabaseClient<Database>;
 
@@ -123,21 +125,13 @@ async function removeAssetFromPost(
   }
 }
 
-function brandPromptPrefix() {
-  return [
-    "Create a polished, professional marketing creative for CredUnique, an India-first financial advisory brand",
-    "(Strategic Loan Guidance, Business Banking Solutions & Financial Advisory).",
-    "Brand colours: deep navy #0B1B34 as the dominant tone, royal blue #2563EB as accent, and refined gold #C8A96B for premium highlights.",
-    "Modern fintech aesthetic, clean geometric layout, generous whitespace, crisp sans-serif typography (Poppins-like).",
-    "Trustworthy, advisory, premium feel. Include a small, tasteful 'CredUnique' wordmark.",
-    "Strictly compliant: never imply guaranteed loan approval or unrealistic promises. Keep any on-image text minimal, correctly spelled and legible.",
-  ].join(" ");
-}
-
 const GenerateInput = z.object({
   creative_type: z.enum(CREATIVE_TYPE_VALUES),
   prompt: z.string().trim().min(3, "Describe the creative you want.").max(800),
   aspect: z.enum(ASPECT_VALUES),
+  loan_topic: z.string().trim().max(60).optional(),
+  template: z.string().trim().max(60).optional(),
+  platform: z.string().trim().max(60).optional(),
   post_id: z.string().uuid().optional(),
   replace_asset_id: z.string().uuid().optional(),
 });
@@ -152,7 +146,21 @@ export const generateCreative = createServerFn({ method: "POST" })
     const apiKey = process.env.LOVABLE_API_KEY;
     if (!apiKey) throw new Error("AI is not configured (missing LOVABLE_API_KEY).");
 
-    const aspect = CREATIVE_ASPECTS.find((a) => a.value === data.aspect) ?? CREATIVE_ASPECTS[0];
+    // Brand lock: load the permanent CredUnique brand profile.
+    const brand = await loadBrandProfile(supabase, userId);
+
+    // Highest-priority rule: never let the AI invent the logo. The official
+    // logo must exist before any creative can be generated.
+    if (!brand.logo_path && !brand.logo_white_path) {
+      throw new Error(
+        "No official CredUnique logo is configured. Upload it in Settings → Brand Assets before generating creatives.",
+      );
+    }
+
+    // Platform (if chosen) decides the aspect, respecting platform-safe formats.
+    const platform = platformByValue(data.platform);
+    const aspectValue = platform?.aspect ?? data.aspect;
+    const aspect = CREATIVE_ASPECTS.find((a) => a.value === aspectValue) ?? CREATIVE_ASPECTS[0];
 
     // Light grounding in the brand-voice Knowledge Base.
     const { data: kb } = await supabase
@@ -163,14 +171,14 @@ export const generateCreative = createServerFn({ method: "POST" })
       .limit(3);
     const brandVoice = (kb ?? []).map((e) => e.content).join(" ").slice(0, 600);
 
-    const fullPrompt = [
-      brandPromptPrefix(),
-      brandVoice ? `Brand voice reference: ${brandVoice}` : "",
-      `Creative type: ${TYPE_LABEL[data.creative_type]}.`,
-      `Brief: ${data.prompt}`,
-    ]
-      .filter(Boolean)
-      .join("\n");
+    const fullPrompt = buildCreativePrompt(brand, {
+      brief: data.prompt,
+      creativeTypeLabel: TYPE_LABEL[data.creative_type],
+      loanTopic: data.loan_topic,
+      template: data.template,
+      platform: data.platform,
+      brandVoiceContext: brandVoice || undefined,
+    });
 
     let res: Response;
     try {

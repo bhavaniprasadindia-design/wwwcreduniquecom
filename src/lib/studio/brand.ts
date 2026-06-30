@@ -1,0 +1,342 @@
+/**
+ * CredUnique permanent Brand System ("Brand Lock").
+ *
+ * This module is the single source of truth for how every AI creative must
+ * look and read. The editable parts (logo, contact, footer, colours, CTA
+ * library, disclaimer, social links) live in the `studio_brand_profile` table
+ * so the founder can tune them from Settings → Brand Assets; the
+ * non-negotiable rules (compliance, topic→visual intelligence, template
+ * rotation, photography direction) live here in code so the AI can never
+ * drift from them.
+ *
+ * Once a brand profile exists, the Creative Studio applies all of this
+ * automatically — the founder never has to repeat brand instructions.
+ */
+
+// ----------------------------------------------------------------------------
+// Editable profile (mirrors the studio_brand_profile row)
+// ----------------------------------------------------------------------------
+
+export interface BrandColors {
+  navy: string;
+  royalBlue: string;
+  white: string;
+  gold: string;
+}
+
+export interface BrandProfile {
+  id: string;
+  logo_path: string | null;
+  logo_white_path: string | null;
+  watermark_path: string | null;
+  qr_path: string | null;
+  colors: BrandColors;
+  fonts: string[];
+  brand_voice: string;
+  website: string;
+  phone: string;
+  email: string;
+  footer_text: string;
+  disclaimer: string;
+  cta_library: string[];
+  social_links: Record<string, string>;
+  icon_style: string;
+  human_image_style: string;
+  layout_style: string;
+}
+
+/** Brand colours — locked. Used both for tokens and the AI prompt. */
+export const BRAND_COLORS: BrandColors = {
+  navy: "#0B1B34",
+  royalBlue: "#2563EB",
+  white: "#FFFFFF",
+  gold: "#C8A96B",
+};
+
+/** Brand fonts — locked. No decorative fonts. */
+export const BRAND_FONTS = ["Poppins", "Montserrat"];
+
+/** The disclaimer is FIXED — never rewritten by the AI. */
+export const FIXED_DISCLAIMER =
+  "CredUnique is a financial consultancy and guidance platform. Loan approval is subject to applicant eligibility, documentation, and lender policies.";
+
+/** Approved CTAs. The engine rotates between these — it never invents new ones. */
+export const CTA_LIBRARY = [
+  "Book a Free Consultation",
+  "Check Your Loan Eligibility",
+  "Talk to a Loan Advisor",
+  "Schedule a Consultation",
+  "Contact CredUnique Today",
+  "Learn More",
+  "Get Professional Guidance",
+];
+
+export const DEFAULT_BRAND_VOICE =
+  "Advisory-first, calm, premium and trustworthy. Speaks as a professional financial consultancy that guides — never pressures. Confident but never boastful. India-first, MSME-aware.";
+
+export const DEFAULT_ICON_STYLE =
+  "Clean, modern line/duotone icons in navy and gold. Consistent stroke weight. No clip-art, no emoji, no cartoon icons.";
+
+export const DEFAULT_HUMAN_IMAGE_STYLE =
+  "Premium, realistic Indian corporate photography. Natural skin tones and expressions, authentic business settings, soft professional lighting. No fake AI faces, no plastic skin, no distorted hands, no exaggerated smiles, no cartoon style.";
+
+export const DEFAULT_LAYOUT_STYLE =
+  "Premium corporate layout with generous whitespace, strong grid, clear typographic hierarchy and balanced spacing. Print-quality, high resolution, modern fintech feel.";
+
+/** Sensible defaults used to seed the profile and as a safe fallback. */
+export const DEFAULT_BRAND_PROFILE: Omit<BrandProfile, "id"> = {
+  logo_path: null,
+  logo_white_path: null,
+  watermark_path: null,
+  qr_path: null,
+  colors: BRAND_COLORS,
+  fonts: BRAND_FONTS,
+  brand_voice: DEFAULT_BRAND_VOICE,
+  website: "www.credunique.com",
+  phone: "+91 63014 62001",
+  email: "info@credunique.com",
+  footer_text: "www.credunique.com  ·  +91 63014 62001",
+  disclaimer: FIXED_DISCLAIMER,
+  cta_library: CTA_LIBRARY,
+  social_links: {
+    instagram: "https://www.instagram.com/credunique/",
+    facebook: "https://www.facebook.com/profile.php?id=61589860585282",
+    linkedin: "https://www.linkedin.com/company/credunique/",
+  },
+  icon_style: DEFAULT_ICON_STYLE,
+  human_image_style: DEFAULT_HUMAN_IMAGE_STYLE,
+  layout_style: DEFAULT_LAYOUT_STYLE,
+};
+
+// ----------------------------------------------------------------------------
+// Compliance — never negotiable
+// ----------------------------------------------------------------------------
+
+export const COMPLIANCE_FORBIDDEN = [
+  "Guaranteed Loan",
+  "100% Approval",
+  "Instant Loan",
+  "Lowest Interest Guaranteed",
+  "Loan Without Documents",
+];
+
+export const COMPLIANCE_POSITIONING = [
+  "Financial Consultancy",
+  "Structured Financial Guidance",
+  "Strategic Loan Guidance",
+  "Documentation Support",
+  "Banking Coordination",
+  "Funding Advisory",
+];
+
+// ----------------------------------------------------------------------------
+// Loan-topic → visual intelligence
+// ----------------------------------------------------------------------------
+
+export interface LoanTopic {
+  value: string;
+  label: string;
+  /** Concrete visual scenes the AI should choose from for this topic. */
+  visuals: string[];
+}
+
+export const LOAN_TOPICS: LoanTopic[] = [
+  {
+    value: "general",
+    label: "General / Advisory",
+    visuals: [
+      "an Indian business owner in a professional consultation",
+      "a calm advisory meeting in a modern office",
+      "a confident MSME entrepreneur reviewing documents",
+    ],
+  },
+  {
+    value: "business_loan",
+    label: "Business Loan",
+    visuals: [
+      "a modern Indian manufacturing factory floor",
+      "a confident Indian entrepreneur at their business",
+      "a professional Indian office workspace",
+      "a busy manufacturing or production unit",
+    ],
+  },
+  {
+    value: "working_capital",
+    label: "Working Capital",
+    visuals: [
+      "a well-stocked Indian warehouse with inventory",
+      "stacked inventory and supply chain operations",
+      "cash flow and supplier payment themes in a trading business",
+      "a wholesale trader managing stock",
+    ],
+  },
+  {
+    value: "home_loan",
+    label: "Home Loan",
+    visuals: [
+      "a happy Indian family in front of their new home",
+      "a modern Indian residential house",
+      "house keys being handed over",
+      "a family celebrating a new home",
+    ],
+  },
+  {
+    value: "loan_against_property",
+    label: "Loan Against Property",
+    visuals: [
+      "a premium Indian residential property",
+      "a modern commercial building",
+      "a well-maintained property exterior",
+    ],
+  },
+  {
+    value: "professional_loan",
+    label: "Professional Loans",
+    visuals: [
+      "an Indian doctor in a modern clinic",
+      "a chartered accountant in a professional office",
+      "an architect or engineer at work",
+      "a clean professional clinic or office interior",
+    ],
+  },
+  {
+    value: "vehicle_loan",
+    label: "Vehicle Loans",
+    visuals: [
+      "a premium car in a showroom",
+      "a commercial truck or fleet vehicle",
+      "a commercial vehicle for business use",
+    ],
+  },
+  {
+    value: "education_loan",
+    label: "Education Loans",
+    visuals: [
+      "Indian students on a university campus",
+      "a modern university building",
+      "a focused student preparing to study abroad",
+    ],
+  },
+];
+
+// ----------------------------------------------------------------------------
+// Creative template rotation
+// ----------------------------------------------------------------------------
+
+export interface CreativeTemplate {
+  value: string;
+  label: string;
+  /** Layout direction passed into the prompt. */
+  direction: string;
+}
+
+export const CREATIVE_TEMPLATES: CreativeTemplate[] = [
+  { value: "hero", label: "Hero Layout", direction: "a bold hero layout: one dominant photo, a strong headline overlay and a single CTA" },
+  { value: "minimal", label: "Minimal Corporate", direction: "a minimal corporate layout: lots of whitespace, a refined headline and a small accent" },
+  { value: "infographic", label: "Infographic", direction: "a clean infographic layout with simple icons and 3–4 concise points" },
+  { value: "comparison", label: "Comparison", direction: "a two-column comparison layout (before/after or option A vs B), balanced and clear" },
+  { value: "checklist", label: "Checklist", direction: "a checklist layout with 3–4 ticked benefit items and clear hierarchy" },
+  { value: "faq", label: "FAQ", direction: "a single-question FAQ layout: one question headline and a short, calm answer" },
+  { value: "statistics", label: "Statistics", direction: "a statistics layout featuring one or two large, credible numbers with short labels" },
+  { value: "customer_story", label: "Customer Story", direction: "a customer-story layout: a real-feeling Indian business person photo and a short outcome line (no fabricated guarantees)" },
+  { value: "quote", label: "Quote Style", direction: "a quote-style layout with a short advisory statement and subtle branding" },
+  { value: "problem_solution", label: "Problem → Solution", direction: "a problem→solution layout: a relatable problem on top and the advisory solution below" },
+  { value: "timeline", label: "Timeline", direction: "a timeline layout showing a simple 3–4 step journey horizontally or vertically" },
+  { value: "step_by_step", label: "Step-by-Step", direction: "a numbered step-by-step layout with 3–4 clean steps" },
+];
+
+export function pickTemplate(value: string | undefined): CreativeTemplate {
+  if (value && value !== "auto") {
+    const found = CREATIVE_TEMPLATES.find((t) => t.value === value);
+    if (found) return found;
+  }
+  return CREATIVE_TEMPLATES[Math.floor(Math.random() * CREATIVE_TEMPLATES.length)];
+}
+
+export function pickCta(library: string[]): string {
+  const list = library.length ? library : CTA_LIBRARY;
+  return list[Math.floor(Math.random() * list.length)];
+}
+
+export function pickVisual(topicValue: string | undefined): { topic: LoanTopic; visual: string } {
+  const topic = LOAN_TOPICS.find((t) => t.value === topicValue) ?? LOAN_TOPICS[0];
+  const visual = topic.visuals[Math.floor(Math.random() * topic.visuals.length)];
+  return { topic, visual };
+}
+
+// ----------------------------------------------------------------------------
+// Platform-specific output
+// ----------------------------------------------------------------------------
+
+export interface PlatformFormat {
+  value: string;
+  label: string;
+  /** Maps to a CREATIVE_ASPECTS value. */
+  aspect: "square" | "portrait" | "landscape";
+  safeMargins: string;
+}
+
+export const PLATFORM_FORMATS: PlatformFormat[] = [
+  { value: "instagram_post", label: "Instagram Post (1:1)", aspect: "square", safeMargins: "keep key content within an 8% safe margin on all sides" },
+  { value: "instagram_story", label: "Instagram Story (9:16)", aspect: "portrait", safeMargins: "keep headline and CTA clear of the top 14% and bottom 20% (UI safe zones)" },
+  { value: "facebook_post", label: "Facebook Post", aspect: "landscape", safeMargins: "keep key content within a 10% safe margin" },
+  { value: "linkedin_post", label: "LinkedIn Post", aspect: "square", safeMargins: "keep key content within an 8% safe margin, professional tone" },
+  { value: "youtube_thumbnail", label: "YouTube Thumbnail", aspect: "landscape", safeMargins: "large bold headline, keep text out of the bottom-right timestamp area" },
+  { value: "whatsapp_status", label: "WhatsApp Status (9:16)", aspect: "portrait", safeMargins: "keep content within a tall 9:16 safe area, generous bottom margin" },
+];
+
+export function platformByValue(value: string | undefined): PlatformFormat | undefined {
+  return PLATFORM_FORMATS.find((p) => p.value === value);
+}
+
+// ----------------------------------------------------------------------------
+// Prompt builder — assembles the full brand-locked image prompt
+// ----------------------------------------------------------------------------
+
+export interface BuildPromptOptions {
+  brief: string;
+  creativeTypeLabel: string;
+  loanTopic?: string;
+  template?: string;
+  platform?: string;
+  /** Extra brand-voice grounding from the Knowledge Base. */
+  brandVoiceContext?: string;
+}
+
+export function buildCreativePrompt(profile: BrandProfile, opts: BuildPromptOptions): string {
+  const { topic, visual } = pickVisual(opts.loanTopic);
+  const template = pickTemplate(opts.template);
+  const platform = platformByValue(opts.platform);
+  const cta = pickCta(profile.cta_library);
+  const colors = profile.colors ?? BRAND_COLORS;
+  const fonts = (profile.fonts?.length ? profile.fonts : BRAND_FONTS).join(" and ");
+
+  return [
+    `Design a premium, print-quality marketing creative for CredUnique — an India-first financial advisory brand (Strategic Loan Guidance, Business Banking Solutions & Financial Advisory).`,
+    ``,
+    `BRIEF: ${opts.brief}`,
+    `TOPIC: ${topic.label}. CREATIVE TYPE: ${opts.creativeTypeLabel}.`,
+    platform ? `PLATFORM: ${platform.label} — ${platform.safeMargins}.` : ``,
+    ``,
+    `LAYOUT — use ${template.direction}.`,
+    `Keep on-image TEXT MINIMAL with this hierarchy: ONE strong headline → ONE short subheading → THREE or FOUR short benefit points → ONE call-to-action ("${cta}") → ONE small disclaimer line. Never use long paragraphs; the detailed explanation belongs in the caption, not the image.`,
+    ``,
+    `BRAND COLOURS — use ONLY: deep navy ${colors.navy} (dominant), royal blue ${colors.royalBlue} (accent), white ${colors.white}, and refined gold ${colors.gold} (premium highlights). Do NOT introduce any other colours or unrelated gradients.`,
+    `TYPOGRAPHY — clean professional sans-serif in the style of ${fonts}. No decorative or script fonts. Maintain a clear hierarchy and balanced spacing.`,
+    ``,
+    `PHOTOGRAPHY — feature ${visual}. ${profile.human_image_style || DEFAULT_HUMAN_IMAGE_STYLE} The result must resemble premium real corporate photography of Indian professionals (MSME owners, traders, manufacturers, doctors, CAs, architects, engineers, salaried professionals or families as relevant).`,
+    `ICONS — ${profile.icon_style || DEFAULT_ICON_STYLE}`,
+    `OVERALL STYLE — ${profile.layout_style || DEFAULT_LAYOUT_STYLE}`,
+    profile.brand_voice ? `BRAND VOICE — ${profile.brand_voice}` : ``,
+    opts.brandVoiceContext ? `BRAND CONTEXT — ${opts.brandVoiceContext}` : ``,
+    ``,
+    `FOOTER — reserve a clean solid-navy band along the bottom for the official logo and footer (logo + ${profile.website}). Leave this band uncluttered; the real logo and footer are composited afterwards. Do NOT draw the footer text yourself beyond the website.`,
+    ``,
+    `CRITICAL LOGO RULE — Do NOT draw, recreate, redesign or invent any CredUnique logo, monogram, wordmark or brand symbol anywhere. The official logo is added separately. Any logo you draw is wrong.`,
+    ``,
+    `COMPLIANCE — CredUnique is a financial consultancy and guidance platform, NOT a lender. NEVER imply any of: ${COMPLIANCE_FORBIDDEN.join(", ")}. Always position as: ${COMPLIANCE_POSITIONING.join(", ")}. Keep any on-image text correctly spelled, legible and compliant.`,
+    `DISCLAIMER (use verbatim, small): "${profile.disclaimer || FIXED_DISCLAIMER}"`,
+  ]
+    .filter((l) => l !== undefined && l !== null)
+    .join("\n");
+}

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { createFileRoute, useSearch } from "@tanstack/react-router";
+import { createFileRoute, useSearch, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import {
   Loader2,
@@ -24,6 +24,13 @@ import {
   CREATIVE_ASPECTS,
   type CreativeAsset,
 } from "@/lib/studio/creative.functions";
+import { getBrandProfile } from "@/lib/studio/brand.functions";
+import {
+  LOAN_TOPICS,
+  CREATIVE_TEMPLATES,
+  PLATFORM_FORMATS,
+} from "@/lib/studio/brand";
+import { ShieldCheck, ImageOff } from "lucide-react";
 import { StudioPageHeader } from "@/components/studio/StudioPageHeader";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -78,6 +85,7 @@ function prettyBytes(n: number | null) {
 function CreativeStudioPage() {
   const search = useSearch({ from: "/studio/creative" });
   const genFn = useServerFn(generateCreative);
+  const brandFn = useServerFn(getBrandProfile);
   const recordFn = useServerFn(recordUploadedAsset);
   const linkFn = useServerFn(setAssetPost);
   const deleteFn = useServerFn(deleteCreativeAsset);
@@ -91,10 +99,14 @@ function CreativeStudioPage() {
 
   const [creativeType, setCreativeType] = useState<string>(CREATIVE_TYPES[0].value);
   const [aspect, setAspect] = useState<string>(DEFAULT_ASPECT(CREATIVE_TYPES[0].value));
+  const [loanTopic, setLoanTopic] = useState<string>(LOAN_TOPICS[0].value);
+  const [template, setTemplate] = useState<string>("auto");
+  const [platform, setPlatform] = useState<string>("none");
   const [prompt, setPrompt] = useState("");
   const [generating, setGenerating] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [logoReady, setLogoReady] = useState<boolean | null>(null);
 
   const uploadInputRef = useRef<HTMLInputElement>(null);
   const replaceInputRef = useRef<HTMLInputElement>(null);
@@ -137,6 +149,14 @@ function CreativeStudioPage() {
   useEffect(() => {
     void loadPosts();
     void loadAssets();
+    void (async () => {
+      try {
+        const b = await brandFn();
+        setLogoReady(Boolean(b.logo_path || b.logo_white_path));
+      } catch {
+        setLogoReady(false);
+      }
+    })();
   }, []);
 
   const visibleAssets = useMemo(
@@ -162,6 +182,9 @@ function CreativeStudioPage() {
           creative_type: creativeType as never,
           prompt: prompt.trim(),
           aspect: aspect as never,
+          loan_topic: loanTopic,
+          template,
+          platform: platform === "none" ? undefined : platform,
           post_id: activePostId || undefined,
         },
       });
@@ -353,8 +376,72 @@ function CreativeStudioPage() {
         <div className="flex items-center gap-2">
           <Sparkles className="h-4 w-4 text-primary" />
           <h2 className="text-sm font-semibold">AI generation</h2>
+          <Badge variant="outline" className="ml-auto gap-1 text-[10px]">
+            <ShieldCheck className="h-3 w-3" /> Brand Lock
+          </Badge>
         </div>
-        <div className="grid gap-4 sm:grid-cols-2">
+
+        {logoReady === false && (
+          <div className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/5 p-3">
+            <ImageOff className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />
+            <p className="text-xs text-muted-foreground">
+              The AI never draws the CredUnique logo. Upload the official logo in{" "}
+              <Link to="/studio/brand" className="font-medium text-foreground underline">
+                Brand Assets
+              </Link>{" "}
+              to enable generation.
+            </p>
+          </div>
+        )}
+
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="space-y-1.5">
+            <Label className="text-sm">Loan topic</Label>
+            <Select value={loanTopic} onValueChange={setLoanTopic}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {LOAN_TOPICS.map((t) => (
+                  <SelectItem key={t.value} value={t.value}>
+                    {t.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-1.5">
+            <Label className="text-sm">Template</Label>
+            <Select value={template} onValueChange={setTemplate}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="auto">Auto (rotate)</SelectItem>
+                {CREATIVE_TEMPLATES.map((t) => (
+                  <SelectItem key={t.value} value={t.value}>
+                    {t.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-1.5">
+            <Label className="text-sm">Platform</Label>
+            <Select value={platform} onValueChange={setPlatform}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="none">Custom format</SelectItem>
+                {PLATFORM_FORMATS.map((p) => (
+                  <SelectItem key={p.value} value={p.value}>
+                    {p.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
           <div className="space-y-1.5">
             <Label className="text-sm">Creative type</Label>
             <Select value={creativeType} onValueChange={onTypeChange}>
@@ -372,7 +459,7 @@ function CreativeStudioPage() {
           </div>
           <div className="space-y-1.5">
             <Label className="text-sm">Format</Label>
-            <Select value={aspect} onValueChange={setAspect}>
+            <Select value={aspect} onValueChange={setAspect} disabled={platform !== "none"}>
               <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
@@ -384,6 +471,9 @@ function CreativeStudioPage() {
                 ))}
               </SelectContent>
             </Select>
+            {platform !== "none" && (
+              <p className="text-[10px] text-muted-foreground">Set by the chosen platform.</p>
+            )}
           </div>
         </div>
         <div className="space-y-1.5">
@@ -401,10 +491,14 @@ function CreativeStudioPage() {
         </div>
         <div className="flex items-center justify-between gap-3">
           <p className="text-xs text-muted-foreground">
-            CredUnique branding (navy, royal blue, gold) is applied automatically. One low-cost AI
-            run per click.
+            CredUnique branding — official logo, colours, fonts, voice, compliance, footer &
+            disclaimer — is applied automatically. One low-cost AI run per click.
           </p>
-          <Button onClick={() => void onGenerate()} disabled={generating} className="shrink-0">
+          <Button
+            onClick={() => void onGenerate()}
+            disabled={generating || logoReady === false}
+            className="shrink-0"
+          >
             {generating ? (
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
             ) : (
