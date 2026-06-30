@@ -15,6 +15,7 @@ import {
   Rocket,
   History,
   BarChart3,
+  AlertTriangle,
 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -235,6 +236,7 @@ function PublishingPage() {
         .sort((a, b) => (a.schedule_at ?? "").localeCompare(b.schedule_at ?? "")),
     [rows],
   );
+  const actionNeeded = useMemo(() => rows.filter((r) => ["partial", "failed"].includes(r.status)), [rows]);
   const published = useMemo(() => rows.filter((r) => r.status === "published"), [rows]);
 
   // Final-review dialog state (shared by schedule + publish, both modes).
@@ -275,12 +277,14 @@ function PublishingPage() {
     if (!review) return;
     const { post, intent, scheduleAt } = review;
     setBusy(post.id);
+    let publishStatus: string | null = null;
     try {
       if (intent === "schedule") {
         await scheduleFn({ data: { id: post.id, scheduleAt: scheduleAt! } });
         toast.success("Scheduled — it'll auto-publish when due.");
       } else {
         const summary = await publishFn({ data: { id: post.id } });
+        publishStatus = summary.postStatus;
         const autoOk = summary.targets.filter((t) => t.status === "published").length;
         const failed = summary.targets.filter((t) => t.status === "failed").length;
         const manual = summary.targets.filter((t) => t.mode === "manual").length;
@@ -288,13 +292,13 @@ function PublishingPage() {
         if (autoOk) parts.push(`${autoOk} auto-published`);
         if (manual) parts.push(`${manual} ready for manual posting`);
         if (failed) parts.push(`${failed} failed`);
-        if (failed && !autoOk) toast.error(`Publish issues: ${parts.join(", ")}`);
+        if (failed || summary.postStatus === "partial") toast.error(`Needs attention: ${parts.join(", ")}`);
         else toast.success(parts.length ? parts.join(" · ") : "Publishing complete");
       }
       setReview(null);
       await load();
       // Make recording performance part of the publish flow: Publish → Record Results.
-      if (intent === "publish") {
+      if (intent === "publish" && publishStatus && !["partial", "failed"].includes(publishStatus)) {
         toast.info("Once it's live, record the results so the Learning Engine can learn from it.");
         setRecordFor({ ...post, status: "published" });
       }
@@ -660,6 +664,43 @@ function PublishingPage() {
               </div>
             )}
           </section>
+
+          {/* Action needed — partial/failed publish attempts */}
+          {actionNeeded.length > 0 && (
+            <section>
+              <div className="mb-3 flex items-center gap-2">
+                <AlertTriangle className="h-4 w-4 text-destructive" />
+                <h2 className="text-sm font-semibold text-foreground">
+                  Needs attention ({actionNeeded.length})
+                </h2>
+              </div>
+              <div className="space-y-4">
+                {actionNeeded.map((p) => (
+                  <Card key={p.id} className="p-5 shadow-card">
+                    <div className="mb-3 flex flex-wrap items-center gap-2">
+                      <Badge variant={STATUS_VARIANT[p.status] ?? "outline"}>{p.status}</Badge>
+                      <Badge variant="outline">{p.language.toUpperCase()}</Badge>
+                      <span className="font-medium text-foreground">{p.title}</span>
+                    </div>
+                    {renderPackage(p)}
+                    <div className="mt-4 flex flex-wrap gap-2 border-t border-border pt-4">
+                      <Button size="sm" onClick={() => openPublish(p)} disabled={busy === p.id}>
+                        {busy === p.id ? (
+                          <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
+                        ) : (
+                          <Rocket className="mr-1.5 h-4 w-4" />
+                        )}
+                        Review &amp; retry publish
+                      </Button>
+                      <Button size="sm" variant="outline" onClick={() => copyPackage(p)}>
+                        <Copy className="mr-1.5 h-4 w-4" /> Copy
+                      </Button>
+                    </div>
+                  </Card>
+                ))}
+              </div>
+            </section>
+          )}
 
           {/* Published history */}
           {published.length > 0 && (

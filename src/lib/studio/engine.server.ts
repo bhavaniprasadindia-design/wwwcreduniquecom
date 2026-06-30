@@ -76,6 +76,16 @@ export interface PublishSummary {
   targets: TargetOutcome[];
 }
 
+function derivePostStatus(targets: Array<Pick<TargetOutcome, "status" | "mode">>): "published" | "partial" | "failed" {
+  const hasFailed = targets.some((t) => t.status === "failed");
+  const hasManualReady = targets.some((t) => t.status === "manual_ready");
+  const hasAnyNonFailed = targets.some((t) => t.status !== "failed");
+
+  if (hasFailed) return hasAnyNonFailed ? "partial" : "failed";
+  if (hasManualReady) return "partial";
+  return "published";
+}
+
 /** All known platforms with their live connection status (server-resolved). */
 export async function getConnections(platformKeys: string[]): Promise<PlatformConnection[]> {
   const contexts = await loadConnectionContexts();
@@ -319,13 +329,10 @@ export async function runPublishForPost(
     outcomes.push(await publishTarget(supabase, ctx, trackedUrl, actor, contexts));
   }
 
-  // Decide overall post status.
-  const autoTargets = outcomes.filter((o) => o.mode === "auto");
-  const anyAutoSuccess = autoTargets.some((o) => o.status === "published");
-  const allAutoFailed = autoTargets.length > 0 && autoTargets.every((o) => o.status === "failed");
-  const hasManual = outcomes.some((o) => o.mode === "manual");
-  const postStatus =
-    allAutoFailed && !anyAutoSuccess && !hasManual ? "failed" : "published";
+  // Decide overall post status from the platform ledger. A post is only fully
+  // published when every platform is either auto-published or manually marked
+  // done. Failed or manual-ready targets must stay visible as action needed.
+  const postStatus = derivePostStatus(outcomes);
 
   await supabase
     .from("studio_posts")
@@ -334,8 +341,8 @@ export async function runPublishForPost(
 
   await supabase.from("studio_publish_log").insert({
     post_id: postId,
-    action: postStatus === "failed" ? "publish_failed" : "published",
-    status: postStatus === "failed" ? "error" : "ok",
+    action: postStatus === "failed" ? "publish_failed" : postStatus === "partial" ? "publish_partial" : "published",
+    status: postStatus === "failed" ? "error" : postStatus === "partial" ? "warning" : "ok",
     actor,
     detail: { targets: outcomes },
   });
@@ -371,22 +378,15 @@ export async function retryTarget(
 
   const outcome = await publishTarget(supabase, ctx, trackedUrl, actor, contexts);
 
-  // If this retry made every auto target succeed, lift the post out of "failed".
-  if (outcome.status === "published") {
-    const { data: remaining } = await supabase
-      .from("studio_publish_targets")
-      .select("status, mode")
-      .eq("post_id", target.post_id);
-    const stillFailing = (remaining ?? []).some(
-      (t: { status: string; mode: string }) => t.mode === "auto" && t.status === "failed",
-    );
-    if (!stillFailing) {
-      await supabase
-        .from("studio_posts")
-        .update({ status: "published", updated_at: new Date().toISOString() })
-        .eq("id", target.post_id);
-    }
-  }
+  const { data: remaining } = await supabase
+    .from("studio_publish_targets")
+    .select("status, mode")
+    .eq("post_id", target.post_id);
+  const postStatus = derivePostStatus((remaining ?? []) as Array<Pick<TargetOutcome, "status" | "mode">>);
+  await supabase
+    .from("studio_posts")
+    .update({ status: postStatus, updated_at: new Date().toISOString() })
+    .eq("id", target.post_id);
 
   return outcome;
 }

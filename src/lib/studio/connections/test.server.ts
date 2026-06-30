@@ -114,6 +114,19 @@ async function testLinkedin(c: Record<string, string>): Promise<TestResult> {
       error: `LinkedIn connection check failed (${res.status}). Reconnect LinkedIn and try again.`,
     };
   }
+  const aclRes = await fetch(
+    "https://connector-gateway.lovable.dev/linkedin/v2/organizationAcls?q=roleAssignee&role=ADMINISTRATOR&state=APPROVED",
+    { headers: { Authorization: `Bearer ${lovableKey}`, "X-Connection-Api-Key": connKey } },
+  );
+  if (!aclRes.ok) {
+    return {
+      ok: false,
+      identity: body.name ? `${body.name} · Org ${orgId}` : `Org ${orgId}`,
+      error:
+        "LinkedIn member login works, but Company Page publishing is not available on this connection. It will be kept in manual mode until organization posting permission is enabled.",
+    };
+  }
+
   return { ok: true, identity: body.name ? `${body.name} · Org ${orgId}` : `Org ${orgId}`, expiresAt: null };
 }
 
