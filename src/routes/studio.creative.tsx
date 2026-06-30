@@ -285,7 +285,7 @@ function CreativeStudioPage() {
     }
     setGenerating(true);
     try {
-      await genFn({
+      const asset = await genFn({
         data: {
           creative_type: creativeType as never,
           prompt: prompt.trim(),
@@ -296,7 +296,15 @@ function CreativeStudioPage() {
           post_id: activePostId || undefined,
         },
       });
-      toast.success("Creative generated");
+      if (asset.director_status === DIRECTOR_STATUS.APPROVED) {
+        toast.success(`Director approved (${asset.director_score ?? "—"}/100)`);
+      } else if (asset.director_status === DIRECTOR_STATUS.REVIEW_UNAVAILABLE) {
+        toast.warning(
+          "Generated, but the Director review could not run — held for manual review.",
+        );
+      } else {
+        toast.warning("Generated, but the Director held it — see Needs attention.");
+      }
       setPrompt("");
       await loadAssets();
     } catch (e) {
