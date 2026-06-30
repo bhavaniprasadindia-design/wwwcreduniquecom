@@ -161,9 +161,12 @@ export async function reviewCreative(
 
   const dataUrl = `data:image/png;base64,${toBase64(pngBytes)}`;
 
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), REVIEW_TIMEOUT_MS);
   try {
     const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
+      signal: controller.signal,
       headers: {
         Authorization: `Bearer ${apiKey}`,
         "Content-Type": "application/json",
