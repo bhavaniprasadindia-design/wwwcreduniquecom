@@ -99,10 +99,14 @@ function CreativeStudioPage() {
 
   const [creativeType, setCreativeType] = useState<string>(CREATIVE_TYPES[0].value);
   const [aspect, setAspect] = useState<string>(DEFAULT_ASPECT(CREATIVE_TYPES[0].value));
+  const [loanTopic, setLoanTopic] = useState<string>(LOAN_TOPICS[0].value);
+  const [template, setTemplate] = useState<string>("auto");
+  const [platform, setPlatform] = useState<string>("none");
   const [prompt, setPrompt] = useState("");
   const [generating, setGenerating] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [logoReady, setLogoReady] = useState<boolean | null>(null);
 
   const uploadInputRef = useRef<HTMLInputElement>(null);
   const replaceInputRef = useRef<HTMLInputElement>(null);
