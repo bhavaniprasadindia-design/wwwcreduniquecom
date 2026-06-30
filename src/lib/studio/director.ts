@@ -211,6 +211,79 @@ const STAGE_PROGRESS: Record<StageState, number> = {
 };
 
 /* ------------------------------------------------------------------ */
+/* Stage state machine (gating)                                       */
+/* ------------------------------------------------------------------ */
+
+const STAGE_RANK: Record<StageState, number> = {
+  pending: 0,
+  in_progress: 1,
+  approved: 2,
+  done: 3,
+};
+
+/** True when `state` has reached at least `atLeast` in the lifecycle order. */
+export function stageReached(state: StageState, atLeast: StageState): boolean {
+  return STAGE_RANK[state] >= STAGE_RANK[atLeast];
+}
+
+/** Director-gate readiness of a campaign's creatives (from `studio_assets`). */
+export interface CreativeReadiness {
+  /** Total AI/uploaded creatives linked to the campaign. */
+  total: number;
+  /** Creatives the Director genuinely approved (gate passed). */
+  approved: number;
+  /** Held or un-reviewed creatives that block sign-off. */
+  needsAttention: number;
+}
+
+/**
+ * Enforce the closed-loop state machine. Returns a human-readable reason when a
+ * requested set of stages is invalid, or `null` when the transition is allowed.
+ *
+ * Rules:
+ *  - Research must be APPROVED before Content can move past pending.
+ *  - Creative can only be approved/done when at least one creative passed the
+ *    Director gate AND none are held or awaiting manual review.
+ *  - Publishing requires the Creative stage approved.
+ *  - Results/Learning require Publishing started.
+ */
+export function stageGateError(
+  next: CampaignStages,
+  creatives: CreativeReadiness,
+): string | null {
+  if (stageReached(next.content, "in_progress") && !stageReached(next.research, "approved")) {
+    return "Approve research before moving content forward.";
+  }
+
+  if (stageReached(next.creative, "approved")) {
+    if (creatives.total === 0) {
+      return "No creatives generated yet — generate and pass at least one before approving the Creative stage.";
+    }
+    if (creatives.needsAttention > 0) {
+      return `${creatives.needsAttention} creative(s) are held or awaiting manual review — resolve them before approving the Creative stage.`;
+    }
+    if (creatives.approved === 0) {
+      return "No Director-approved creatives yet — none have passed the gate.";
+    }
+  }
+
+  if (stageReached(next.publishing, "in_progress") && !stageReached(next.creative, "approved")) {
+    return "Approve the Creative stage before publishing.";
+  }
+
+  if (stageReached(next.results, "in_progress") && !stageReached(next.publishing, "in_progress")) {
+    return "Start publishing before recording results.";
+  }
+
+  if (stageReached(next.learning, "in_progress") && !stageReached(next.results, "in_progress")) {
+    return "Record results before closing the learning loop.";
+  }
+
+  return null;
+}
+
+
+/* ------------------------------------------------------------------ */
 /* Campaign Health Score                                              */
 /* ------------------------------------------------------------------ */
 
