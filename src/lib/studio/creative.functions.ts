@@ -212,7 +212,12 @@ export const generateCreative = createServerFn({ method: "POST" })
     const b64 = payload.data?.[0]?.b64_json;
     if (!b64) throw new Error("The AI did not return an image. Try a clearer brief.");
 
-    const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+    const rawBytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+
+    // Brand lock: composite the OFFICIAL CredUnique logo into the top-left.
+    // The AI is told to leave that corner clear; here we place the real logo.
+    const { applyBrandLogo } = await import("./creative/overlay.server");
+    const bytes = await applyBrandLogo(rawBytes);
     const path = `creatives/${userId}/${crypto.randomUUID()}.png`;
 
     const { error: upErr } = await supabase.storage
