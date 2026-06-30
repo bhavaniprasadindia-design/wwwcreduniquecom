@@ -5,7 +5,10 @@ import type { Json } from "@/integrations/supabase/types";
 import {
   emptyStages,
   computeHealth,
+  stageGateError,
   OBJECTIVE_LABEL,
+  type CampaignStages,
+  type CreativeReadiness,
   type StrategyBrief,
   type ContentMixItem,
   type ChecklistItem,
