@@ -1155,24 +1155,37 @@ function DirectorApprovalPanel({
   status: string;
   report: DirectorReport | null;
 }) {
-  const held = status === "held";
-  const shown = score ?? report?.score ?? null;
+  const unavailable = status === DIRECTOR_STATUS.REVIEW_UNAVAILABLE;
+  const held = status === DIRECTOR_STATUS.HELD;
+  const attention = held || unavailable;
+  // Don't show a fabricated 0/100 for never-reviewed creatives.
+  const shown = unavailable ? null : (score ?? report?.score ?? null);
   const criteria = report?.criteria ?? {};
   const criteriaEntries = Object.entries(criteria) as [ReviewCriterion, number][];
 
+  const headline = unavailable
+    ? "Needs manual review"
+    : held
+      ? "Director held"
+      : "Director approved";
+  const toneBorder = unavailable
+    ? "border-amber-200 bg-amber-50/60"
+    : held
+      ? "border-red-200 bg-red-50/60"
+      : "border-emerald-200 bg-emerald-50/60";
+  const toneIcon = unavailable
+    ? "text-amber-600"
+    : held
+      ? "text-red-600"
+      : "text-emerald-600";
+
   return (
     <Collapsible>
-      <div
-        className={`rounded-md border p-2 ${
-          held ? "border-red-200 bg-red-50/60" : "border-emerald-200 bg-emerald-50/60"
-        }`}
-      >
+      <div className={`rounded-md border p-2 ${toneBorder}`}>
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5">
-            <Award className={`h-3.5 w-3.5 ${held ? "text-red-600" : "text-emerald-600"}`} />
-            <span className="text-[11px] font-semibold">
-              {held ? "Director held" : "Director approved"}
-            </span>
+            <Award className={`h-3.5 w-3.5 ${toneIcon}`} />
+            <span className="text-[11px] font-semibold">{headline}</span>
           </div>
           <div className="flex items-center gap-1.5">
             {shown !== null && (
@@ -1185,6 +1198,7 @@ function DirectorApprovalPanel({
             </CollapsibleTrigger>
           </div>
         </div>
+
 
         {report?.reasons && report.reasons.length > 0 && (
           <p className="mt-1 line-clamp-2 text-[10px] text-muted-foreground">
