@@ -352,10 +352,13 @@ export const generateCreative = createServerFn({ method: "POST" })
         campaignObjective: campaignCtx.objective,
       });
 
-      // Review unavailable (no key / model error): accept the first candidate.
+      // Review could NOT run (timeout / model / config error) even after the
+      // reviewer's own retries. Keep the candidate image so work isn't lost, but
+      // NEVER fake an approval — flag it for manual review and stop.
       if (!review) {
         bytes = candidate;
         bestReview = null;
+        reviewUnavailable = true;
         break;
       }
 
