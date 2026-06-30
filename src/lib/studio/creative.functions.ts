@@ -171,53 +171,93 @@ export const generateCreative = createServerFn({ method: "POST" })
       .limit(3);
     const brandVoice = (kb ?? []).map((e) => e.content).join(" ").slice(0, 600);
 
-    const fullPrompt = buildCreativePrompt(brand, {
-      brief: data.prompt,
-      creativeTypeLabel: TYPE_LABEL[data.creative_type],
-      loanTopic: data.loan_topic,
-      template: data.template,
-      platform: data.platform,
-      brandVoiceContext: brandVoice || undefined,
-    });
-
-    let res: Response;
-    try {
-      res = await fetch("https://ai.gateway.lovable.dev/v1/images/generations", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${apiKey}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          model: "openai/gpt-image-2",
-          prompt: fullPrompt,
-          size: aspect.size,
-          quality: "low",
-          n: 1,
-        }),
-      });
-    } catch (e) {
-      throw new Error(`AI request failed: ${(e as Error).message}`);
-    }
-
-    if (res.status === 429)
-      throw new Error("AI is rate-limited right now. Please try again in a moment.");
-    if (res.status === 402) throw new Error("AI credits are exhausted. Add credits to continue.");
-    if (!res.ok) {
-      const body = await res.text().catch(() => "");
-      throw new Error(`AI error ${res.status}: ${body.slice(0, 300)}`);
-    }
-
-    const payload = (await res.json()) as { data?: { b64_json?: string }[] };
-    const b64 = payload.data?.[0]?.b64_json;
-    if (!b64) throw new Error("The AI did not return an image. Try a clearer brief.");
-
-    const rawBytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-
-    // Brand lock: composite the OFFICIAL CredUnique logo into the top-left.
-    // The AI is told to leave that corner clear; here we place the real logo.
     const { applyBrandLogo } = await import("./creative/overlay.server");
-    const bytes = await applyBrandLogo(rawBytes);
+    const { reviewCreative } = await import("./creative/review.server");
+
+    // Generate one finished (logo-composited) creative for a given prompt.
+    const generateOne = async (promptText: string): Promise<Uint8Array> => {
+      let res: Response;
+      try {
+        res = await fetch("https://ai.gateway.lovable.dev/v1/images/generations", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${apiKey}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            model: "openai/gpt-image-2",
+            prompt: promptText,
+            size: aspect.size,
+            quality: "low",
+            n: 1,
+          }),
+        });
+      } catch (e) {
+        throw new Error(`AI request failed: ${(e as Error).message}`);
+      }
+
+      if (res.status === 429)
+        throw new Error("AI is rate-limited right now. Please try again in a moment.");
+      if (res.status === 402)
+        throw new Error("AI credits are exhausted. Add credits to continue.");
+      if (!res.ok) {
+        const body = await res.text().catch(() => "");
+        throw new Error(`AI error ${res.status}: ${body.slice(0, 300)}`);
+      }
+
+      const payload = (await res.json()) as { data?: { b64_json?: string }[] };
+      const b64 = payload.data?.[0]?.b64_json;
+      if (!b64) throw new Error("The AI did not return an image. Try a clearer brief.");
+
+      const rawBytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+      // Brand lock: composite the OFFICIAL CredUnique logo into the top-left.
+      return applyBrandLogo(rawBytes);
+    };
+
+    // Generate → senior art-director review → auto-regenerate once on failure,
+    // then ship the best-scoring result.
+    const MAX_ATTEMPTS = 2;
+    let bytes: Uint8Array | null = null;
+    let bestScore = -1;
+    let feedback: string | undefined;
+
+    for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+      const fullPrompt = buildCreativePrompt(brand, {
+        brief: data.prompt,
+        creativeTypeLabel: TYPE_LABEL[data.creative_type],
+        loanTopic: data.loan_topic,
+        template: data.template,
+        platform: data.platform,
+        brandVoiceContext: brandVoice || undefined,
+        reviewFeedback: feedback,
+      });
+
+      const candidate = await generateOne(fullPrompt);
+      const review = await reviewCreative(candidate, { brief: data.prompt });
+
+      // Review unavailable (no key / model error): accept the first candidate.
+      if (!review) {
+        bytes = candidate;
+        break;
+      }
+      if (review.score > bestScore) {
+        bestScore = review.score;
+        bytes = candidate;
+      }
+      // Passed the art-director check — ship it.
+      if (review.pass) {
+        bytes = candidate;
+        break;
+      }
+      // Failed: feed the critique back so the next attempt fixes it.
+      feedback = [review.corrections, review.issues.join("; ")]
+        .filter(Boolean)
+        .join(" — ")
+        .slice(0, 600);
+    }
+
+    if (!bytes) throw new Error("The AI did not return an image. Try a clearer brief.");
+
     const path = `creatives/${userId}/${crypto.randomUUID()}.png`;
 
     const { error: upErr } = await supabase.storage
