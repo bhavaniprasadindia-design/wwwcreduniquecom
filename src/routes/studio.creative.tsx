@@ -46,6 +46,7 @@ import {
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
 import { StudioPageHeader } from "@/components/studio/StudioPageHeader";
+import { StudioNextStep } from "@/components/studio/StudioNextStep";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
@@ -1129,6 +1130,11 @@ function CreativeStudioPage() {
           })}
         </div>
       )}
+      <StudioNextStep
+        steps={[
+          { to: "/studio/review", label: "Review & Approve", hint: "Get human sign-off before publishing" },
+        ]}
+      />
     </div>
   );
 }

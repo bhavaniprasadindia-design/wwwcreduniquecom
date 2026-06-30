@@ -22,6 +22,7 @@ import {
 } from "@/lib/studio/content.functions";
 import type { ContentVariant } from "@/lib/studio/content.functions";
 import { StudioPageHeader } from "@/components/studio/StudioPageHeader";
+import { StudioNextStep } from "@/components/studio/StudioNextStep";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -465,6 +466,12 @@ function ContentStudioPage() {
           </div>
         </div>
       )}
+      <StudioNextStep
+        steps={[
+          { to: "/studio/creative", label: "Creative Studio", hint: "Add on-brand visuals to this content" },
+          { to: "/studio/review", label: "Review & Approve", hint: "Send it through the approval gate" },
+        ]}
+      />
     </div>
   );
 }
