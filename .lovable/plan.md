@@ -124,3 +124,29 @@ Before Phase 1 starts, record a quick baseline (creative generation time, Direct
 - DB: `director_status` is free-text (no CHECK) — accepts `review_unavailable`, no migration needed.
 
 **Acceptance:** Phase PASS ✓ · Typecheck PASS ✓ · No existing functionality broken ✓ · Performance within baseline (review ~1.8s vs prior 13s+ timeouts) ✓ · Stability Report generated ✓
+
+---
+
+## ✅ Phase 2 Stability Report (COMPLETE)
+
+**Scope:** Make every Studio module fail loudly and recover gracefully — one shared AI-gateway surface, no silent hangs, structured observability.
+
+**Changes shipped**
+- **New `src/lib/studio/ai-gateway.server.ts`** — single shared helper:
+  - `aiChatJson()` and `aiGenerateImageBytes()` with identical 429 (rate-limited) / 402 (credits exhausted) / generic error mapping across all modules.
+  - **Hard 60s request timeout** via `AbortController` on every call (previously Research/Content/Director/Creative-image had *no* timeout — a hung gateway could stall the worker).
+  - `safeJsonParse()` — never crashes on markdown-fenced / malformed model output.
+  - `logStudioFailure(module, operation, error, extra)` + `AiGatewayError` — structured server logs (`[studio:<module>] <op> failed status=… : …`), no secrets.
+- **Refactored to the shared helper (removed ~150 lines of duplicated inline fetch/error/parse):**
+  - `research.functions.ts` · `content.functions.ts` · `director.functions.ts` (chat) and `creative.functions.ts` (image).
+- **`creative/review.server.ts`** — Director review failure logs aligned to the shared `[studio:creative] directorReview` format (kept its Phase-1 retry + timeout, multimodal payload).
+
+**Client routes (verified, not rewritten):** every generation/mutation in `studio.creative/content/director/research/review/publishing` already surfaces the server message via `toast.error` and re-enables on failure (no hung spinners). Remaining `catch {}` blocks are intentional graceful-degradation (connections best-effort, brand-logo presence, clipboard) with explanatory comments — not silent critical failures.
+
+**Verification**
+- Typecheck: **PASS**.
+- `build:dev`: **PASS** (built in ~10.5s; dynamic `./ai-gateway.server` imports resolve).
+- 0 inline AI-gateway fetch copies left in the four modules (now one helper).
+- Observability confirmed: all server-side AI failures log module + operation + status.
+
+**Acceptance:** Phase PASS ✓ · Typecheck PASS ✓ · Build PASS ✓ · No existing functionality broken ✓ · Performance within baseline (added timeout guard only) ✓ · Stability Report generated ✓
