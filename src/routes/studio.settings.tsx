@@ -268,6 +268,21 @@ function SettingsPage() {
                           </>
                         )}
                       </Button>
+                      {connected && (key === "facebook" || key === "instagram") && (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          disabled={isPending}
+                          onClick={() => void refreshToken(key)}
+                          title="Refresh the Meta token now"
+                        >
+                          {isPending ? (
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                          ) : (
+                            <RefreshCw className="h-4 w-4" />
+                          )}
+                        </Button>
+                      )}
                       {connected && (
                         <Button
                           size="sm"
