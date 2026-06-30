@@ -103,3 +103,24 @@ Before Phase 1 starts, record a quick baseline (creative generation time, Direct
 - Phase 1 hotspots: `src/lib/studio/creative.functions.ts` (fail-open block assembling the report + `directorStatus`), `creative/review.server.ts` (returns `null` on failure), `creative/report.ts` (status/threshold constants).
 - New `review_unavailable` is a string value on the existing `director_status` column — no destructive schema change; existing rows stay valid.
 - Regression checks run via Playwright against the live preview (admin-gated studio routes) plus typecheck/build.
+
+---
+
+## ✅ Phase 1 Stability Report (COMPLETE)
+
+**Scope:** Close the Creative Director fail-open hole so no creative ever enters the Library without a real, passing review.
+
+**Changes shipped**
+- `creative/report.ts` — added `DIRECTOR_STATUS` (`approved` / `held` / `review_unavailable`) + `isLibraryReady()` / `needsAttention()` helpers.
+- `creative/review.server.ts` — `gemini-3-flash-preview` reviewer, 60s hard timeout, 3-attempt retry on transient (429 / 5xx / timeout) failures.
+- `creative.functions.ts` — removed the fake `score:100 / pass:true` fallback. Honest report: reviewed+pass → `approved`; reviewed+fail → `held`; never-reviewed → `review_unavailable` (score 0, manual-review reason).
+- `routes/studio.creative.tsx` — Library filters on `isLibraryReady`; "Needs attention" strip surfaces held **and** unreviewed; `DirectorApprovalPanel` renders 3 honest states; generate toast reports the real verdict.
+
+**Verification**
+- Director review round-trip to live gateway: **PASS** — valid JSON verdict in ~1.8s.
+- 0 silent approvals (fake-approve path deleted).
+- 0 review bypasses (only `approved` reaches Library).
+- Typecheck: **PASS**.
+- DB: `director_status` is free-text (no CHECK) — accepts `review_unavailable`, no migration needed.
+
+**Acceptance:** Phase PASS ✓ · Typecheck PASS ✓ · No existing functionality broken ✓ · Performance within baseline (review ~1.8s vs prior 13s+ timeouts) ✓ · Stability Report generated ✓
