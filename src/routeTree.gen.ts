@@ -42,6 +42,9 @@ import { Route as StudioCalendarRouteImport } from './routes/studio.calendar'
 import { Route as StudioBrandRouteImport } from './routes/studio.brand'
 import { Route as StudioAssetsRouteImport } from './routes/studio.assets'
 import { Route as LpWorkingCapitalRouteImport } from './routes/lp.working-capital'
+import { Route as LpPersonalLoanRouteImport } from './routes/lp.personal-loan'
+import { Route as LpLapHyderabadRouteImport } from './routes/lp.lap-hyderabad'
+import { Route as LpHomeLoanRouteImport } from './routes/lp.home-loan'
 import { Route as LpBusinessLoanHyderabadRouteImport } from './routes/lp.business-loan-hyderabad'
 import { Route as EmailUnsubscribeRouteImport } from './routes/email/unsubscribe'
 import { Route as LovableEmailSuppressionRouteImport } from './routes/lovable/email/suppression'
@@ -223,6 +226,21 @@ const LpWorkingCapitalRoute = LpWorkingCapitalRouteImport.update({
   path: '/lp/working-capital',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LpPersonalLoanRoute = LpPersonalLoanRouteImport.update({
+  id: '/lp/personal-loan',
+  path: '/lp/personal-loan',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LpLapHyderabadRoute = LpLapHyderabadRouteImport.update({
+  id: '/lp/lap-hyderabad',
+  path: '/lp/lap-hyderabad',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LpHomeLoanRoute = LpHomeLoanRouteImport.update({
+  id: '/lp/home-loan',
+  path: '/lp/home-loan',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LpBusinessLoanHyderabadRoute = LpBusinessLoanHyderabadRouteImport.update({
   id: '/lp/business-loan-hyderabad',
   path: '/lp/business-loan-hyderabad',
@@ -299,6 +317,9 @@ export interface FileRoutesByFullPath {
   '/working-capital-funding-hyderabad': typeof WorkingCapitalFundingHyderabadRoute
   '/email/unsubscribe': typeof EmailUnsubscribeRoute
   '/lp/business-loan-hyderabad': typeof LpBusinessLoanHyderabadRoute
+  '/lp/home-loan': typeof LpHomeLoanRoute
+  '/lp/lap-hyderabad': typeof LpLapHyderabadRoute
+  '/lp/personal-loan': typeof LpPersonalLoanRoute
   '/lp/working-capital': typeof LpWorkingCapitalRoute
   '/studio/assets': typeof StudioAssetsRoute
   '/studio/brand': typeof StudioBrandRoute
@@ -343,6 +364,9 @@ export interface FileRoutesByTo {
   '/working-capital-funding-hyderabad': typeof WorkingCapitalFundingHyderabadRoute
   '/email/unsubscribe': typeof EmailUnsubscribeRoute
   '/lp/business-loan-hyderabad': typeof LpBusinessLoanHyderabadRoute
+  '/lp/home-loan': typeof LpHomeLoanRoute
+  '/lp/lap-hyderabad': typeof LpLapHyderabadRoute
+  '/lp/personal-loan': typeof LpPersonalLoanRoute
   '/lp/working-capital': typeof LpWorkingCapitalRoute
   '/studio/assets': typeof StudioAssetsRoute
   '/studio/brand': typeof StudioBrandRoute
@@ -389,6 +413,9 @@ export interface FileRoutesById {
   '/working-capital-funding-hyderabad': typeof WorkingCapitalFundingHyderabadRoute
   '/email/unsubscribe': typeof EmailUnsubscribeRoute
   '/lp/business-loan-hyderabad': typeof LpBusinessLoanHyderabadRoute
+  '/lp/home-loan': typeof LpHomeLoanRoute
+  '/lp/lap-hyderabad': typeof LpLapHyderabadRoute
+  '/lp/personal-loan': typeof LpPersonalLoanRoute
   '/lp/working-capital': typeof LpWorkingCapitalRoute
   '/studio/assets': typeof StudioAssetsRoute
   '/studio/brand': typeof StudioBrandRoute
@@ -436,6 +463,9 @@ export interface FileRouteTypes {
     | '/working-capital-funding-hyderabad'
     | '/email/unsubscribe'
     | '/lp/business-loan-hyderabad'
+    | '/lp/home-loan'
+    | '/lp/lap-hyderabad'
+    | '/lp/personal-loan'
     | '/lp/working-capital'
     | '/studio/assets'
     | '/studio/brand'
@@ -480,6 +510,9 @@ export interface FileRouteTypes {
     | '/working-capital-funding-hyderabad'
     | '/email/unsubscribe'
     | '/lp/business-loan-hyderabad'
+    | '/lp/home-loan'
+    | '/lp/lap-hyderabad'
+    | '/lp/personal-loan'
     | '/lp/working-capital'
     | '/studio/assets'
     | '/studio/brand'
@@ -525,6 +558,9 @@ export interface FileRouteTypes {
     | '/working-capital-funding-hyderabad'
     | '/email/unsubscribe'
     | '/lp/business-loan-hyderabad'
+    | '/lp/home-loan'
+    | '/lp/lap-hyderabad'
+    | '/lp/personal-loan'
     | '/lp/working-capital'
     | '/studio/assets'
     | '/studio/brand'
@@ -571,6 +607,9 @@ export interface RootRouteChildren {
   WorkingCapitalFundingHyderabadRoute: typeof WorkingCapitalFundingHyderabadRoute
   EmailUnsubscribeRoute: typeof EmailUnsubscribeRoute
   LpBusinessLoanHyderabadRoute: typeof LpBusinessLoanHyderabadRoute
+  LpHomeLoanRoute: typeof LpHomeLoanRoute
+  LpLapHyderabadRoute: typeof LpLapHyderabadRoute
+  LpPersonalLoanRoute: typeof LpPersonalLoanRoute
   LpWorkingCapitalRoute: typeof LpWorkingCapitalRoute
   ApiPublicCreditResolutionRoute: typeof ApiPublicCreditResolutionRoute
   ApiPublicLeadsRoute: typeof ApiPublicLeadsRoute
@@ -815,6 +854,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LpWorkingCapitalRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/lp/personal-loan': {
+      id: '/lp/personal-loan'
+      path: '/lp/personal-loan'
+      fullPath: '/lp/personal-loan'
+      preLoaderRoute: typeof LpPersonalLoanRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/lp/lap-hyderabad': {
+      id: '/lp/lap-hyderabad'
+      path: '/lp/lap-hyderabad'
+      fullPath: '/lp/lap-hyderabad'
+      preLoaderRoute: typeof LpLapHyderabadRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/lp/home-loan': {
+      id: '/lp/home-loan'
+      path: '/lp/home-loan'
+      fullPath: '/lp/home-loan'
+      preLoaderRoute: typeof LpHomeLoanRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/lp/business-loan-hyderabad': {
       id: '/lp/business-loan-hyderabad'
       path: '/lp/business-loan-hyderabad'
@@ -948,6 +1008,9 @@ const rootRouteChildren: RootRouteChildren = {
   WorkingCapitalFundingHyderabadRoute: WorkingCapitalFundingHyderabadRoute,
   EmailUnsubscribeRoute: EmailUnsubscribeRoute,
   LpBusinessLoanHyderabadRoute: LpBusinessLoanHyderabadRoute,
+  LpHomeLoanRoute: LpHomeLoanRoute,
+  LpLapHyderabadRoute: LpLapHyderabadRoute,
+  LpPersonalLoanRoute: LpPersonalLoanRoute,
   LpWorkingCapitalRoute: LpWorkingCapitalRoute,
   ApiPublicCreditResolutionRoute: ApiPublicCreditResolutionRoute,
   ApiPublicLeadsRoute: ApiPublicLeadsRoute,

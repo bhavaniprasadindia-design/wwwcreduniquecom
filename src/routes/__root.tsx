@@ -15,8 +15,10 @@ import { META_PIXEL_BASE_SNIPPET, trackPageView } from "@/lib/meta-pixel";
 import {
   GA4_BASE_SNIPPET,
   GA4_MEASUREMENT_ID,
+  GOOGLE_ADS_CONFIG_SNIPPET,
   trackPageView as trackGa4PageView,
 } from "@/lib/ga4";
+import { FloatingContactBar } from "@/components/layout/FloatingContactBar";
 
 function NotFoundComponent() {
   return (
