@@ -1,6 +1,5 @@
 import { MessageCircle, Phone, CalendarCheck } from "lucide-react";
-import { Link } from "@tanstack/react-router";
-import { PHONE, waLink } from "@/lib/contact";
+import { PHONE, waLink, openCalendly } from "@/lib/contact";
 import { trackContact } from "@/lib/meta-pixel";
 import { trackAdsConversion } from "@/lib/ga4";
 
