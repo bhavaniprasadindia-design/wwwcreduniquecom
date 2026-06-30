@@ -8,6 +8,7 @@ import {
   Star,
   Landmark,
   Factory,
+  Users,
   MapPin,
   Languages,
   Gift,
