@@ -235,6 +235,7 @@ function PublishingPage() {
         .sort((a, b) => (a.schedule_at ?? "").localeCompare(b.schedule_at ?? "")),
     [rows],
   );
+  const actionNeeded = useMemo(() => rows.filter((r) => ["partial", "failed"].includes(r.status)), [rows]);
   const published = useMemo(() => rows.filter((r) => r.status === "published"), [rows]);
 
   // Final-review dialog state (shared by schedule + publish, both modes).
@@ -288,13 +289,13 @@ function PublishingPage() {
         if (autoOk) parts.push(`${autoOk} auto-published`);
         if (manual) parts.push(`${manual} ready for manual posting`);
         if (failed) parts.push(`${failed} failed`);
-        if (failed && !autoOk) toast.error(`Publish issues: ${parts.join(", ")}`);
+        if (failed || summary.postStatus === "partial") toast.error(`Needs attention: ${parts.join(", ")}`);
         else toast.success(parts.length ? parts.join(" · ") : "Publishing complete");
       }
       setReview(null);
       await load();
       // Make recording performance part of the publish flow: Publish → Record Results.
-      if (intent === "publish") {
+      if (intent === "publish" && !["partial", "failed"].includes(summary.postStatus)) {
         toast.info("Once it's live, record the results so the Learning Engine can learn from it.");
         setRecordFor({ ...post, status: "published" });
       }
