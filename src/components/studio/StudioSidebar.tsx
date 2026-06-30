@@ -15,6 +15,7 @@ import {
   Brain,
   Settings2,
   Palette,
+  Compass,
   type LucideIcon,
 } from "lucide-react";
 import { STUDIO_NAV } from "@/lib/studio/nav";
@@ -36,6 +37,7 @@ const ICONS: Record<string, LucideIcon> = {
   Brain,
   Settings2,
   Palette,
+  Compass,
 };
 
 export function StudioSidebar({ onNavigate }: { onNavigate?: () => void }) {
