@@ -24,6 +24,7 @@ import type {
   ResearchParams,
 } from "@/lib/studio/research.functions";
 import { StudioPageHeader } from "@/components/studio/StudioPageHeader";
+import { StudioNextStep } from "@/components/studio/StudioNextStep";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -539,6 +540,12 @@ function TrendResearchPage() {
           </div>
         </div>
       )}
+      <StudioNextStep
+        steps={[
+          { to: "/studio/content", label: "Content Studio", hint: "Turn a recommendation into channel-ready content" },
+          { to: "/studio/creative", label: "Creative Studio", hint: "Design on-brand visuals for the campaign" },
+        ]}
+      />
     </div>
   );
 }
