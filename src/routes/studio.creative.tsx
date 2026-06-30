@@ -183,6 +183,9 @@ function CreativeStudioPage() {
           creative_type: creativeType as never,
           prompt: prompt.trim(),
           aspect: aspect as never,
+          loan_topic: loanTopic,
+          template,
+          platform: platform === "none" ? undefined : platform,
           post_id: activePostId || undefined,
         },
       });
