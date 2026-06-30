@@ -295,15 +295,36 @@ export const updateCampaignStages = createServerFn({ method: "POST" })
       ...emptyStages(),
       ...((row.stages ?? {}) as Record<string, unknown>),
       ...data.stages,
-    } as Parameters<typeof computeHealth>[1];
+    } as CampaignStages;
     const brief = (row.brief ?? null) as StrategyBrief | null;
 
-    // Aggregate metrics from posts linked to this campaign.
+    // Posts linked to this campaign — used for both the creative gate and metrics.
     const { data: posts } = await supabase
       .from("studio_posts")
       .select("id")
       .eq("campaign_id", data.id);
     const postIds = (posts ?? []).map((p) => p.id);
+
+    // Director-gate readiness of the campaign's creatives (state-machine guard).
+    const creatives: CreativeReadiness = { total: 0, approved: 0, needsAttention: 0 };
+    if (postIds.length) {
+      const { data: assets } = await supabase
+        .from("studio_assets")
+        .select("director_status")
+        .in("post_id", postIds);
+      for (const a of assets ?? []) {
+        creatives.total += 1;
+        if (a.director_status === "approved") creatives.approved += 1;
+        else if (a.director_status === "held" || a.director_status === "review_unavailable")
+          creatives.needsAttention += 1;
+      }
+    }
+
+    // Enforce the closed-loop state machine before persisting any stage change.
+    const gateError = stageGateError(stages, creatives);
+    if (gateError) throw new Error(gateError);
+
+    // Aggregate metrics from posts linked to this campaign.
     let metrics: Parameters<typeof computeHealth>[2] = null;
     if (postIds.length) {
       const { data: m } = await supabase
@@ -323,6 +344,7 @@ export const updateCampaignStages = createServerFn({ method: "POST" })
         );
       }
     }
+
 
     const health = computeHealth(brief, stages, metrics);
 
