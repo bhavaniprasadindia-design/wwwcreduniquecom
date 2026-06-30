@@ -34,6 +34,7 @@ export const Route = createFileRoute("/studio/content")({
   validateSearch: (search: Record<string, unknown>) => ({
     topic: typeof search.topic === "string" ? search.topic : undefined,
     cta: typeof search.cta === "string" ? search.cta : undefined,
+    notes: typeof search.notes === "string" ? search.notes : undefined,
     destination_url:
       typeof search.destination_url === "string" ? search.destination_url : undefined,
     trend_report_id:
