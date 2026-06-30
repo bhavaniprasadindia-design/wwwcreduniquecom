@@ -191,11 +191,23 @@ function ContactHero({ interestLabel }: { interestLabel?: string }) {
           Discussing: {interestLabel}
         </div>
       ) : null}
-      <div>
+      <div className="flex flex-col gap-3 sm:flex-row">
+        <Button
+          size="lg"
+          onClick={() => {
+            trackContact({ content_name: "Contact Hero Consultation" });
+            trackAdsConversion("lead", { content_name: "Contact Hero Consultation" });
+            openCalendly();
+          }}
+          className="h-12 px-6 bg-[var(--gold)] text-primary shadow-lg shadow-black/30 hover:bg-[var(--gold)]/90"
+        >
+          <CalendarCheck /> Book a consultation
+        </Button>
         <a href={waLink(waMessage)} target="_blank" rel="noreferrer">
           <Button
             size="lg"
-            className="h-12 px-6 bg-[var(--whatsapp)] text-[var(--whatsapp-foreground)] shadow-lg shadow-black/30 hover:bg-[var(--whatsapp)]/90"
+            variant="outline"
+            className="h-12 w-full px-6 border-white/30 bg-transparent text-white hover:bg-white/10 hover:text-white"
           >
             <MessageCircle /> Talk on WhatsApp
           </Button>
