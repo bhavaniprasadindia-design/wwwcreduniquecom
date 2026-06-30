@@ -53,7 +53,11 @@ interface ReportRow {
 }
 
 // The asset categories that map to research selections.
-const SELECT_CATS: AssetCategory[] = [
+// "audience" is a separate library category used by the Marketing Director,
+// not by Research, so it is excluded here.
+type ResearchCat = Exclude<AssetCategory, "audience">;
+
+const SELECT_CATS: ResearchCat[] = [
   "loan",
   "industry",
   "city",
@@ -62,7 +66,7 @@ const SELECT_CATS: AssetCategory[] = [
   "campaign_type",
 ];
 
-const CAT_TO_PARAM: Record<AssetCategory, keyof ResearchParams> = {
+const CAT_TO_PARAM: Record<ResearchCat, keyof ResearchParams> = {
   loan: "loans",
   industry: "industries",
   city: "cities",
@@ -71,7 +75,7 @@ const CAT_TO_PARAM: Record<AssetCategory, keyof ResearchParams> = {
   campaign_type: "campaignTypes",
 };
 
-const emptySelection = (): Record<AssetCategory, string[]> => ({
+const emptySelection = (): Record<ResearchCat, string[]> => ({
   loan: [],
   industry: [],
   city: [],
