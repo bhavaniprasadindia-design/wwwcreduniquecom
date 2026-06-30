@@ -37,6 +37,7 @@ const ICONS: Record<string, LucideIcon> = {
   Brain,
   Settings2,
   Palette,
+  Compass,
 };
 
 export function StudioSidebar({ onNavigate }: { onNavigate?: () => void }) {
