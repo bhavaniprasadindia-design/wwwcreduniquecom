@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Database, Json } from "@/integrations/supabase/types";
+import type { LearningPost, LearningMetric } from "./learning.ts";
 
 type StudioSupabase = SupabaseClient<Database>;
 import {
