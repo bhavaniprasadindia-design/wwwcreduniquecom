@@ -19,6 +19,7 @@ import {
   listPlatformConnections,
   setAutoPublish,
   disconnectPlatform,
+  refreshMetaToken,
 } from "@/lib/studio/connections.functions";
 import {
   PLATFORM_WIZARDS,
@@ -95,6 +96,7 @@ function SettingsPage() {
   const listFn = useServerFn(listPlatformConnections);
   const autoFn = useServerFn(setAutoPublish);
   const disconnectFn = useServerFn(disconnectPlatform);
+  const refreshMetaFn = useServerFn(refreshMetaToken);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -123,6 +125,20 @@ function SettingsPage() {
     setPending(platform);
     try {
       await autoFn({ data: { platform, enabled } });
+      await load();
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setPending(null);
+    }
+  }
+
+  async function refreshToken(platform: WizardPlatform) {
+    setPending(platform);
+    try {
+      const res = await refreshMetaFn();
+      if (res.ok) toast.success(res.message);
+      else toast.error(res.message);
       await load();
     } catch (e) {
       toast.error((e as Error).message);
@@ -252,6 +268,21 @@ function SettingsPage() {
                           </>
                         )}
                       </Button>
+                      {connected && (key === "facebook" || key === "instagram") && (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          disabled={isPending}
+                          onClick={() => void refreshToken(key)}
+                          title="Refresh the Meta token now"
+                        >
+                          {isPending ? (
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                          ) : (
+                            <RefreshCw className="h-4 w-4" />
+                          )}
+                        </Button>
+                      )}
                       {connected && (
                         <Button
                           size="sm"

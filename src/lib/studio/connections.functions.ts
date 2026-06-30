@@ -184,3 +184,16 @@ export const disconnectPlatform = createServerFn({ method: "POST" })
     await clearConnection(data.platform);
     return { ok: true as const };
   });
+
+/**
+ * Manually refresh the shared Meta (Facebook + Instagram) token.
+ * Forces an exchange even when the token still has time left, so the owner can
+ * clear the "expires soon" warning on demand. Auto-refresh also runs from cron.
+ */
+export const refreshMetaToken = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertAdmin(context.supabase, context.userId);
+    const { refreshMetaToken: run } = await import("@/lib/studio/connections/refresh.server");
+    return run(true);
+  });

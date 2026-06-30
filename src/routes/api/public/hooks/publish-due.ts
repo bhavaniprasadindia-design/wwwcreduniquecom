@@ -33,6 +33,16 @@ export const Route = createFileRoute("/api/public/hooks/publish-due")({
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const { runPublishForPost } = await import("@/lib/studio/engine.server");
 
+        // Self-heal Meta credentials: refresh the shared Facebook/Instagram
+        // token automatically when it nears expiry, so publishing never lapses.
+        let tokenRefresh: { ok: boolean; refreshed: boolean; message: string } | null = null;
+        try {
+          const { refreshMetaToken } = await import("@/lib/studio/connections/refresh.server");
+          tokenRefresh = await refreshMetaToken(false);
+        } catch (e) {
+          tokenRefresh = { ok: false, refreshed: false, message: (e as Error).message };
+        }
+
         const nowIso = new Date().toISOString();
         const { data: due, error } = await supabaseAdmin
           .from("studio_posts")
@@ -58,7 +68,7 @@ export const Route = createFileRoute("/api/public/hooks/publish-due")({
         }
 
         return new Response(
-          JSON.stringify({ ok: true, processed: results.length, results, ranAt: nowIso }),
+          JSON.stringify({ ok: true, processed: results.length, results, tokenRefresh, ranAt: nowIso }),
           { headers: { "Content-Type": "application/json" } },
         );
       },
