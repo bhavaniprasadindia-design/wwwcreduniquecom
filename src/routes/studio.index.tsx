@@ -14,15 +14,15 @@ export const Route = createFileRoute("/studio/")({
   component: StudioDashboard,
 });
 
-const FUNNEL = [
-  "Research",
-  "Plan",
-  "Create",
-  "Reuse",
-  "Review",
-  "Publish",
-  "Leads",
-  "Learn",
+const FUNNEL: { label: string; to: string }[] = [
+  { label: "Research", to: "/studio/research" },
+  { label: "Plan", to: "/studio/director" },
+  { label: "Create", to: "/studio/content" },
+  { label: "Reuse", to: "/studio/repurpose" },
+  { label: "Review", to: "/studio/review" },
+  { label: "Publish", to: "/studio/publishing" },
+  { label: "Leads", to: "/studio/leads" },
+  { label: "Learn", to: "/studio/learning" },
 ];
 
 function StudioDashboard() {
