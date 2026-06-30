@@ -25,12 +25,14 @@ import {
   type CreativeAsset,
 } from "@/lib/studio/creative.functions";
 import { getBrandProfile } from "@/lib/studio/brand.functions";
+import { listPlatformConnections } from "@/lib/studio/connections.functions";
+import type { WizardPlatform } from "@/lib/studio/connections/platforms";
 import {
   LOAN_TOPICS,
   CREATIVE_TEMPLATES,
   PLATFORM_FORMATS,
 } from "@/lib/studio/brand";
-import { ShieldCheck, ImageOff, Layers } from "lucide-react";
+import { ShieldCheck, ImageOff, Layers, AlertTriangle } from "lucide-react";
 import { StudioPageHeader } from "@/components/studio/StudioPageHeader";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -69,6 +71,19 @@ const TYPE_LABEL: Record<string, string> = Object.fromEntries(
 const DEFAULT_ASPECT = (type: string) =>
   CREATIVE_TYPES.find((c) => c.value === type)?.defaultAspect ?? "square";
 
+// Maps each batch creative format to the connectable Studio platform that can
+// publish it. `null` = no auto-publish channel (manual posting only).
+const FORMAT_TO_PLATFORM: Record<string, WizardPlatform | null> = {
+  instagram_post: "instagram",
+  instagram_story: "instagram",
+  facebook_post: "facebook",
+  linkedin_post: "linkedin",
+  youtube_thumbnail: "youtube",
+  whatsapp_status: null,
+};
+
+type PlatformConnState = "connected" | "disconnected" | "manual";
+
 const IMAGE_EXT = ["jpg", "jpeg", "png", "webp"];
 const VIDEO_EXT = ["mp4", "mov"];
 const ACCEPT = ".jpg,.jpeg,.png,.webp,.mp4,.mov,image/jpeg,image/png,image/webp,video/mp4,video/quicktime";
@@ -99,6 +114,7 @@ function CreativeStudioPage() {
   const recordFn = useServerFn(recordUploadedAsset);
   const linkFn = useServerFn(setAssetPost);
   const deleteFn = useServerFn(deleteCreativeAsset);
+  const connFn = useServerFn(listPlatformConnections);
 
   const [posts, setPosts] = useState<PostOption[]>([]);
   const [activePostId, setActivePostId] = useState<string>(search.post_id ?? "");
@@ -123,6 +139,10 @@ function CreativeStudioPage() {
   const [batchPlatforms, setBatchPlatforms] = useState<string[]>([]);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [batchProgress, setBatchProgress] = useState<{ done: number; total: number } | null>(null);
+
+  // Which Studio platforms are connected — drives auto pre-selection & status dots.
+  const [connectedPlatforms, setConnectedPlatforms] = useState<Set<WizardPlatform>>(new Set());
+  const preselectedRef = useRef(false);
 
   const uploadInputRef = useRef<HTMLInputElement>(null);
   const replaceInputRef = useRef<HTMLInputElement>(null);
@@ -173,7 +193,50 @@ function CreativeStudioPage() {
         setLogoReady(false);
       }
     })();
+    void (async () => {
+      try {
+        const list = await connFn();
+        const connected = new Set<WizardPlatform>(
+          list.filter((c) => c.connected).map((c) => c.platform),
+        );
+        setConnectedPlatforms(connected);
+        // Auto pre-select the formats whose platform is connected (once per open).
+        // Manual-only formats (e.g. WhatsApp Status) are pre-selected too since
+        // they're posted by hand and need no account link.
+        if (!preselectedRef.current) {
+          preselectedRef.current = true;
+          const preselect = PLATFORM_FORMATS.filter((f) => {
+            const p = FORMAT_TO_PLATFORM[f.value];
+            return p === null || connected.has(p);
+          }).map((f) => f.value);
+          setBatchPlatforms(preselect);
+        }
+      } catch {
+        /* connections are best-effort; leave selection empty on failure */
+      }
+    })();
   }, []);
+
+  const platformState = (formatValue: string): PlatformConnState => {
+    const p = FORMAT_TO_PLATFORM[formatValue];
+    if (p === null || p === undefined) return "manual";
+    return connectedPlatforms.has(p) ? "connected" : "disconnected";
+  };
+
+  const selectedDisconnected = useMemo(
+    () => batchPlatforms.filter((v) => platformState(v) === "disconnected"),
+    [batchPlatforms, connectedPlatforms],
+  );
+  const selectedReady = useMemo(
+    () => batchPlatforms.filter((v) => platformState(v) === "connected"),
+    [batchPlatforms, connectedPlatforms],
+  );
+  const selectedManual = useMemo(
+    () => batchPlatforms.filter((v) => platformState(v) === "manual"),
+    [batchPlatforms, connectedPlatforms],
+  );
+  const formatLabel = (v: string) =>
+    PLATFORM_FORMATS.find((p) => p.value === v)?.label ?? v;
 
   const visibleAssets = useMemo(
     () =>
@@ -578,28 +641,72 @@ function CreativeStudioPage() {
           <p className="text-xs text-muted-foreground">
             One design concept, rendered at each platform's correct size (feed, story, thumbnail).
             Uses the same brief, loan topic, template & creative type above — one AI run per
-            selected platform, all linked to the working package.
+            selected platform, all linked to the working package. Connected accounts are
+            pre-selected automatically (
+            <span className="inline-flex items-center gap-1">
+              <span className="inline-block h-2 w-2 rounded-full bg-green-500" /> connected
+            </span>
+            {" · "}
+            <span className="inline-flex items-center gap-1">
+              <span className="inline-block h-2 w-2 rounded-full bg-yellow-500" /> not connected
+            </span>
+            ).
           </p>
           <div className="flex flex-wrap gap-2">
             {PLATFORM_FORMATS.map((p) => {
               const active = batchPlatforms.includes(p.value);
+              const state = platformState(p.value);
+              const dot =
+                state === "connected"
+                  ? "bg-green-500"
+                  : state === "disconnected"
+                    ? "bg-yellow-500"
+                    : "bg-muted-foreground/50";
+              const dotTitle =
+                state === "connected"
+                  ? "Connected"
+                  : state === "disconnected"
+                    ? "Not connected"
+                    : "Manual posting";
               return (
                 <button
                   key={p.value}
                   type="button"
                   onClick={() => togglePlatform(p.value)}
                   disabled={generating}
-                  className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
                     active
                       ? "border-primary bg-primary text-primary-foreground"
                       : "border-border bg-background text-muted-foreground hover:border-primary/50 hover:text-foreground"
                   } disabled:opacity-50`}
                 >
+                  <span
+                    title={dotTitle}
+                    className={`inline-block h-2 w-2 shrink-0 rounded-full ${dot}`}
+                  />
                   {p.label}
                 </button>
               );
             })}
           </div>
+
+          {selectedDisconnected.length > 0 && (
+            <div className="flex items-start gap-2 rounded-md border border-yellow-500/40 bg-yellow-500/5 p-3">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-yellow-600" />
+              <p className="text-xs text-muted-foreground">
+                <span className="font-medium text-foreground">
+                  {selectedDisconnected.map(formatLabel).join(", ")}
+                </span>{" "}
+                {selectedDisconnected.length === 1 ? "is" : "are"} not connected yet. The creative
+                will be generated and saved, but cannot be published until the account is connected
+                in{" "}
+                <Link to="/studio/settings" className="font-medium text-foreground underline">
+                  Settings
+                </Link>
+                .
+              </p>
+            </div>
+          )}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <button
@@ -660,6 +767,46 @@ function CreativeStudioPage() {
               creative is sized for its platform and linked to the working package.
             </AlertDialogDescription>
           </AlertDialogHeader>
+
+          <div className="space-y-3 text-sm">
+            {selectedReady.length > 0 && (
+              <div className="rounded-md border border-green-500/40 bg-green-500/5 p-3">
+                <p className="flex items-center gap-1.5 font-medium text-foreground">
+                  <span className="inline-block h-2 w-2 rounded-full bg-green-500" />
+                  Ready to publish ({selectedReady.length})
+                </p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {selectedReady.map(formatLabel).join(", ")} — generated and can be published to
+                  the connected account.
+                </p>
+              </div>
+            )}
+            {selectedManual.length > 0 && (
+              <div className="rounded-md border border-border bg-muted/40 p-3">
+                <p className="flex items-center gap-1.5 font-medium text-foreground">
+                  <span className="inline-block h-2 w-2 rounded-full bg-muted-foreground/50" />
+                  Manual posting ({selectedManual.length})
+                </p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {selectedManual.map(formatLabel).join(", ")} — generated and saved; post by hand
+                  (no auto-publish channel).
+                </p>
+              </div>
+            )}
+            {selectedDisconnected.length > 0 && (
+              <div className="rounded-md border border-yellow-500/40 bg-yellow-500/5 p-3">
+                <p className="flex items-center gap-1.5 font-medium text-foreground">
+                  <span className="inline-block h-2 w-2 rounded-full bg-yellow-500" />
+                  Generate only — not connected ({selectedDisconnected.length})
+                </p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {selectedDisconnected.map(formatLabel).join(", ")} — creatives will be generated
+                  and saved, but cannot be published until the account is connected in Settings.
+                </p>
+              </div>
+            )}
+          </div>
+
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction onClick={() => void runBatch()}>
