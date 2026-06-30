@@ -15,6 +15,7 @@ import {
   Brain,
   Settings2,
   Palette,
+  Compass,
   type LucideIcon,
 } from "lucide-react";
 import { STUDIO_NAV } from "@/lib/studio/nav";
