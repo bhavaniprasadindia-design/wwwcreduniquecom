@@ -25,12 +25,14 @@ import {
   type CreativeAsset,
 } from "@/lib/studio/creative.functions";
 import { getBrandProfile } from "@/lib/studio/brand.functions";
+import { listPlatformConnections } from "@/lib/studio/connections.functions";
+import type { WizardPlatform } from "@/lib/studio/connections/platforms";
 import {
   LOAN_TOPICS,
   CREATIVE_TEMPLATES,
   PLATFORM_FORMATS,
 } from "@/lib/studio/brand";
-import { ShieldCheck, ImageOff, Layers } from "lucide-react";
+import { ShieldCheck, ImageOff, Layers, AlertTriangle } from "lucide-react";
 import { StudioPageHeader } from "@/components/studio/StudioPageHeader";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
