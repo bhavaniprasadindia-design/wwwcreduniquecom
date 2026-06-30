@@ -308,10 +308,10 @@ function MarketingDirectorPage() {
                   onChange={(v) => setInputs((s) => ({ ...s, city: v }))}
                 />
                 <AssetSelect
-                  label="Audience (industry)"
+                  label="Audience"
                   placeholder="Any audience"
                   value={inputs.audience}
-                  options={opts("industry")}
+                  options={opts("audience")}
                   onChange={(v) => setInputs((s) => ({ ...s, audience: v }))}
                 />
                 <AssetSelect
