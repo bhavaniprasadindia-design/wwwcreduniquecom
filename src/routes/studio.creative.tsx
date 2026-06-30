@@ -24,6 +24,14 @@ import {
   CREATIVE_ASPECTS,
   type CreativeAsset,
 } from "@/lib/studio/creative.functions";
+import { getBrandProfile } from "@/lib/studio/brand.functions";
+import {
+  LOAN_TOPICS,
+  CREATIVE_TEMPLATES,
+  PLATFORM_FORMATS,
+} from "@/lib/studio/brand";
+import { Link } from "@tanstack/react-router";
+import { ShieldCheck, ImageOff } from "lucide-react";
 import { StudioPageHeader } from "@/components/studio/StudioPageHeader";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
