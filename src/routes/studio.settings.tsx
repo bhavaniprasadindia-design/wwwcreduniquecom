@@ -96,6 +96,7 @@ function SettingsPage() {
   const listFn = useServerFn(listPlatformConnections);
   const autoFn = useServerFn(setAutoPublish);
   const disconnectFn = useServerFn(disconnectPlatform);
+  const refreshMetaFn = useServerFn(refreshMetaToken);
 
   const load = useCallback(async () => {
     setLoading(true);
