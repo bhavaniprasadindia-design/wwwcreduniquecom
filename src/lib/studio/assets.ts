@@ -10,6 +10,7 @@
 export type AssetCategory =
   | "loan"
   | "industry"
+  | "audience"
   | "city"
   | "language"
   | "offer"
