@@ -380,7 +380,7 @@ export function buildCreativePrompt(profile: BrandProfile, opts: BuildPromptOpti
     profile.brand_voice ? `BRAND VOICE — ${profile.brand_voice}` : ``,
     opts.brandVoiceContext ? `BRAND CONTEXT — ${opts.brandVoiceContext}` : ``,
     ``,
-    `LOGO PLACEMENT — reserve a clean, uncluttered area in the TOP-LEFT corner for the official CredUnique logo (the real logo is composited there afterwards). Leave that corner completely empty of any drawn mark, text or graphic.`,
+    `LOGO PLACEMENT — reserve a clean, uncluttered area in the TOP-LEFT corner for the official CredUnique logo (the real logo is composited there afterwards). Leave that corner completely empty of any drawn mark, text, photo or graphic, and ensure the headline does NOT extend into or sit behind it.`,
     `FOOTER — reserve a clean solid-navy band along the bottom for the website (${footerContact}) and the small disclaimer line. Keep it tidy and legible. Do NOT draw any logo in the footer and do NOT draw footer text yourself beyond the website/contact line.`,
     ``,
     `CRITICAL LOGO RULE (HIGHEST PRIORITY) — Do NOT draw, recreate, redesign, restyle or invent any CredUnique logo, monogram, wordmark or brand symbol anywhere on the image. The official logo is locked and added separately. Any logo you draw is wrong. Never omit the logo area and never place a fake logo.`,
