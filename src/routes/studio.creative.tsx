@@ -918,13 +918,15 @@ function CreativeStudioPage() {
           <div className="mb-2 flex items-center gap-1.5">
             <AlertTriangle className="h-4 w-4 text-red-600" />
             <p className="text-sm font-semibold text-red-700">
-              Needs attention — held by the Director ({heldAssets.length})
+              Needs attention — held or unreviewed ({heldAssets.length})
             </p>
           </div>
           <p className="mb-3 text-xs text-muted-foreground">
-            These creatives did not pass the Director's quality gate after retries, so they are kept
-            out of the Library. Review the report and regenerate.
+            These creatives either did not pass the Director's quality gate after retries, or the
+            Director review could not run — so they are kept out of the Library. Review the report
+            and regenerate.
           </p>
+
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {heldAssets.map((asset) => {
               const busy = busyId === asset.id;
