@@ -34,6 +34,7 @@ import {
   PHONE_OWNER,
   PHONE_OWNER_DISPLAY,
   waLink,
+  openCalendly,
 } from "@/lib/contact";
 import {
   digitsOnly,
