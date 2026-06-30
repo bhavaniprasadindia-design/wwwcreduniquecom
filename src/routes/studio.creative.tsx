@@ -767,6 +767,46 @@ function CreativeStudioPage() {
               creative is sized for its platform and linked to the working package.
             </AlertDialogDescription>
           </AlertDialogHeader>
+
+          <div className="space-y-3 text-sm">
+            {selectedReady.length > 0 && (
+              <div className="rounded-md border border-green-500/40 bg-green-500/5 p-3">
+                <p className="flex items-center gap-1.5 font-medium text-foreground">
+                  <span className="inline-block h-2 w-2 rounded-full bg-green-500" />
+                  Ready to publish ({selectedReady.length})
+                </p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {selectedReady.map(formatLabel).join(", ")} — generated and can be published to
+                  the connected account.
+                </p>
+              </div>
+            )}
+            {selectedManual.length > 0 && (
+              <div className="rounded-md border border-border bg-muted/40 p-3">
+                <p className="flex items-center gap-1.5 font-medium text-foreground">
+                  <span className="inline-block h-2 w-2 rounded-full bg-muted-foreground/50" />
+                  Manual posting ({selectedManual.length})
+                </p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {selectedManual.map(formatLabel).join(", ")} — generated and saved; post by hand
+                  (no auto-publish channel).
+                </p>
+              </div>
+            )}
+            {selectedDisconnected.length > 0 && (
+              <div className="rounded-md border border-yellow-500/40 bg-yellow-500/5 p-3">
+                <p className="flex items-center gap-1.5 font-medium text-foreground">
+                  <span className="inline-block h-2 w-2 rounded-full bg-yellow-500" />
+                  Generate only — not connected ({selectedDisconnected.length})
+                </p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {selectedDisconnected.map(formatLabel).join(", ")} — creatives will be generated
+                  and saved, but cannot be published until the account is connected in Settings.
+                </p>
+              </div>
+            )}
+          </div>
+
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction onClick={() => void runBatch()}>
