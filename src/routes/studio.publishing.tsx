@@ -276,12 +276,14 @@ function PublishingPage() {
     if (!review) return;
     const { post, intent, scheduleAt } = review;
     setBusy(post.id);
+    let publishStatus: string | null = null;
     try {
       if (intent === "schedule") {
         await scheduleFn({ data: { id: post.id, scheduleAt: scheduleAt! } });
         toast.success("Scheduled — it'll auto-publish when due.");
       } else {
         const summary = await publishFn({ data: { id: post.id } });
+        publishStatus = summary.postStatus;
         const autoOk = summary.targets.filter((t) => t.status === "published").length;
         const failed = summary.targets.filter((t) => t.status === "failed").length;
         const manual = summary.targets.filter((t) => t.mode === "manual").length;
@@ -295,7 +297,7 @@ function PublishingPage() {
       setReview(null);
       await load();
       // Make recording performance part of the publish flow: Publish → Record Results.
-      if (intent === "publish" && !["partial", "failed"].includes(summary.postStatus)) {
+      if (intent === "publish" && publishStatus && !["partial", "failed"].includes(publishStatus)) {
         toast.info("Once it's live, record the results so the Learning Engine can learn from it.");
         setRecordFor({ ...post, status: "published" });
       }
