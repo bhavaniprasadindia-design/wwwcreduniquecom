@@ -1,47 +1,105 @@
-## Goal
+# Marketing Studio Stabilization Sprint
 
-Turn the "Free Consultation" / "Book a consultation" buttons into a real booking flow using your Calendly link:
+No new features. Publishing/auto-publish code stays untouched (you manage manual posting). Four phases run in this exact order; **each phase ends with a Stability Report and must meet the Acceptance Criteria before the next phase starts.**
 
-`https://calendly.com/credunique/new-meeting`
+**Guardrails:**
+- No new feature development until all four phases are complete and verified.
+- **Dependency freeze:** Do not upgrade libraries, SDKs, AI models, or framework versions during this sprint unless required to fix a blocking issue.
+- **Rollback:** If any phase fails typecheck, build, or breaks an existing workflow, revert only that phase before proceeding. Never continue with a partially stable phase.
 
-Visitor taps **Free Consultation** → Calendly opens in a **popup over your site** → they pick a convenient time → **Calendly automatically emails both you and the visitor** a confirmation + calendar invite → popup closes back to your page. No backend, no API keys needed for this.
+---
 
-## Why a popup (not a redirect)
+## Phase 1 — Creative Director Gate Reliability (HIGHEST PRIORITY)
 
-- The visitor never fully leaves credunique.com — the calendar floats on top and closes back to the same page. This is the smoothest version of the "go to Calendly, then come back" flow you described.
-- Calendly handles all confirmation emails, reminders and Google Calendar invites natively, for free. We don't build any email logic.
+**The core defect:** when the Director review can't run (timeout, missing key, model/network error), `reviewCreative()` returns `null`. The generator then **accepts the first raw image** and writes `score: 100, pass: true, status: "approved"` — a fabricated perfect score. Unreviewed creatives silently enter the Library labelled "approved," so the gate can't be trusted.
 
-## What gets built
+**Fixes (`creative.functions.ts`, `creative/review.server.ts`, `creative/report.ts`):**
+1. **No fake approvals.** When review is unavailable, save as held/needs-review (NOT approved), with an honest report: `pass: false`, no invented 100, reason "Director review could not run — needs manual review."
+2. **Retry the review** 1–2× with short backoff on the same image before declaring it unavailable (most failures are transient).
+3. **Distinct status `review_unavailable`** separate from `held` (reviewed + failed) and `approved`, so you can tell "rejected" from "never graded" at a glance.
+4. **Honest report assembly.** Remove the `score:100 / pass:true` fallback branch entirely.
+5. Keep the fast `gemini-3-flash-preview` model + 60s timeout; verify a real round-trip.
 
+**Outcome:** every Library creative is genuinely **approved** (≥80 + no logo overlap), **held**, or **needs review** — never a silent pass.
+
+**Phase 1 Stability Report:** Director review tested on a real image • N creatives generated → Approved / Held / Needs-review counts • 0 silent approvals • 0 review bypasses.
+
+---
+
+## Phase 2 — Studio Robustness & Error Handling
+
+Make every module fail loudly and recover gracefully — no silent failures, clear messages, proper loading/empty/error/retry states.
+
+**Server (`*.functions.ts`):**
+- One shared AI-gateway helper so every module surfaces 429 (rate-limited), 402 (credits exhausted), and generic errors identically (Research, Content, Creative, Director currently repeat this inline).
+- Replace empty/silent `catch` blocks with logged, typed handling.
+- JSON-parse fallbacks never crash on malformed model output.
+- **Observability:** all server-side failures are logged with module name, operation, and error details (excluding secrets) so production issues can be diagnosed.
+
+**Client routes (`studio.*.tsx`):**
+- Every mutation shows a clear failure toast (surfacing the server message) + a working retry, not a hung spinner.
+- Loading + empty + error states on each list/generation view.
+- Fix the silent `} catch {}` in `studio.creative.tsx` and peers.
+
+**Phase 2 Stability Report:** Modules hardened list • 0 silent `catch` blocks remaining • Error + retry paths verified on at least one forced failure • Structured failure logs confirmed (module + operation + error).
+
+---
+
+## Phase 3 — Code Tidy-up (before Director flow)
+
+Clean foundation before refining the Director — no behavior change.
+- Extract shared studio helpers (AI fetch wrapper, score clamping, JSON-safe parse) instead of duplicated inline copies across `creative`, `director`, `content`, `research`.
+- Break up oversized files (`studio.creative.tsx` ~1.3k lines, large director/content routes) into focused components — pure refactor.
+- Remove dead code; tighten `any`/loose types surfaced in Phases 1–2.
+
+**Phase 3 Stability Report:** Files refactored + line-count before/after • Helpers de-duplicated • Behavior unchanged (spot-checked).
+
+---
+
+## Phase 4 — Director Campaign Flow
+
+With the platform stable and clean, refine the Director as the final "brain":
+`Objective → clarify → Strategy → Research → Content → Creative → Review → Publish → Results → Learn`.
+- **Stage integrity:** wire the Phase 1 gate verdict into the `creative` stage — a campaign can't mark Creative "approved" while it holds held/un-reviewed creatives. Health Score then reflects real creative quality.
+- **Research approval gate:** Director must approve research before content (true state machine, not just a flag).
+- **Health Score audit:** confirm `computeHealth` weighting; keep not-yet-reached stages excluded; expose the component breakdown so a low score is explainable.
+- **Memory/learning:** verify lessons-learned actually feed the next brief + creative prompts and are populated from results.
+
+**Phase 4 Stability Report:** End-to-end flow walked (objective→learning) • Stage gates enforced • Health Score breakdown verified.
+
+---
+
+## Regression suite (run every phase)
+After each phase, confirm existing functionality still works end-to-end:
+- Marketing Director generates a brief ✔
+- Research generation ✔
+- Content generation ✔
+- Creative generation ✔
+- Review & Approve ✔
+- Publishing (manual flow) ✔
+- Leads CRM ✔
+
+A cleanup or fix that breaks any of these triggers the rollback rule for that phase.
+
+## Performance baseline
+Before Phase 1 starts, record a quick baseline (creative generation time, Director review time, studio page load). Re-check after each phase against it.
+
+## Acceptance Criteria (per phase — all required before the next begins)
 ```text
-1. Load Calendly's official popup widget (script + stylesheet) once, site-wide.
-2. A small helper that opens your booking link in the Calendly popup.
-3. Repoint the consultation buttons to use it.
+✓ Phase PASS
+✓ Typecheck PASS
+✓ Build PASS
+✓ Regression tests PASS
+✓ No significant performance regression (generation time, page load, and Director review within acceptable limits vs the pre-sprint baseline)
+✓ Stability Report generated
+✓ No existing functionality broken
 ```
 
-### 1. Load the Calendly widget
-- Add Calendly's official widget script + CSS to the root route head (`src/routes/__root.tsx`), loaded lazily so it never slows the first paint.
-- Store your booking URL in one place — `src/lib/contact.ts` (new `CALENDLY_URL` constant = `https://calendly.com/credunique/new-meeting`) — so it's easy to change later.
+## Scope guardrails
+- Publishing engine and platform adapters are **not** modified this sprint.
+- No new modules/features until all four phases report PASS.
 
-### 2. Consultation helper
-- New tiny helper `openCalendly()` in `src/lib/contact.ts` that calls Calendly's popup API, with a safe fallback: if the script hasn't loaded yet (or JS is blocked), it opens the booking link in a new tab instead. Nothing ever breaks.
-- Each open fires your existing tracking — Meta Pixel `Contact` + the Google Ads conversion helper `trackAdsConversion("lead")` — exactly like the Call / WhatsApp buttons already do. So once your Google Ads conversion ID is pasted in, booking taps count as conversions automatically.
-
-### 3. Repoint the buttons
-- **Floating bar** (`src/components/layout/FloatingContactBar.tsx`): the "Free Consultation" button changes from a link to `/contact` into a button that opens the Calendly popup. The calendar icon and styling stay exactly the same.
-- **Contact page** (`src/routes/contact.tsx`): the primary "Book a consultation" CTA also opens Calendly. The contact form stays as-is (a second option for people who prefer to message instead of book a slot).
-
-Other CTAs across the site keep going to the Contact page / form as they do now — only the explicit "consultation" buttons become live booking buttons.
-
-## Notes / decisions
-
-- **No design changes** — same buttons, same navy/gold styling, same icons.
-- **Confirmation emails**: handled entirely by Calendly. Make sure email notifications + reminders are switched on inside your Calendly event settings.
-- **Lead capture into your Google Sheet/CRM**: left for *later*. Calendly bookings will email you but won't auto-appear in your leads Sheet yet. When you want that, it's a Phase-2 add-on (Calendly API + webhook to mirror each booking into the same Sheet). Just say the word.
-
-## Technical summary
-- Edit `src/lib/contact.ts`: add `CALENDLY_URL` + `openCalendly()` helper (popup with new-tab fallback + tracking calls).
-- Edit `src/routes/__root.tsx`: lazy-load Calendly widget script + CSS.
-- Edit `src/components/layout/FloatingContactBar.tsx`: consultation button opens Calendly.
-- Edit `src/routes/contact.tsx`: primary consultation CTA opens Calendly.
-- No database, no secrets, no new dependencies.
+## Technical notes
+- Phase 1 hotspots: `src/lib/studio/creative.functions.ts` (fail-open block assembling the report + `directorStatus`), `creative/review.server.ts` (returns `null` on failure), `creative/report.ts` (status/threshold constants).
+- New `review_unavailable` is a string value on the existing `director_status` column — no destructive schema change; existing rows stay valid.
+- Regression checks run via Playwright against the live preview (admin-gated studio routes) plus typecheck/build.
