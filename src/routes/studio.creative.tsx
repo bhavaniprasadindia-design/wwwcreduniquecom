@@ -259,15 +259,15 @@ function CreativeStudioPage() {
     [assets, onlyThisPackage, activePostId],
   );
 
-  // The Library shows only Director-approved creatives. Anything the Director
-  // held (failed its gate after retries) waits in a separate "Needs attention"
-  // strip so it never silently ships.
+  // The Library shows only genuinely Director-approved creatives. Anything the
+  // Director held (failed its gate) OR could not review waits in a separate
+  // "Needs attention" strip so nothing un-approved silently ships.
   const approvedAssets = useMemo(
-    () => visibleAssets.filter((a) => a.director_status !== "held"),
+    () => visibleAssets.filter((a) => isLibraryReady(a.director_status)),
     [visibleAssets],
   );
   const heldAssets = useMemo(
-    () => visibleAssets.filter((a) => a.director_status === "held"),
+    () => visibleAssets.filter((a) => needsAttention(a.director_status)),
     [visibleAssets],
   );
 
