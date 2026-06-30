@@ -260,7 +260,7 @@ export const CREATIVE_TEMPLATES: CreativeTemplate[] = [
   { value: "hero", label: "Hero Layout", direction: "a bold hero layout: one dominant photo, a strong headline overlay and a single CTA" },
   { value: "minimal", label: "Minimal Corporate", direction: "a minimal corporate layout: lots of whitespace, a refined headline and a small accent" },
   { value: "infographic", label: "Infographic", direction: "a clean infographic layout with simple icons and 3–4 concise points" },
-  { value: "comparison", label: "Comparison", direction: "a two-column comparison layout (before/after or option A vs B), balanced and clear" },
+  { value: "comparison", label: "Comparison", direction: "a calm two-column comparison layout — a common business CHALLENGE on one side and CredUnique's GUIDED APPROACH on the other (challenge → guided approach, NOT a person's before/after success makeover). Balanced and clear" },
   { value: "checklist", label: "Checklist", direction: "a checklist layout with 3–4 ticked benefit items and clear hierarchy" },
   { value: "faq", label: "FAQ", direction: "a single-question FAQ layout: one question headline and a short, calm answer" },
   { value: "statistics", label: "Statistics", direction: "a statistics layout featuring one or two large, credible numbers with short labels" },
