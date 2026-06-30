@@ -40,6 +40,7 @@ import {
   HEALTH_COMPONENT_LABEL,
   priorityVariant,
   stageDotClass,
+  stageReached,
   type Campaign,
   type CampaignInputs,
   type CampaignPriority,
