@@ -78,11 +78,8 @@ function normalizeChecklist(value: unknown): ChecklistItem[] {
     .slice(0, 12);
 }
 
-function clampScore(v: unknown, fallback = 70): number {
-  const n = Number(v);
-  if (!Number.isFinite(n)) return fallback;
-  return Math.max(0, Math.min(100, Math.round(n)));
-}
+
+
 
 function normalizeBrief(value: unknown): StrategyBrief {
   const r = (value ?? {}) as Record<string, unknown>;
