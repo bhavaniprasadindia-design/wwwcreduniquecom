@@ -328,6 +328,78 @@ export type Database = {
           },
         ]
       }
+      studio_brand_profile: {
+        Row: {
+          brand_voice: string
+          colors: Json
+          created_at: string
+          created_by: string | null
+          cta_library: Json
+          disclaimer: string
+          email: string
+          fonts: Json
+          footer_text: string
+          human_image_style: string
+          icon_style: string
+          id: string
+          layout_style: string
+          logo_path: string | null
+          logo_white_path: string | null
+          phone: string
+          qr_path: string | null
+          social_links: Json
+          updated_at: string
+          watermark_path: string | null
+          website: string
+        }
+        Insert: {
+          brand_voice?: string
+          colors?: Json
+          created_at?: string
+          created_by?: string | null
+          cta_library?: Json
+          disclaimer?: string
+          email?: string
+          fonts?: Json
+          footer_text?: string
+          human_image_style?: string
+          icon_style?: string
+          id?: string
+          layout_style?: string
+          logo_path?: string | null
+          logo_white_path?: string | null
+          phone?: string
+          qr_path?: string | null
+          social_links?: Json
+          updated_at?: string
+          watermark_path?: string | null
+          website?: string
+        }
+        Update: {
+          brand_voice?: string
+          colors?: Json
+          created_at?: string
+          created_by?: string | null
+          cta_library?: Json
+          disclaimer?: string
+          email?: string
+          fonts?: Json
+          footer_text?: string
+          human_image_style?: string
+          icon_style?: string
+          id?: string
+          layout_style?: string
+          logo_path?: string | null
+          logo_white_path?: string | null
+          phone?: string
+          qr_path?: string | null
+          social_links?: Json
+          updated_at?: string
+          watermark_path?: string | null
+          website?: string
+        }
+        Relationships: []
+      }
       studio_calendar_themes: {
         Row: {
           created_at: string

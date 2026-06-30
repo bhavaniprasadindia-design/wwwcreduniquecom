@@ -87,6 +87,13 @@ export const STUDIO_NAV: StudioNavItem[] = [
     description: "Connect platform credentials and see which platforms publish automatically.",
   },
   {
+    label: "Brand Assets",
+    to: "/studio/brand",
+    icon: "Palette",
+    status: "active",
+    description: "The permanent CredUnique brand profile every AI creative follows automatically — logo, colours, fonts, voice, footer, disclaimer and CTA library.",
+  },
+  {
     label: "Drafts",
     to: "/studio/drafts",
     icon: "FileText",
