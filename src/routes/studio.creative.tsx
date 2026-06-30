@@ -1041,6 +1041,16 @@ function CreativeStudioPage() {
                     {asset.prompt ?? asset.original_name ?? asset.title ?? "Untitled"}
                   </p>
 
+                  {asset.source === "ai" && (
+                    <DirectorApprovalPanel
+                      score={asset.director_score}
+                      status={asset.director_status}
+                      report={asset.director_report}
+                    />
+                  )}
+
+
+
                   {/* Link to package */}
                   <div className="flex items-center gap-1.5">
                     <Link2 className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
