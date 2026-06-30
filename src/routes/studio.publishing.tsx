@@ -15,6 +15,7 @@ import {
   Rocket,
   History,
   BarChart3,
+  AlertTriangle,
 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -663,6 +664,43 @@ function PublishingPage() {
               </div>
             )}
           </section>
+
+          {/* Action needed — partial/failed publish attempts */}
+          {actionNeeded.length > 0 && (
+            <section>
+              <div className="mb-3 flex items-center gap-2">
+                <AlertTriangle className="h-4 w-4 text-destructive" />
+                <h2 className="text-sm font-semibold text-foreground">
+                  Needs attention ({actionNeeded.length})
+                </h2>
+              </div>
+              <div className="space-y-4">
+                {actionNeeded.map((p) => (
+                  <Card key={p.id} className="p-5 shadow-card">
+                    <div className="mb-3 flex flex-wrap items-center gap-2">
+                      <Badge variant={STATUS_VARIANT[p.status] ?? "outline"}>{p.status}</Badge>
+                      <Badge variant="outline">{p.language.toUpperCase()}</Badge>
+                      <span className="font-medium text-foreground">{p.title}</span>
+                    </div>
+                    {renderPackage(p)}
+                    <div className="mt-4 flex flex-wrap gap-2 border-t border-border pt-4">
+                      <Button size="sm" onClick={() => openPublish(p)} disabled={busy === p.id}>
+                        {busy === p.id ? (
+                          <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
+                        ) : (
+                          <Rocket className="mr-1.5 h-4 w-4" />
+                        )}
+                        Review &amp; retry publish
+                      </Button>
+                      <Button size="sm" variant="outline" onClick={() => copyPackage(p)}>
+                        <Copy className="mr-1.5 h-4 w-4" /> Copy
+                      </Button>
+                    </div>
+                  </Card>
+                ))}
+              </div>
+            </section>
+          )}
 
           {/* Published history */}
           {published.length > 0 && (
