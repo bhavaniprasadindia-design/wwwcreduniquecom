@@ -264,7 +264,7 @@ export const CREATIVE_TEMPLATES: CreativeTemplate[] = [
   { value: "checklist", label: "Checklist", direction: "a checklist layout with 3–4 ticked benefit items and clear hierarchy" },
   { value: "faq", label: "FAQ", direction: "a single-question FAQ layout: one question headline and a short, calm answer" },
   { value: "statistics", label: "Statistics", direction: "a statistics layout featuring one or two large, credible numbers with short labels" },
-  { value: "customer_story", label: "Customer Story", direction: "a customer-story layout: a real-feeling Indian business person photo and a short outcome line (no fabricated guarantees)" },
+  { value: "customer_story", label: "Customer Story", direction: "a professional scenario layout: a realistic Indian business person in a genuine work setting and a short line about the guidance/planning process (never a guaranteed outcome, sanction or success claim)" },
   { value: "quote", label: "Quote Style", direction: "a quote-style layout with a short advisory statement and subtle branding" },
   { value: "problem_solution", label: "Problem → Solution", direction: "a problem→solution layout: a relatable problem on top and the advisory solution below" },
   { value: "timeline", label: "Timeline", direction: "a timeline layout showing a simple 3–4 step journey horizontally or vertically" },
