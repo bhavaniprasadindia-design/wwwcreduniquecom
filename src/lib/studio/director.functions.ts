@@ -115,9 +115,7 @@ function normalizeBrief(value: unknown): StrategyBrief {
 async function loadPerformanceLessons(
   supabase: StudioSupabase,
 ): Promise<string> {
-  const { buildInsights, type LearningPost, type LearningMetric } = await import(
-    "./learning.ts"
-  );
+  const { buildInsights } = await import("./learning.ts");
   const [postsRes, metricsRes] = await Promise.all([
     supabase
       .from("studio_posts")
