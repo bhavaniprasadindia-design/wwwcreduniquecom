@@ -162,11 +162,16 @@ function AnalyticsPageView() {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  // Hide the floating contact bar inside the internal Marketing Studio and on
+  // auth screens — it's a public-site conversion tool only.
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const hideContactBar = pathname.startsWith("/studio") || pathname.startsWith("/login");
 
   return (
     <QueryClientProvider client={queryClient}>
       <AnalyticsPageView />
       <Outlet />
+      {!hideContactBar && <FloatingContactBar />}
     </QueryClientProvider>
   );
 }
