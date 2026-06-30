@@ -150,6 +150,14 @@ function CreativeStudioPage() {
   useEffect(() => {
     void loadPosts();
     void loadAssets();
+    void (async () => {
+      try {
+        const b = await brandFn();
+        setLogoReady(Boolean(b.logo_path || b.logo_white_path));
+      } catch {
+        setLogoReady(false);
+      }
+    })();
   }, []);
 
   const visibleAssets = useMemo(
