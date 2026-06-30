@@ -2,6 +2,7 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import {
   LayoutDashboard,
   BookOpen,
+  Boxes,
   TrendingUp,
   PenLine,
   Image,
@@ -22,6 +23,7 @@ import { cn } from "@/lib/utils";
 const ICONS: Record<string, LucideIcon> = {
   LayoutDashboard,
   BookOpen,
+  Boxes,
   TrendingUp,
   PenLine,
   Image,
