@@ -193,7 +193,50 @@ function CreativeStudioPage() {
         setLogoReady(false);
       }
     })();
+    void (async () => {
+      try {
+        const list = await connFn();
+        const connected = new Set<WizardPlatform>(
+          list.filter((c) => c.connected).map((c) => c.platform),
+        );
+        setConnectedPlatforms(connected);
+        // Auto pre-select the formats whose platform is connected (once per open).
+        // Manual-only formats (e.g. WhatsApp Status) are pre-selected too since
+        // they're posted by hand and need no account link.
+        if (!preselectedRef.current) {
+          preselectedRef.current = true;
+          const preselect = PLATFORM_FORMATS.filter((f) => {
+            const p = FORMAT_TO_PLATFORM[f.value];
+            return p === null || connected.has(p);
+          }).map((f) => f.value);
+          setBatchPlatforms(preselect);
+        }
+      } catch {
+        /* connections are best-effort; leave selection empty on failure */
+      }
+    })();
   }, []);
+
+  const platformState = (formatValue: string): PlatformConnState => {
+    const p = FORMAT_TO_PLATFORM[formatValue];
+    if (p === null || p === undefined) return "manual";
+    return connectedPlatforms.has(p) ? "connected" : "disconnected";
+  };
+
+  const selectedDisconnected = useMemo(
+    () => batchPlatforms.filter((v) => platformState(v) === "disconnected"),
+    [batchPlatforms, connectedPlatforms],
+  );
+  const selectedReady = useMemo(
+    () => batchPlatforms.filter((v) => platformState(v) === "connected"),
+    [batchPlatforms, connectedPlatforms],
+  );
+  const selectedManual = useMemo(
+    () => batchPlatforms.filter((v) => platformState(v) === "manual"),
+    [batchPlatforms, connectedPlatforms],
+  );
+  const formatLabel = (v: string) =>
+    PLATFORM_FORMATS.find((p) => p.value === v)?.label ?? v;
 
   const visibleAssets = useMemo(
     () =>
