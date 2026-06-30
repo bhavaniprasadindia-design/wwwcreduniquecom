@@ -129,7 +129,7 @@ export async function applyBrandLogo(baseBytes: Uint8Array): Promise<Uint8Array>
     const margin = Math.round(base.w * BADGE_MARGIN_RATIO);
     over(base, scaled, margin, margin);
 
-    const encoded = UPNG.encode([base.data.buffer], base.w, base.h, 0);
+    const encoded = UPNG.encode([base.data.buffer as ArrayBuffer], base.w, base.h, 0);
     return new Uint8Array(encoded);
   } catch (e) {
     console.error("[overlay] logo overlay failed, returning original:", (e as Error).message);
