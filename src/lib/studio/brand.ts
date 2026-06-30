@@ -114,20 +114,46 @@ export const DEFAULT_BRAND_PROFILE: Omit<BrandProfile, "id"> = {
 
 export const COMPLIANCE_FORBIDDEN = [
   "Guaranteed Loan",
+  "Guaranteed Approval",
+  "Guaranteed Sanction",
+  "Guaranteed Disbursement",
   "100% Approval",
   "Instant Loan",
+  "Quick / same-day loan promises",
   "Lowest Interest Guaranteed",
   "Loan Without Documents",
+  "Before/After visuals implying guaranteed financial success or guaranteed outcomes",
 ];
 
 export const COMPLIANCE_POSITIONING = [
-  "Financial Consultancy",
-  "Structured Financial Guidance",
   "Strategic Loan Guidance",
+  "Business Banking Solutions",
   "Documentation Support",
+  "Financial Consultancy",
+  "Profile Structuring",
+  "Cash Flow Advisory",
+  "Structured Financial Guidance",
   "Banking Coordination",
   "Funding Advisory",
 ];
+
+/**
+ * Compliant, realistic storytelling arcs. These replace dramatic
+ * "before → after success" stories with professional business scenarios that
+ * stay within consultancy positioning (process / readiness, never outcomes).
+ */
+export const STORY_SCENARIOS = [
+  "Cash Flow Challenge → Better Financial Planning",
+  "Documentation Issues → Structured Loan Readiness",
+  "Business Expansion Planning with Strategic Guidance",
+  "Growth Through Strategic Financial Guidance",
+  "Scattered Finances → Organised Profile Structuring",
+  "Funding Confusion → Clear, Guided Next Steps",
+];
+
+export function pickStory(): string {
+  return STORY_SCENARIOS[Math.floor(Math.random() * STORY_SCENARIOS.length)];
+}
 
 // ----------------------------------------------------------------------------
 // Loan-topic → visual intelligence
@@ -311,32 +337,47 @@ export function buildCreativePrompt(profile: BrandProfile, opts: BuildPromptOpti
   const colors = profile.colors ?? BRAND_COLORS;
   const fonts = (profile.fonts?.length ? profile.fonts : BRAND_FONTS).join(" and ");
 
+  // Narrative templates get a realistic, compliant business scenario instead of
+  // a dramatic "before → after" success story.
+  const narrativeTemplate = ["customer_story", "comparison", "problem_solution", "timeline", "step_by_step"].includes(
+    template.value,
+  );
+  const story = narrativeTemplate ? pickStory() : null;
+
+  // Footer line — official logo + website + optional WhatsApp/phone, all locked.
+  const whatsapp = (profile.phone || "").trim();
+  const footerContact = [profile.website, whatsapp].filter(Boolean).join("   ·   ");
+
   return [
-    `Design a premium, print-quality marketing creative for CredUnique — an India-first financial advisory brand (Strategic Loan Guidance, Business Banking Solutions & Financial Advisory).`,
+    `Design a premium, print-quality marketing creative for CredUnique — an India-first financial advisory brand (Strategic Loan Guidance, Business Banking Solutions & Financial Advisory). It must look like it was designed by a professional marketing agency, not a generic AI image.`,
     ``,
     `BRIEF: ${opts.brief}`,
     `TOPIC: ${topic.label}. CREATIVE TYPE: ${opts.creativeTypeLabel}.`,
     platform ? `PLATFORM: ${platform.label} — ${platform.safeMargins}.` : ``,
     ``,
-    `LAYOUT — use ${template.direction}.`,
+    `LAYOUT — use ${template.direction}. Clean corporate layout with a strong grid, generous whitespace and high readability — a premium financial-consultancy look.`,
+    story
+      ? `STORY ANGLE — frame the narrative as a realistic professional business scenario: "${story}". Show process, planning and readiness — NEVER imply a guaranteed outcome, guaranteed approval or guaranteed financial success.`
+      : ``,
     `Keep on-image TEXT MINIMAL with this hierarchy: ONE strong headline → ONE short subheading → THREE or FOUR short benefit points → ONE call-to-action ("${cta}") → ONE small disclaimer line. Never use long paragraphs; the detailed explanation belongs in the caption, not the image.`,
     ``,
-    `BRAND COLOURS — use ONLY: deep navy ${colors.navy} (dominant), royal blue ${colors.royalBlue} (accent), white ${colors.white}, and refined gold ${colors.gold} (premium highlights). Do NOT introduce any other colours or unrelated gradients.`,
-    `TYPOGRAPHY — clean professional sans-serif in the style of ${fonts}. No decorative or script fonts. Maintain a clear hierarchy and balanced spacing.`,
+    `BRAND IDENTITY (LOCKED — apply automatically every time) — official CredUnique logo, deep navy ${colors.navy} (dominant), royal blue ${colors.royalBlue} (accent), white ${colors.white}, refined gold ${colors.gold} (premium highlight only). Do NOT introduce any other colours or unrelated gradients.`,
+    `TYPOGRAPHY — clean professional sans-serif in the style of ${fonts}. No decorative or script fonts. Clear hierarchy, balanced spacing, high legibility.`,
     ``,
-    `PHOTOGRAPHY — feature ${visual}. ${profile.human_image_style || DEFAULT_HUMAN_IMAGE_STYLE} The result must resemble premium real corporate photography of Indian professionals (MSME owners, traders, manufacturers, doctors, CAs, architects, engineers, salaried professionals or families as relevant).`,
+    `PHOTOGRAPHY — feature ${visual}. ${profile.human_image_style || DEFAULT_HUMAN_IMAGE_STYLE} Use realistic Indian business visuals (MSME owners, traders, manufacturers, retail stores, doctors, pharmacies, restaurants, contractors, warehouses, offices, CAs, architects, engineers, salaried professionals or families as relevant). Avoid unrealistic AI scenes or exaggerated success imagery.`,
     `ICONS — ${profile.icon_style || DEFAULT_ICON_STYLE}`,
     `OVERALL STYLE — ${profile.layout_style || DEFAULT_LAYOUT_STYLE}`,
     profile.brand_voice ? `BRAND VOICE — ${profile.brand_voice}` : ``,
     opts.brandVoiceContext ? `BRAND CONTEXT — ${opts.brandVoiceContext}` : ``,
     ``,
-    `FOOTER — reserve a clean solid-navy band along the bottom for the official logo and footer (logo + ${profile.website}). Leave this band uncluttered; the real logo and footer are composited afterwards. Do NOT draw the footer text yourself beyond the website.`,
+    `LOGO PLACEMENT — reserve a clean, uncluttered area in the TOP-LEFT corner for the official CredUnique logo (the real logo is composited there afterwards). Leave that corner empty of any drawn mark, text or graphic.`,
+    `FOOTER — reserve a clean solid-navy band along the bottom for the footer: official logo, website (${footerContact}) and the disclaimer line. Keep it tidy and legible. Do NOT draw the footer text yourself beyond the website/contact line.`,
     ``,
-    `CRITICAL LOGO RULE — Do NOT draw, recreate, redesign or invent any CredUnique logo, monogram, wordmark or brand symbol anywhere. The official logo is added separately. Any logo you draw is wrong.`,
+    `CRITICAL LOGO RULE (HIGHEST PRIORITY) — Do NOT draw, recreate, redesign, restyle or invent any CredUnique logo, monogram, wordmark or brand symbol anywhere on the image. The official logo is locked and added separately. Any logo you draw is wrong. Never omit the logo area and never place a fake logo.`,
     ``,
     `COMPLIANCE — CredUnique is a financial consultancy and guidance platform, NOT a lender. NEVER imply any of: ${COMPLIANCE_FORBIDDEN.join(", ")}. Always position as: ${COMPLIANCE_POSITIONING.join(", ")}. Keep any on-image text correctly spelled, legible and compliant.`,
-    `DISCLAIMER (use verbatim, small): "${profile.disclaimer || FIXED_DISCLAIMER}"`,
+    `DISCLAIMER (use verbatim, small, in the footer): "${profile.disclaimer || FIXED_DISCLAIMER}"`,
   ]
-    .filter((l) => l !== undefined && l !== null)
+    .filter((l) => l !== undefined && l !== null && l !== "")
     .join("\n");
 }
