@@ -15,14 +15,19 @@ export function FloatingContactBar() {
   return (
     <div className="fixed bottom-4 right-4 z-50 flex flex-col items-end gap-2.5 sm:bottom-6 sm:right-6 sm:gap-3">
       {/* Consultation */}
-      <Link
-        to="/contact"
-        aria-label="Book a consultation"
+      <button
+        type="button"
+        onClick={() => {
+          trackContact({ content_name: "Floating Consultation" });
+          trackAdsConversion("lead", { content_name: "Floating Consultation" });
+          openCalendly();
+        }}
+        aria-label="Book a free consultation"
         className="group flex items-center gap-2 rounded-full border border-[var(--gold)]/30 bg-card px-3.5 py-3 text-sm font-semibold text-primary shadow-lg shadow-black/15 ring-1 ring-black/5 transition-transform hover:-translate-y-0.5 active:translate-y-0"
       >
         <CalendarCheck className="size-5 text-[var(--gold)]" />
         <span className="hidden sm:inline">Free Consultation</span>
-      </Link>
+      </button>
 
       {/* Call */}
       <a
