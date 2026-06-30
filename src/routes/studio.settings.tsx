@@ -133,6 +133,20 @@ function SettingsPage() {
     }
   }
 
+  async function refreshToken(platform: WizardPlatform) {
+    setPending(platform);
+    try {
+      const res = await refreshMetaFn();
+      if (res.ok) toast.success(res.message);
+      else toast.error(res.message);
+      await load();
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setPending(null);
+    }
+  }
+
   async function confirmDisconnect() {
     if (!disconnectFor) return;
     setPending(disconnectFor);
