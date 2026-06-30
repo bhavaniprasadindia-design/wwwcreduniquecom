@@ -43,13 +43,12 @@ import {
   type Campaign,
   type CampaignInputs,
   type CampaignPriority,
-  type ChannelApproach,
   type StrategyBrief,
   type HealthScore,
   type CampaignStages,
   type StageState,
 } from "@/lib/studio/director";
-import { ASSET_CATEGORIES, groupAssets, type StudioAsset } from "@/lib/studio/assets";
+import { groupAssets, type StudioAsset } from "@/lib/studio/assets";
 import { StudioPageHeader } from "@/components/studio/StudioPageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
