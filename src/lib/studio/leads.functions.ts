@@ -50,7 +50,7 @@ export const updateLeadStatus = createServerFn({ method: "POST" })
       .parse(data),
   )
   .handler(async ({ data, context }) => {
-    await assertAdmin(context);
+    await assertAdmin(context as unknown as AuthedContext);
     const { writeLeadStatus } = await import("@/lib/studio/leads.server");
     const result = await writeLeadStatus(data.rowNumber, data.status);
     if (!result.ok) throw new Error(result.error ?? "Status update failed");
