@@ -38,6 +38,13 @@ export const STUDIO_NAV: StudioNavItem[] = [
     description: "The single source of truth — loans, industries, cities, languages, offers and campaign types that every module reuses. Update once, and it flows everywhere.",
   },
   {
+    label: "Marketing Director",
+    to: "/studio/director",
+    icon: "Compass",
+    status: "active",
+    description: "Your AI strategist. Pick a business objective, answer a few questions, and the Director writes the strategy, drives Research → Content → Creative → Review → Publish, and scores each campaign's Health end to end.",
+  },
+  {
     label: "Trend Research",
     to: "/studio/research",
     icon: "TrendingUp",
