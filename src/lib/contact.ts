@@ -23,3 +23,32 @@ export const BUSINESS_HOURS = "Monday – Saturday · 10:00 AM – 7:00 PM";
 export function waLink(message = "Hi CredUnique, I'd like to discuss a loan enquiry.") {
   return `https://wa.me/${WHATSAPP_INTL}?text=${encodeURIComponent(message)}`;
 }
+
+// Calendly booking link — used by the "Free Consultation" / "Book a
+// consultation" buttons. Visitors book a slot in a popup over the site;
+// Calendly emails both the visitor and CredUnique a confirmation + invite.
+export const CALENDLY_URL = "https://calendly.com/credunique/new-meeting";
+
+type CalendlyApi = {
+  initPopupWidget: (options: { url: string }) => void;
+};
+
+declare global {
+  interface Window {
+    Calendly?: CalendlyApi;
+  }
+}
+
+/**
+ * Open the Calendly booking popup over the current page. Falls back to opening
+ * the booking link in a new tab if the Calendly widget script hasn't loaded
+ * yet (or JS/3rd-party scripts are blocked), so the action never breaks.
+ */
+export function openCalendly(): void {
+  if (typeof window === "undefined") return;
+  if (window.Calendly?.initPopupWidget) {
+    window.Calendly.initPopupWidget({ url: CALENDLY_URL });
+    return;
+  }
+  window.open(CALENDLY_URL, "_blank", "noopener,noreferrer");
+}
