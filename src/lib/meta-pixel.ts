@@ -64,3 +64,13 @@ export function trackLead(
   if (!fbq) return;
   fbq("track", "Lead", params, { eventID: eventId });
 }
+
+/**
+ * Fire a standard Contact event — used when a visitor taps a call / WhatsApp
+ * action (a high-intent, phone-first signal that isn't a form submission).
+ */
+export function trackContact(params: Record<string, unknown> = {}): void {
+  const fbq = getFbq();
+  if (!fbq) return;
+  fbq("track", "Contact", params);
+}
