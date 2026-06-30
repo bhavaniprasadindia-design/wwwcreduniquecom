@@ -641,28 +641,72 @@ function CreativeStudioPage() {
           <p className="text-xs text-muted-foreground">
             One design concept, rendered at each platform's correct size (feed, story, thumbnail).
             Uses the same brief, loan topic, template & creative type above — one AI run per
-            selected platform, all linked to the working package.
+            selected platform, all linked to the working package. Connected accounts are
+            pre-selected automatically (
+            <span className="inline-flex items-center gap-1">
+              <span className="inline-block h-2 w-2 rounded-full bg-green-500" /> connected
+            </span>
+            {" · "}
+            <span className="inline-flex items-center gap-1">
+              <span className="inline-block h-2 w-2 rounded-full bg-yellow-500" /> not connected
+            </span>
+            ).
           </p>
           <div className="flex flex-wrap gap-2">
             {PLATFORM_FORMATS.map((p) => {
               const active = batchPlatforms.includes(p.value);
+              const state = platformState(p.value);
+              const dot =
+                state === "connected"
+                  ? "bg-green-500"
+                  : state === "disconnected"
+                    ? "bg-yellow-500"
+                    : "bg-muted-foreground/50";
+              const dotTitle =
+                state === "connected"
+                  ? "Connected"
+                  : state === "disconnected"
+                    ? "Not connected"
+                    : "Manual posting";
               return (
                 <button
                   key={p.value}
                   type="button"
                   onClick={() => togglePlatform(p.value)}
                   disabled={generating}
-                  className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
                     active
                       ? "border-primary bg-primary text-primary-foreground"
                       : "border-border bg-background text-muted-foreground hover:border-primary/50 hover:text-foreground"
                   } disabled:opacity-50`}
                 >
+                  <span
+                    title={dotTitle}
+                    className={`inline-block h-2 w-2 shrink-0 rounded-full ${dot}`}
+                  />
                   {p.label}
                 </button>
               );
             })}
           </div>
+
+          {selectedDisconnected.length > 0 && (
+            <div className="flex items-start gap-2 rounded-md border border-yellow-500/40 bg-yellow-500/5 p-3">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-yellow-600" />
+              <p className="text-xs text-muted-foreground">
+                <span className="font-medium text-foreground">
+                  {selectedDisconnected.map(formatLabel).join(", ")}
+                </span>{" "}
+                {selectedDisconnected.length === 1 ? "is" : "are"} not connected yet. The creative
+                will be generated and saved, but cannot be published until the account is connected
+                in{" "}
+                <Link to="/studio/settings" className="font-medium text-foreground underline">
+                  Settings
+                </Link>
+                .
+              </p>
+            </div>
+          )}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <button
