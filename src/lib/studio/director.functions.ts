@@ -115,7 +115,9 @@ function normalizeBrief(value: unknown): StrategyBrief {
 async function loadPerformanceLessons(
   supabase: StudioSupabase,
 ): Promise<string> {
-  const { buildInsights } = await import("./learning.ts");
+  const { buildInsights, type LearningPost, type LearningMetric } = await import(
+    "./learning.ts"
+  );
   const [postsRes, metricsRes] = await Promise.all([
     supabase
       .from("studio_posts")
@@ -128,8 +130,8 @@ async function loadPerformanceLessons(
         "post_id, platform, reach, impressions, likes, comments, shares, clicks, leads_count, notes, recorded_at",
       ),
   ]);
-  const posts = postsRes.data ?? [];
-  const metrics = metricsRes.data ?? [];
+  const posts = (postsRes.data ?? []) as unknown as LearningPost[];
+  const metrics = (metricsRes.data ?? []) as unknown as LearningMetric[];
   if (!metrics.length) return "";
 
   const insights = buildInsights(posts, metrics);
