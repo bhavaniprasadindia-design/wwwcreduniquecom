@@ -14,15 +14,15 @@ export const Route = createFileRoute("/studio/")({
   component: StudioDashboard,
 });
 
-const FUNNEL = [
-  "Research",
-  "Plan",
-  "Create",
-  "Reuse",
-  "Review",
-  "Publish",
-  "Leads",
-  "Learn",
+const FUNNEL: { label: string; to: string }[] = [
+  { label: "Research", to: "/studio/research" },
+  { label: "Plan", to: "/studio/director" },
+  { label: "Create", to: "/studio/content" },
+  { label: "Reuse", to: "/studio/repurpose" },
+  { label: "Review", to: "/studio/review" },
+  { label: "Publish", to: "/studio/publishing" },
+  { label: "Leads", to: "/studio/leads" },
+  { label: "Learn", to: "/studio/learning" },
 ];
 
 function StudioDashboard() {
@@ -89,10 +89,13 @@ function StudioDashboard() {
         </p>
         <div className="flex flex-wrap items-center gap-2">
           {FUNNEL.map((step, i) => (
-            <div key={step} className="flex items-center gap-2">
-              <span className="rounded-lg bg-secondary px-3 py-1.5 text-sm font-medium text-secondary-foreground">
-                {step}
-              </span>
+            <div key={step.label} className="flex items-center gap-2">
+              <Link
+                to={step.to}
+                className="rounded-lg bg-secondary px-3 py-1.5 text-sm font-medium text-secondary-foreground transition-colors hover:bg-[var(--gold)] hover:text-background"
+              >
+                {step.label}
+              </Link>
               {i < FUNNEL.length - 1 && (
                 <ArrowRight className="h-3.5 w-3.5 text-muted-foreground" />
               )}

@@ -16,6 +16,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { decideReview, submitForReview, type ReviewDecision } from "@/lib/studio/review.functions";
 import { StudioPageHeader } from "@/components/studio/StudioPageHeader";
+import { StudioNextStep } from "@/components/studio/StudioNextStep";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -392,6 +393,11 @@ function ReviewPage() {
           )}
         </div>
       )}
+      <StudioNextStep
+        steps={[
+          { to: "/studio/publishing", label: "Publishing", hint: "Schedule or publish approved posts" },
+        ]}
+      />
     </div>
   );
 }

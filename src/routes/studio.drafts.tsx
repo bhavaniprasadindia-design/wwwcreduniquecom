@@ -4,6 +4,7 @@ import { Loader2, Trash2, FileText } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { StudioPageHeader } from "@/components/studio/StudioPageHeader";
+import { StudioNextStep } from "@/components/studio/StudioNextStep";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
@@ -105,6 +106,12 @@ function DraftsPage() {
           ))}
         </div>
       )}
+      <StudioNextStep
+        steps={[
+          { to: "/studio/review", label: "Review & Approve", hint: "Move drafts through the approval gate" },
+          { to: "/studio/publishing", label: "Publishing", hint: "Schedule or publish approved posts" },
+        ]}
+      />
     </div>
   );
 }
