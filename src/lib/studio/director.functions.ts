@@ -113,7 +113,7 @@ function normalizeBrief(value: unknown): StrategyBrief {
  * results (best topics, platforms, formats, CTAs). Pure arithmetic — no AI.
  */
 async function loadPerformanceLessons(
-  supabase: Parameters<typeof generateDirectorBrief.handler> extends never ? never : any, // narrowed below
+  supabase: StudioSupabase,
 ): Promise<string> {
   const { buildInsights } = await import("./learning.ts");
   const [postsRes, metricsRes] = await Promise.all([
