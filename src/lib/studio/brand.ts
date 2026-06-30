@@ -114,20 +114,46 @@ export const DEFAULT_BRAND_PROFILE: Omit<BrandProfile, "id"> = {
 
 export const COMPLIANCE_FORBIDDEN = [
   "Guaranteed Loan",
+  "Guaranteed Approval",
+  "Guaranteed Sanction",
+  "Guaranteed Disbursement",
   "100% Approval",
   "Instant Loan",
+  "Quick / same-day loan promises",
   "Lowest Interest Guaranteed",
   "Loan Without Documents",
+  "Before/After visuals implying guaranteed financial success or guaranteed outcomes",
 ];
 
 export const COMPLIANCE_POSITIONING = [
-  "Financial Consultancy",
-  "Structured Financial Guidance",
   "Strategic Loan Guidance",
+  "Business Banking Solutions",
   "Documentation Support",
+  "Financial Consultancy",
+  "Profile Structuring",
+  "Cash Flow Advisory",
+  "Structured Financial Guidance",
   "Banking Coordination",
   "Funding Advisory",
 ];
+
+/**
+ * Compliant, realistic storytelling arcs. These replace dramatic
+ * "before → after success" stories with professional business scenarios that
+ * stay within consultancy positioning (process / readiness, never outcomes).
+ */
+export const STORY_SCENARIOS = [
+  "Cash Flow Challenge → Better Financial Planning",
+  "Documentation Issues → Structured Loan Readiness",
+  "Business Expansion Planning with Strategic Guidance",
+  "Growth Through Strategic Financial Guidance",
+  "Scattered Finances → Organised Profile Structuring",
+  "Funding Confusion → Clear, Guided Next Steps",
+];
+
+export function pickStory(): string {
+  return STORY_SCENARIOS[Math.floor(Math.random() * STORY_SCENARIOS.length)];
+}
 
 // ----------------------------------------------------------------------------
 // Loan-topic → visual intelligence
