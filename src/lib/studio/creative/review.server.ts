@@ -203,5 +203,7 @@ export async function reviewCreative(
   } catch (e) {
     console.error("[review] creative-director review error:", (e as Error).message);
     return null;
+  } finally {
+    clearTimeout(timer);
   }
 }
