@@ -214,7 +214,7 @@ function MarketingDirectorPage() {
   };
 
   // Options from assets, by category
-  const opts = (cat: Parameters<typeof grouped.loan.slice>[0] extends never ? never : "loan" | "industry" | "city" | "offer") =>
+  const opts = (cat: "loan" | "industry" | "city" | "offer") =>
     (grouped[cat] ?? []).map((a) => a.name);
 
   return (
