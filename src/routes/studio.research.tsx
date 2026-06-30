@@ -264,7 +264,7 @@ function TrendResearchPage() {
     const lead = rec ?? r.recommendations[0];
     const p = r.params ?? ({} as ResearchParams);
 
-    const cta = lead?.suggested_cta ?? rep.cta_recommendations?.[0] ?? "";
+    const cta = (lead?.suggested_cta ?? rep.cta_recommendations?.[0] ?? "").slice(0, 160);
     const loanType = (p.loans ?? []).slice(0, 2).join(", ");
     const location = (p.cities ?? []).slice(0, 2).join(", ");
     const language = (p.languages ?? []).join(", ");
