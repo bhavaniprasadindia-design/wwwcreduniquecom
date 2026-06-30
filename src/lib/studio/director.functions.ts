@@ -10,6 +10,7 @@ import {
   type ContentMixItem,
   type ChecklistItem,
 } from "./director.ts";
+import { clampScore } from "./score.ts";
 
 /**
  * AI Marketing Director — strategy brief generation.
@@ -77,11 +78,8 @@ function normalizeChecklist(value: unknown): ChecklistItem[] {
     .slice(0, 12);
 }
 
-function clampScore(v: unknown, fallback = 70): number {
-  const n = Number(v);
-  if (!Number.isFinite(n)) return fallback;
-  return Math.max(0, Math.min(100, Math.round(n)));
-}
+
+
 
 function normalizeBrief(value: unknown): StrategyBrief {
   const r = (value ?? {}) as Record<string, unknown>;
@@ -97,8 +95,8 @@ function normalizeBrief(value: unknown): StrategyBrief {
     compliance_notes: asStringArray(r.compliance_notes, 8),
     success_metric: String(r.success_metric ?? "").slice(0, 200),
     director_checklist: normalizeChecklist(r.director_checklist),
-    strategy_score: clampScore(r.strategy_score),
-    compliance_score: clampScore(r.compliance_score),
+    strategy_score: clampScore(r.strategy_score, 70),
+    compliance_score: clampScore(r.compliance_score, 70),
     recommended_next_step: String(r.recommended_next_step ?? "").slice(0, 400),
   };
 }

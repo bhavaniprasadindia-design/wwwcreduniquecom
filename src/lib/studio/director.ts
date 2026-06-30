@@ -11,6 +11,9 @@
  * and Learning — into one meaningful "Campaign Health Score".
  */
 
+import { clampScore } from "./score.ts";
+
+
 /* ------------------------------------------------------------------ */
 /* Objectives                                                          */
 /* ------------------------------------------------------------------ */
@@ -268,11 +271,11 @@ export function computeHealth(
   metrics: CampaignMetrics | null,
 ): HealthScore {
   const components: HealthComponents = {
-    strategy: brief ? clamp(brief.strategy_score) : null,
+    strategy: brief ? clampScore(brief.strategy_score) : null,
     research: stageScore(stages.research),
     content: stageScore(stages.content),
     creative: stageScore(stages.creative),
-    compliance: brief ? clamp(brief.compliance_score) : null,
+    compliance: brief ? clampScore(brief.compliance_score) : null,
     publishing: stageScore(stages.publishing),
     performance: performanceScore(metrics),
     learning: stages.learning === "done" ? 100 : stageScore(stages.learning),
@@ -289,8 +292,7 @@ export function computeHealth(
 }
 
 function clamp(n: number): number {
-  if (!Number.isFinite(n)) return 0;
-  return Math.max(0, Math.min(100, Math.round(n)));
+  return clampScore(n);
 }
 
 function stageScore(state: StageState): number | null {

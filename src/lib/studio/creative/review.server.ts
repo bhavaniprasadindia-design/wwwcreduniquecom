@@ -21,6 +21,7 @@ import {
   REVIEW_CRITERIA,
   type ReviewCriterion,
 } from "./report";
+import { clampScore } from "../score";
 
 // Fast, multimodal Director. gemini-2.5-pro is a reasoning model that routinely
 // times out (Cloudflare 524) when judging a full-resolution creative on the edge
@@ -74,11 +75,8 @@ function toBase64(bytes: Uint8Array): string {
   return btoa(binary);
 }
 
-function clampScore(n: unknown): number {
-  return typeof n === "number" && Number.isFinite(n)
-    ? Math.max(0, Math.min(100, Math.round(n)))
-    : 0;
-}
+
+
 
 function safeParse(text: string): CreativeReview | null {
   // Models sometimes wrap JSON in ```json fences or prose — extract the object.

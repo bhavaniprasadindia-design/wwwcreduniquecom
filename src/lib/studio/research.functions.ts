@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Json } from "@/integrations/supabase/types";
+import { clampScore } from "./score.ts";
 
 /**
  * Trend Research — Asset-driven, credit-light, on-demand.
@@ -134,10 +135,7 @@ function normalizeCalendar(value: unknown): CalendarItem[] {
 
 function normalizeReport(value: unknown): StructuredResearchReport {
   const r = (value ?? {}) as Record<string, unknown>;
-  const scoreRaw = Number(r.opportunity_score);
-  const score = Number.isFinite(scoreRaw)
-    ? Math.max(0, Math.min(100, Math.round(scoreRaw)))
-    : 0;
+  const score = clampScore(r.opportunity_score);
   const labelRaw = String(r.opportunity_label ?? "");
   const label = (["High", "Medium", "Low"].includes(labelRaw)
     ? labelRaw

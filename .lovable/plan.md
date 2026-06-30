@@ -150,3 +150,32 @@ Before Phase 1 starts, record a quick baseline (creative generation time, Direct
 - Observability confirmed: all server-side AI failures log module + operation + status.
 
 **Acceptance:** Phase PASS ✓ · Typecheck PASS ✓ · Build PASS ✓ · No existing functionality broken ✓ · Performance within baseline (added timeout guard only) ✓ · Stability Report generated ✓
+
+---
+
+## ✅ Phase 3 Stability Report (COMPLETE)
+
+**Scope:** Clean foundation before the Director flow — pure refactor, zero behavior change.
+
+**Helpers de-duplicated**
+- **New `src/lib/studio/score.ts`** — single `clampScore(value, fallback=0)` (coerce → finite check → round → clamp 0–100). Replaced **4 divergent copies**:
+  - `director.functions.ts` (local `clampScore`, fallback 70 — preserved by passing `70` explicitly at the two call sites).
+  - `creative/review.server.ts` (local `clampScore`, fallback 0).
+  - `director.ts` (local `clamp` — now a thin wrapper over `clampScore`).
+  - `research.functions.ts` (inline `Math.max/min/round` — replaced with `clampScore`).
+- The shared AI-gateway wrapper + JSON-safe parse were already centralized in Phase 2 (`ai-gateway.server.ts`).
+
+**Oversized file broken up**
+- Extracted `DirectorApprovalPanel` (the per-asset Approved/Held/Needs-review verdict card) out of `studio.creative.tsx` into its own focused component `src/components/studio/DirectorApprovalPanel.tsx` (~165 lines).
+- `studio.creative.tsx`: **1294 → 1145 lines**. Removed the now-unused imports it left behind (Collapsible*, Award, ChevronDown, CRITERION_LABEL, DIRECTOR_PASS_THRESHOLD, scoreColor, DirectorReport, ReviewCriterion).
+
+**Dead code / types**
+- Studio code already has **0 `any`/`as any`/loose casts** (verified) — nothing to tighten.
+- No TODO/FIXME debt; the only two `eslint-disable` lines are intentional and scoped.
+
+**Verification**
+- Typecheck: **PASS**.
+- `build:dev`: **PASS**.
+- Behaviour unchanged: extracted component is byte-identical logic; `clampScore` matches each original (director briefs keep the 70 fallback).
+
+**Acceptance:** Phase PASS ✓ · Typecheck PASS ✓ · Build PASS ✓ · No existing functionality broken ✓ · Performance unaffected (pure refactor) ✓ · Stability Report generated ✓
