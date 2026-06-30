@@ -86,6 +86,7 @@ function prettyBytes(n: number | null) {
 function CreativeStudioPage() {
   const search = useSearch({ from: "/studio/creative" });
   const genFn = useServerFn(generateCreative);
+  const brandFn = useServerFn(getBrandProfile);
   const recordFn = useServerFn(recordUploadedAsset);
   const linkFn = useServerFn(setAssetPost);
   const deleteFn = useServerFn(deleteCreativeAsset);
