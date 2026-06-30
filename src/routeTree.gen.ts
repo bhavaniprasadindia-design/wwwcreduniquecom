@@ -41,6 +41,8 @@ import { Route as StudioContentRouteImport } from './routes/studio.content'
 import { Route as StudioCalendarRouteImport } from './routes/studio.calendar'
 import { Route as StudioBrandRouteImport } from './routes/studio.brand'
 import { Route as StudioAssetsRouteImport } from './routes/studio.assets'
+import { Route as LpWorkingCapitalRouteImport } from './routes/lp.working-capital'
+import { Route as LpBusinessLoanHyderabadRouteImport } from './routes/lp.business-loan-hyderabad'
 import { Route as EmailUnsubscribeRouteImport } from './routes/email/unsubscribe'
 import { Route as LovableEmailSuppressionRouteImport } from './routes/lovable/email/suppression'
 import { Route as ApiPublicLeadsRouteImport } from './routes/api/public/leads'
@@ -216,6 +218,16 @@ const StudioAssetsRoute = StudioAssetsRouteImport.update({
   path: '/assets',
   getParentRoute: () => StudioRoute,
 } as any)
+const LpWorkingCapitalRoute = LpWorkingCapitalRouteImport.update({
+  id: '/lp/working-capital',
+  path: '/lp/working-capital',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LpBusinessLoanHyderabadRoute = LpBusinessLoanHyderabadRouteImport.update({
+  id: '/lp/business-loan-hyderabad',
+  path: '/lp/business-loan-hyderabad',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const EmailUnsubscribeRoute = EmailUnsubscribeRouteImport.update({
   id: '/email/unsubscribe',
   path: '/email/unsubscribe',
@@ -286,6 +298,8 @@ export interface FileRoutesByFullPath {
   '/terms': typeof TermsRoute
   '/working-capital-funding-hyderabad': typeof WorkingCapitalFundingHyderabadRoute
   '/email/unsubscribe': typeof EmailUnsubscribeRoute
+  '/lp/business-loan-hyderabad': typeof LpBusinessLoanHyderabadRoute
+  '/lp/working-capital': typeof LpWorkingCapitalRoute
   '/studio/assets': typeof StudioAssetsRoute
   '/studio/brand': typeof StudioBrandRoute
   '/studio/calendar': typeof StudioCalendarRoute
@@ -328,6 +342,8 @@ export interface FileRoutesByTo {
   '/terms': typeof TermsRoute
   '/working-capital-funding-hyderabad': typeof WorkingCapitalFundingHyderabadRoute
   '/email/unsubscribe': typeof EmailUnsubscribeRoute
+  '/lp/business-loan-hyderabad': typeof LpBusinessLoanHyderabadRoute
+  '/lp/working-capital': typeof LpWorkingCapitalRoute
   '/studio/assets': typeof StudioAssetsRoute
   '/studio/brand': typeof StudioBrandRoute
   '/studio/calendar': typeof StudioCalendarRoute
@@ -372,6 +388,8 @@ export interface FileRoutesById {
   '/terms': typeof TermsRoute
   '/working-capital-funding-hyderabad': typeof WorkingCapitalFundingHyderabadRoute
   '/email/unsubscribe': typeof EmailUnsubscribeRoute
+  '/lp/business-loan-hyderabad': typeof LpBusinessLoanHyderabadRoute
+  '/lp/working-capital': typeof LpWorkingCapitalRoute
   '/studio/assets': typeof StudioAssetsRoute
   '/studio/brand': typeof StudioBrandRoute
   '/studio/calendar': typeof StudioCalendarRoute
@@ -417,6 +435,8 @@ export interface FileRouteTypes {
     | '/terms'
     | '/working-capital-funding-hyderabad'
     | '/email/unsubscribe'
+    | '/lp/business-loan-hyderabad'
+    | '/lp/working-capital'
     | '/studio/assets'
     | '/studio/brand'
     | '/studio/calendar'
@@ -459,6 +479,8 @@ export interface FileRouteTypes {
     | '/terms'
     | '/working-capital-funding-hyderabad'
     | '/email/unsubscribe'
+    | '/lp/business-loan-hyderabad'
+    | '/lp/working-capital'
     | '/studio/assets'
     | '/studio/brand'
     | '/studio/calendar'
@@ -502,6 +524,8 @@ export interface FileRouteTypes {
     | '/terms'
     | '/working-capital-funding-hyderabad'
     | '/email/unsubscribe'
+    | '/lp/business-loan-hyderabad'
+    | '/lp/working-capital'
     | '/studio/assets'
     | '/studio/brand'
     | '/studio/calendar'
@@ -546,6 +570,8 @@ export interface RootRouteChildren {
   TermsRoute: typeof TermsRoute
   WorkingCapitalFundingHyderabadRoute: typeof WorkingCapitalFundingHyderabadRoute
   EmailUnsubscribeRoute: typeof EmailUnsubscribeRoute
+  LpBusinessLoanHyderabadRoute: typeof LpBusinessLoanHyderabadRoute
+  LpWorkingCapitalRoute: typeof LpWorkingCapitalRoute
   ApiPublicCreditResolutionRoute: typeof ApiPublicCreditResolutionRoute
   ApiPublicLeadsRoute: typeof ApiPublicLeadsRoute
   LovableEmailSuppressionRoute: typeof LovableEmailSuppressionRoute
@@ -782,6 +808,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StudioAssetsRouteImport
       parentRoute: typeof StudioRoute
     }
+    '/lp/working-capital': {
+      id: '/lp/working-capital'
+      path: '/lp/working-capital'
+      fullPath: '/lp/working-capital'
+      preLoaderRoute: typeof LpWorkingCapitalRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/lp/business-loan-hyderabad': {
+      id: '/lp/business-loan-hyderabad'
+      path: '/lp/business-loan-hyderabad'
+      fullPath: '/lp/business-loan-hyderabad'
+      preLoaderRoute: typeof LpBusinessLoanHyderabadRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/email/unsubscribe': {
       id: '/email/unsubscribe'
       path: '/email/unsubscribe'
@@ -907,6 +947,8 @@ const rootRouteChildren: RootRouteChildren = {
   TermsRoute: TermsRoute,
   WorkingCapitalFundingHyderabadRoute: WorkingCapitalFundingHyderabadRoute,
   EmailUnsubscribeRoute: EmailUnsubscribeRoute,
+  LpBusinessLoanHyderabadRoute: LpBusinessLoanHyderabadRoute,
+  LpWorkingCapitalRoute: LpWorkingCapitalRoute,
   ApiPublicCreditResolutionRoute: ApiPublicCreditResolutionRoute,
   ApiPublicLeadsRoute: ApiPublicLeadsRoute,
   LovableEmailSuppressionRoute: LovableEmailSuppressionRoute,
