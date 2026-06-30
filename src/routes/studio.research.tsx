@@ -171,7 +171,7 @@ function TrendResearchPage() {
     void load();
   }, []);
 
-  const toggle = (cat: ResearchCat, name: string) =>>
+  const toggle = (cat: ResearchCat, name: string) =>
     setSelection((s) => {
       const has = s[cat].includes(name);
       return { ...s, [cat]: has ? s[cat].filter((n) => n !== name) : [...s[cat], name] };
