@@ -33,21 +33,11 @@ import {
   PLATFORM_FORMATS,
 } from "@/lib/studio/brand";
 import {
-  CRITERION_LABEL,
-  DIRECTOR_PASS_THRESHOLD,
   DIRECTOR_STATUS,
   isLibraryReady,
   needsAttention,
-  scoreColor,
-  type DirectorReport,
-  type ReviewCriterion,
 } from "@/lib/studio/creative/report";
-import { ShieldCheck, ImageOff, Layers, AlertTriangle, Award, ChevronDown } from "lucide-react";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/ui/collapsible";
+import { ShieldCheck, ImageOff, Layers, AlertTriangle } from "lucide-react";
 import { StudioPageHeader } from "@/components/studio/StudioPageHeader";
 import { StudioNextStep } from "@/components/studio/StudioNextStep";
 import { DirectorApprovalPanel } from "@/components/studio/DirectorApprovalPanel";
