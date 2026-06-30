@@ -18,10 +18,10 @@ const STORAGE_BUCKET = "studio-assets";
 const BADGE_PATH = "brand/logo-badge.png";
 
 /** Overlay sizing relative to the base image width. */
-const BADGE_WIDTH_RATIO = 0.2;
-const BADGE_MARGIN_RATIO = 0.04;
-const BADGE_MIN_WIDTH = 180;
-const BADGE_MAX_WIDTH = 360;
+const BADGE_WIDTH_RATIO = 0.16;
+const BADGE_MARGIN_RATIO = 0.045;
+const BADGE_MIN_WIDTH = 150;
+const BADGE_MAX_WIDTH = 300;
 
 interface RGBA {
   w: number;
