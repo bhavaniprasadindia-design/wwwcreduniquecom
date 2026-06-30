@@ -140,6 +140,10 @@ function CreativeStudioPage() {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [batchProgress, setBatchProgress] = useState<{ done: number; total: number } | null>(null);
 
+  // Which Studio platforms are connected — drives auto pre-selection & status dots.
+  const [connectedPlatforms, setConnectedPlatforms] = useState<Set<WizardPlatform>>(new Set());
+  const preselectedRef = useRef(false);
+
   const uploadInputRef = useRef<HTMLInputElement>(null);
   const replaceInputRef = useRef<HTMLInputElement>(null);
   const replaceTarget = useRef<AssetWithUrl | null>(null);
