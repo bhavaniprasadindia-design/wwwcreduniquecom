@@ -20,10 +20,9 @@ const STATUS_VALUES = [
 
 export type LeadStatus = (typeof STATUS_VALUES)[number];
 
-async function assertAdmin(context: {
-  supabase: { rpc: (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown }> };
-  userId: string;
-}) {
+type AuthedContext = { supabase: { rpc: (fn: "has_role", args: { _user_id: string; _role: "admin" }) => Promise<{ data: boolean | null }> }; userId: string };
+
+async function assertAdmin(context: AuthedContext) {
   const { data: isAdmin } = await context.supabase.rpc("has_role", {
     _user_id: context.userId,
     _role: "admin",
@@ -34,10 +33,11 @@ async function assertAdmin(context: {
 export const listLeads = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    await assertAdmin(context);
+    await assertAdmin(context as unknown as AuthedContext);
     const { readLeadsFromSheet } = await import("@/lib/studio/leads.server");
     return readLeadsFromSheet();
   });
+
 
 export const updateLeadStatus = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
