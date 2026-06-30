@@ -214,7 +214,52 @@ function CreativeStudioPage() {
     }
   };
 
-  const uploadToBucket = async (file: File) => {
+  const togglePlatform = (value: string) => {
+    setBatchPlatforms((prev) =>
+      prev.includes(value) ? prev.filter((p) => p !== value) : [...prev, value],
+    );
+  };
+
+  const runBatch = async () => {
+    setConfirmOpen(false);
+    if (prompt.trim().length < 3) {
+      toast.error("Describe the creative you want.");
+      return;
+    }
+    if (batchPlatforms.length === 0) return;
+    setGenerating(true);
+    let ok = 0;
+    for (let i = 0; i < batchPlatforms.length; i++) {
+      const pf = batchPlatforms[i];
+      setBatchProgress({ done: i, total: batchPlatforms.length });
+      try {
+        await genFn({
+          data: {
+            creative_type: creativeType as never,
+            prompt: prompt.trim(),
+            aspect: aspect as never,
+            loan_topic: loanTopic,
+            template,
+            platform: pf,
+            post_id: activePostId || undefined,
+          },
+        });
+        ok += 1;
+      } catch (e) {
+        const label = PLATFORM_FORMATS.find((p) => p.value === pf)?.label ?? pf;
+        toast.error(`${label}: ${(e as Error).message}`);
+      }
+    }
+    setBatchProgress(null);
+    setGenerating(false);
+    await loadAssets();
+    if (ok > 0) {
+      toast.success(`Generated ${ok} of ${batchPlatforms.length} creative${ok === 1 ? "" : "s"}`);
+      setPrompt("");
+    }
+  };
+
+
     const ext = fileExt(file.name);
     const isImage = IMAGE_EXT.includes(ext);
     const isVideo = VIDEO_EXT.includes(ext);
