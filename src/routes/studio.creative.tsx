@@ -909,21 +909,93 @@ function CreativeStudioPage() {
         </div>
       </div>
 
+      {!loading && heldAssets.length > 0 && (
+        <Card className="mb-4 border-red-200 bg-red-50/40 p-3">
+          <div className="mb-2 flex items-center gap-1.5">
+            <AlertTriangle className="h-4 w-4 text-red-600" />
+            <p className="text-sm font-semibold text-red-700">
+              Needs attention — held by the Director ({heldAssets.length})
+            </p>
+          </div>
+          <p className="mb-3 text-xs text-muted-foreground">
+            These creatives did not pass the Director's quality gate after retries, so they are kept
+            out of the Library. Review the report and regenerate.
+          </p>
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {heldAssets.map((asset) => {
+              const busy = busyId === asset.id;
+              return (
+                <Card key={asset.id} className="flex flex-col overflow-hidden">
+                  <div className="relative flex aspect-square items-center justify-center bg-muted">
+                    {asset.url ? (
+                      <img
+                        src={asset.url}
+                        alt={asset.title ?? "held creative"}
+                        className="h-full w-full object-contain opacity-90"
+                      />
+                    ) : (
+                      <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+                    )}
+                    {busy && (
+                      <div className="absolute inset-0 flex items-center justify-center bg-background/60">
+                        <Loader2 className="h-6 w-6 animate-spin text-primary" />
+                      </div>
+                    )}
+                  </div>
+                  <div className="flex flex-1 flex-col gap-2 p-3">
+                    <p className="line-clamp-2 text-xs text-muted-foreground">
+                      {asset.prompt ?? asset.title ?? "Untitled"}
+                    </p>
+                    <DirectorApprovalPanel
+                      score={asset.director_score}
+                      status={asset.director_status}
+                      report={asset.director_report}
+                    />
+                    <div className="mt-auto flex flex-wrap gap-1.5 pt-1">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="h-8 px-2 text-xs"
+                        disabled={busy}
+                        onClick={() => void onRegenerate(asset)}
+                      >
+                        <RefreshCw className="mr-1 h-3.5 w-3.5" />
+                        Regenerate
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-8 px-2 text-xs text-destructive hover:text-destructive"
+                        disabled={busy}
+                        onClick={() => void onDelete(asset)}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
+                  </div>
+                </Card>
+              );
+            })}
+          </div>
+        </Card>
+      )}
+
       {loading ? (
         <div className="flex items-center justify-center py-16">
           <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
         </div>
-      ) : visibleAssets.length === 0 ? (
+      ) : approvedAssets.length === 0 ? (
         <Card className="flex flex-col items-center justify-center gap-2 py-16 text-center">
           <ImageIcon className="h-8 w-8 text-muted-foreground" />
-          <p className="text-sm font-medium">No creatives yet</p>
+          <p className="text-sm font-medium">No approved creatives yet</p>
           <p className="max-w-sm text-sm text-muted-foreground">
-            Generate an on-brand creative or upload your Canva exports above.
+            Generate an on-brand creative or upload your Canva exports above. AI creatives appear
+            here once the Director approves them.
           </p>
         </Card>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {visibleAssets.map((asset) => {
+          {approvedAssets.map((asset) => {
             const isVideo = asset.asset_type === "video";
             const busy = busyId === asset.id;
             return (
