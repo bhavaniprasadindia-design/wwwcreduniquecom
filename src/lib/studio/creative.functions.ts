@@ -327,6 +327,7 @@ export const generateCreative = createServerFn({ method: "POST" })
     let feedback: string | undefined;
     const improvements: string[] = [];
     let attemptsRun = 0;
+    let reviewUnavailable = false;
 
     for (let attempt = 0; attempt < DIRECTOR_MAX_ATTEMPTS; attempt++) {
       attemptsRun = attempt + 1;
