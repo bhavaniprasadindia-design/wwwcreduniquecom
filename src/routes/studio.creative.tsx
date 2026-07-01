@@ -336,6 +336,7 @@ function CreativeStudioPage() {
           prompt: prompt.trim(),
           aspect: aspect as never,
           loan_topic: loanTopic,
+          objective,
           template,
           platform: batchPlatforms[0],
           platforms: batchPlatforms as never,
