@@ -203,9 +203,9 @@ export async function generatePublishingPackage(
       const suggested = asStringArray(rawHashtags[p])
         .map(cleanHashtag)
         .filter((t): t is string => t !== null);
-      // Backfill from the approved pool so we always meet the platform minimum.
-      const pool = suggested.length ? [...suggested, ...APPROVED_HASHTAGS] : APPROVED_HASHTAGS;
-      hashtags[p] = capHashtags(pool, p);
+      // Backfill from the objective pool so we always meet the platform minimum.
+      const platformPool = suggested.length ? [...suggested, ...pool] : pool;
+      hashtags[p] = capHashtags(platformPool, p);
     }
 
     const seo = asStringArray(raw.seo_keywords)
