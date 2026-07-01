@@ -319,36 +319,42 @@ function CreativeStudioPage() {
     }
     if (batchPlatforms.length === 0) return;
     setGenerating(true);
-    let ok = 0;
-    for (let i = 0; i < batchPlatforms.length; i++) {
-      const pf = batchPlatforms[i];
-      setBatchProgress({ done: i, total: batchPlatforms.length });
-      try {
-        await genFn({
-          data: {
-            creative_type: creativeType as never,
-            prompt: prompt.trim(),
-            aspect: aspect as never,
-            loan_topic: loanTopic,
-            template,
-            platform: pf,
-            post_id: activePostId || undefined,
-          },
-        });
-        ok += 1;
-      } catch (e) {
-        const label = PLATFORM_FORMATS.find((p) => p.value === pf)?.label ?? pf;
-        toast.error(`${label}: ${(e as Error).message}`);
+    setBatchProgress({ done: 0, total: batchPlatforms.length });
+    try {
+      // ONE AI image → every selected platform variant is rendered from it for
+      // zero extra AI cost. The first platform is the master (drives review).
+      const master = await genFn({
+        data: {
+          creative_type: creativeType as never,
+          prompt: prompt.trim(),
+          aspect: aspect as never,
+          loan_topic: loanTopic,
+          template,
+          platform: batchPlatforms[0],
+          platforms: batchPlatforms as never,
+          post_id: activePostId || undefined,
+        },
+      });
+      setBatchProgress({ done: batchPlatforms.length, total: batchPlatforms.length });
+      if (master.director_status === DIRECTOR_STATUS.APPROVED) {
+        toast.success(
+          `Generated ${batchPlatforms.length} platform creative${batchPlatforms.length === 1 ? "" : "s"} — Director approved (${master.director_score ?? "—"}/100)`,
+        );
+      } else if (master.director_status === DIRECTOR_STATUS.REVIEW_UNAVAILABLE) {
+        toast.warning("Generated, but the Director review could not run — held for manual review.");
+      } else {
+        toast.warning("Generated, but the Director held it — see Needs attention.");
       }
-    }
-    setBatchProgress(null);
-    setGenerating(false);
-    await loadAssets();
-    if (ok > 0) {
-      toast.success(`Generated ${ok} of ${batchPlatforms.length} creative${ok === 1 ? "" : "s"}`);
       setPrompt("");
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setBatchProgress(null);
+      setGenerating(false);
+      await loadAssets();
     }
   };
+
 
   const uploadToBucket = async (file: File) => {
     const ext = fileExt(file.name);
