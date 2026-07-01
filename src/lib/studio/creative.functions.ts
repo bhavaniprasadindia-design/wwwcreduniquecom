@@ -393,6 +393,7 @@ export const generateCreative = createServerFn({ method: "POST" })
         const photoPrompt = buildPhotoBrief(brand, {
           brief: data.prompt,
           loanTopic: campaignCtx.loanProduct || data.loan_topic,
+          objectiveSubject: objective.photoSubject,
           photoFeedback,
         });
         const photoBytes = await aiGenerateImageBytes({
