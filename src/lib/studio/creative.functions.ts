@@ -306,6 +306,13 @@ export const generateCreative = createServerFn({ method: "POST" })
     // platform, not just the raw prompt.
     const campaignCtx = await loadCampaignContext(supabase, data.post_id);
 
+    // Resolve the business objective the creative serves. An explicit operator
+    // choice wins; otherwise fall back to the linked campaign's objective, and
+    // finally to the loan-lead default. This adapts the photo subject, on-image
+    // copy angle / CTA, and per-platform hashtags — branding stays locked.
+    const objective = objectiveByValue(data.objective || campaignCtx.objective);
+    const objectiveValue = objective.value;
+
     // Learning loop — feed lessons from the Director's recent approvals and
     // rejections into the prompt so future creatives avoid repeat mistakes.
     const lessons = await loadDirectorLessons(supabase);
