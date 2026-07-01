@@ -1,0 +1,1 @@
+ALTER TABLE public.studio_assets ADD COLUMN IF NOT EXISTS metadata jsonb NOT NULL DEFAULT '{}'::jsonb;

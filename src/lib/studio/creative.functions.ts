@@ -11,6 +11,15 @@ import {
   DIRECTOR_STATUS,
   type DirectorReport,
 } from "./creative/report";
+import {
+  heroFormatForAspect,
+  PLATFORM_OUTPUTS,
+  PLATFORM_OUTPUT_VALUES,
+  type HeroFormat,
+  type PlatformOutput,
+  type PublishingPackage,
+} from "./creative/formats";
+import type { HeroCopy } from "./creative/render.server";
 
 type StudioSupabase = SupabaseClient<Database>;
 
@@ -80,10 +89,26 @@ export interface CreativeAsset {
   director_status: string;
   director_report: DirectorReport | null;
   director_reviewed_at: string | null;
+  metadata: CreativeVariantMeta | null;
+}
+
+/**
+ * Stored on studio_assets.metadata. Groups platform variants produced from ONE
+ * AI photo and remembers the source photo path so more platform sizes can be
+ * rendered later with zero additional AI cost.
+ */
+export interface CreativeVariantMeta {
+  variant_group?: string;
+  is_master?: boolean;
+  platform?: string | null;
+  source_photo_path?: string | null;
+  copy?: HeroCopy | null;
+  /** One-click publishing package (title, caption, per-platform hashtags, SEO…). */
+  publishing_package?: PublishingPackage | null;
 }
 
 const ASSET_SELECT =
-  "id, asset_type, creative_type, source, storage_path, mime_type, width, height, size_bytes, aspect, prompt, title, original_name, post_id, created_at, director_score, director_pass, director_status, director_report, director_reviewed_at";
+  "id, asset_type, creative_type, source, storage_path, mime_type, width, height, size_bytes, aspect, prompt, title, original_name, post_id, created_at, director_score, director_pass, director_status, director_report, director_reviewed_at, metadata";
 
 async function assertAdmin(supabase: StudioSupabase, userId: string) {
   const { data: isAdmin, error } = await supabase.rpc("has_role", {
@@ -229,6 +254,11 @@ const GenerateInput = z.object({
   loan_topic: z.string().trim().max(60).optional(),
   template: z.string().trim().max(60).optional(),
   platform: z.string().trim().max(60).optional(),
+  /**
+   * Multi-platform generation: render EVERY selected platform variant from ONE
+   * AI photo (zero extra AI cost). When provided, the first value is the master.
+   */
+  platforms: z.array(z.enum(PLATFORM_OUTPUT_VALUES as [string, ...string[]])).max(10).optional(),
   post_id: z.string().uuid().optional(),
   replace_asset_id: z.string().uuid().optional(),
 });
@@ -282,17 +312,35 @@ export const generateCreative = createServerFn({ method: "POST" })
     const { aiGenerateImageBytes } = await import("./ai-gateway.server");
     const { loadBrandFonts } = await import("./creative/fonts.server");
     const { renderHeroCreative } = await import("./creative/render.server");
-    const { heroFormatForAspect } = await import("./creative/formats");
     const { buildPhotoBrief } = await import("./creative/photo-brief");
     const { generateHeroCopy } = await import("./creative/copy.server");
+    const { generatePublishingPackage } = await import("./creative/package.server");
 
     // Hybrid engine: the AI generates ONLY the hero photograph; crisp branding,
     // typography and CTA are rendered deterministically (vector-quality, never
     // fuzzy AI text). If the brand fonts can't be loaded we fall back to the
     // legacy path (AI renders the whole creative) so the studio never breaks.
     const fonts = await loadBrandFonts();
-    const heroFormat = heroFormatForAspect(aspectValue);
     const useHybrid = fonts !== null;
+
+    // Resolve platform output targets. Multi-platform generation produces ONE AI
+    // photo and renders EVERY selected platform variant from it (zero extra AI
+    // cost). Falls back to the single requested platform, else the base aspect.
+    const requestedPlatforms = (
+      data.platforms && data.platforms.length
+        ? data.platforms
+        : data.platform && PLATFORM_OUTPUTS[data.platform]
+          ? [data.platform]
+          : []
+    ).filter((p) => PLATFORM_OUTPUTS[p]);
+    // De-dupe while preserving order (first = master).
+    const targets: PlatformOutput[] = [...new Set(requestedPlatforms)].map(
+      (p) => PLATFORM_OUTPUTS[p],
+    );
+    // Master format drives the AI photo size + Director review; every other
+    // target is rendered from the same approved photo.
+    const heroFormat: HeroFormat = targets[0] ?? heroFormatForAspect(aspectValue);
+    const masterPlatform: string | null = targets[0]?.platform ?? null;
 
     // Hero copy is generated once and reused for every render attempt — only the
     // photo changes on a Director-triggered retry.
@@ -307,12 +355,28 @@ export const generateCreative = createServerFn({ method: "POST" })
         })
       : null;
 
-    // Feedback fed into the next attempt after a Director rejection.
+    // One-click publishing package — generated ONCE per creative (cheap text
+    // call, no image). Provides title, caption, per-platform hashtags, SEO
+    // keywords, alt text, CTA, publish time, and YouTube/Pinterest copy. Stored
+    // with the asset so it's ready at scheduling and publishing.
+    const publishingPackage = await generatePublishingPackage(brand, {
+      brief: data.prompt,
+      headline: heroCopy?.headline,
+      support: heroCopy?.support,
+      creativeTypeLabel: TYPE_LABEL[data.creative_type],
+      loanTopic: campaignCtx.loanProduct || data.loan_topic,
+      audience: campaignCtx.audience,
+      offer: campaignCtx.offer,
+      platforms: targets.length ? targets.map((t) => t.platform) : [data.platform].filter(Boolean) as string[],
+      cta: heroCopy?.cta,
+    });
+
     let feedback: string | undefined; // legacy: full-prompt corrections
     let photoFeedback: string | undefined; // hybrid: photo composition notes
 
-    // Produce one finished (logo-composited) creative.
-    const generateOne = async (): Promise<Uint8Array> => {
+    // Produce one finished (logo-composited) MASTER creative, returning the raw
+    // AI photo so the other platform variants can be rendered from it for free.
+    const generateOne = async (): Promise<{ finished: Uint8Array; photo: Uint8Array | null }> => {
       if (useHybrid && fonts && heroCopy) {
         const photoPrompt = buildPhotoBrief(brand, {
           brief: data.prompt,
@@ -335,7 +399,7 @@ export const generateCreative = createServerFn({ method: "POST" })
           fonts,
         });
         // Brand lock: composite the OFFICIAL CredUnique logo into the top-left.
-        return applyBrandLogo(rendered);
+        return { finished: await applyBrandLogo(rendered), photo: photoBytes };
       }
 
       // Legacy fallback — the AI renders the entire creative.
@@ -358,7 +422,7 @@ export const generateCreative = createServerFn({ method: "POST" })
         module: "creative",
         operation: "generateImage",
       });
-      return applyBrandLogo(rawBytes);
+      return { finished: await applyBrandLogo(rawBytes), photo: null };
     };
 
     // Creative Director gate: generate → review → (on rejection) regenerate with
@@ -366,6 +430,7 @@ export const generateCreative = createServerFn({ method: "POST" })
     // (attempt #1 + one retry); legacy keeps its existing attempt budget.
     const maxAttempts = useHybrid ? 2 : DIRECTOR_MAX_ATTEMPTS;
     let bytes: Uint8Array | null = null;
+    let approvedPhoto: Uint8Array | null = null;
     let bestReview: import("./creative/review.server").CreativeReview | null = null;
     const improvements: string[] = [];
     let attemptsRun = 0;
@@ -375,7 +440,7 @@ export const generateCreative = createServerFn({ method: "POST" })
       attemptsRun = attempt + 1;
 
       const candidate = await generateOne();
-      const review = await reviewCreative(candidate, {
+      const review = await reviewCreative(candidate.finished, {
         brief: data.prompt,
         creativeTypeLabel: TYPE_LABEL[data.creative_type],
         platform: platform?.label ?? data.platform,
@@ -388,7 +453,8 @@ export const generateCreative = createServerFn({ method: "POST" })
       // Review could NOT run even after its own retries. Keep the candidate so
       // work isn't lost, but NEVER fake an approval — flag for manual review.
       if (!review) {
-        bytes = candidate;
+        bytes = candidate.finished;
+        approvedPhoto = candidate.photo;
         bestReview = null;
         reviewUnavailable = true;
         break;
@@ -396,13 +462,15 @@ export const generateCreative = createServerFn({ method: "POST" })
 
       if (!bestReview || review.score > bestReview.score) {
         bestReview = review;
-        bytes = candidate;
+        bytes = candidate.finished;
+        approvedPhoto = candidate.photo;
       }
 
       // Passed the Director's gate — approve and ship.
       if (review.pass) {
         bestReview = review;
-        bytes = candidate;
+        bytes = candidate.finished;
+        approvedPhoto = candidate.photo;
         break;
       }
 
@@ -468,6 +536,28 @@ export const generateCreative = createServerFn({ method: "POST" })
       director_reviewed_at: report.reviewed_at,
     };
 
+    // Multi-format grouping: persist the ONE approved AI photo so extra platform
+    // variants can be rendered later with ZERO additional AI cost. Non-fatal if
+    // the source can't be stored — the master creative is still saved.
+    const variantGroup = crypto.randomUUID();
+    let sourcePhotoPath: string | null = null;
+    if (useHybrid && approvedPhoto && !data.replace_asset_id) {
+      const sp = `sources/${userId}/${variantGroup}.png`;
+      const { error: srcErr } = await supabase.storage
+        .from(STORAGE_BUCKET)
+        .upload(sp, approvedPhoto, { contentType: "image/png", upsert: false });
+      if (!srcErr) sourcePhotoPath = sp;
+    }
+    const masterAspect = targets[0]?.orientation ?? data.aspect;
+    const masterMeta = {
+      variant_group: variantGroup,
+      is_master: true,
+      platform: masterPlatform,
+      source_photo_path: sourcePhotoPath,
+      copy: heroCopy,
+      publishing_package: publishingPackage,
+    } as unknown as Database["public"]["Tables"]["studio_assets"]["Insert"]["metadata"];
+
     // Regenerate: replace an existing AI asset in place (keep its post link).
     if (data.replace_asset_id) {
       const { data: existing } = await supabase
@@ -511,11 +601,12 @@ export const generateCreative = createServerFn({ method: "POST" })
         width: outW,
         height: outH,
         size_bytes: bytes.byteLength,
-        aspect: data.aspect,
+        aspect: masterAspect,
         prompt: data.prompt,
-        title: `${TYPE_LABEL[data.creative_type]} — ${data.prompt.slice(0, 60)}`,
+        title: `${TYPE_LABEL[data.creative_type]}${masterPlatform ? ` — ${masterPlatform}` : ""} — ${data.prompt.slice(0, 48)}`,
         post_id: data.post_id ?? null,
         created_by: userId,
+        metadata: masterMeta,
         ...directorFields,
       })
       .select(ASSET_SELECT)
@@ -523,6 +614,58 @@ export const generateCreative = createServerFn({ method: "POST" })
     if (insErr) throw new Error(insErr.message);
 
     if (data.post_id) await addAssetToPost(supabase, data.post_id, inserted.id);
+
+    // Zero-cost multi-format: render EVERY remaining selected platform from the
+    // SAME approved photo. One variant failing must never lose the master.
+    if (useHybrid && fonts && heroCopy && approvedPhoto && targets.length > 1) {
+      for (const pf of targets.slice(1)) {
+        try {
+          const rendered = renderHeroCreative({
+            format: pf,
+            photoBytes: approvedPhoto,
+            copy: heroCopy,
+            fonts,
+          });
+          const withLogo = await applyBrandLogo(rendered);
+          const vpath = `creatives/${userId}/${crypto.randomUUID()}.png`;
+          const { error: vUpErr } = await supabase.storage
+            .from(STORAGE_BUCKET)
+            .upload(vpath, withLogo, { contentType: "image/png", upsert: false });
+          if (vUpErr) continue;
+          const { data: vAsset } = await supabase
+            .from("studio_assets")
+            .insert({
+              asset_type: "image",
+              creative_type: data.creative_type,
+              source: "ai",
+              storage_path: vpath,
+              mime_type: "image/png",
+              width: pf.w,
+              height: pf.h,
+              size_bytes: withLogo.byteLength,
+              aspect: pf.orientation,
+              prompt: data.prompt,
+              title: `${TYPE_LABEL[data.creative_type]} — ${pf.platform}`,
+              post_id: data.post_id ?? null,
+              created_by: userId,
+              metadata: {
+                variant_group: variantGroup,
+                is_master: false,
+                platform: pf.platform,
+                source_photo_path: sourcePhotoPath,
+                copy: heroCopy,
+                publishing_package: publishingPackage,
+              } as unknown as Database["public"]["Tables"]["studio_assets"]["Insert"]["metadata"],
+              ...directorFields,
+            })
+            .select("id")
+            .single();
+          if (data.post_id && vAsset) await addAssetToPost(supabase, data.post_id, vAsset.id);
+        } catch {
+          // Non-fatal: skip this platform variant, keep the rest.
+        }
+      }
+    }
 
     return inserted as CreativeAsset;
   });

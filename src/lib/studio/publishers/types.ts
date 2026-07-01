@@ -25,6 +25,8 @@ export interface PublishAsset {
   /** Publicly fetchable (signed) URL the platform API can read. */
   url: string;
   sizeBytes: number | null;
+  /** studio_assets.metadata (variant group, publishing package…). */
+  metadata?: Record<string, unknown> | null;
 }
 
 export interface PublishContext {

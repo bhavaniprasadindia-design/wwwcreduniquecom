@@ -3,7 +3,9 @@
  *
  * The hybrid engine generates ONE AI photo and renders the finished creative
  * deterministically at the exact platform dimensions below. The AI photo is
- * generated at the closest gpt-image-2 size and cover-fit into these frames.
+ * generated once at the master platform's size and cover-fit into every other
+ * frame — so producing (or later adding) more platform variants costs ZERO
+ * additional AI generations.
  */
 
 export interface HeroFormat {
@@ -25,4 +27,182 @@ export const HERO_FORMAT_BY_ASPECT: Record<string, HeroFormat> = {
 
 export function heroFormatForAspect(aspect: string): HeroFormat {
   return HERO_FORMAT_BY_ASPECT[aspect] ?? HERO_FORMAT_BY_ASPECT.square;
+}
+
+/**
+ * Platform output presets. Each maps a PLATFORM_FORMATS value (brand.ts) to the
+ * exact pixel dimensions that platform expects, plus the gpt-image-2 source size
+ * used ONLY when this platform is the master (the single AI photo is reused for
+ * all other platforms via cover-fit). `orientation` mirrors brand.ts.
+ */
+export interface PlatformOutput extends HeroFormat {
+  /** PLATFORM_FORMATS value from brand.ts. */
+  platform: string;
+  orientation: "square" | "portrait" | "landscape";
+}
+
+export const PLATFORM_OUTPUTS: Record<string, PlatformOutput> = {
+  instagram_post: {
+    platform: "instagram_post",
+    name: "instagram_post",
+    orientation: "square",
+    w: 1080,
+    h: 1080,
+    aiSize: "1024x1024",
+  },
+  instagram_story: {
+    platform: "instagram_story",
+    name: "instagram_story",
+    orientation: "portrait",
+    w: 1080,
+    h: 1920,
+    aiSize: "1024x1536",
+  },
+  facebook_post: {
+    platform: "facebook_post",
+    name: "facebook_post",
+    orientation: "landscape",
+    w: 1200,
+    h: 630,
+    aiSize: "1536x1024",
+  },
+  linkedin_post: {
+    platform: "linkedin_post",
+    name: "linkedin_post",
+    orientation: "square",
+    w: 1200,
+    h: 1200,
+    aiSize: "1024x1024",
+  },
+  youtube_thumbnail: {
+    platform: "youtube_thumbnail",
+    name: "youtube_thumbnail",
+    orientation: "landscape",
+    w: 1280,
+    h: 720,
+    aiSize: "1536x1024",
+  },
+  whatsapp_status: {
+    platform: "whatsapp_status",
+    name: "whatsapp_status",
+    orientation: "portrait",
+    w: 1080,
+    h: 1920,
+    aiSize: "1024x1536",
+  },
+  pinterest_pin: {
+    platform: "pinterest_pin",
+    name: "pinterest_pin",
+    orientation: "portrait",
+    w: 1000,
+    h: 1500,
+    aiSize: "1024x1536",
+  },
+};
+
+export function platformOutput(value: string): PlatformOutput | undefined {
+  return PLATFORM_OUTPUTS[value];
+}
+
+/** All supported platform output values (for iteration / validation). */
+export const PLATFORM_OUTPUT_VALUES = Object.keys(PLATFORM_OUTPUTS);
+
+/* ------------------------------------------------------------------ *
+ * One-click publishing package (client-safe types + platform rules)
+ * ------------------------------------------------------------------ */
+
+/**
+ * Per-platform hashtag policy. `min`/`max` follow the reach guidelines each
+ * network rewards (Instagram loves many, LinkedIn/X reward restraint). These
+ * caps are enforced BOTH when generating and when appending during publishing.
+ */
+export interface HashtagRule {
+  platform: string;
+  label: string;
+  min: number;
+  max: number;
+}
+
+export const HASHTAG_RULES: Record<string, HashtagRule> = {
+  instagram_post: { platform: "instagram_post", label: "Instagram", min: 15, max: 20 },
+  instagram_story: { platform: "instagram_story", label: "Instagram Story", min: 5, max: 10 },
+  facebook_post: { platform: "facebook_post", label: "Facebook", min: 3, max: 5 },
+  linkedin_post: { platform: "linkedin_post", label: "LinkedIn", min: 3, max: 5 },
+  twitter: { platform: "twitter", label: "X (Twitter)", min: 2, max: 3 },
+  pinterest_pin: { platform: "pinterest_pin", label: "Pinterest", min: 5, max: 10 },
+  youtube_thumbnail: { platform: "youtube_thumbnail", label: "YouTube", min: 3, max: 5 },
+  whatsapp_status: { platform: "whatsapp_status", label: "WhatsApp", min: 0, max: 3 },
+};
+
+/** Approved, brand-relevant hashtags. The engine only picks from this pool. */
+export const BRAND_HASHTAG = "#CredUnique";
+export const APPROVED_HASHTAGS = [
+  "#CredUnique",
+  "#BusinessLoan",
+  "#MSMEFinance",
+  "#LoanAgainstProperty",
+  "#WorkingCapital",
+  "#HomeLoan",
+  "#BusinessGrowth",
+  "#FinancialGuidance",
+  "#BusinessBanking",
+  "#StartupFunding",
+  "#CreditScore",
+  "#ProjectFinance",
+  "#LoanConsultancy",
+  "#FinancialAdvisory",
+  "#SMEFinance",
+  "#Entrepreneurship",
+  "#IndianBusiness",
+  "#FundingReady",
+];
+
+/** Complete publishing package generated alongside each creative. */
+export interface PublishingPackage {
+  title: string;
+  caption: string;
+  /** platform value → ordered hashtag list (already capped per HASHTAG_RULES). */
+  hashtags: Record<string, string[]>;
+  seo_keywords: string[];
+  alt_text: string;
+  cta: string;
+  suggested_publish_time: string;
+  youtube_thumbnail_title: string;
+  pinterest_title: string;
+  pinterest_description: string;
+}
+
+/**
+ * Normalise a raw tag into a valid, deduped hashtag (`#CamelCase`, no spaces,
+ * alphanumerics only). Returns null for junk so callers can drop it.
+ */
+export function cleanHashtag(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  const body = raw.replace(/[^0-9a-zA-Z]/g, "");
+  if (!body || /^\d+$/.test(body)) return null;
+  return `#${body}`;
+}
+
+/**
+ * Build the final hashtag list for a platform: brand tag first, deduped,
+ * capped to the platform's max. `pool` should already be cleaned.
+ */
+export function capHashtags(pool: string[], platform: string): string[] {
+  const rule = HASHTAG_RULES[platform];
+  const max = rule ? rule.max : 5;
+  const seen = new Set<string>();
+  const out: string[] = [];
+  const add = (t: string) => {
+    const key = t.toLowerCase();
+    if (!seen.has(key) && out.length < max) {
+      seen.add(key);
+      out.push(t);
+    }
+  };
+  if (max > 0) add(BRAND_HASHTAG);
+  for (const t of pool) {
+    const c = cleanHashtag(t);
+    if (c) add(c);
+  }
+  return out;
 }
