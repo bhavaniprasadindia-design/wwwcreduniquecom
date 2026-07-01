@@ -46,9 +46,17 @@ function PrivacyPage() {
           <div className="mx-auto max-w-3xl px-4 sm:px-6">
             <div className="space-y-12 text-muted-foreground leading-relaxed">
               <p>
-                CredUnique, powered by Gouranga Technologies LLP, values your privacy and is
-                committed to protecting the personal information shared through our website and
-                communication channels.
+                CredUnique, operated by{" "}
+                <a
+                  href={PARENT_COMPANY_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline underline-offset-2 hover:text-foreground"
+                >
+                  {PARENT_COMPANY_NAME}
+                </a>
+                , values your privacy and is committed to protecting the personal information
+                shared through our website and communication channels.
               </p>
 
               <Block title="Information We Collect">
