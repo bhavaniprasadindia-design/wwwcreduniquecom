@@ -1300,8 +1300,10 @@ function CreativeStudioPage() {
               </Card>
             );
           })}
-        </div>
+          </div>
+        </>
       )}
+
       <StudioNextStep
         steps={[
           { to: "/studio/review", label: "Review & Approve", hint: "Get human sign-off before publishing" },
