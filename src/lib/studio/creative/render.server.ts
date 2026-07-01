@@ -15,7 +15,7 @@
  */
 
 import UPNG from "upng-js";
-import type opentype from "opentype.js";
+import type * as opentype from "opentype.js";
 import type { BrandFonts } from "./fonts.server";
 import type { HeroFormat } from "./formats";
 
