@@ -107,7 +107,7 @@ function makeAdapter(map: PublerMapping): PlatformAdapter {
         resolvedMedia.push({ id, type: m.type });
       }
 
-      const { jobId } = await publishToAccount({
+      const { jobId, permalink } = await publishToAccount({
         provider: map.provider,
         accountId,
         type,
@@ -118,8 +118,8 @@ function makeAdapter(map: PublerMapping): PlatformAdapter {
 
       return {
         platformPostId: `publer:${jobId}`,
-        permalink: null,
-        raw: { jobId, provider: map.provider, accountId },
+        permalink,
+        raw: { jobId, provider: map.provider, accountId, permalink },
       };
     },
   };

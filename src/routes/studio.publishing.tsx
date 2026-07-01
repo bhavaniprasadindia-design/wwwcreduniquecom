@@ -16,6 +16,7 @@ import {
   History,
   BarChart3,
   AlertTriangle,
+  ExternalLink,
 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -99,6 +100,7 @@ interface TargetRow {
   status: string;
   error: string | null;
   platform_post_id: string | null;
+  permalink: string | null;
 }
 
 function toLocalInputValue(d: Date): string {
@@ -197,7 +199,7 @@ function PublishingPage() {
     if (postIds.length > 0) {
       const { data: targetData } = await supabase
         .from("studio_publish_targets")
-        .select("id, post_id, platform, mode, status, error, platform_post_id")
+        .select("id, post_id, platform, mode, status, error, platform_post_id, permalink")
         .in("post_id", postIds);
       const byPost = new Map<string, TargetRow[]>();
       for (const t of (targetData as unknown as TargetRow[]) ?? []) {
@@ -429,6 +431,17 @@ function PublishingPage() {
                         {meta.label}
                       </Badge>
                       <span className="text-muted-foreground">{t.status}</span>
+                      {t.status === "published" && t.permalink ? (
+                        <a
+                          href={t.permalink}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 text-primary hover:underline"
+                        >
+                          <ExternalLink className="h-3 w-3" />
+                          View Live Post
+                        </a>
+                      ) : null}
                       {t.error ? (
                         <span className="truncate text-destructive">{t.error}</span>
                       ) : null}
