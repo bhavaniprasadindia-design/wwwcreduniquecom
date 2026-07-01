@@ -20,6 +20,7 @@ import {
   type PublishingPackage,
 } from "./creative/formats";
 import type { HeroCopy } from "./creative/render.server";
+import { objectiveByValue } from "./creative/objectives";
 
 type StudioSupabase = SupabaseClient<Database>;
 
