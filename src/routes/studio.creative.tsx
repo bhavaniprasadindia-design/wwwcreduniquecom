@@ -29,6 +29,10 @@ import { listPlatformConnections } from "@/lib/studio/connections.functions";
 import type { WizardPlatform } from "@/lib/studio/connections/platforms";
 import { PublishingPackagePanel } from "@/components/studio/PublishingPackagePanel";
 import {
+  BUSINESS_OBJECTIVES,
+  DEFAULT_OBJECTIVE,
+} from "@/lib/studio/creative/objectives";
+import {
   LOAN_TOPICS,
   CREATIVE_TEMPLATES,
   PLATFORM_FORMATS,
