@@ -99,6 +99,7 @@ interface TargetRow {
   status: string;
   error: string | null;
   platform_post_id: string | null;
+  permalink: string | null;
 }
 
 function toLocalInputValue(d: Date): string {
