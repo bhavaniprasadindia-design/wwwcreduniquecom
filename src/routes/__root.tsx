@@ -116,7 +116,15 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "manifest", href: "/site.webmanifest" },
       // Calendly popup widget stylesheet — powers the in-page booking popup
       // opened by the "Free Consultation" buttons (openCalendly in contact.ts).
+      // Warm up the Calendly connections early: assets.calendly.com serves the
+      // widget script/css, and calendly.com serves the actual booking iframe.
+      // Preconnecting both means the popup's iframe opens near-instantly instead
+      // of paying DNS + TLS + TCP cost only after the user clicks.
+      { rel: "preconnect", href: "https://assets.calendly.com", crossOrigin: "anonymous" },
+      { rel: "preconnect", href: "https://calendly.com", crossOrigin: "anonymous" },
+      { rel: "dns-prefetch", href: "https://calendly.com" },
       { rel: "stylesheet", href: "https://assets.calendly.com/assets/external/widget.css" },
+
     ],
     scripts: [
       // Meta Pixel base code (frontend only). Initialises the pixel; PageView
