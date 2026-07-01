@@ -277,6 +277,7 @@ export type Database = {
           director_status: string
           height: number | null
           id: string
+          metadata: Json
           mime_type: string | null
           original_name: string | null
           post_id: string | null
@@ -300,6 +301,7 @@ export type Database = {
           director_status?: string
           height?: number | null
           id?: string
+          metadata?: Json
           mime_type?: string | null
           original_name?: string | null
           post_id?: string | null
@@ -323,6 +325,7 @@ export type Database = {
           director_status?: string
           height?: number | null
           id?: string
+          metadata?: Json
           mime_type?: string | null
           original_name?: string | null
           post_id?: string | null

@@ -440,7 +440,7 @@ function renderHero(fmt: HeroFormat, photo: RGBA, copy: HeroCopy, fonts: BrandFo
   const { poppinsBold, poppinsSemi, montMedium } = fonts;
   const cfg = HERO_CONFIG;
   const { w, h } = fmt;
-  const land = fmt.name === "landscape";
+  const land = fmt.w > fmt.h;
   const base = land ? h : w;
   const M = Math.round(Math.min(w, h) * (land ? cfg.margins.sideRatio.landscape : cfg.margins.sideRatio.portrait));
   const bottomSafe = Math.round(h * cfg.margins.bottomSafeInsetRatio);
