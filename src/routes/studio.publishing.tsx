@@ -381,11 +381,11 @@ function PublishingPage() {
                   <a
                     key={a.id}
                     href={url ?? "#"}
-                    download={a.original_name ?? a.title ?? undefined}
+                    download={creativeFilename(a)}
                     target="_blank"
                     rel="noreferrer"
                     className="group relative h-20 w-20 overflow-hidden rounded-lg border border-border bg-muted"
-                    title={`Download ${a.title ?? a.original_name ?? "creative"}`}
+                    title={`Download ${creativeFilename(a)}`}
                   >
                     {a.asset_type === "video" ? (
                       url ? (
