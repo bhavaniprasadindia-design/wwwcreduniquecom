@@ -97,8 +97,16 @@ function TermsPage() {
               <Block title="Intellectual Property">
                 <p>
                   All branding, content, logos, design elements, and materials on this website
-                  belong to CredUnique or Gouranga Technologies LLP unless otherwise stated.
-                  Unauthorized copying or misuse is prohibited.
+                  belong to CredUnique or{" "}
+                  <a
+                    href={PARENT_COMPANY_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="underline underline-offset-2 hover:text-foreground"
+                  >
+                    {PARENT_COMPANY_NAME}
+                  </a>{" "}
+                  unless otherwise stated. Unauthorized copying or misuse is prohibited.
                 </p>
               </Block>
 
