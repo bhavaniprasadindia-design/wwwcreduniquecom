@@ -499,13 +499,67 @@ function CreativeStudioPage() {
       const blob = await res.blob();
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = asset.original_name ?? `${asset.id}.${asset.asset_type === "video" ? "mp4" : "png"}`;
+      a.download = creativeFilename(asset);
       a.click();
       URL.revokeObjectURL(a.href);
     } catch {
       toast.error("Download failed");
     }
   };
+
+  // Bundle a set of creatives into ONE zip with clear per-platform filenames.
+  const [zipping, setZipping] = useState(false);
+  const downloadZip = async (rows: AssetWithUrl[], zipName: string) => {
+    const withUrl = rows.filter((r) => r.url);
+    if (withUrl.length === 0) {
+      toast.error("Nothing to download yet.");
+      return;
+    }
+    setZipping(true);
+    const t = toast.loading(`Preparing ${withUrl.length} file${withUrl.length === 1 ? "" : "s"}…`);
+    try {
+      const zip = new JSZip();
+      const used = new Map<string, number>();
+      let added = 0;
+      for (const asset of withUrl) {
+        try {
+          const res = await fetch(asset.url!);
+          if (!res.ok) continue;
+          const blob = await res.blob();
+          // Guard against duplicate names inside the archive.
+          let name = creativeFilename(asset);
+          if (used.has(name)) {
+            const n = used.get(name)! + 1;
+            used.set(name, n);
+            const dot = name.lastIndexOf(".");
+            name = dot > 0 ? `${name.slice(0, dot)}_${n}${name.slice(dot)}` : `${name}_${n}`;
+          } else {
+            used.set(name, 1);
+          }
+          zip.file(name, blob);
+          added += 1;
+        } catch {
+          /* skip one bad file, keep the rest */
+        }
+      }
+      if (added === 0) {
+        toast.error("Could not fetch any files.", { id: t });
+        return;
+      }
+      const out = await zip.generateAsync({ type: "blob" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(out);
+      a.download = zipName.endsWith(".zip") ? zipName : `${zipName}.zip`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      toast.success(`Downloaded ${added} file${added === 1 ? "" : "s"} as a zip`, { id: t });
+    } catch {
+      toast.error("Zip download failed", { id: t });
+    } finally {
+      setZipping(false);
+    }
+  };
+
 
   return (
     <div className="space-y-6">
