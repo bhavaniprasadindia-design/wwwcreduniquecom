@@ -29,6 +29,10 @@ import { listPlatformConnections } from "@/lib/studio/connections.functions";
 import type { WizardPlatform } from "@/lib/studio/connections/platforms";
 import { PublishingPackagePanel } from "@/components/studio/PublishingPackagePanel";
 import {
+  BUSINESS_OBJECTIVES,
+  DEFAULT_OBJECTIVE,
+} from "@/lib/studio/creative/objectives";
+import {
   LOAN_TOPICS,
   CREATIVE_TEMPLATES,
   PLATFORM_FORMATS,
@@ -134,6 +138,7 @@ function CreativeStudioPage() {
   const [creativeType, setCreativeType] = useState<string>(CREATIVE_TYPES[0].value);
   const [aspect, setAspect] = useState<string>(DEFAULT_ASPECT(CREATIVE_TYPES[0].value));
   const [loanTopic, setLoanTopic] = useState<string>(LOAN_TOPICS[0].value);
+  const [objective, setObjective] = useState<string>(DEFAULT_OBJECTIVE);
   const [template, setTemplate] = useState<string>("auto");
   const [platform, setPlatform] = useState<string>("none");
   const [prompt, setPrompt] = useState("");
@@ -283,6 +288,7 @@ function CreativeStudioPage() {
           prompt: prompt.trim(),
           aspect: aspect as never,
           loan_topic: loanTopic,
+          objective,
           template,
           platform: platform === "none" ? undefined : platform,
           post_id: activePostId || undefined,
@@ -330,6 +336,7 @@ function CreativeStudioPage() {
           prompt: prompt.trim(),
           aspect: aspect as never,
           loan_topic: loanTopic,
+          objective,
           template,
           platform: batchPlatforms[0],
           platforms: batchPlatforms as never,
@@ -554,6 +561,24 @@ function CreativeStudioPage() {
         )}
 
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="space-y-1.5">
+            <Label className="text-sm">Campaign objective</Label>
+            <Select value={objective} onValueChange={setObjective}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {BUSINESS_OBJECTIVES.map((o) => (
+                  <SelectItem key={o.value} value={o.value}>
+                    {o.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <p className="text-xs text-muted-foreground">
+              {BUSINESS_OBJECTIVES.find((o) => o.value === objective)?.description}
+            </p>
+          </div>
           <div className="space-y-1.5">
             <Label className="text-sm">Loan topic</Label>
             <Select value={loanTopic} onValueChange={setLoanTopic}>

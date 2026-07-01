@@ -20,13 +20,13 @@ import {
   type BrandProfile,
 } from "../brand";
 import {
-  APPROVED_HASHTAGS,
   BRAND_HASHTAG,
   HASHTAG_RULES,
   capHashtags,
   cleanHashtag,
   type PublishingPackage,
 } from "./formats";
+import { objectiveByValue, type BusinessObjective } from "./objectives";
 
 const PKG_MODEL = "google/gemini-3-flash-preview";
 const PKG_TIMEOUT_MS = 30_000;
@@ -42,7 +42,10 @@ export interface PackageContext {
   /** Platform output values the creative is being rendered for. */
   platforms: string[];
   cta?: string;
+  /** Business objective value — adapts caption, hashtags, CTA and SEO. */
+  objective?: string;
 }
+
 
 function clampStr(text: unknown, max: number, fallback: string): string {
   if (typeof text !== "string" || !text.trim()) return fallback;
@@ -69,13 +72,25 @@ function hashtagPlatformsFor(platforms: string[]): string[] {
   return [...set];
 }
 
+/** Approved hashtag pool for an objective (brand tag always first). */
+function objectiveHashtagPool(objective: BusinessObjective): string[] {
+  return [BRAND_HASHTAG, ...objective.hashtags].filter(
+    (v, i, a) => a.indexOf(v) === i,
+  );
+}
+
 /** Safe, brand-derived package used if the model fails or returns junk. */
 function fallbackPackage(
   profile: BrandProfile,
   ctx: PackageContext,
 ): PublishingPackage {
-  const ctaLib = profile.cta_library?.length ? profile.cta_library : CTA_LIBRARY;
-  const topic = ctx.loanTopic || ctx.creativeTypeLabel || "financial guidance";
+  const objective = objectiveByValue(ctx.objective);
+  const pool = objectiveHashtagPool(objective);
+  const ctaLib = [
+    ...objective.ctas,
+    ...(profile.cta_library?.length ? profile.cta_library : CTA_LIBRARY),
+  ].filter((v, i, a) => a.indexOf(v) === i);
+  const topic = ctx.loanTopic || ctx.creativeTypeLabel || objective.label;
   const title = clampStr(ctx.headline || ctx.brief, 80, `CredUnique — ${topic}`);
   const caption = clampStr(
     ctx.support || ctx.brief,
@@ -84,19 +99,13 @@ function fallbackPackage(
   );
   const hashtags: Record<string, string[]> = {};
   for (const p of hashtagPlatformsFor(ctx.platforms)) {
-    hashtags[p] = capHashtags(APPROVED_HASHTAGS, p);
+    hashtags[p] = capHashtags(pool, p);
   }
   return {
     title,
     caption,
     hashtags,
-    seo_keywords: [
-      "business loan consultancy",
-      "MSME finance India",
-      "loan against property",
-      "working capital loan",
-      "financial advisory",
-    ],
+    seo_keywords: objective.seoKeywords,
     alt_text: clampStr(
       ctx.headline || ctx.brief,
       120,
@@ -110,6 +119,7 @@ function fallbackPackage(
   };
 }
 
+
 /**
  * Generate the full publishing package. Hashtags are always constrained to the
  * approved brand pool and capped per platform via {@link capHashtags}.
@@ -122,7 +132,12 @@ export async function generatePublishingPackage(
   const apiKey = process.env.LOVABLE_API_KEY;
   if (!apiKey) return fallback;
 
-  const ctaLib = profile.cta_library?.length ? profile.cta_library : CTA_LIBRARY;
+  const objective = objectiveByValue(ctx.objective);
+  const pool = objectiveHashtagPool(objective);
+  const ctaLib = [
+    ...objective.ctas,
+    ...(profile.cta_library?.length ? profile.cta_library : CTA_LIBRARY),
+  ].filter((v, i, a) => a.indexOf(v) === i);
   const platforms = hashtagPlatformsFor(ctx.platforms);
   const rulesText = platforms
     .map((p) => {
@@ -139,7 +154,8 @@ export async function generatePublishingPackage(
     "HASHTAG RULES — generate a dedicated set PER platform, respecting these counts:",
     rulesText,
     `Always include ${BRAND_HASHTAG} in every non-empty set.`,
-    `Choose ONLY relevant hashtags from or closely aligned to this approved pool: ${APPROVED_HASHTAGS.join(" ")}.`,
+    `CAMPAIGN OBJECTIVE: ${objective.label}. ${objective.copyAngle}`,
+    `Choose ONLY relevant hashtags from or closely aligned to this approved pool: ${pool.join(" ")}.`,
     "Mix broad industry + niche service + (when applicable) local/India hashtags. NO spam, NO random trending tags, NO duplicates, NO misleading tags.",
     "Field rules:",
     "- title: MAX ~80 chars, benefit-led, no ending period.",
@@ -187,9 +203,9 @@ export async function generatePublishingPackage(
       const suggested = asStringArray(rawHashtags[p])
         .map(cleanHashtag)
         .filter((t): t is string => t !== null);
-      // Backfill from the approved pool so we always meet the platform minimum.
-      const pool = suggested.length ? [...suggested, ...APPROVED_HASHTAGS] : APPROVED_HASHTAGS;
-      hashtags[p] = capHashtags(pool, p);
+      // Backfill from the objective pool so we always meet the platform minimum.
+      const platformPool = suggested.length ? [...suggested, ...pool] : pool;
+      hashtags[p] = capHashtags(platformPool, p);
     }
 
     const seo = asStringArray(raw.seo_keywords)

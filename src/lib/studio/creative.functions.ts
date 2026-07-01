@@ -20,6 +20,7 @@ import {
   type PublishingPackage,
 } from "./creative/formats";
 import type { HeroCopy } from "./creative/render.server";
+import { objectiveByValue } from "./creative/objectives";
 
 type StudioSupabase = SupabaseClient<Database>;
 
@@ -252,6 +253,8 @@ const GenerateInput = z.object({
   prompt: z.string().trim().min(3, "Describe the creative you want.").max(800),
   aspect: z.enum(ASPECT_VALUES),
   loan_topic: z.string().trim().max(60).optional(),
+  /** Business objective the creative serves (partner recruitment, hiring, etc.). */
+  objective: z.string().trim().max(60).optional(),
   template: z.string().trim().max(60).optional(),
   platform: z.string().trim().max(60).optional(),
   /**
@@ -303,6 +306,13 @@ export const generateCreative = createServerFn({ method: "POST" })
     // platform, not just the raw prompt.
     const campaignCtx = await loadCampaignContext(supabase, data.post_id);
 
+    // Resolve the business objective the creative serves. An explicit operator
+    // choice wins; otherwise fall back to the linked campaign's objective, and
+    // finally to the loan-lead default. This adapts the photo subject, on-image
+    // copy angle / CTA, and per-platform hashtags — branding stays locked.
+    const objective = objectiveByValue(data.objective || campaignCtx.objective);
+    const objectiveValue = objective.value;
+
     // Learning loop — feed lessons from the Director's recent approvals and
     // rejections into the prompt so future creatives avoid repeat mistakes.
     const lessons = await loadDirectorLessons(supabase);
@@ -352,6 +362,7 @@ export const generateCreative = createServerFn({ method: "POST" })
           audience: campaignCtx.audience,
           platform: platform?.label ?? data.platform,
           brandVoice: brandVoice || brand.brand_voice,
+          objective: objectiveValue,
         })
       : null;
 
@@ -369,6 +380,7 @@ export const generateCreative = createServerFn({ method: "POST" })
       offer: campaignCtx.offer,
       platforms: targets.length ? targets.map((t) => t.platform) : [data.platform].filter(Boolean) as string[],
       cta: heroCopy?.cta,
+      objective: objectiveValue,
     });
 
     let feedback: string | undefined; // legacy: full-prompt corrections
@@ -381,6 +393,7 @@ export const generateCreative = createServerFn({ method: "POST" })
         const photoPrompt = buildPhotoBrief(brand, {
           brief: data.prompt,
           loanTopic: campaignCtx.loanProduct || data.loan_topic,
+          objectiveSubject: objective.photoSubject,
           photoFeedback,
         });
         const photoBytes = await aiGenerateImageBytes({
@@ -447,7 +460,7 @@ export const generateCreative = createServerFn({ method: "POST" })
         audience: campaignCtx.audience,
         loanProduct: campaignCtx.loanProduct || data.loan_topic,
         offer: campaignCtx.offer,
-        campaignObjective: campaignCtx.objective,
+        campaignObjective: campaignCtx.objective || objective.label,
       });
 
       // Review could NOT run even after its own retries. Keep the candidate so
