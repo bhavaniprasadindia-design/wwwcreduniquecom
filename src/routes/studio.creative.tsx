@@ -44,6 +44,7 @@ import {
   isLibraryReady,
   needsAttention,
 } from "@/lib/studio/creative/report";
+import { creativeFilename } from "@/lib/studio/creative/formats";
 import { ShieldCheck, ImageOff, Layers, AlertTriangle } from "lucide-react";
 import { StudioPageHeader } from "@/components/studio/StudioPageHeader";
 import { StudioNextStep } from "@/components/studio/StudioNextStep";
