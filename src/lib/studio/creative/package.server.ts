@@ -72,13 +72,25 @@ function hashtagPlatformsFor(platforms: string[]): string[] {
   return [...set];
 }
 
+/** Approved hashtag pool for an objective (brand tag always first). */
+function objectiveHashtagPool(objective: BusinessObjective): string[] {
+  return [BRAND_HASHTAG, ...objective.hashtags].filter(
+    (v, i, a) => a.indexOf(v) === i,
+  );
+}
+
 /** Safe, brand-derived package used if the model fails or returns junk. */
 function fallbackPackage(
   profile: BrandProfile,
   ctx: PackageContext,
 ): PublishingPackage {
-  const ctaLib = profile.cta_library?.length ? profile.cta_library : CTA_LIBRARY;
-  const topic = ctx.loanTopic || ctx.creativeTypeLabel || "financial guidance";
+  const objective = objectiveByValue(ctx.objective);
+  const pool = objectiveHashtagPool(objective);
+  const ctaLib = [
+    ...objective.ctas,
+    ...(profile.cta_library?.length ? profile.cta_library : CTA_LIBRARY),
+  ].filter((v, i, a) => a.indexOf(v) === i);
+  const topic = ctx.loanTopic || ctx.creativeTypeLabel || objective.label;
   const title = clampStr(ctx.headline || ctx.brief, 80, `CredUnique — ${topic}`);
   const caption = clampStr(
     ctx.support || ctx.brief,
@@ -87,19 +99,13 @@ function fallbackPackage(
   );
   const hashtags: Record<string, string[]> = {};
   for (const p of hashtagPlatformsFor(ctx.platforms)) {
-    hashtags[p] = capHashtags(APPROVED_HASHTAGS, p);
+    hashtags[p] = capHashtags(pool, p);
   }
   return {
     title,
     caption,
     hashtags,
-    seo_keywords: [
-      "business loan consultancy",
-      "MSME finance India",
-      "loan against property",
-      "working capital loan",
-      "financial advisory",
-    ],
+    seo_keywords: objective.seoKeywords,
     alt_text: clampStr(
       ctx.headline || ctx.brief,
       120,
@@ -112,6 +118,7 @@ function fallbackPackage(
     pinterest_description: caption,
   };
 }
+
 
 /**
  * Generate the full publishing package. Hashtags are always constrained to the
