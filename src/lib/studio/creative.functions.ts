@@ -483,8 +483,8 @@ export const generateCreative = createServerFn({ method: "POST" })
         .update({
           storage_path: path,
           mime_type: "image/png",
-          width: aspect.width,
-          height: aspect.height,
+          width: outW,
+          height: outH,
           size_bytes: bytes.byteLength,
           aspect: data.aspect,
           creative_type: data.creative_type,
