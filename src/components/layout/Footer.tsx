@@ -5,6 +5,8 @@ import {
   FACEBOOK_URL,
   INSTAGRAM_URL,
   LINKEDIN_URL,
+  PARENT_COMPANY_NAME,
+  PARENT_COMPANY_URL,
   PHONE,
   waLink,
 } from "@/lib/contact";
