@@ -17,6 +17,7 @@ import {
   PLATFORM_OUTPUT_VALUES,
   type HeroFormat,
   type PlatformOutput,
+  type PublishingPackage,
 } from "./creative/formats";
 import type { HeroCopy } from "./creative/render.server";
 
