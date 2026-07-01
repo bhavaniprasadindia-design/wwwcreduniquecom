@@ -27,6 +27,7 @@ import {
 import { getBrandProfile } from "@/lib/studio/brand.functions";
 import { listPlatformConnections } from "@/lib/studio/connections.functions";
 import type { WizardPlatform } from "@/lib/studio/connections/platforms";
+import { PublishingPackagePanel } from "@/components/studio/PublishingPackagePanel";
 import {
   LOAN_TOPICS,
   CREATIVE_TEMPLATES,
