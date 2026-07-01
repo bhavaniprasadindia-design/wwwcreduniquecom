@@ -9,6 +9,7 @@ interface Props {
   contactNumber?: string
   emailAddress?: string
   sourcePage?: string
+  notes?: string
   submittedAt?: string
   leadId?: string
 }
@@ -18,6 +19,7 @@ const LeadInternalNotification = ({
   contactNumber = '—',
   emailAddress = '—',
   sourcePage = 'contact',
+  notes = '',
   submittedAt = '',
   leadId = '',
 }: Props) => (
@@ -34,6 +36,7 @@ const LeadInternalNotification = ({
           <Row label="Phone" value={contactNumber} />
           <Row label="Email" value={emailAddress} />
           <Row label="Source" value={sourcePage} />
+          {notes ? <Row label="Details" value={notes} /> : null}
           {submittedAt ? <Row label="Submitted" value={submittedAt} /> : null}
         </Section>
 
