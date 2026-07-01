@@ -15,7 +15,14 @@ import { Breadcrumbs } from "@/components/layout/Breadcrumbs";
 import { Footer } from "@/components/layout/Footer";
 import { Button } from "@/components/ui/button";
 import { PageHero } from "@/components/common/PageHero";
-import { OFFICE_ADDRESS_LINES, waLink } from "@/lib/contact";
+import {
+  FOUNDER_NAME,
+  FOUNDER_URL,
+  OFFICE_ADDRESS_LINES,
+  PARENT_COMPANY_NAME,
+  PARENT_COMPANY_URL,
+  waLink,
+} from "@/lib/contact";
 import founderPhoto from "@/assets/founder.jpg";
 
 export const Route = createFileRoute("/about")({
