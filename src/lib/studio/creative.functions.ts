@@ -355,7 +355,22 @@ export const generateCreative = createServerFn({ method: "POST" })
         })
       : null;
 
-    // Feedback fed into the next attempt after a Director rejection.
+    // One-click publishing package — generated ONCE per creative (cheap text
+    // call, no image). Provides title, caption, per-platform hashtags, SEO
+    // keywords, alt text, CTA, publish time, and YouTube/Pinterest copy. Stored
+    // with the asset so it's ready at scheduling and publishing.
+    const publishingPackage = await generatePublishingPackage(brand, {
+      brief: data.prompt,
+      headline: heroCopy?.headline,
+      support: heroCopy?.support,
+      creativeTypeLabel: TYPE_LABEL[data.creative_type],
+      loanTopic: campaignCtx.loanProduct || data.loan_topic,
+      audience: campaignCtx.audience,
+      offer: campaignCtx.offer,
+      platforms: targets.length ? targets.map((t) => t.platform) : [data.platform].filter(Boolean) as string[],
+      cta: heroCopy?.cta,
+    });
+
     let feedback: string | undefined; // legacy: full-prompt corrections
     let photoFeedback: string | undefined; // hybrid: photo composition notes
 
