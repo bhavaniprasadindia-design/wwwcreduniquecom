@@ -102,6 +102,8 @@ export interface CreativeVariantMeta {
   platform?: string | null;
   source_photo_path?: string | null;
   copy?: HeroCopy | null;
+  /** One-click publishing package (title, caption, per-platform hashtags, SEO…). */
+  publishing_package?: PublishingPackage | null;
 }
 
 const ASSET_SELECT =
