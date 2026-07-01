@@ -386,7 +386,7 @@ function PartnersPage() {
                 </ul>
               </div>
 
-              <PartnerReferralForm />
+              <PartnerForms />
             </div>
           </div>
         </section>
