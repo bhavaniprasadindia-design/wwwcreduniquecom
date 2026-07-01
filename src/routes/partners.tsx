@@ -121,6 +121,10 @@ const whyPartner = [
 
 const faqs = [
   {
+    q: "How do I become a partner?",
+    a: "Open the 'Become a Partner' tab on this page and submit the short application with your name, contact details and role. Our partner team will reach out to onboard you, explain how the program works and share the rewards structure before you start referring clients.",
+  },
+  {
     q: "Who can join the CredUnique Referral Partner Network?",
     a: "Chartered accountants, GST and tax practitioners, real estate agents, builders, insurance advisors, financial consultants and existing CredUnique clients are all welcome. If your network includes people who may need loan guidance, you can partner with us.",
   },
