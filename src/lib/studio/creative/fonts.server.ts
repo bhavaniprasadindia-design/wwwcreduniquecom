@@ -13,7 +13,7 @@
  * (opentype.js) so it runs identically in Node dev SSR and on the edge.
  */
 
-import opentype from "opentype.js";
+import * as opentype from "opentype.js";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 
 const STORAGE_BUCKET = "studio-assets";
