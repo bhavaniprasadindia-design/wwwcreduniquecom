@@ -430,6 +430,17 @@ function PublishingPage() {
                         {meta.label}
                       </Badge>
                       <span className="text-muted-foreground">{t.status}</span>
+                      {t.status === "published" && t.permalink ? (
+                        <a
+                          href={t.permalink}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 text-primary hover:underline"
+                        >
+                          <ExternalLink className="h-3 w-3" />
+                          View Live Post
+                        </a>
+                      ) : null}
                       {t.error ? (
                         <span className="truncate text-destructive">{t.error}</span>
                       ) : null}
