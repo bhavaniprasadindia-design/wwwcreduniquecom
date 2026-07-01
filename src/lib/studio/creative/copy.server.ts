@@ -69,9 +69,9 @@ export async function generateHeroCopy(
   // Safe, brand-derived fallback used if the model fails or returns junk.
   const fallback: HeroCopy = {
     eyebrow: COMPLIANCE_POSITIONING[0],
-    headline: clamp(ctx.brief, 70, "Strategic guidance for your next stage of growth"),
+    headline: clamp(ctx.brief, 60, "Strategic guidance for your next stage of growth"),
     support:
-      "Structured loan guidance, business banking solutions and financial advisory for ambitious Indian businesses.",
+      "Structured loan guidance, business banking and financial advisory for Indian businesses.",
     cta: ctaLib[0],
     footer: footerContact,
     disclaimer,
@@ -118,8 +118,8 @@ export async function generateHeroCopy(
 
     return {
       eyebrow: clamp(raw.eyebrow, 40, fallback.eyebrow),
-      headline: clamp(raw.headline, 70, fallback.headline),
-      support: clamp(raw.support, 140, fallback.support),
+      headline: clamp(raw.headline, 60, fallback.headline),
+      support: clamp(raw.support, 120, fallback.support),
       cta: snapCta(typeof raw.cta === "string" ? raw.cta : undefined, ctaLib),
       footer: footerContact,
       disclaimer,
