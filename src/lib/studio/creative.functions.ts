@@ -555,6 +555,7 @@ export const generateCreative = createServerFn({ method: "POST" })
       platform: masterPlatform,
       source_photo_path: sourcePhotoPath,
       copy: heroCopy,
+      publishing_package: publishingPackage,
     } as unknown as Database["public"]["Tables"]["studio_assets"]["Insert"]["metadata"];
 
     // Regenerate: replace an existing AI asset in place (keep its post link).
