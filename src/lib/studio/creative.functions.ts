@@ -380,6 +380,7 @@ export const generateCreative = createServerFn({ method: "POST" })
       offer: campaignCtx.offer,
       platforms: targets.length ? targets.map((t) => t.platform) : [data.platform].filter(Boolean) as string[],
       cta: heroCopy?.cta,
+      objective: objectiveValue,
     });
 
     let feedback: string | undefined; // legacy: full-prompt corrections
