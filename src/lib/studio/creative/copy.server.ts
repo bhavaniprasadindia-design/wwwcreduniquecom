@@ -118,8 +118,8 @@ export async function generateHeroCopy(
 
     return {
       eyebrow: clamp(raw.eyebrow, 40, fallback.eyebrow),
-      headline: clamp(raw.headline, 70, fallback.headline),
-      support: clamp(raw.support, 140, fallback.support),
+      headline: clamp(raw.headline, 60, fallback.headline),
+      support: clamp(raw.support, 120, fallback.support),
       cta: snapCta(typeof raw.cta === "string" ? raw.cta : undefined, ctaLib),
       footer: footerContact,
       disclaimer,
