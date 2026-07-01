@@ -317,7 +317,15 @@ function MainContact({
                 <div>
                   <dt className="font-semibold text-foreground">Office</dt>
                   <dd className="mt-1 text-muted-foreground leading-relaxed">
-                    CredUnique, powered by Gouranga Technologies LLP
+                    CredUnique, operated by{" "}
+                    <a
+                      href={PARENT_COMPANY_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="underline-offset-2 hover:text-foreground hover:underline"
+                    >
+                      {PARENT_COMPANY_NAME}
+                    </a>
                     <br />
                     {OFFICE_ADDRESS_LINES.map((line, i) => (
                       <span key={i}>
