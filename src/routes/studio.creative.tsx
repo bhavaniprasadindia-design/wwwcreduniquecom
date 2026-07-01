@@ -181,7 +181,7 @@ function CreativeStudioPage() {
     const { data, error } = await supabase
       .from("studio_assets")
       .select(
-        "id, asset_type, creative_type, source, storage_path, mime_type, width, height, size_bytes, aspect, prompt, title, original_name, post_id, created_at, director_score, director_pass, director_status, director_report, director_reviewed_at",
+        "id, asset_type, creative_type, source, storage_path, mime_type, width, height, size_bytes, aspect, prompt, title, original_name, post_id, created_at, director_score, director_pass, director_status, director_report, director_reviewed_at, metadata",
       )
       .order("created_at", { ascending: false });
     if (error) toast.error(error.message);
