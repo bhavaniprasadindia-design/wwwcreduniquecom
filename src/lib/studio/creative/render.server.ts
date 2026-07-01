@@ -365,7 +365,7 @@ function fitText(
 // ---------- Brand tokens ----------
 const NAVY_DEEP = [7, 17, 36];
 const ROYAL = [37, 99, 235]; // #2563EB — approved CTA royal blue
-const GOLD_BRIGHT = [224, 192, 130];
+
 const WHITE = [255, 255, 255];
 const SUPPORT_GREY = [206, 216, 232];
 const FOOTER_GREY = [214, 222, 236];
