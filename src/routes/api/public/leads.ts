@@ -133,9 +133,12 @@ export const Route = createFileRoute("/api/public/leads")({
             contact_number: phoneResult.e164, // store normalized E.164
             email_address: emailSyntax.normalized,
             source_page: data.source_page ?? "contact",
+            notes: data.notes?.trim() ? data.notes.trim() : null,
             meta_event_id: data.meta_event_id ?? null,
           })
-          .select("id, created_at, full_name, contact_number, email_address, source_page")
+          .select(
+            "id, created_at, full_name, contact_number, email_address, source_page, notes",
+          )
           .single();
 
         if (insertError || !lead) {
