@@ -1012,9 +1012,34 @@ function CreativeStudioPage() {
               Only this package
             </label>
           )}
+          {approvedAssets.length > 0 && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-8 gap-1.5 text-xs"
+              disabled={zipping}
+              onClick={() =>
+                void downloadZip(
+                  approvedAssets,
+                  onlyThisPackage && activePostId
+                    ? `credunique_${postTitle(activePostId) ?? "package"}_creatives`
+                    : "credunique_creatives",
+                )
+              }
+              title="Download all shown creatives as a zip"
+            >
+              {zipping ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <FolderDown className="h-3.5 w-3.5" />
+              )}
+              Download all ({approvedAssets.length})
+            </Button>
+          )}
           <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => void loadAssets()}>
             <RefreshCw className="h-3.5 w-3.5" />
           </Button>
+
         </div>
       </div>
 
