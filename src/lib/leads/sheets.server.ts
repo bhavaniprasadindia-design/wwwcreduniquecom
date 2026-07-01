@@ -44,11 +44,12 @@ export async function appendLeadToSheet(lead: LeadRow) {
       lead.email_address,
       lead.source_page ?? "contact",
       "new",
+      lead.notes ?? "",
     ],
   ];
 
   const appendToRange = async (sheetName: string) => {
-    const range = `${sheetName}!A:F`;
+    const range = `${sheetName}!A:G`;
     const url = `${GATEWAY_URL}/spreadsheets/${spreadsheetId}/values/${range}:append?valueInputOption=USER_ENTERED`;
 
     return fetch(url, {
