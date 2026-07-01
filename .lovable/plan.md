@@ -1,55 +1,63 @@
-# Hero Template Refinement — Director's Notes + Config Object
+# Cross-Posting via Publer
 
-All changes are deterministic and live almost entirely in `src/lib/studio/creative/render.server.ts` (the one AI-generated photo is untouched). The CTA color is already exactly `#2563EB`, so no color change is needed.
+Route all direct publishing through **Publer's API** (one account that already holds all your connected social profiles) instead of the per-platform Meta/LinkedIn/X/YouTube integrations that keep failing on permissions. Everything else — Creative Director approval, Creative QA, creative generation, scheduling, and the manual-publish fallback — stays exactly as it is.
 
-## 0. Centralize tuning into a config object (foundation)
+## Why this works
 
-Before touching layout logic, extract every hardcoded magic number in the Hero renderer into a single `HERO_CONFIG` object at the top of `render.server.ts` (typed, documented). This is the base all other changes build on, so future tuning never requires rewriting rendering logic.
+Publer already solved the Meta/LinkedIn/X app-review pain. You connect your Facebook, Instagram, LinkedIn, X, and YouTube accounts **once inside Publer**, and our studio publishes to all of them through a single clean API — no per-platform tokens, no Graph API permission chase. "Post to all at once" is Publer's native model.
 
-Config groups (values are relative-to-`base` ratios where the current code uses them, plus absolute knobs where relevant):
-- **margins**: `marginRatio` (side margins, land vs portrait), `bottomSafeInsetRatio` (new — platform-safe bottom zone).
-- **overlay**: `topScrimMaxA` + `topScrimExp`, `bottomScrimMaxA` + `bottomScrimExp`, `contentScrimMaxA` + `contentScrimExp`, `footPlateHeightRatio` + `footPlateAlpha`.
-- **type sizes** (as ratios of `base`): `headlineRatio` (land/portrait), `headlineLineH`, `supportRatio`, `supportLineH`, `ctaRatio`, `disclaimerRatio`, `disclaimerLineH`, `footerRatio`.
-- **type limits**: `headlineMaxLines`, `supportMaxLines`, `disclaimerMaxLines`, and `minFontRatio` floors used by auto-fit.
-- **cta**: `ctaPadXRatio`, `ctaPadYRatio`, arrow gap/length ratios.
-- **gaps**: the inter-block spacing ratios (`gHead`, `gSup`, `gCta`, `gFoot`, etc.).
-- **colors**: existing brand tokens (`NAVY_DEEP`, `ROYAL`, `GOLD_BRIGHT`, `WHITE`, support/disclaimer greys) moved into the config for one source of truth.
+Requirement: Publer's API is **Business-plan only**. You'll create an API key in Publer (Settings → Access & Login → API Keys) with `posts, media, accounts` scopes, and copy your Workspace ID.
 
-`renderHero` reads exclusively from `HERO_CONFIG` — no inline literals left in layout math. This makes items 1–4 below simple value/logic changes rather than scattered edits.
+## What changes
 
-## 1. Never clip text again (auto-fit + copy limits)
+### 1. Publer publishing client (new)
+`src/lib/studio/publishers/publer.server.ts` — a shared, server-only client:
+- Base `https://app.publer.com/api/v1`, headers `Authorization: Bearer-API <key>` + `Publer-Workspace-Id: <id>`.
+- `listAccounts()` — `GET /accounts`, used to map each studio platform to its Publer account.
+- `uploadMediaFromUrl(signedUrl)` — `POST /media/from-url` (feeds our Supabase signed creative URL to Publer), polls `/job_status/{id}` for the media id.
+- `publishToAccount({provider, accountId, type, text, mediaIds, link})` — `POST /posts/schedule/publish`, polls the job, returns `{ platformPostId, permalink }`.
+- Reads credentials through the existing `getCred()` resolver (env secrets, with per-request override support) so the current engine plumbing is untouched.
 
-**Problem:** the renderer hard-clips with `wrap(...).slice(0, 2)` / `.slice(0, 3)`, so any overflow line silently disappears mid-word (the "…robust business…" cutoff).
+### 2. Publer adapters replace the 5 direct adapters (new + delete)
+`src/lib/studio/publishers/publer-adapters.server.ts` builds one `PlatformAdapter` per platform from a mapping table:
 
-**Fix — auto-fit helper.** Add `fitText(font, text, startSize, maxWidth, maxLines, minSize)` that steps the size down until the wrapped text fits within `maxLines` at `maxWidth`, returning final size + wrapped lines. Driven by the config floors. Applied to:
-- **Headline** — `headlineMaxLines`, fit to `contentW`.
-- **Support / subhead** — `supportMaxLines`, fit to `contentW`.
-- **Disclaimer** — `disclaimerMaxLines`, fit to `contentW`.
-- **CTA pill** — shrink label size until the full pill (label + gap + arrow + padding) fits within `contentW`.
+```text
+facebook        -> facebook
+instagram       -> instagram   (requires an image/video, unchanged rule)
+linkedin        -> linkedin
+x               -> twitter
+youtube_shorts  -> youtube
+```
 
-Edge-case ellipsis on the last allowed line only if text still won't fit at the floor size (copy limits below should prevent this).
+Each adapter: `requiredSecrets = [PUBLER_API_KEY, PUBLER_WORKSPACE_ID]`, `isConfigured()` = both present, `publish(ctx)` = resolve the Publer account for that provider → upload media (if any) → publish → return the post id + permalink. Content type is chosen automatically (`photo`/`video`/`link`/`status`).
 
-**Fix — enforce copy limits** in `src/lib/studio/creative/copy.server.ts`: tighten the `clamp` maximums and model instructions so generated copy stays within what auto-fit renders cleanly at premium sizes. Belt-and-suspenders with auto-fit.
+- `registry.server.ts` now imports the Publer adapters.
+- Delete `facebook.server.ts`, `instagram.server.ts`, `linkedin.server.ts`, `x.server.ts`, `youtube.server.ts` (the failing Graph/LinkedIn/X code) to keep the module clean.
 
-Result: headline, subhead, CTA, and disclaimer are guaranteed never to clip or overflow on square (1080×1080), story (1080×1920), or landscape (1200×628).
+The engine (`engine.server.ts`), per-platform target ledger, retry, manual fallback, and audit logging are **not modified** — adapters are the only moving part, so a platform with no matching Publer account simply falls back to manual, exactly as today.
 
-## 2. Remove the gold eyebrow
+### 3. Connection setup simplified to one "Connect Publer" flow
+The five token-paste wizards (which now ask for dead Meta/LinkedIn/X tokens) are replaced by a single Publer setup card in Studio → Settings:
+- Guided steps: create the Publer API key + copy the Workspace ID, and connect your socials inside Publer.
+- A **"Discover accounts"** action (new `getPublerAccounts` server fn calling `GET /accounts`) that shows which platforms are live and will auto-publish.
+- Per-platform **auto-publish / pause** toggles are kept (stored in the existing `studio_platform_connections.auto_publish`), so you can pause a single channel without touching code.
 
-Delete the gold "STRATEGIC FINANCIAL GUIDANCE" eyebrow and its short gold rule from the Hero layout. Remove its height from the block-height calculation so the **headline moves up**, giving a cleaner, more premium hierarchy carried by logo + headline alone.
+Affected UI: `src/routes/studio.settings.tsx`, `src/components/studio/PlatformWizardDialog.tsx`, and the wizard config in `src/lib/studio/connections/platforms.ts` / `connections.functions.ts`.
 
-## 3. Darker overlay for readability
+### 4. Secrets
+Two workspace secrets, requested via the secure secret form:
+- `PUBLER_API_KEY`
+- `PUBLER_WORKSPACE_ID`
 
-Raise `contentScrimMaxA` (currently `236`) toward near-opaque and steepen `contentScrimExp` in `HERO_CONFIG` so white type reads crisply over busy photography, while the top third stays light enough for the photo to breathe.
+### 5. Verification
+- Confirm a clean production build after the adapter swap.
+- Use "Discover accounts" to verify all five platforms resolve to Publer accounts.
+- Run one real approved post through **Publish now** and confirm it lands on every connected platform, with post ids/permalinks recorded in the publish log; a channel without a Publer account correctly falls back to manual.
 
-## 4. Platform-safe margins (footer/disclaimer)
-
-Add `bottomSafeInsetRatio` (~8–10% of height) to `HERO_CONFIG` and lift the whole bottom-anchored content block by it, so footer contact + disclaimer sit inside the zone Instagram, Facebook, LinkedIn, and WhatsApp feed UI never overlaps. Left margin unchanged, as requested.
-
-## Out of scope
-- No left-margin increase.
-- No change to the AI photo step, formats, publishing, or the Creative Director scoring loop.
+## Out of scope (unchanged)
+Creative Director / QA gates, creative generation, campaign dashboard, scheduling status transitions, manual-publish fallback, and the Leads pipeline. Direct scheduling still uses our existing schedule flow; Publer handles the actual posting at publish time.
 
 ## Technical notes
-- `src/lib/studio/creative/render.server.ts` — add `HERO_CONFIG`, refactor `renderHero` to read only from it, add `fitText`, apply auto-fit, drop eyebrow block, bump content scrim, add bottom safe inset.
-- `src/lib/studio/creative/copy.server.ts` — tighten clamp limits + prompt guidance.
-- Verify with a production build and a rendered test creative across all three formats to confirm no clipping and correct safe margins.
+- Publer's create + media endpoints are asynchronous (submit → `job_id` → poll `/job_status`); the client encapsulates polling with a bounded timeout so a hung job surfaces as a normal per-platform failure (→ retry or manual), never a stuck UI.
+- Adapters read creds via `getCred()`, so `PUBLER_API_KEY`/`PUBLER_WORKSPACE_ID` as env secrets flow to every platform with no store changes.
+- All Publer calls stay server-only (`*.server.ts`), imported lazily inside handlers — no keys or adapter code reach the client bundle.

@@ -8,7 +8,7 @@
  *
  * The browser never receives stored credential values — only safe status.
  */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import {
   ArrowLeft,
@@ -77,10 +77,7 @@ export function PlatformWizardDialog({ open, onOpenChange, wizard, status, onCom
   }, [open, alreadyConnected, totalSteps]);
 
   const onFields = step >= totalSteps;
-  const blocked = useMemo(
-    () => wizard.requiresConnector && status?.connectorReady === false,
-    [wizard.requiresConnector, status?.connectorReady],
-  );
+  const blocked = false;
 
   const allFilled = wizard.fields.every((f) => (values[f.name]?.trim() ?? "").length > 0);
 
@@ -150,14 +147,7 @@ export function PlatformWizardDialog({ open, onOpenChange, wizard, status, onCom
         </DialogHeader>
 
         <div className="max-h-[55vh] overflow-y-auto px-6 py-5">
-          {blocked && (
-            <Alert className="mb-4">
-              <AlertDescription className="text-xs">
-                LinkedIn uses a managed secure connection that isn’t linked yet. Ask in chat to
-                “connect LinkedIn”, then return here to finish.
-              </AlertDescription>
-            </Alert>
-          )}
+
 
           {currentStep ? (
             <div>
@@ -185,10 +175,12 @@ export function PlatformWizardDialog({ open, onOpenChange, wizard, status, onCom
               <div className="flex items-start gap-2 rounded-lg bg-muted/60 p-3">
                 <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
                 <p className="text-xs text-muted-foreground">
-                  Your credentials are encrypted (AES-256) before they’re stored and are never shown
-                  in the browser. We’ll validate them instantly when you save.
+                  Publishing runs through Publer, which securely holds every platform login. Nothing
+                  to paste here — we’ll confirm the account is connected in your Publer workspace and
+                  switch automatic publishing on.
                 </p>
               </div>
+
 
               {wizard.fields.map((f) => {
                 const isSecret = f.secret;
@@ -275,7 +267,7 @@ export function PlatformWizardDialog({ open, onOpenChange, wizard, status, onCom
                 ) : (
                   <CheckCircle2 className="mr-1.5 h-4 w-4" />
                 )}
-                {alreadyConnected ? "Save & re-test" : "Save & test connection"}
+                {alreadyConnected ? "Re-verify" : "Verify connection"}
               </Button>
             </>
           ) : (
@@ -289,7 +281,7 @@ export function PlatformWizardDialog({ open, onOpenChange, wizard, status, onCom
                 <ArrowLeft className="mr-1.5 h-4 w-4" /> Back
               </Button>
               <Button size="sm" onClick={() => setStep((s) => s + 1)}>
-                {step === totalSteps - 1 ? "Enter credentials" : "Next"}
+                {step === totalSteps - 1 ? "Verify connection" : "Next"}
                 <ArrowRight className="ml-1.5 h-4 w-4" />
               </Button>
             </>

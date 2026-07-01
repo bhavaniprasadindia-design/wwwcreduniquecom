@@ -7,19 +7,15 @@
  * inside server handlers (server functions / server routes).
  */
 import type { PlatformAdapter } from "./types";
-import { facebookAdapter } from "./facebook.server";
-import { instagramAdapter } from "./instagram.server";
-import { linkedinAdapter } from "./linkedin.server";
-import { xAdapter } from "./x.server";
-import { youtubeAdapter } from "./youtube.server";
+import { publerAdapters } from "./publer-adapters.server";
 
-export const ADAPTERS: PlatformAdapter[] = [
-  facebookAdapter,
-  instagramAdapter,
-  linkedinAdapter,
-  xAdapter,
-  youtubeAdapter,
-];
+/**
+ * All publishing runs through Publer now: the studio connects each social
+ * account once inside Publer, and these adapters cross-post to all of them via
+ * one stable API. (The old per-platform Meta/LinkedIn/X/YouTube adapters were
+ * removed — they required per-app review and tokens that kept breaking.)
+ */
+export const ADAPTERS: PlatformAdapter[] = [...publerAdapters];
 
 /** Map of studio platform key -> adapter (one adapter may serve several keys). */
 const BY_STUDIO_KEY: Record<string, PlatformAdapter> = (() => {

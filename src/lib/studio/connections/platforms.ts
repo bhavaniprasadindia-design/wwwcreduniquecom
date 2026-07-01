@@ -1,12 +1,13 @@
 /**
  * Platform onboarding config — client-safe.
  *
- * Drives BOTH the guided Connect wizard UI and the server-side validation.
- * Each platform declares the credential fields the business owner must paste,
- * the step-by-step instructions to obtain them (with "open portal" links), and
- * whether it depends on the managed LinkedIn connector.
+ * Publishing now runs through a SINGLE cross-posting engine (Publer) instead of
+ * per-platform apps and tokens. The business connects each social account once
+ * inside Publer; the studio then publishes to all of them through one stable
+ * API. So these wizards no longer collect per-platform secrets — they simply
+ * guide the owner to connect the account inside Publer and then verify it.
  *
- * NOTE: never put secret VALUES here — only the field NAMES the wizard collects.
+ * NOTE: never put secret VALUES here.
  */
 
 export type WizardPlatform = "facebook" | "instagram" | "linkedin" | "x" | "youtube";
@@ -39,196 +40,132 @@ export interface PlatformWizard {
   icon: string;
   /** Brand accent (Tailwind text color class) for the card header. */
   accent: string;
-  /** When true, requires the managed LinkedIn connector to be linked first. */
-  requiresConnector?: boolean;
-  /** Guided steps shown before the credential fields. */
+  /** The Publer network provider this platform maps to. */
+  publerProvider: string;
+  /** Guided steps shown before the verify step. */
   steps: WizardStep[];
-  /** Credential fields collected on the final step. */
+  /**
+   * Kept for backward compatibility with the wizard shell. Always empty now —
+   * Publer holds the credentials, so nothing is collected here.
+   */
   fields: WizardField[];
   /** What the engine can/can't do for this platform (shown as a note). */
   capabilityNote: string;
 }
 
+/** Map a wizard platform key to its Publer network provider. */
+export const PROVIDER_MAP: Record<WizardPlatform, string> = {
+  facebook: "facebook",
+  instagram: "instagram",
+  linkedin: "linkedin",
+  x: "twitter",
+  youtube: "youtube",
+};
+
+const PUBLER_ACCOUNTS_URL = "https://app.publer.com/#/accounts";
+
+function connectStep(network: string): WizardStep {
+  return {
+    title: `Connect ${network} inside Publer`,
+    body: `Open Publer → Accounts and connect your ${network} account (log in and approve access). This is the ONLY place a login is needed — Publer keeps the token healthy for you, so you never re-authenticate here.`,
+    action: { label: "Open Publer accounts", url: PUBLER_ACCOUNTS_URL },
+  };
+}
+
+const VERIFY_NOTE =
+  "Publishing routes through Publer. Once the account shows in your Publer workspace, click Verify and automatic publishing turns on. No tokens to paste or renew.";
+
 export const PLATFORM_WIZARDS: Record<WizardPlatform, PlatformWizard> = {
   facebook: {
     key: "facebook",
     label: "Facebook Page",
-    tagline: "Auto-publish photos & posts to your Facebook Page.",
+    tagline: "Auto-publish photos & posts to your Facebook Page — via Publer.",
     icon: "Facebook",
     accent: "text-[#1877F2]",
-    capabilityNote:
-      "Publishes posts and photos to your Page automatically. A Page access token is required.",
+    publerProvider: "facebook",
+    capabilityNote: VERIFY_NOTE,
     steps: [
       {
-        title: "Open Meta for Developers",
-        body: "Sign in with the Facebook account that manages your Page, then create an app. Choose the type 'Business'. This one-time setup is required by Meta — after this, you'll rarely touch it again.",
-        action: { label: "Open Meta for Developers", url: "https://developers.facebook.com/apps/" },
+        title: "Add your Publer keys once",
+        body: "Publer is the single engine that posts to every network. If you haven't already, add your Business-plan PUBLER_API_KEY and PUBLER_WORKSPACE_ID in Settings → Publer. That one setup powers all platforms.",
       },
-      {
-        title: "Add the Facebook Login & Pages products",
-        body: "Inside your app, add the 'Facebook Login for Business' product. This unlocks Page publishing permissions (pages_manage_posts, pages_read_engagement).",
-      },
-      {
-        title: "Generate a Page access token",
-        body: "Open the Graph API Explorer, select your app, choose 'Get Page Access Token', select your Page, and grant the pages_manage_posts permission. Then click the blue token to extend it to a long-lived token. Copy the token — it goes in the field below.",
-        action: { label: "Open Graph API Explorer", url: "https://developers.facebook.com/tools/explorer/" },
-      },
-      {
-        title: "Find your Page ID",
-        body: "Go to your Facebook Page → About → scroll to the bottom. The numeric Page ID is listed there. Copy it into the field below.",
-      },
+      connectStep("Facebook Page"),
     ],
-    fields: [
-      {
-        name: "META_PAGE_ID",
-        label: "Facebook Page ID",
-        help: "The numeric ID from your Page → About → Page ID.",
-        placeholder: "1234567890",
-      },
-      {
-        name: "META_PAGE_ACCESS_TOKEN",
-        label: "Page access token",
-        help: "The long-lived Page token from the Graph API Explorer.",
-        secret: true,
-      },
-    ],
+    fields: [],
   },
 
   instagram: {
     key: "instagram",
     label: "Instagram Business",
-    tagline: "Auto-publish images & reels to your Instagram Business account.",
+    tagline: "Auto-publish images & reels to Instagram — via Publer.",
     icon: "Instagram",
     accent: "text-[#E4405F]",
+    publerProvider: "instagram",
     capabilityNote:
-      "Publishes images and reels. Your Instagram account must be a Business/Creator account linked to your Facebook Page, and every Instagram post needs an image or video.",
+      "Instagram posts always need an image or video. Connect your Instagram Business/Creator account in Publer, then verify here.",
     steps: [
       {
-        title: "Link Instagram to your Facebook Page",
-        body: "Instagram publishing runs through the same Meta app as Facebook. Make sure your Instagram is a Business or Creator account and is connected to your Facebook Page (Page Settings → Linked accounts).",
-        action: { label: "Open Meta for Developers", url: "https://developers.facebook.com/apps/" },
+        title: "Add your Publer keys once",
+        body: "All networks post through Publer. Make sure PUBLER_API_KEY and PUBLER_WORKSPACE_ID are set in Settings → Publer before verifying.",
       },
-      {
-        title: "Use your Page access token",
-        body: "Instagram uses the SAME long-lived Page access token you created for Facebook, with the instagram_content_publish permission added. Re-generate the token in Graph API Explorer with that permission ticked if needed.",
-        action: { label: "Open Graph API Explorer", url: "https://developers.facebook.com/tools/explorer/" },
-      },
-      {
-        title: "Find your Instagram Business account ID",
-        body: "In the Graph API Explorer, call: me/accounts?fields=instagram_business_account. The 'id' inside instagram_business_account is the value you need. Copy it below.",
-      },
+      connectStep("Instagram Business"),
     ],
-    fields: [
-      {
-        name: "META_IG_USER_ID",
-        label: "Instagram Business account ID",
-        help: "The instagram_business_account id from me/accounts.",
-        placeholder: "17841400000000000",
-      },
-      {
-        name: "META_PAGE_ACCESS_TOKEN",
-        label: "Page access token",
-        help: "Same long-lived Page token (with instagram_content_publish).",
-        secret: true,
-      },
-    ],
+    fields: [],
   },
 
   linkedin: {
     key: "linkedin",
     label: "LinkedIn Page",
-    tagline: "Auto-publish updates to your LinkedIn Company Page.",
+    tagline: "Auto-publish updates to your LinkedIn Company Page — via Publer.",
     icon: "Linkedin",
     accent: "text-[#0A66C2]",
-    requiresConnector: true,
-    capabilityNote:
-      "Publishes text and link updates to your Company Page. LinkedIn uses a managed secure connection so its login refreshes automatically — you only provide your Organization ID.",
+    publerProvider: "linkedin",
+    capabilityNote: VERIFY_NOTE,
     steps: [
       {
-        title: "Connect LinkedIn (managed & automatic)",
-        body: "LinkedIn is the easiest one: it uses a managed secure connection that refreshes its own login, so there are no tokens to copy or renew. If it isn't connected yet, ask in chat to 'connect LinkedIn' and it will be linked for you.",
+        title: "Add your Publer keys once",
+        body: "Publer posts to LinkedIn for you. Ensure PUBLER_API_KEY and PUBLER_WORKSPACE_ID are set in Settings → Publer.",
       },
-      {
-        title: "Find your Company Page Organization ID",
-        body: "Open your LinkedIn Company Page as an admin. The URL looks like linkedin.com/company/1234567/admin — the number is your Organization ID. Copy just the number into the field below.",
-        action: { label: "Open LinkedIn", url: "https://www.linkedin.com/company/" },
-      },
+      connectStep("LinkedIn Page"),
     ],
-    fields: [
-      {
-        name: "LINKEDIN_ORG_ID",
-        label: "Organization ID",
-        help: "The numeric ID from your Company Page admin URL.",
-        placeholder: "1234567",
-      },
-    ],
+    fields: [],
   },
 
   x: {
     key: "x",
     label: "X (Twitter)",
-    tagline: "Auto-publish tweets to your X account.",
+    tagline: "Auto-publish posts to your X account — via Publer.",
     icon: "Twitter",
     accent: "text-foreground",
-    capabilityNote:
-      "Publishes text tweets automatically. Posting requires user access keys (the read-only key cannot post), so four values are needed.",
+    publerProvider: "twitter",
+    capabilityNote: VERIFY_NOTE,
     steps: [
       {
-        title: "Open the X Developer Portal",
-        body: "Sign in with the X account you want to post from and create a Project + App. The free tier supports posting tweets.",
-        action: { label: "Open X Developer Portal", url: "https://developer.x.com/en/portal/dashboard" },
+        title: "Add your Publer keys once",
+        body: "Publer handles X posting — no developer app or four-key setup needed. Ensure PUBLER_API_KEY and PUBLER_WORKSPACE_ID are set in Settings → Publer.",
       },
-      {
-        title: "Set the app to Read and Write",
-        body: "In your app's User authentication settings, set App permissions to 'Read and Write'. This is required before generating tokens, otherwise posting will fail.",
-      },
-      {
-        title: "Copy the Consumer Keys",
-        body: "Under 'Keys and tokens', copy the API Key and API Secret (these are your Consumer Key and Secret). Paste them below.",
-      },
-      {
-        title: "Generate Access Token & Secret",
-        body: "On the same page, click 'Generate' under Access Token and Secret. IMPORTANT: generate these AFTER setting Read and Write permission, or they won't be able to post. Copy both into the fields below.",
-      },
+      connectStep("X (Twitter)"),
     ],
-    fields: [
-      { name: "X_CONSUMER_KEY", label: "API Key (Consumer Key)", help: "From Keys and tokens → API Key." },
-      { name: "X_CONSUMER_SECRET", label: "API Secret (Consumer Secret)", help: "From Keys and tokens → API Secret.", secret: true },
-      { name: "X_ACCESS_TOKEN", label: "Access Token", help: "From Keys and tokens → Access Token (Read+Write)." },
-      { name: "X_ACCESS_SECRET", label: "Access Token Secret", help: "From Keys and tokens → Access Token Secret.", secret: true },
-    ],
+    fields: [],
   },
 
   youtube: {
     key: "youtube",
     label: "YouTube",
-    tagline: "Auto-upload videos & Shorts to your channel.",
+    tagline: "Auto-upload videos & Shorts to your channel — via Publer.",
     icon: "Youtube",
     accent: "text-[#FF0000]",
+    publerProvider: "youtube",
     capabilityNote:
-      "Uploads video posts (Shorts-eligible) to your channel automatically. Text- or image-only posts stay manual. A Google OAuth client and a refresh token are required.",
+      "YouTube publishes video only (Shorts-eligible). Connect your channel in Publer, then verify here.",
     steps: [
       {
-        title: "Open Google Cloud Console",
-        body: "Create (or pick) a project, then enable the 'YouTube Data API v3' for it. This lets the engine upload to your channel.",
-        action: { label: "Enable YouTube Data API v3", url: "https://console.cloud.google.com/apis/library/youtube.googleapis.com" },
+        title: "Add your Publer keys once",
+        body: "Publer uploads to YouTube for you — no Google Cloud OAuth setup. Ensure PUBLER_API_KEY and PUBLER_WORKSPACE_ID are set in Settings → Publer.",
       },
-      {
-        title: "Create an OAuth client",
-        body: "Go to APIs & Services → Credentials → Create credentials → OAuth client ID (type: Web application). Copy the Client ID and Client Secret. Add https://developers.google.com/oauthplayground as an authorized redirect URI.",
-        action: { label: "Open Credentials", url: "https://console.cloud.google.com/apis/credentials" },
-      },
-      {
-        title: "Generate a refresh token",
-        body: "Open the OAuth 2.0 Playground, click the gear icon → 'Use your own OAuth credentials' and paste your Client ID/Secret. In step 1, authorize the scope https://www.googleapis.com/auth/youtube.upload, then exchange for tokens. Copy the 'Refresh token' into the field below.",
-        action: { label: "Open OAuth Playground", url: "https://developers.google.com/oauthplayground/" },
-      },
+      connectStep("YouTube channel"),
     ],
-    fields: [
-      { name: "YOUTUBE_CLIENT_ID", label: "OAuth Client ID", help: "From Google Cloud → Credentials." },
-      { name: "YOUTUBE_CLIENT_SECRET", label: "OAuth Client Secret", help: "From Google Cloud → Credentials.", secret: true },
-      { name: "YOUTUBE_REFRESH_TOKEN", label: "Refresh token", help: "From the OAuth Playground (youtube.upload scope).", secret: true },
-    ],
+    fields: [],
   },
 };
 
@@ -249,19 +186,17 @@ export interface ConnectionStatus {
   label: string;
   /** "connected" | "error" | "disconnected" */
   status: string;
-  /** Whether the last test/save succeeded. */
+  /** Whether the account is connected in Publer and ready to publish. */
   connected: boolean;
   /** Whether automatic publishing is enabled for this platform. */
   autoPublish: boolean;
-  /** Connected account name/handle (e.g. Page name, @handle, channel title). */
+  /** Connected account name/handle (from Publer). */
   identity: string | null;
   /** Field names currently stored (presence only, never values). */
   fieldsPresent: string[];
   lastTestedAt: string | null;
   tokenExpiresAt: string | null;
   lastError: string | null;
-  /** LinkedIn only: is the managed connector linked & usable. */
-  connectorReady?: boolean;
 }
 
 /** Whether a stored token is expired or expiring within 7 days. */

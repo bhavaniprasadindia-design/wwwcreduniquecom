@@ -4,7 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import {
   AlertTriangle,
   CheckCircle2,
-  Clock,
+  ExternalLink,
   History,
   KeyRound,
   Loader2,
@@ -19,12 +19,11 @@ import {
   listPlatformConnections,
   setAutoPublish,
   disconnectPlatform,
-  refreshMetaToken,
 } from "@/lib/studio/connections.functions";
+import { getPublerStatus, type PublerStatus } from "@/lib/studio/publer.functions";
 import {
   PLATFORM_WIZARDS,
   WIZARD_ORDER,
-  tokenExpiryState,
   type ConnectionStatus,
   type WizardPlatform,
 } from "@/lib/studio/connections/platforms";
@@ -87,6 +86,7 @@ function StatusBadge({ status }: { status: ConnectionStatus }) {
 
 function SettingsPage() {
   const [connections, setConnections] = useState<ConnectionStatus[]>([]);
+  const [publer, setPubler] = useState<PublerStatus | null>(null);
   const [logs, setLogs] = useState<LogRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [wizardFor, setWizardFor] = useState<WizardPlatform | null>(null);
@@ -96,13 +96,14 @@ function SettingsPage() {
   const listFn = useServerFn(listPlatformConnections);
   const autoFn = useServerFn(setAutoPublish);
   const disconnectFn = useServerFn(disconnectPlatform);
-  const refreshMetaFn = useServerFn(refreshMetaToken);
+  const publerFn = useServerFn(getPublerStatus);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const list = await listFn();
+      const [list, pub] = await Promise.all([listFn(), publerFn()]);
       setConnections(list);
+      setPubler(pub);
     } catch (e) {
       toast.error((e as Error).message);
     }
@@ -113,7 +114,7 @@ function SettingsPage() {
       .limit(50);
     setLogs((data as unknown as LogRow[]) ?? []);
     setLoading(false);
-  }, [listFn]);
+  }, [listFn, publerFn]);
 
   useEffect(() => {
     void load();
@@ -133,19 +134,7 @@ function SettingsPage() {
     }
   }
 
-  async function refreshToken(platform: WizardPlatform) {
-    setPending(platform);
-    try {
-      const res = await refreshMetaFn();
-      if (res.ok) toast.success(res.message);
-      else toast.error(res.message);
-      await load();
-    } catch (e) {
-      toast.error((e as Error).message);
-    } finally {
-      setPending(null);
-    }
-  }
+
 
   async function confirmDisconnect() {
     if (!disconnectFor) return;
@@ -168,7 +157,7 @@ function SettingsPage() {
     <div>
       <StudioPageHeader
         title="Connections & Settings"
-        description="Connect each social platform once using the guided assistant. After a successful connection, automatic publishing turns on by itself — you’ll rarely need to touch it again."
+        description="All publishing runs through Publer — one engine that posts to every network. Connect Publer once, connect your social accounts inside it, then verify each platform here to switch automatic publishing on."
       />
 
       {loading ? (
@@ -177,6 +166,8 @@ function SettingsPage() {
         </div>
       ) : (
         <div className="space-y-10">
+          <PublerCard status={publer} onRefresh={() => void load()} />
+
           <section>
             <div className="mb-3 flex items-center gap-2">
               <Plug className="h-4 w-4 text-primary" />
@@ -191,7 +182,6 @@ function SettingsPage() {
                 const cfg = PLATFORM_WIZARDS[key];
                 const status = statusByPlatform.get(key);
                 const connected = status?.connected ?? false;
-                const expiry = tokenExpiryState(status?.tokenExpiresAt ?? null);
                 const isPending = pending === key;
                 return (
                   <Card key={key} className="flex flex-col p-5 shadow-card">
@@ -218,18 +208,7 @@ function SettingsPage() {
                       </p>
                     )}
 
-                    {connected && expiry === "expiring" && (
-                      <p className="mb-2 flex items-center gap-1.5 text-[11px] text-amber-600 dark:text-amber-500">
-                        <Clock className="h-3.5 w-3.5" /> Token expires soon — refresh it to avoid
-                        interruptions.
-                      </p>
-                    )}
-                    {connected && expiry === "expired" && (
-                      <p className="mb-2 flex items-center gap-1.5 text-[11px] text-destructive">
-                        <AlertTriangle className="h-3.5 w-3.5" /> Token expired — reconnect to resume
-                        automatic publishing.
-                      </p>
-                    )}
+
 
                     {connected && (
                       <div className="mb-3 flex items-center justify-between rounded-lg bg-muted/50 px-3 py-2">
@@ -268,22 +247,8 @@ function SettingsPage() {
                           </>
                         )}
                       </Button>
-                      {connected && (key === "facebook" || key === "instagram") && (
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          disabled={isPending}
-                          onClick={() => void refreshToken(key)}
-                          title="Refresh the Meta token now"
-                        >
-                          {isPending ? (
-                            <Loader2 className="h-4 w-4 animate-spin" />
-                          ) : (
-                            <RefreshCw className="h-4 w-4" />
-                          )}
-                        </Button>
-                      )}
                       {connected && (
+
                         <Button
                           size="sm"
                           variant="ghost"
