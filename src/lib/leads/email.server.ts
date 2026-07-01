@@ -20,6 +20,7 @@ type LeadRow = {
   contact_number: string;
   email_address: string;
   source_page: string | null;
+  notes?: string | null;
 };
 
 function generateToken(): string {
