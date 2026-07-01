@@ -132,7 +132,12 @@ export async function generatePublishingPackage(
   const apiKey = process.env.LOVABLE_API_KEY;
   if (!apiKey) return fallback;
 
-  const ctaLib = profile.cta_library?.length ? profile.cta_library : CTA_LIBRARY;
+  const objective = objectiveByValue(ctx.objective);
+  const pool = objectiveHashtagPool(objective);
+  const ctaLib = [
+    ...objective.ctas,
+    ...(profile.cta_library?.length ? profile.cta_library : CTA_LIBRARY),
+  ].filter((v, i, a) => a.indexOf(v) === i);
   const platforms = hashtagPlatformsFor(ctx.platforms);
   const rulesText = platforms
     .map((p) => {
