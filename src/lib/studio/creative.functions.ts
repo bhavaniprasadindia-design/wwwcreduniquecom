@@ -314,6 +314,7 @@ export const generateCreative = createServerFn({ method: "POST" })
     const { renderHeroCreative } = await import("./creative/render.server");
     const { buildPhotoBrief } = await import("./creative/photo-brief");
     const { generateHeroCopy } = await import("./creative/copy.server");
+    const { generatePublishingPackage } = await import("./creative/package.server");
 
     // Hybrid engine: the AI generates ONLY the hero photograph; crisp branding,
     // typography and CTA are rendered deterministically (vector-quality, never
