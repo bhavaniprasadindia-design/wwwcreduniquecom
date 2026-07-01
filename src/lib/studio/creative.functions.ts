@@ -362,6 +362,7 @@ export const generateCreative = createServerFn({ method: "POST" })
           audience: campaignCtx.audience,
           platform: platform?.label ?? data.platform,
           brandVoice: brandVoice || brand.brand_voice,
+          objective: objectiveValue,
         })
       : null;
 
