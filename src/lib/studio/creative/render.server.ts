@@ -347,62 +347,209 @@ function wrap(font: Font, text: string, size: number, maxW: number): string[] {
   return lines;
 }
 
+/**
+ * Auto-fit text: step the font size down until the wrapped text fits within
+ * `maxLines` at `maxW`. Guarantees no silent clipping — if the copy still can't
+ * fit at the floor size (should never happen given the copy-length limits), the
+ * last allowed line gets a graceful ellipsis instead of vanishing mid-word.
+ */
+function fitText(
+  font: Font,
+  text: string,
+  startSize: number,
+  maxW: number,
+  maxLines: number,
+  minSize: number,
+): { size: number; lines: string[] } {
+  const step = Math.max(1, Math.round(startSize * 0.03));
+  for (let size = startSize; size >= minSize; size -= step) {
+    const lines = wrap(font, text, size, maxW);
+    if (lines.length <= maxLines) return { size, lines };
+  }
+  // Floor reached: wrap at minSize and clamp with an ellipsis on the last line.
+  const lines = wrap(font, text, minSize, maxW);
+  if (lines.length <= maxLines) return { size: minSize, lines };
+  const clamped = lines.slice(0, maxLines);
+  let last = clamped[maxLines - 1];
+  while (last.includes(" ") && measure(font, last + "…", minSize) > maxW) {
+    last = last.slice(0, last.lastIndexOf(" "));
+  }
+  clamped[maxLines - 1] = last + "…";
+  return { size: minSize, lines: clamped };
+}
+
 // ---------- Brand tokens ----------
 const NAVY_DEEP = [7, 17, 36];
-const ROYAL = [37, 99, 235];
+const ROYAL = [37, 99, 235]; // #2563EB — approved CTA royal blue
 const GOLD_BRIGHT = [224, 192, 130];
 const WHITE = [255, 255, 255];
+const SUPPORT_GREY = [206, 216, 232];
+const FOOTER_GREY = [214, 222, 236];
+const DISCLAIMER_GREY = [150, 162, 182];
+
+/**
+ * Single source of truth for Hero-template tuning. All layout math in
+ * `renderHero` reads exclusively from here — no inline magic numbers — so
+ * future tuning (overlay strength, safe margins, type sizes, CTA, gaps) is a
+ * one-line config change, never a rewrite of rendering logic.
+ *
+ * Size/spacing values are ratios of `base` (the shorter-axis reference), unless
+ * suffixed `LineH` (multiplier of the type size) or `MaxA`/`Exp`/`Alpha`
+ * (absolute overlay knobs).
+ */
+const HERO_CONFIG = {
+  margins: {
+    /** Side margin ratio, keyed by orientation. */
+    sideRatio: { landscape: 0.085, portrait: 0.078 },
+    /** Extra bottom inset (ratio of height) keeping copy inside the zone that
+     *  Instagram / Facebook / LinkedIn / WhatsApp feed UI never overlaps. */
+    bottomSafeInsetRatio: 0.05,
+  },
+  overlay: {
+    top: { maxA: 165, exp: 1.6, heightRatio: 0.32 },
+    bottom: { maxA: 250, exp: 1.5, startRatio: 0.18 },
+    /** Content-zone scrim behind the white copy — darker + steeper for crisp
+     *  legibility over busy photography. */
+    content: { maxA: 248, exp: 0.7, riseRatio: 0.11 },
+    foot: { heightRatio: 0.055, alpha: 235 },
+  },
+  type: {
+    headlineRatio: { landscape: 0.066, portrait: 0.078 },
+    headlineLineH: 1.08,
+    headlineMaxLines: 3,
+    supportRatio: 0.031,
+    supportLineH: 1.34,
+    supportMaxLines: 2,
+    ctaRatio: 0.028,
+    footerRatio: 0.021,
+    disclaimerRatio: 0.0145,
+    disclaimerLineH: 1.32,
+    disclaimerMaxLines: 2,
+    /** Auto-fit floors — smallest fraction of the ideal size each block may
+     *  shrink to before ellipsis is used. */
+    minFontFactor: { headline: 0.6, support: 0.72, disclaimer: 0.82, cta: 0.7 },
+  },
+  cta: {
+    padXRatio: 0.042,
+    padYRatio: 0.024,
+    gapArrowRatio: 0.55, // × cta size
+    arrowLenRatio: 0.95, // × cta size
+  },
+  gaps: {
+    head: 0.022,
+    sup: 0.045,
+    cta: 0.038,
+    foot: 0.016,
+  },
+  colors: {
+    navy: NAVY_DEEP,
+    royal: ROYAL,
+    white: WHITE,
+    support: SUPPORT_GREY,
+    footer: FOOTER_GREY,
+    disclaimer: DISCLAIMER_GREY,
+  },
+} as const;
 
 // ---------- Hero template: editorial full-bleed ----------
 function renderHero(fmt: HeroFormat, photo: RGBA, copy: HeroCopy, fonts: BrandFonts): RGBA {
   const { poppinsBold, poppinsSemi, montMedium } = fonts;
+  const cfg = HERO_CONFIG;
   const { w, h } = fmt;
   const land = fmt.name === "landscape";
   const base = land ? h : w;
-  const M = Math.round(Math.min(w, h) * (land ? 0.085 : 0.078));
+  const M = Math.round(Math.min(w, h) * (land ? cfg.margins.sideRatio.landscape : cfg.margins.sideRatio.portrait));
+  const bottomSafe = Math.round(h * cfg.margins.bottomSafeInsetRatio);
   const contentW = w - M * 2;
-  const c = canvas(w, h, [...NAVY_DEEP, 255]);
+  const c = canvas(w, h, [...cfg.colors.navy, 255]);
 
   // 1) Full-bleed photo
   drawImageCover(c, photo, 0, 0, w, h);
 
   // 2) Cinematic scrims: subtle top (logo safe zone) + rich bottom (copy)
-  scrimTop(c, 0, 0, w, Math.round(h * 0.32), NAVY_DEEP, 165, 1.6);
-  scrimBottom(c, 0, Math.round(h * 0.18), w, Math.round(h * 0.82), NAVY_DEEP, 250, 1.5);
+  scrimTop(c, 0, 0, w, Math.round(h * cfg.overlay.top.heightRatio), cfg.colors.navy, cfg.overlay.top.maxA, cfg.overlay.top.exp);
+  scrimBottom(
+    c,
+    0,
+    Math.round(h * cfg.overlay.bottom.startRatio),
+    w,
+    Math.round(h * (1 - cfg.overlay.bottom.startRatio)),
+    cfg.colors.navy,
+    cfg.overlay.bottom.maxA,
+    cfg.overlay.bottom.exp,
+  );
   // solid foot to seat the footer/disclaimer
-  fillRect(c, 0, h - Math.round(h * 0.055), w, Math.round(h * 0.055), [...NAVY_DEEP, 235]);
+  const footH = Math.round(h * cfg.overlay.foot.heightRatio);
+  fillRect(c, 0, h - footH, w, footH, [...cfg.colors.navy, cfg.overlay.foot.alpha]);
 
   // NOTE: the official CredUnique logo is composited into the top-left AFTER
   // this render step (overlay.server). The top scrim keeps that corner clean.
 
-  // 3) Pre-compute the bottom-anchored content block
-  const ebSize = Math.round(base * 0.026);
-  const ebTrack = Math.round(ebSize * 0.18);
-  const hlSize = Math.round(base * (land ? 0.066 : 0.078));
-  const hlLineH = Math.round(hlSize * 1.08);
-  const supSize = Math.round(base * 0.031);
-  const supLineH = Math.round(supSize * 1.34);
-  const ctaSize = Math.round(base * 0.028);
-  const ctaPadX = Math.round(base * 0.042);
-  const ctaPadY = Math.round(base * 0.024);
+  // 3) Pre-compute the bottom-anchored content block (auto-fit — never clips)
+  const hlIdeal = Math.round(base * (land ? cfg.type.headlineRatio.landscape : cfg.type.headlineRatio.portrait));
+  const hlFit = fitText(
+    poppinsBold,
+    copy.headline,
+    hlIdeal,
+    contentW,
+    cfg.type.headlineMaxLines,
+    Math.round(hlIdeal * cfg.type.minFontFactor.headline),
+  );
+  const hlSize = hlFit.size;
+  const hlLineH = Math.round(hlSize * cfg.type.headlineLineH);
+  const hlLines = hlFit.lines;
+
+  const supIdeal = Math.round(base * cfg.type.supportRatio);
+  const supFit = fitText(
+    montMedium,
+    copy.support,
+    supIdeal,
+    contentW,
+    cfg.type.supportMaxLines,
+    Math.round(supIdeal * cfg.type.minFontFactor.support),
+  );
+  const supSize = supFit.size;
+  const supLineH = Math.round(supSize * cfg.type.supportLineH);
+  const supLines = supFit.lines;
+
+  const dcIdeal = Math.round(base * cfg.type.disclaimerRatio);
+  const dcFit = fitText(
+    montMedium,
+    copy.disclaimer,
+    dcIdeal,
+    contentW,
+    cfg.type.disclaimerMaxLines,
+    Math.round(dcIdeal * cfg.type.minFontFactor.disclaimer),
+  );
+  const dcSize = dcFit.size;
+  const dcLineH = Math.round(dcSize * cfg.type.disclaimerLineH);
+  const dcLines = dcFit.lines;
+
+  // CTA: shrink the label until the whole pill fits within contentW
+  const label = copy.cta;
+  const ctaIdeal = Math.round(base * cfg.type.ctaRatio);
+  const ctaMin = Math.round(ctaIdeal * cfg.type.minFontFactor.cta);
+  let ctaSize = ctaIdeal;
+  const ctaPadX = Math.round(base * cfg.cta.padXRatio);
+  const measureCtaW = (s: number) =>
+    Math.round(measure(poppinsSemi, label, s)) +
+    Math.round(s * cfg.cta.gapArrowRatio) +
+    Math.round(s * cfg.cta.arrowLenRatio) +
+    ctaPadX * 2;
+  while (ctaSize > ctaMin && measureCtaW(ctaSize) > contentW) ctaSize -= 1;
+  const ctaPadY = Math.round(base * cfg.cta.padYRatio);
   const ctaH = ctaSize + ctaPadY * 2;
-  const ftSize = Math.round(base * 0.021);
-  const dcSize = Math.round(base * 0.0145);
-  const dcLineH = Math.round(dcSize * 1.32);
+  const gapArrow = Math.round(ctaSize * cfg.cta.gapArrowRatio);
+  const arrowLen = Math.round(ctaSize * cfg.cta.arrowLenRatio);
 
-  const hlLines = wrap(poppinsBold, copy.headline, hlSize, contentW).slice(0, 3);
-  const supLines = wrap(montMedium, copy.support, supSize, contentW).slice(0, 2);
-  const dcLines = wrap(montMedium, copy.disclaimer, dcSize, contentW).slice(0, 2);
+  const ftSize = Math.round(base * cfg.type.footerRatio);
 
-  const gEyebrow = Math.round(base * 0.028);
-  const gHead = Math.round(base * 0.022);
-  const gSup = Math.round(base * 0.045);
-  const gCta = Math.round(base * 0.038);
-  const gFoot = Math.round(base * 0.016);
+  const gHead = Math.round(base * cfg.gaps.head);
+  const gSup = Math.round(base * cfg.gaps.sup);
+  const gCta = Math.round(base * cfg.gaps.cta);
+  const gFoot = Math.round(base * cfg.gaps.foot);
 
   const blockH =
-    ebSize +
-    gEyebrow +
     hlLines.length * hlLineH +
     gHead +
     supLines.length * supLineH +
@@ -413,63 +560,42 @@ function renderHero(fmt: HeroFormat, photo: RGBA, copy: HeroCopy, fonts: BrandFo
     gFoot +
     dcLines.length * dcLineH;
 
-  let top = h - M - blockH;
+  let top = h - M - bottomSafe - blockH;
 
   // 3b) Content-zone gradient — guarantees legibility over any photo
-  const zoneTop = top - Math.round(base * 0.11);
-  scrimBottom(c, 0, zoneTop, w, h - zoneTop, NAVY_DEEP, 236, 0.8);
+  const zoneTop = top - Math.round(base * cfg.overlay.content.riseRatio);
+  scrimBottom(c, 0, zoneTop, w, h - zoneTop, cfg.colors.navy, cfg.overlay.content.maxA, cfg.overlay.content.exp);
 
-  // 4) Eyebrow (tracked, uppercase, gold) with a short gold rule
-  const ruleW = Math.round(base * 0.05);
-  fillRect(c, M, top + Math.round(ebSize * 0.45), ruleW, Math.max(3, Math.round(base * 0.005)), [
-    ...GOLD_BRIGHT,
-    255,
-  ]);
-  drawTextTracked(
-    c,
-    montMedium,
-    copy.eyebrow.toUpperCase(),
-    M + ruleW + Math.round(base * 0.02),
-    top + ebSize * 0.85,
-    ebSize,
-    GOLD_BRIGHT,
-    ebTrack,
-  );
-  top += ebSize + gEyebrow;
-
-  // 5) Headline
+  // 4) Headline (eyebrow intentionally removed — logo + headline carry brand)
   for (const line of hlLines) {
-    drawText(c, poppinsBold, line, M, top + hlSize * 0.82, hlSize, WHITE);
+    drawText(c, poppinsBold, line, M, top + hlSize * 0.82, hlSize, cfg.colors.white);
     top += hlLineH;
   }
   top += gHead;
 
-  // 6) Support
+  // 5) Support
   for (const line of supLines) {
-    drawText(c, montMedium, line, M, top + supSize * 0.82, supSize, [206, 216, 232]);
+    drawText(c, montMedium, line, M, top + supSize * 0.82, supSize, cfg.colors.support);
     top += supLineH;
   }
   top += gSup;
 
-  // 7) CTA pill (royal blue) with a vector arrow
-  const label = copy.cta;
-  const gapArrow = Math.round(ctaSize * 0.55);
-  const arrowLen = Math.round(ctaSize * 0.95);
+  // 6) CTA pill (royal blue) with a vector arrow
   const labelW = measure(poppinsSemi, label, ctaSize);
   const ctaW = Math.round(labelW) + gapArrow + arrowLen + ctaPadX * 2;
-  fillRoundRect(c, M, top, ctaW, ctaH, Math.round(ctaH / 2), [...ROYAL, 255]);
+  fillRoundRect(c, M, top, ctaW, ctaH, Math.round(ctaH / 2), [...cfg.colors.royal, 255]);
   const ctaBase = top + ctaPadY + ctaSize * 0.8;
-  drawText(c, poppinsSemi, label, M + ctaPadX, ctaBase, ctaSize, WHITE);
-  drawArrow(c, M + ctaPadX + Math.round(labelW) + gapArrow, top + ctaH / 2, arrowLen, WHITE);
+  drawText(c, poppinsSemi, label, M + ctaPadX, ctaBase, ctaSize, cfg.colors.white);
+  drawArrow(c, M + ctaPadX + Math.round(labelW) + gapArrow, top + ctaH / 2, arrowLen, cfg.colors.white);
   top += ctaH + gCta;
 
-  // 8) Footer contact
-  drawText(c, montMedium, copy.footer, M, top + ftSize * 0.82, ftSize, [214, 222, 236]);
+  // 7) Footer contact
+  drawText(c, montMedium, copy.footer, M, top + ftSize * 0.82, ftSize, cfg.colors.footer);
   top += ftSize + gFoot;
 
-  // 9) Disclaimer
+  // 8) Disclaimer
   for (const line of dcLines) {
-    drawText(c, montMedium, line, M, top + dcSize * 0.82, dcSize, [150, 162, 182]);
+    drawText(c, montMedium, line, M, top + dcSize * 0.82, dcSize, cfg.colors.disclaimer);
     top += dcLineH;
   }
 
