@@ -217,7 +217,100 @@ export interface PublerPublishInput {
 
 export interface PublerPublishOutcome {
   jobId: string;
+  /** Real live permalink to the published post, or null if unresolved. */
+  permalink: string | null;
 }
+
+// ---------------------------------------------------------------------------
+// Permalink resolution
+// ---------------------------------------------------------------------------
+
+interface PublerPostRow {
+  id?: string;
+  text?: string;
+  state?: string;
+  type?: string;
+  account_id?: string;
+  network?: string;
+  /** The live link to the published post on the social network. */
+  post_link?: string | null;
+  /** Outbound URL for link posts — NOT the permalink. Never used here. */
+  url?: string | null;
+  created_at?: string;
+  scheduled_at?: string;
+}
+
+/** True only for a genuine http(s) URL. */
+function isRealUrl(v: unknown): v is string {
+  return typeof v === "string" && /^https?:\/\/\S+/i.test(v.trim());
+}
+
+/** Normalise text for loose matching against the caption we just published. */
+function norm(s: string | null | undefined): string {
+  return (s ?? "").replace(/\s+/g, " ").trim().toLowerCase();
+}
+
+async function fetchRecentPublishedPosts(accountId: string): Promise<PublerPostRow[]> {
+  const url = `${BASE}/posts?state=published&account_id=${encodeURIComponent(accountId)}`;
+  const res = await fetch(url, { headers: authHeaders(false) });
+  const body = (await ensureOk(res, "list posts")) as
+    | PublerPostRow[]
+    | { posts?: PublerPostRow[] };
+  const rows = Array.isArray(body) ? body : body.posts ?? [];
+  return rows;
+}
+
+/**
+ * Resolve the real live permalink (`post_link`) for the post we just published
+ * to a single account. Publer's job status carries no URL, so we read it back
+ * from the posts resource. Returns null on any error, if the network hasn't
+ * populated the link yet, or if only a non-permalink `url` exists. NEVER
+ * fabricates a URL and NEVER falls back to the outbound `url` field.
+ */
+export async function resolvePermalink(args: {
+  provider: string;
+  accountId: string;
+  text: string;
+}): Promise<string | null> {
+  const wantText = norm(args.text);
+  // Bounded retry: the permalink populates at different speeds per network.
+  const delaysMs = [0, 4000, 8000];
+  for (let i = 0; i < delaysMs.length; i++) {
+    if (delaysMs[i]) await new Promise((r) => setTimeout(r, delaysMs[i]));
+    try {
+      const rows = await fetchRecentPublishedPosts(args.accountId);
+      if (!rows.length) continue;
+
+      // Prefer an exact/starts-with caption match; else the newest post for
+      // this account (the list is returned newest-first by Publer).
+      const scoped = rows.filter(
+        (p) => !p.account_id || p.account_id === args.accountId,
+      );
+      const byText = wantText
+        ? scoped.find((p) => {
+            const t = norm(p.text);
+            return t && (t === wantText || t.startsWith(wantText.slice(0, 40)) || wantText.startsWith(t.slice(0, 40)));
+          })
+        : undefined;
+      const candidate = byText ?? scoped[0];
+      if (!candidate) continue;
+
+      // TEMP verification logging (server-only) — remove after FB/IG/LinkedIn
+      // permalink shapes are confirmed live.
+      console.info(
+        `[publer.permalink] provider=${args.provider} account=${args.accountId} matched=${byText ? "text" : "recent"} post_link=${candidate.post_link ?? "null"} id=${candidate.id ?? "?"}`,
+      );
+
+      if (isRealUrl(candidate.post_link)) return candidate.post_link.trim();
+      // post_link not ready yet — retry.
+    } catch (e) {
+      console.warn(`[publer.permalink] lookup failed: ${(e as Error).message}`);
+      // swallow and retry / fall through to null
+    }
+  }
+  return null;
+}
+
 
 /** Publish (immediately) a single post to a single Publer account. */
 export async function publishToAccount(input: PublerPublishInput): Promise<PublerPublishOutcome> {
