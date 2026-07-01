@@ -236,7 +236,7 @@ function PartnersPage() {
           ]}
         >
           <div className="flex flex-col gap-3 sm:flex-row">
-            <a href="#refer">
+            <a href="#become-a-partner">
               <Button
                 size="lg"
                 className="h-12 bg-[var(--gold)] px-6 text-[#07142A] hover:bg-[var(--gold)]/90"
