@@ -4,7 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import {
   AlertTriangle,
   CheckCircle2,
-  Clock,
+  ExternalLink,
   History,
   KeyRound,
   Loader2,
@@ -19,12 +19,11 @@ import {
   listPlatformConnections,
   setAutoPublish,
   disconnectPlatform,
-  refreshMetaToken,
 } from "@/lib/studio/connections.functions";
+import { getPublerStatus, type PublerStatus } from "@/lib/studio/publer.functions";
 import {
   PLATFORM_WIZARDS,
   WIZARD_ORDER,
-  tokenExpiryState,
   type ConnectionStatus,
   type WizardPlatform,
 } from "@/lib/studio/connections/platforms";
@@ -85,8 +84,100 @@ function StatusBadge({ status }: { status: ConnectionStatus }) {
   );
 }
 
+const PROVIDER_LABEL: Record<string, string> = {
+  facebook: "Facebook",
+  instagram: "Instagram",
+  linkedin: "LinkedIn",
+  twitter: "X (Twitter)",
+  youtube: "YouTube",
+  pinterest: "Pinterest",
+  tiktok: "TikTok",
+  threads: "Threads",
+  google: "Google Business",
+};
+
+function PublerCard({ status, onRefresh }: { status: PublerStatus | null; onRefresh: () => void }) {
+  const configured = status?.configured ?? false;
+  const accounts = status?.accounts ?? [];
+
+  return (
+    <Card className="p-5 shadow-card">
+      <div className="mb-3 flex items-center gap-2">
+        <Zap className="h-4 w-4 text-primary" />
+        <h2 className="text-sm font-semibold text-foreground">Publer — publishing engine</h2>
+        {configured ? (
+          <Badge className="ml-auto gap-1 text-[10px]">
+            <CheckCircle2 className="h-3 w-3" /> Ready
+          </Badge>
+        ) : (
+          <Badge variant="destructive" className="ml-auto gap-1 text-[10px]">
+            <AlertTriangle className="h-3 w-3" /> Not set up
+          </Badge>
+        )}
+      </div>
+
+      <p className="mb-3 text-xs text-muted-foreground">
+        Every post is published through Publer, so you connect each social account once inside Publer
+        and manage them all from here. No per-platform developer apps or tokens to maintain.
+      </p>
+
+      {!configured && (
+        <div className="mb-3 rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground">
+          Add your Business-plan{" "}
+          <code className="rounded bg-background px-1 py-0.5">PUBLER_API_KEY</code> and{" "}
+          <code className="rounded bg-background px-1 py-0.5">PUBLER_WORKSPACE_ID</code> as project
+          secrets, then click Refresh. You’ll find both in Publer → Settings → Access &amp; Login →
+          API.
+        </div>
+      )}
+
+      {configured && status?.error && (
+        <p className="mb-3 rounded-md bg-destructive/10 px-2 py-1.5 text-[11px] text-destructive">
+          {status.error}
+        </p>
+      )}
+
+      {configured && !status?.error && (
+        <div className="mb-3">
+          <p className="mb-2 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+            Accounts connected in Publer ({accounts.length})
+          </p>
+          {accounts.length === 0 ? (
+            <p className="text-xs text-muted-foreground">
+              No social accounts connected in Publer yet. Open Publer → Accounts and connect them.
+            </p>
+          ) : (
+            <div className="flex flex-wrap gap-1.5">
+              {accounts.map((a, i) => (
+                <Badge key={`${a.provider}-${i}`} variant="secondary" className="gap-1 text-[10px]">
+                  <CheckCircle2 className="h-3 w-3 text-primary" />
+                  {PROVIDER_LABEL[a.provider] ?? a.provider}
+                  <span className="text-muted-foreground">· {a.name}</span>
+                </Badge>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      <div className="flex items-center gap-2">
+        <Button asChild size="sm" variant="outline">
+          <a href="https://app.publer.com/#/accounts" target="_blank" rel="noopener noreferrer">
+            Open Publer accounts <ExternalLink className="ml-1.5 h-3.5 w-3.5" />
+          </a>
+        </Button>
+        <Button size="sm" variant="ghost" onClick={onRefresh}>
+          <RefreshCw className="mr-1.5 h-4 w-4" /> Refresh
+        </Button>
+      </div>
+    </Card>
+  );
+}
+
+
 function SettingsPage() {
   const [connections, setConnections] = useState<ConnectionStatus[]>([]);
+  const [publer, setPubler] = useState<PublerStatus | null>(null);
   const [logs, setLogs] = useState<LogRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [wizardFor, setWizardFor] = useState<WizardPlatform | null>(null);
@@ -96,13 +187,14 @@ function SettingsPage() {
   const listFn = useServerFn(listPlatformConnections);
   const autoFn = useServerFn(setAutoPublish);
   const disconnectFn = useServerFn(disconnectPlatform);
-  const refreshMetaFn = useServerFn(refreshMetaToken);
+  const publerFn = useServerFn(getPublerStatus);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const list = await listFn();
+      const [list, pub] = await Promise.all([listFn(), publerFn()]);
       setConnections(list);
+      setPubler(pub);
     } catch (e) {
       toast.error((e as Error).message);
     }
@@ -113,7 +205,7 @@ function SettingsPage() {
       .limit(50);
     setLogs((data as unknown as LogRow[]) ?? []);
     setLoading(false);
-  }, [listFn]);
+  }, [listFn, publerFn]);
 
   useEffect(() => {
     void load();
@@ -133,19 +225,7 @@ function SettingsPage() {
     }
   }
 
-  async function refreshToken(platform: WizardPlatform) {
-    setPending(platform);
-    try {
-      const res = await refreshMetaFn();
-      if (res.ok) toast.success(res.message);
-      else toast.error(res.message);
-      await load();
-    } catch (e) {
-      toast.error((e as Error).message);
-    } finally {
-      setPending(null);
-    }
-  }
+
 
   async function confirmDisconnect() {
     if (!disconnectFor) return;
@@ -168,7 +248,7 @@ function SettingsPage() {
     <div>
       <StudioPageHeader
         title="Connections & Settings"
-        description="Connect each social platform once using the guided assistant. After a successful connection, automatic publishing turns on by itself — you’ll rarely need to touch it again."
+        description="All publishing runs through Publer — one engine that posts to every network. Connect Publer once, connect your social accounts inside it, then verify each platform here to switch automatic publishing on."
       />
 
       {loading ? (
@@ -177,6 +257,8 @@ function SettingsPage() {
         </div>
       ) : (
         <div className="space-y-10">
+          <PublerCard status={publer} onRefresh={() => void load()} />
+
           <section>
             <div className="mb-3 flex items-center gap-2">
               <Plug className="h-4 w-4 text-primary" />
@@ -191,7 +273,6 @@ function SettingsPage() {
                 const cfg = PLATFORM_WIZARDS[key];
                 const status = statusByPlatform.get(key);
                 const connected = status?.connected ?? false;
-                const expiry = tokenExpiryState(status?.tokenExpiresAt ?? null);
                 const isPending = pending === key;
                 return (
                   <Card key={key} className="flex flex-col p-5 shadow-card">
@@ -218,18 +299,7 @@ function SettingsPage() {
                       </p>
                     )}
 
-                    {connected && expiry === "expiring" && (
-                      <p className="mb-2 flex items-center gap-1.5 text-[11px] text-amber-600 dark:text-amber-500">
-                        <Clock className="h-3.5 w-3.5" /> Token expires soon — refresh it to avoid
-                        interruptions.
-                      </p>
-                    )}
-                    {connected && expiry === "expired" && (
-                      <p className="mb-2 flex items-center gap-1.5 text-[11px] text-destructive">
-                        <AlertTriangle className="h-3.5 w-3.5" /> Token expired — reconnect to resume
-                        automatic publishing.
-                      </p>
-                    )}
+
 
                     {connected && (
                       <div className="mb-3 flex items-center justify-between rounded-lg bg-muted/50 px-3 py-2">
@@ -268,22 +338,8 @@ function SettingsPage() {
                           </>
                         )}
                       </Button>
-                      {connected && (key === "facebook" || key === "instagram") && (
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          disabled={isPending}
-                          onClick={() => void refreshToken(key)}
-                          title="Refresh the Meta token now"
-                        >
-                          {isPending ? (
-                            <Loader2 className="h-4 w-4 animate-spin" />
-                          ) : (
-                            <RefreshCw className="h-4 w-4" />
-                          )}
-                        </Button>
-                      )}
                       {connected && (
+
                         <Button
                           size="sm"
                           variant="ghost"
