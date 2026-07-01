@@ -198,7 +198,7 @@ function PublishingPage() {
     if (postIds.length > 0) {
       const { data: targetData } = await supabase
         .from("studio_publish_targets")
-        .select("id, post_id, platform, mode, status, error, platform_post_id")
+        .select("id, post_id, platform, mode, status, error, platform_post_id, permalink")
         .in("post_id", postIds);
       const byPost = new Map<string, TargetRow[]>();
       for (const t of (targetData as unknown as TargetRow[]) ?? []) {
