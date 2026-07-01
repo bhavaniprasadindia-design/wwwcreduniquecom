@@ -279,37 +279,66 @@ export const generateCreative = createServerFn({ method: "POST" })
 
     const { applyBrandLogo } = await import("./creative/overlay.server");
     const { reviewCreative } = await import("./creative/review.server");
-
     const { aiGenerateImageBytes } = await import("./ai-gateway.server");
+    const { loadBrandFonts } = await import("./creative/fonts.server");
+    const { renderHeroCreative } = await import("./creative/render.server");
+    const { heroFormatForAspect } = await import("./creative/formats");
+    const { buildPhotoBrief } = await import("./creative/photo-brief");
+    const { generateHeroCopy } = await import("./creative/copy.server");
 
-    // Generate one finished (logo-composited) creative for a given prompt.
-    const generateOne = async (promptText: string): Promise<Uint8Array> => {
-      const rawBytes = await aiGenerateImageBytes({
-        apiKey,
-        model: "openai/gpt-image-2",
-        prompt: promptText,
-        size: aspect.size,
-        quality: "low",
-        module: "creative",
-        operation: "generateImage",
-      });
-      // Brand lock: composite the OFFICIAL CredUnique logo into the top-left.
-      return applyBrandLogo(rawBytes);
-    };
+    // Hybrid engine: the AI generates ONLY the hero photograph; crisp branding,
+    // typography and CTA are rendered deterministically (vector-quality, never
+    // fuzzy AI text). If the brand fonts can't be loaded we fall back to the
+    // legacy path (AI renders the whole creative) so the studio never breaks.
+    const fonts = await loadBrandFonts();
+    const heroFormat = heroFormatForAspect(aspectValue);
+    const useHybrid = fonts !== null;
 
+    // Hero copy is generated once and reused for every render attempt — only the
+    // photo changes on a Director-triggered retry.
+    const heroCopy = useHybrid
+      ? await generateHeroCopy(brand, {
+          brief: data.prompt,
+          creativeTypeLabel: TYPE_LABEL[data.creative_type],
+          loanTopic: campaignCtx.loanProduct || data.loan_topic,
+          audience: campaignCtx.audience,
+          platform: platform?.label ?? data.platform,
+          brandVoice: brandVoice || brand.brand_voice,
+        })
+      : null;
 
-    // Creative Director gate: generate → Director review → if it fails the
-    // quality threshold, regenerate with specific corrective feedback, up to the
-    // retry limit. Track the best attempt, what was improved, and the verdict.
-    let bytes: Uint8Array | null = null;
-    let bestReview: import("./creative/review.server").CreativeReview | null = null;
-    let feedback: string | undefined;
-    const improvements: string[] = [];
-    let attemptsRun = 0;
-    let reviewUnavailable = false;
+    // Feedback fed into the next attempt after a Director rejection.
+    let feedback: string | undefined; // legacy: full-prompt corrections
+    let photoFeedback: string | undefined; // hybrid: photo composition notes
 
-    for (let attempt = 0; attempt < DIRECTOR_MAX_ATTEMPTS; attempt++) {
-      attemptsRun = attempt + 1;
+    // Produce one finished (logo-composited) creative.
+    const generateOne = async (): Promise<Uint8Array> => {
+      if (useHybrid && fonts && heroCopy) {
+        const photoPrompt = buildPhotoBrief(brand, {
+          brief: data.prompt,
+          loanTopic: campaignCtx.loanProduct || data.loan_topic,
+          photoFeedback,
+        });
+        const photoBytes = await aiGenerateImageBytes({
+          apiKey,
+          model: "openai/gpt-image-2",
+          prompt: photoPrompt,
+          size: heroFormat.aiSize,
+          quality: "low",
+          module: "creative",
+          operation: "generatePhoto",
+        });
+        const rendered = renderHeroCreative({
+          format: heroFormat,
+          photoBytes,
+          copy: heroCopy,
+          fonts,
+        });
+        // Brand lock: composite the OFFICIAL CredUnique logo into the top-left.
+        return applyBrandLogo(rendered);
+      }
+
+      // Legacy fallback — the AI renders the entire creative.
       const fullPrompt = buildCreativePrompt(brand, {
         brief: data.prompt,
         creativeTypeLabel: TYPE_LABEL[data.creative_type],
@@ -320,8 +349,32 @@ export const generateCreative = createServerFn({ method: "POST" })
         reviewFeedback: feedback,
         lessonsLearned: lessons || undefined,
       });
+      const rawBytes = await aiGenerateImageBytes({
+        apiKey,
+        model: "openai/gpt-image-2",
+        prompt: fullPrompt,
+        size: aspect.size,
+        quality: "low",
+        module: "creative",
+        operation: "generateImage",
+      });
+      return applyBrandLogo(rawBytes);
+    };
 
-      const candidate = await generateOne(fullPrompt);
+    // Creative Director gate: generate → review → (on rejection) regenerate with
+    // corrective feedback. Hybrid caps at 2 IMAGE generations per creative
+    // (attempt #1 + one retry); legacy keeps its existing attempt budget.
+    const maxAttempts = useHybrid ? 2 : DIRECTOR_MAX_ATTEMPTS;
+    let bytes: Uint8Array | null = null;
+    let bestReview: import("./creative/review.server").CreativeReview | null = null;
+    const improvements: string[] = [];
+    let attemptsRun = 0;
+    let reviewUnavailable = false;
+
+    for (let attempt = 0; attempt < maxAttempts; attempt++) {
+      attemptsRun = attempt + 1;
+
+      const candidate = await generateOne();
       const review = await reviewCreative(candidate, {
         brief: data.prompt,
         creativeTypeLabel: TYPE_LABEL[data.creative_type],
@@ -332,9 +385,8 @@ export const generateCreative = createServerFn({ method: "POST" })
         campaignObjective: campaignCtx.objective,
       });
 
-      // Review could NOT run (timeout / model / config error) even after the
-      // reviewer's own retries. Keep the candidate image so work isn't lost, but
-      // NEVER fake an approval — flag it for manual review and stop.
+      // Review could NOT run even after its own retries. Keep the candidate so
+      // work isn't lost, but NEVER fake an approval — flag for manual review.
       if (!review) {
         bytes = candidate;
         bestReview = null;
@@ -354,13 +406,16 @@ export const generateCreative = createServerFn({ method: "POST" })
         break;
       }
 
-      // Failed: record what we'll try to improve and feed the critique back.
+      // Failed: record what to improve and feed the critique back.
       if (review.corrections) improvements.push(review.corrections);
-      feedback = [review.corrections, review.issues.join("; ")]
+      const combined = [review.corrections, review.issues.join("; ")]
         .filter(Boolean)
         .join(" — ")
         .slice(0, 600);
+      feedback = combined;
+      photoFeedback = combined;
     }
+
 
     if (!bytes) throw new Error("The AI did not return an image. Try a clearer brief.");
 
