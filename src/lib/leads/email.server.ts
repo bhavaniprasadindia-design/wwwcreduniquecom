@@ -146,6 +146,7 @@ export async function sendLeadEmails(lead: LeadRow) {
       contactNumber: lead.contact_number,
       emailAddress: lead.email_address,
       sourcePage: lead.source_page ?? "contact",
+      notes: lead.notes ?? "",
       submittedAt,
       leadId: lead.id,
     },
