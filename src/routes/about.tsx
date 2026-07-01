@@ -143,10 +143,17 @@ function AboutPage() {
             </h2>
             <div className="mt-6 space-y-4 text-muted-foreground">
               <p>
-                CredUnique is a financial consultancy and business support brand powered by
-                Gouranga Technologies LLP. We focus on strategic loan guidance, financial
-                consultation and structured customer support for individuals, professionals and
-                business owners across India.
+                CredUnique is a financial consultancy and business support brand powered by{" "}
+                <a
+                  href={PARENT_COMPANY_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-medium text-accent underline-offset-2 hover:text-primary hover:underline"
+                >
+                  {PARENT_COMPANY_NAME}
+                </a>
+                . We focus on strategic loan guidance, financial consultation and structured
+                customer support for individuals, professionals and business owners across India.
               </p>
               <p>
                 Our work is practical and operationally grounded. We help clients understand their
