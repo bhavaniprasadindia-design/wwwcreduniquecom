@@ -16,6 +16,7 @@ import {
   History,
   BarChart3,
   AlertTriangle,
+  ExternalLink,
 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
