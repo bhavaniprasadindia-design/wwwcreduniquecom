@@ -111,7 +111,7 @@ async function signAssets(supabase: DB, assetIds: string[]): Promise<PublishAsse
   if (!assetIds.length) return [];
   const { data, error } = await supabase
     .from("studio_assets")
-    .select("id, asset_type, storage_path, mime_type, size_bytes")
+    .select("id, asset_type, storage_path, mime_type, size_bytes, metadata")
     .in("id", assetIds);
   if (error) throw new Error(error.message);
   const rows = (data ?? []) as Array<{
@@ -120,6 +120,7 @@ async function signAssets(supabase: DB, assetIds: string[]): Promise<PublishAsse
     storage_path: string;
     mime_type: string | null;
     size_bytes: number | null;
+    metadata: Record<string, unknown> | null;
   }>;
   const paths = rows.map((r) => r.storage_path);
   const signed = paths.length
@@ -135,7 +136,42 @@ async function signAssets(supabase: DB, assetIds: string[]): Promise<PublishAsse
     storagePath: r.storage_path,
     url: urlByPath.get(r.storage_path) ?? "",
     sizeBytes: r.size_bytes,
+    metadata: r.metadata ?? null,
   }));
+}
+
+/** studio publishing platform key → package hashtag policy key. */
+const HASHTAG_KEY_BY_PLATFORM: Record<string, string> = {
+  facebook: "facebook_post",
+  instagram: "instagram_post",
+  linkedin: "linkedin_post",
+  x: "twitter",
+  twitter: "twitter",
+  youtube_shorts: "youtube_thumbnail",
+  youtube: "youtube_thumbnail",
+  pinterest: "pinterest_pin",
+  whatsapp: "whatsapp_status",
+};
+
+/**
+ * Resolve the platform-appropriate hashtags for a target. Content-variant
+ * hashtags win (author's explicit choice); otherwise fall back to the creative's
+ * auto-generated publishing package, picking the set for this platform.
+ */
+function resolveHashtags(
+  platform: string,
+  variant: Variant | undefined,
+  assets: PublishAsset[],
+): string[] {
+  if (variant?.hashtags?.length) return variant.hashtags;
+  const key = HASHTAG_KEY_BY_PLATFORM[platform] ?? platform;
+  for (const a of assets) {
+    const pkg = (a.metadata as { publishing_package?: { hashtags?: Record<string, string[]> } } | null)
+      ?.publishing_package;
+    const tags = pkg?.hashtags?.[key];
+    if (Array.isArray(tags) && tags.length) return tags;
+  }
+  return [];
 }
 
 function buildContext(
@@ -155,7 +191,7 @@ function buildContext(
     platform,
     title,
     text: variant?.body ?? "",
-    hashtags: variant?.hashtags ?? [],
+    hashtags: resolveHashtags(platform, variant, assets),
     trackedUrl,
     assets,
   };
