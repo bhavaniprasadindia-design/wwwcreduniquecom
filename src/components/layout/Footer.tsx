@@ -34,7 +34,15 @@ export function Footer() {
               for individuals, professionals and businesses across India.
             </p>
             <p className="mt-4 text-xs text-primary-foreground/55">
-              Powered by Gouranga Technologies LLP
+              CredUnique is a brand of{" "}
+              <a
+                href={PARENT_COMPANY_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline-offset-2 hover:text-primary-foreground hover:underline"
+              >
+                {PARENT_COMPANY_NAME}
+              </a>
             </p>
           </div>
 
