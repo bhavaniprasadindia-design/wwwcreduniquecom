@@ -1130,7 +1130,38 @@ function CreativeStudioPage() {
           </p>
         </Card>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <>
+          {variantGroups.length > 0 && (
+            <div className="mb-4 space-y-2 rounded-lg border border-dashed border-border bg-muted/30 p-3">
+              <p className="text-xs font-medium text-muted-foreground">
+                Campaign packs — download every platform size in one zip
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {variantGroups.map(([gid, rows]) => {
+                  const label = postTitle(rows[0].post_id) ?? rows[0].prompt ?? "Campaign";
+                  const short = label.length > 28 ? `${label.slice(0, 28)}…` : label;
+                  return (
+                    <Button
+                      key={gid}
+                      variant="outline"
+                      size="sm"
+                      className="h-8 gap-1.5 text-xs"
+                      disabled={zipping}
+                      onClick={() =>
+                        void downloadZip(rows, `credunique_${label}_creatives`)
+                      }
+                      title={`Download ${rows.length} platform variants of "${label}"`}
+                    >
+                      <FolderDown className="h-3.5 w-3.5" />
+                      {short} ({rows.length})
+                    </Button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+
           {approvedAssets.map((asset) => {
             const isVideo = asset.asset_type === "video";
             const busy = busyId === asset.id;
