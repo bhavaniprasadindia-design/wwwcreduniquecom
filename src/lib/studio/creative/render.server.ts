@@ -313,24 +313,8 @@ function drawText(
   fillContours(dst, flattenPath(path), color, alpha);
 }
 
-function drawTextTracked(
-  dst: RGBA,
-  font: Font,
-  text: string,
-  x: number,
-  y: number,
-  size: number,
-  color: number[],
-  tracking: number,
-  alpha = 255,
-) {
-  let cx = x;
-  for (const ch of text) {
-    if (ch !== " ") drawText(dst, font, ch, cx, y, size, color, alpha);
-    cx += font.getAdvanceWidth(ch, size) + tracking;
-  }
-  return cx - x;
-}
+
+
 
 function wrap(font: Font, text: string, size: number, maxW: number): string[] {
   const words = text.split(/\s+/);
