@@ -274,6 +274,23 @@ function CreativeStudioPage() {
     [visibleAssets],
   );
 
+  // Group approved creatives by the batch they were rendered from (one AI photo
+  // → many platform variants) so each campaign pack can be zipped in one click.
+  const variantGroups = useMemo(() => {
+    const map = new Map<string, AssetWithUrl[]>();
+    for (const a of approvedAssets) {
+      const gid = a.metadata?.variant_group;
+      if (!gid) continue;
+      const arr = map.get(gid) ?? [];
+      arr.push(a);
+      map.set(gid, arr);
+    }
+    // Only surface a "set" button when the group actually has multiple variants.
+    return [...map.entries()].filter(([, rows]) => rows.length > 1);
+  }, [approvedAssets]);
+
+
+
 
   const postTitle = (id: string | null) =>
     id ? (posts.find((p) => p.id === id)?.title ?? "Linked post") : null;
