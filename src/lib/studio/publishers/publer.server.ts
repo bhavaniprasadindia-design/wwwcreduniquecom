@@ -351,5 +351,11 @@ export async function publishToAccount(input: PublerPublishInput): Promise<Puble
       `Publer could not publish to ${f.provider ?? input.provider}: ${f.message ?? "unknown error"}`,
     );
   }
-  return { jobId };
+  // Job succeeded — resolve the real live permalink from the posts resource.
+  const permalink = await resolvePermalink({
+    provider: input.provider,
+    accountId: input.accountId,
+    text: input.text,
+  });
+  return { jobId, permalink };
 }
