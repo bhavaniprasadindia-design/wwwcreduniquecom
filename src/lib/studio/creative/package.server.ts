@@ -20,13 +20,13 @@ import {
   type BrandProfile,
 } from "../brand";
 import {
-  APPROVED_HASHTAGS,
   BRAND_HASHTAG,
   HASHTAG_RULES,
   capHashtags,
   cleanHashtag,
   type PublishingPackage,
 } from "./formats";
+import { objectiveByValue, type BusinessObjective } from "./objectives";
 
 const PKG_MODEL = "google/gemini-3-flash-preview";
 const PKG_TIMEOUT_MS = 30_000;
@@ -42,7 +42,10 @@ export interface PackageContext {
   /** Platform output values the creative is being rendered for. */
   platforms: string[];
   cta?: string;
+  /** Business objective value — adapts caption, hashtags, CTA and SEO. */
+  objective?: string;
 }
+
 
 function clampStr(text: unknown, max: number, fallback: string): string {
   if (typeof text !== "string" || !text.trim()) return fallback;
