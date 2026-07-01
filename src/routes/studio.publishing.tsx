@@ -38,6 +38,7 @@ import {
 import { Link } from "@tanstack/react-router";
 import { Settings2, Zap, Hand } from "lucide-react";
 import { platformMeta, type PlatformConnection } from "@/lib/studio/publishing";
+import { creativeFilename } from "@/lib/studio/creative/formats";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
