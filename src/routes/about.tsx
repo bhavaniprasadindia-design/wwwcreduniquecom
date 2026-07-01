@@ -196,7 +196,7 @@ function AboutPage() {
                 <div className="size-48 overflow-hidden rounded-full border border-border bg-card sm:size-56">
                   <img
                     src={founderPhoto}
-                    alt="Founder, CredUnique"
+                    alt="Bhavani Prasad, Founder of CredUnique"
                     className="h-full w-full object-cover"
                   />
                 </div>
@@ -206,11 +206,21 @@ function AboutPage() {
                   Leadership
                 </p>
                 <h2 className="mt-3 text-3xl font-semibold tracking-tight text-primary sm:text-4xl">
-                  Built around responsible guidance
+                  <a
+                    href={FOUNDER_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="underline-offset-4 hover:underline"
+                  >
+                    {FOUNDER_NAME}
+                  </a>
                 </h2>
+                <p className="mt-2 text-sm font-medium text-accent">
+                  Founder &amp; Strategic Financial Consultant, CredUnique
+                </p>
                 <div className="mt-6 space-y-4 text-muted-foreground">
                   <p>
-                    CredUnique is led by a team that has spent years working closely with
+                    CredUnique is led by {FOUNDER_NAME}, who has spent years working closely with
                     borrowers, lenders and business owners. The focus has always been the same —
                     help clients make informed decisions and avoid avoidable mistakes.
                   </p>
@@ -219,8 +229,29 @@ function AboutPage() {
                     available through the process. That consistency is what most clients tell us
                     they value most.
                   </p>
+                  <p>
+                    CredUnique is an initiative of{" "}
+                    <a
+                      href={PARENT_COMPANY_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-medium text-accent underline-offset-2 hover:text-primary hover:underline"
+                    >
+                      {PARENT_COMPANY_NAME}
+                    </a>
+                    .{" "}
+                    <a
+                      href={FOUNDER_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-medium text-accent underline-offset-2 hover:text-primary hover:underline"
+                    >
+                      Learn more about the founder's journey and expertise
+                    </a>
+                    .
+                  </p>
                 </div>
-                <p className="mt-8 text-sm text-muted-foreground/80">— Team CredUnique</p>
+                <p className="mt-8 text-sm text-muted-foreground/80">— {FOUNDER_NAME}, Founder</p>
               </div>
             </div>
           </div>
