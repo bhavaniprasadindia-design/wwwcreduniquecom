@@ -460,7 +460,7 @@ export const generateCreative = createServerFn({ method: "POST" })
         audience: campaignCtx.audience,
         loanProduct: campaignCtx.loanProduct || data.loan_topic,
         offer: campaignCtx.offer,
-        campaignObjective: campaignCtx.objective,
+        campaignObjective: campaignCtx.objective || objective.label,
       });
 
       // Review could NOT run even after its own retries. Keep the candidate so
