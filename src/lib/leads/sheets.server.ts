@@ -13,6 +13,7 @@ type LeadRow = {
   contact_number: string;
   email_address: string;
   source_page: string | null;
+  notes?: string | null;
 };
 
 export async function appendLeadToSheet(lead: LeadRow) {
@@ -43,11 +44,12 @@ export async function appendLeadToSheet(lead: LeadRow) {
       lead.email_address,
       lead.source_page ?? "contact",
       "new",
+      lead.notes ?? "",
     ],
   ];
 
   const appendToRange = async (sheetName: string) => {
-    const range = `${sheetName}!A:F`;
+    const range = `${sheetName}!A:G`;
     const url = `${GATEWAY_URL}/spreadsheets/${spreadsheetId}/values/${range}:append?valueInputOption=USER_ENTERED`;
 
     return fetch(url, {

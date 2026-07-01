@@ -20,6 +20,7 @@ type LeadRow = {
   contact_number: string;
   email_address: string;
   source_page: string | null;
+  notes?: string | null;
 };
 
 function generateToken(): string {
@@ -145,6 +146,7 @@ export async function sendLeadEmails(lead: LeadRow) {
       contactNumber: lead.contact_number,
       emailAddress: lead.email_address,
       sourcePage: lead.source_page ?? "contact",
+      notes: lead.notes ?? "",
       submittedAt,
       leadId: lead.id,
     },
