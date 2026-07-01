@@ -1060,6 +1060,12 @@ function CreativeStudioPage() {
                     />
                   )}
 
+                  {asset.metadata?.publishing_package && (
+                    <PublishingPackagePanel pkg={asset.metadata.publishing_package} />
+                  )}
+
+
+
 
 
                   {/* Link to package */}
