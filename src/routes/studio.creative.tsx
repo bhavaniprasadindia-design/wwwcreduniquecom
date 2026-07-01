@@ -288,6 +288,7 @@ function CreativeStudioPage() {
           prompt: prompt.trim(),
           aspect: aspect as never,
           loan_topic: loanTopic,
+          objective,
           template,
           platform: platform === "none" ? undefined : platform,
           post_id: activePostId || undefined,
