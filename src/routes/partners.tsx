@@ -236,7 +236,7 @@ function PartnersPage() {
           ]}
         >
           <div className="flex flex-col gap-3 sm:flex-row">
-            <a href="#refer">
+            <a href="#become-a-partner">
               <Button
                 size="lg"
                 className="h-12 bg-[var(--gold)] px-6 text-[#07142A] hover:bg-[var(--gold)]/90"
@@ -254,6 +254,15 @@ function PartnersPage() {
               </Button>
             </a>
           </div>
+          <p className="mt-4 text-sm text-white/70">
+            Already a partner?{" "}
+            <a
+              href="#refer-a-client"
+              className="font-semibold text-[var(--gold)] underline-offset-2 hover:underline"
+            >
+              Refer a client →
+            </a>
+          </p>
         </PageHero>
 
         {/* Intro */}
@@ -432,7 +441,7 @@ function PartnersPage() {
               with our partner team.
             </p>
             <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
-              <a href="#refer">
+              <a href="#become-a-partner">
                 <Button size="lg" className="h-12 px-6">
                   <Handshake /> Join the partner program
                 </Button>
