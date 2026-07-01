@@ -27,7 +27,7 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { PageHero } from "@/components/common/PageHero";
-import { PartnerReferralForm } from "@/components/partners/PartnerReferralForm";
+import { PartnerForms } from "@/components/partners/PartnerForms";
 import { waLink } from "@/lib/contact";
 
 const META_TITLE = "Referral Partner Network — Partner with CredUnique";
