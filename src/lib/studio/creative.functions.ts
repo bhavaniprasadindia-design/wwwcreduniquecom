@@ -252,6 +252,8 @@ const GenerateInput = z.object({
   prompt: z.string().trim().min(3, "Describe the creative you want.").max(800),
   aspect: z.enum(ASPECT_VALUES),
   loan_topic: z.string().trim().max(60).optional(),
+  /** Business objective the creative serves (partner recruitment, hiring, etc.). */
+  objective: z.string().trim().max(60).optional(),
   template: z.string().trim().max(60).optional(),
   platform: z.string().trim().max(60).optional(),
   /**
