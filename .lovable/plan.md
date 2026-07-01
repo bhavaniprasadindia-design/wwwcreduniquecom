@@ -1,56 +1,33 @@
-## Goal
+# Proper Download Filenames + Download-All ZIP
 
-After Publer publishes a post, save the **real social-media permalink** for each platform (Facebook, Instagram, LinkedIn, X, YouTube) — never the Publer job/post ID as a stand-in, and **never a fabricated URL**. Surface a **"View Live Post"** link per platform in the Marketing Studio. When no genuine permalink can be resolved, store `null`.
+Two things: (1) every downloaded creative gets a clear name including its pixel size, and (2) a "Download all" button that bundles creatives into one ZIP for offline posting and record-keeping — with the same clear names inside.
 
-Existing infrastructure (no migration needed):
-- `studio_publish_targets.permalink` column already exists.
-- `engine.server.ts` already persists `result.permalink ?? null` to that column + audit log.
-- The adapter contract (`PublishResult`) already carries an optional `permalink`.
+## 1. Naming format
 
-## How Publer actually exposes the permalink (verified against Publer API docs)
+```text
+credunique_instagram_story_1080x1920.png
+credunique_facebook_post_1200x630.png
+credunique_youtube_thumbnail_1280x720.png
+```
 
-- The immediate-publish call returns only `{ job_id }`.
-- `GET /job_status/{job_id}` returns `{ status, payload: { failures } }` — **no post IDs, no URLs.** So the permalink can't come from the job payload.
-- The permalink lives on the posts resource: `GET /posts` returns each post with **`post_link`** = "Link to the published post on the social network".
-  - **Critical:** use `post_link` (the live permalink), **not** `url` — `url` is a link-post's outbound destination, not the permalink.
-  - `post_link` is `null` until the network finishes processing, and it populates at different speeds per platform.
+Rule: `credunique_` + platform (from `metadata.platform`, fallback `creative_type` then `aspect`) + `_` + `WIDTHxHEIGHT` + correct extension (from `mime_type`). Lowercased, symbols sanitised to underscores. Uploaded (non-AI) files keep their original name plus the size suffix when known. If dimensions are missing, the size segment is dropped cleanly (no `undefinedxundefined`).
 
-## Permalink resolution strategy (strict, per account)
+Add a client-safe helper `creativeFilename(asset)` in `src/lib/studio/creative/formats.ts` and use it in:
+- `onDownload` in `src/routes/studio.creative.tsx`
+- the asset download link in `src/routes/studio.publishing.tsx`
 
-For each account we publish to, after the publish job completes:
-1. Query the posts resource for that account's most recent published post (e.g. `GET /posts?state=published&account_id=<id>`), matching the one we just created (newest for that account, corroborated by matching text when possible).
-2. Read **`post_link`**. If it's a real URL, that's the permalink.
-3. If `post_link` is still `null`, do a short, time-boxed retry (a couple of polls) to allow the network to finish.
-4. If still unavailable → store `null`. Never derive a URL from IDs, never fall back to `url`, never fabricate.
+## 2. Download all (ZIP)
 
-## What changes
+Add `jszip` (browser-only, used inside download handlers).
 
-### 1. `src/lib/studio/publishers/publer.server.ts`
-- Keep `publishToAccount()` submitting the job and confirming completion/failures as today.
-- Add `resolvePermalink({ provider, accountId, text })` that queries the posts resource, finds the matching just-published post, and returns its `post_link` or `null` (fully guarded; `null` on any error/missing field; short bounded retry for late-populating links).
-- `publishToAccount()` returns `{ jobId, permalink }` where `permalink` is the resolved `post_link` or `null`.
-- During rollout, log the raw matched post object (server-side only) so we can confirm each platform's exact shape and adjust matching if a provider differs; remove the verbose log once verified.
+In the `src/routes/studio.creative.tsx` Asset Library:
+- **Download all (N)** button in the Library header — zips every currently visible approved creative (respects the "Only this package" filter) into `credunique_creatives.zip`.
+- **Download set** button per `variant_group` (one campaign's platform pack: Instagram + Facebook + LinkedIn + Story + …) → `credunique_<campaign>_creatives.zip`.
 
-### 2. `src/lib/studio/publishers/publer-adapters.server.ts`
-- Set `PublishResult.permalink` to the resolved value from `publishToAccount()` (instead of the current hardcoded `null`).
-- Keep `platformPostId` as `publer:<jobId>` — separate from `permalink`.
+Each file inside the ZIP uses the same `creativeFilename` naming from step 1. Files are fetched client-side from the existing signed URLs, added to the ZIP, and saved in one click. A short progress toast covers larger sets; individual fetch failures are skipped so one bad file never aborts the whole ZIP.
 
-No change to `engine.server.ts` — it already writes `result.permalink` to the DB and audit log.
+## Technical notes
 
-### 3. `src/routes/studio.publishing.tsx`
-- Add `permalink` to the `TargetRow` type and to the `studio_publish_targets` select.
-- In the per-platform "Publishing targets" list, when a target is `published` **and** has a non-null `permalink`, render a small **"View Live Post"** link (new tab) next to the platform badge. No link when `permalink` is `null`.
-
-## Verification — real test posts on Facebook, Instagram, LinkedIn
-
-Because each platform returns `post_link` differently (and at different speeds), verify end-to-end with a real publish per platform, not just a typecheck:
-1. Publish a low-stakes test post to a connected **Facebook** account → confirm `studio_publish_targets.permalink` is a real Facebook URL and "View Live Post" opens the correct post.
-2. Repeat for **Instagram** — confirm `post_link` resolves (IG often populates slightly later; confirm the retry catches it, or that it correctly stores `null` and shows no link if the network is slow).
-3. Repeat for **LinkedIn** — confirm the LinkedIn permalink resolves.
-4. For each, inspect the temporary raw-post log to confirm the field used is `post_link` and that no `url`/ID value ever leaks into `permalink`.
-5. Confirm the `null` path is clean: a platform with no resolvable link shows no "View Live Post" and stores `null` (never a fabricated URL).
-6. Remove the temporary verbose logging after all three platforms are confirmed.
-
-## Notes
-- Manual posts keep their existing "Mark posted" permalink flow; this change auto-populates the permalink specifically for Publer auto-publishes.
-- No schema/migration changes, no new secrets.
+- No backend or schema changes — everything uses data already stored per asset (`metadata.platform`, `creative_type`, `aspect`, `width`, `height`, `mime_type`).
+- `jszip` runs only in the browser download handlers, never in server functions — no Worker-runtime concerns.
+- Files affected: `src/lib/studio/creative/formats.ts` (helper), `src/routes/studio.creative.tsx` (filenames + ZIP buttons), `src/routes/studio.publishing.tsx` (filenames), plus `bun add jszip`.
