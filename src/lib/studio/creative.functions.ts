@@ -419,6 +419,11 @@ export const generateCreative = createServerFn({ method: "POST" })
 
     if (!bytes) throw new Error("The AI did not return an image. Try a clearer brief.");
 
+    // Real output dimensions: hybrid renders at the exact platform format; the
+    // legacy fallback uses the requested aspect's size.
+    const outW = useHybrid ? heroFormat.w : aspect.width;
+    const outH = useHybrid ? heroFormat.h : aspect.height;
+
     // Assemble the honest Director Approval report + status. There is NO
     // fake-approve path: a creative is only "approved" when the Director
     // actually reviewed it AND it passed the gate.
