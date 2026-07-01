@@ -20,6 +20,7 @@ import {
   FIXED_DISCLAIMER,
   type BrandProfile,
 } from "../brand";
+import { objectiveByValue, type BusinessObjective } from "./objectives";
 import type { HeroCopy } from "./render.server";
 
 const COPY_MODEL = "google/gemini-3-flash-preview";
@@ -32,7 +33,10 @@ export interface CopyContext {
   audience?: string;
   platform?: string;
   brandVoice?: string;
+  /** Business objective value — adapts copy angle, eyebrow and CTA. */
+  objective?: string;
 }
+
 
 /** Snap any model-suggested CTA to the closest approved CTA in the library. */
 function snapCta(suggested: string | undefined, library: string[]): string {
