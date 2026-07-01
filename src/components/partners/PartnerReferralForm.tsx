@@ -261,7 +261,6 @@ export function PartnerReferralForm() {
     <form
       onSubmit={handleSubmit}
       noValidate
-      id="refer"
       className="rounded-2xl border border-border bg-card p-6 shadow-2xl ring-1 ring-primary/5 sm:p-8"
     >
       <div className="inline-flex items-center gap-2 rounded-full border border-border bg-[var(--surface)] px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-primary">
