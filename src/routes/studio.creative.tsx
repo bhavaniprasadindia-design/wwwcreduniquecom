@@ -581,9 +581,6 @@ function CreativeStudioPage() {
           </div>
           <div className="space-y-1.5">
             <Label className="text-sm">Loan topic</Label>
-            <p className="sr-only">
-              Used to guide the visual for loan-lead campaigns.
-            </p>
             <Select value={loanTopic} onValueChange={setLoanTopic}>
               <SelectTrigger>
                 <SelectValue />
