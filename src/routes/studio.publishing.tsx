@@ -62,6 +62,13 @@ interface AssetRow {
   storage_path: string;
   title: string | null;
   original_name: string | null;
+  source: string | null;
+  creative_type: string | null;
+  aspect: string | null;
+  mime_type: string | null;
+  width: number | null;
+  height: number | null;
+  metadata: { platform?: string | null } | null;
 }
 
 interface PostRow {
