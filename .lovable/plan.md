@@ -1,68 +1,64 @@
-## Where you are (quick recap)
+## Goal
 
-- **Google Ads** — external, under verification
-- **Landing Pages** — ✅ built (5 ad LPs + 3 SEO city pages)
-- **Google Business Profile** — ✅ active
-- **SEO Blog Engine** — ❌ not built
-- **Referral Partner Network** — ❌ not built ← building now
-- **Retargeting** — ⚠️ Pixel + GA4 already firing; activate after Ads go live
-- **CRM** — later (`studio/leads` already captures leads)
+Turn the `/partners` page into a two-form flow that matches how a referral network really grows: people **apply to become a partner** first, then **refer clients**. Both forms use the same hardened lead pipeline (`/api/public/leads` → database → Google Sheet → email) — no new backend, no schema change.
 
-Order: **Referral Partner Network first, then SEO Blog Engine, then Retargeting.**
+## UX
 
----
+A single card with a **tabbed switch** (using the existing `Tabs` component):
 
-## Phase 1 — Referral Partner Network page (build now)
+```text
+┌───────────────────────────────────────┐
+│  [ Become a Partner ] [ Refer a Client ]│
+├───────────────────────────────────────┤
+│  (selected form renders here)          │
+└───────────────────────────────────────┘
+```
 
-**Route:** `/partners` · **Title used on-page:** "Partner Program" / "Referral Partner Network" (no "Refer & Earn").
+- **Tab 1 — Become a Partner** (new): the onboarding application.
+- **Tab 2 — Refer a Client** (existing form, unchanged behaviour).
 
-**Audience:** CAs, GST practitioners, real estate agents, builders, insurance advisors, and existing clients.
+The current "Rewards + Form" section keeps its left-hand rewards copy; the right column becomes the tabbed card. The page hero's "Become a partner" button and the final CTA scroll to `#refer` and default the card to the **Become a Partner** tab.
 
-### Page sections (existing CredUnique design system)
-1. **Hero** — "Referral Partner Network — Partner with CredUnique." Subhead on turning your network/clients into rewarded referrals. Primary CTA scrolls to form; secondary CTA = WhatsApp.
-2. **Who should partner** — icon cards per partner type.
-3. **How it works** — 3 steps: Refer a contact → We handle the loan guidance & process → You earn on successful disbursals.
-4. **Why partner with us** — transparent process, dedicated partner support, fast turnaround, wide lender network, guidance-only compliance.
-5. **Rewards** — generic wording only: **"Attractive rewards on successful disbursals, as per our partner policy."** No commissions, no percentages.
-6. **Referral form + WhatsApp** (see below).
-7. **FAQ** — 6–8 Q&As with FAQ JSON-LD.
-8. **Final CTA** band.
+## The two forms
 
-### Referral capture (form + WhatsApp)
-- Form fields: **Your name**, **Your email**, **Your mobile**, **Partner type** (dropdown), **Referred person's name**, **Referred person's mobile**, optional **Loan type / notes**.
-- The submitting partner is stored as the primary lead contact (name/email/mobile); the referred person's name, mobile, partner type and any notes are packed into the existing `notes` field.
-- Reuses the hardened `LpLeadForm` stack: validation, Cloudflare Turnstile, honeypot.
-- **WhatsApp button** pre-fills a partner-referral message via `waLink()`.
-- On success: fires Meta Lead + GA4 `generate_lead` + Google Ads conversion, tagged `source_page = "referral:<partner-type>"`.
+### Become a Partner (new)
+Fields:
+- Your full name *(required)*
+- Your email *(required)*
+- Your mobile *(required, +91, same phone UX)*
+- Partner type *(required dropdown — reuse `PARTNER_TYPES`)*
+- Company / firm name *(optional)*
+- City / location *(optional)*
+- Message / why you'd like to partner *(optional textarea)*
 
-### Backend (no schema change)
-- **No new database columns.** The `leads` table already has a nullable `notes` field — referral details go there.
-- Extend `leadSchema` in `src/routes/api/public/leads.ts` with an optional `notes` string; persist it into the existing column. Existing website/LP lead capture is untouched.
-- Update the Google Sheet mirror (`sheets.server.ts`) and lead email (`email.server.ts`) to surface the `notes`/referral details.
+On submit → `source_page = "partner-signup:<type>"`, and company, city, message packed into the existing `notes` field, e.g.
+`Partner application | Type: Chartered Accountant | Company: ABC & Co | City: Hyderabad | Message: ...`
 
-### Wiring & SEO
-- Add "Partners" to `Header.tsx` nav (desktop + mobile) and `Footer.tsx`.
-- Contextual links from Home, Services, and About → `/partners`.
-- Add `/partners` to `sitemap[.]xml.ts`.
-- Full `head()`: title, description, og:*, Service + FAQ + Breadcrumb JSON-LD.
+Success state: "Application received — our partner team will reach out to get you onboarded." plus a WhatsApp button.
 
----
+### Refer a Client (existing)
+Unchanged. Still tags `source_page = "referral:<type>"` and packs the referred person into `notes`.
 
-## Phase 2 — SEO Blog Engine (build immediately after Phase 1)
+## Reward / analytics tagging
+- Become a Partner submit fires Meta `Lead` + GA4 `generate_lead` + Ads conversion with `content_name: "Partner Signup"`.
+- Refer a Client keeps `content_name: "Partner Referral"`.
 
-Outline only; detailed plan/build to follow once the partner page is verified:
-- `blog.tsx` (listing) + `blog.$slug.tsx` (article) routes.
-- Article store in Lovable Cloud (title, slug, excerpt, body, cover, published, date) with public read policy.
-- Article + BlogPosting JSON-LD, per-article og:image, sitemap auto-includes published posts.
-- Optionally wire the Studio Content module to draft posts (draft → review → publish).
-- Seed 3–5 launch articles on Hyderabad loan/finance keywords.
+This lets you distinguish new partners from referrals in the sheet (`source_page`), in email subject, and in analytics.
 
----
+## Copy touch-ups
+- Intro/hero already say "Become a partner" — keep.
+- Add a short line under the tabbed card heading explaining the two paths ("New here? Apply to become a partner. Already a partner? Refer a client.").
+- One FAQ added: "How do I become a partner?" pointing to the application tab.
 
-## Technical notes
-- New: `src/routes/partners.tsx` + `src/components/PartnerReferralForm.tsx` (adapted from `LpLeadForm.tsx`).
-- No migration. Only additive code changes to the leads endpoint (optional `notes`).
-- No changes to landing pages, studio, or publishing logic.
-- Verify with a build + a Playwright end-to-end form submission.
+## Technical details
 
-Approving this builds **Phase 1 (Referral Partner Network page)**. After you confirm it works, I'll build Phase 2 (Blog Engine).
+- **New component** `src/components/partners/PartnerJoinForm.tsx` — adapted from `PartnerReferralForm.tsx`: same validation helpers (`validateFullName`, `validateIndianMobile`, `validateEmailSyntax`, email-suggest), Turnstile, honeypot, and `/api/public/leads` POST. Builds its own `notes` string and uses `content_name: "Partner Signup"`.
+- **New wrapper** in `src/routes/partners.tsx` (or a small `PartnerForms.tsx`) using `Tabs`, `TabsList`, `TabsTrigger`, `TabsContent` from `@/components/ui/tabs`, with `defaultValue="join"`. The wrapper carries the `id="refer"` anchor so existing scroll links land on it.
+- **No backend change** — `leadSchema` already accepts optional `notes` (max 2000); company/city/message fit comfortably. Google Sheet mirror and lead email already surface `notes`.
+- `PartnerReferralForm.tsx` stays as-is; its inner `id="refer"` is removed and the anchor moves to the tab wrapper so both tabs share the same scroll target.
+- No new dependencies; reuses the existing design system (surfaces, gold CTA, card styling).
+
+## Verification
+- `tsgo` typecheck on the changed files.
+- Build stays green.
+- Playwright: load `/partners#refer`, confirm both tabs render, switch tabs, submit the Become-a-Partner form through a mocked/real pipeline and confirm success state + correct `source_page` tag.
