@@ -562,7 +562,28 @@ function CreativeStudioPage() {
 
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <div className="space-y-1.5">
+            <Label className="text-sm">Campaign objective</Label>
+            <Select value={objective} onValueChange={setObjective}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {BUSINESS_OBJECTIVES.map((o) => (
+                  <SelectItem key={o.value} value={o.value}>
+                    {o.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <p className="text-xs text-muted-foreground">
+              {BUSINESS_OBJECTIVES.find((o) => o.value === objective)?.description}
+            </p>
+          </div>
+          <div className="space-y-1.5">
             <Label className="text-sm">Loan topic</Label>
+            <p className="sr-only">
+              Used to guide the visual for loan-lead campaigns.
+            </p>
             <Select value={loanTopic} onValueChange={setLoanTopic}>
               <SelectTrigger>
                 <SelectValue />
