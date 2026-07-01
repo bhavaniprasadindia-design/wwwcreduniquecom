@@ -254,6 +254,15 @@ function PartnersPage() {
               </Button>
             </a>
           </div>
+          <p className="mt-4 text-sm text-white/70">
+            Already a partner?{" "}
+            <a
+              href="#refer-a-client"
+              className="font-semibold text-[var(--gold)] underline-offset-2 hover:underline"
+            >
+              Refer a client →
+            </a>
+          </p>
         </PageHero>
 
         {/* Intro */}
