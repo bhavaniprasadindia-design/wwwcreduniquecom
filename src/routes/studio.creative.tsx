@@ -12,7 +12,9 @@ import {
   Image as ImageIcon,
   Film,
   Link2,
+  FolderDown,
 } from "lucide-react";
+import JSZip from "jszip";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -42,6 +44,7 @@ import {
   isLibraryReady,
   needsAttention,
 } from "@/lib/studio/creative/report";
+import { creativeFilename } from "@/lib/studio/creative/formats";
 import { ShieldCheck, ImageOff, Layers, AlertTriangle } from "lucide-react";
 import { StudioPageHeader } from "@/components/studio/StudioPageHeader";
 import { StudioNextStep } from "@/components/studio/StudioNextStep";
@@ -271,6 +274,23 @@ function CreativeStudioPage() {
     [visibleAssets],
   );
 
+  // Group approved creatives by the batch they were rendered from (one AI photo
+  // → many platform variants) so each campaign pack can be zipped in one click.
+  const variantGroups = useMemo(() => {
+    const map = new Map<string, AssetWithUrl[]>();
+    for (const a of approvedAssets) {
+      const gid = a.metadata?.variant_group;
+      if (!gid) continue;
+      const arr = map.get(gid) ?? [];
+      arr.push(a);
+      map.set(gid, arr);
+    }
+    // Only surface a "set" button when the group actually has multiple variants.
+    return [...map.entries()].filter(([, rows]) => rows.length > 1);
+  }, [approvedAssets]);
+
+
+
 
   const postTitle = (id: string | null) =>
     id ? (posts.find((p) => p.id === id)?.title ?? "Linked post") : null;
@@ -496,13 +516,67 @@ function CreativeStudioPage() {
       const blob = await res.blob();
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = asset.original_name ?? `${asset.id}.${asset.asset_type === "video" ? "mp4" : "png"}`;
+      a.download = creativeFilename(asset);
       a.click();
       URL.revokeObjectURL(a.href);
     } catch {
       toast.error("Download failed");
     }
   };
+
+  // Bundle a set of creatives into ONE zip with clear per-platform filenames.
+  const [zipping, setZipping] = useState(false);
+  const downloadZip = async (rows: AssetWithUrl[], zipName: string) => {
+    const withUrl = rows.filter((r) => r.url);
+    if (withUrl.length === 0) {
+      toast.error("Nothing to download yet.");
+      return;
+    }
+    setZipping(true);
+    const t = toast.loading(`Preparing ${withUrl.length} file${withUrl.length === 1 ? "" : "s"}…`);
+    try {
+      const zip = new JSZip();
+      const used = new Map<string, number>();
+      let added = 0;
+      for (const asset of withUrl) {
+        try {
+          const res = await fetch(asset.url!);
+          if (!res.ok) continue;
+          const blob = await res.blob();
+          // Guard against duplicate names inside the archive.
+          let name = creativeFilename(asset);
+          if (used.has(name)) {
+            const n = used.get(name)! + 1;
+            used.set(name, n);
+            const dot = name.lastIndexOf(".");
+            name = dot > 0 ? `${name.slice(0, dot)}_${n}${name.slice(dot)}` : `${name}_${n}`;
+          } else {
+            used.set(name, 1);
+          }
+          zip.file(name, blob);
+          added += 1;
+        } catch {
+          /* skip one bad file, keep the rest */
+        }
+      }
+      if (added === 0) {
+        toast.error("Could not fetch any files.", { id: t });
+        return;
+      }
+      const out = await zip.generateAsync({ type: "blob" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(out);
+      a.download = zipName.endsWith(".zip") ? zipName : `${zipName}.zip`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      toast.success(`Downloaded ${added} file${added === 1 ? "" : "s"} as a zip`, { id: t });
+    } catch {
+      toast.error("Zip download failed", { id: t });
+    } finally {
+      setZipping(false);
+    }
+  };
+
 
   return (
     <div className="space-y-6">
@@ -938,9 +1012,34 @@ function CreativeStudioPage() {
               Only this package
             </label>
           )}
+          {approvedAssets.length > 0 && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-8 gap-1.5 text-xs"
+              disabled={zipping}
+              onClick={() =>
+                void downloadZip(
+                  approvedAssets,
+                  onlyThisPackage && activePostId
+                    ? `credunique_${postTitle(activePostId) ?? "package"}_creatives`
+                    : "credunique_creatives",
+                )
+              }
+              title="Download all shown creatives as a zip"
+            >
+              {zipping ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <FolderDown className="h-3.5 w-3.5" />
+              )}
+              Download all ({approvedAssets.length})
+            </Button>
+          )}
           <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => void loadAssets()}>
             <RefreshCw className="h-3.5 w-3.5" />
           </Button>
+
         </div>
       </div>
 
@@ -1031,7 +1130,38 @@ function CreativeStudioPage() {
           </p>
         </Card>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <>
+          {variantGroups.length > 0 && (
+            <div className="mb-4 space-y-2 rounded-lg border border-dashed border-border bg-muted/30 p-3">
+              <p className="text-xs font-medium text-muted-foreground">
+                Campaign packs — download every platform size in one zip
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {variantGroups.map(([gid, rows]) => {
+                  const label = postTitle(rows[0].post_id) ?? rows[0].prompt ?? "Campaign";
+                  const short = label.length > 28 ? `${label.slice(0, 28)}…` : label;
+                  return (
+                    <Button
+                      key={gid}
+                      variant="outline"
+                      size="sm"
+                      className="h-8 gap-1.5 text-xs"
+                      disabled={zipping}
+                      onClick={() =>
+                        void downloadZip(rows, `credunique_${label}_creatives`)
+                      }
+                      title={`Download ${rows.length} platform variants of "${label}"`}
+                    >
+                      <FolderDown className="h-3.5 w-3.5" />
+                      {short} ({rows.length})
+                    </Button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+
           {approvedAssets.map((asset) => {
             const isVideo = asset.asset_type === "video";
             const busy = busyId === asset.id;
@@ -1170,8 +1300,10 @@ function CreativeStudioPage() {
               </Card>
             );
           })}
-        </div>
+          </div>
+        </>
       )}
+
       <StudioNextStep
         steps={[
           { to: "/studio/review", label: "Review & Approve", hint: "Get human sign-off before publishing" },

@@ -206,3 +206,74 @@ export function capHashtags(pool: string[], platform: string): string[] {
   }
   return out;
 }
+
+/* ------------------------------------------------------------------ *
+ * Human-readable download filenames
+ * ------------------------------------------------------------------ */
+
+/** Minimal asset shape needed to build a clean download filename. */
+export interface DownloadNamable {
+  asset_type?: string | null;
+  creative_type?: string | null;
+  aspect?: string | null;
+  mime_type?: string | null;
+  width?: number | null;
+  height?: number | null;
+  original_name?: string | null;
+  source?: string | null;
+  metadata?: { platform?: string | null } | null;
+}
+
+const MIME_EXT: Record<string, string> = {
+  "image/png": "png",
+  "image/jpeg": "jpg",
+  "image/jpg": "jpg",
+  "image/webp": "webp",
+  "image/gif": "gif",
+  "video/mp4": "mp4",
+  "video/quicktime": "mov",
+};
+
+/** Lowercase + collapse anything non-alphanumeric into single underscores. */
+function slug(raw: string): string {
+  return raw
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "");
+}
+
+function extForAsset(asset: DownloadNamable): string {
+  if (asset.mime_type && MIME_EXT[asset.mime_type]) return MIME_EXT[asset.mime_type];
+  if (asset.original_name && asset.original_name.includes(".")) {
+    const e = asset.original_name.split(".").pop()!.toLowerCase();
+    if (e) return e;
+  }
+  return asset.asset_type === "video" ? "mp4" : "png";
+}
+
+/**
+ * Build a clear, human-readable download filename that includes the platform
+ * and the pixel size, e.g. `credunique_instagram_story_1080x1920.png`.
+ *
+ * Uploaded (non-AI) files keep their original base name plus the size suffix
+ * when dimensions are known. The size segment is dropped cleanly when width or
+ * height is missing (never `undefinedxundefined`).
+ */
+export function creativeFilename(asset: DownloadNamable): string {
+  const ext = extForAsset(asset);
+  const size =
+    asset.width && asset.height ? `${asset.width}x${asset.height}` : "";
+
+  // Uploaded assets: preserve the operator's own name, add size when known.
+  if (asset.source && asset.source !== "ai" && asset.original_name) {
+    const dot = asset.original_name.lastIndexOf(".");
+    const base = slug(dot > 0 ? asset.original_name.slice(0, dot) : asset.original_name);
+    const parts = [base || "credunique_asset", size].filter(Boolean);
+    return `${parts.join("_")}.${ext}`;
+  }
+
+  const descriptor =
+    asset.metadata?.platform || asset.creative_type || asset.aspect || "creative";
+  const parts = ["credunique", slug(descriptor), size].filter(Boolean);
+  return `${parts.join("_")}.${ext}`;
+}

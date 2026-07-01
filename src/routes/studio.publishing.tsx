@@ -38,6 +38,7 @@ import {
 import { Link } from "@tanstack/react-router";
 import { Settings2, Zap, Hand } from "lucide-react";
 import { platformMeta, type PlatformConnection } from "@/lib/studio/publishing";
+import { creativeFilename } from "@/lib/studio/creative/formats";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -62,6 +63,13 @@ interface AssetRow {
   storage_path: string;
   title: string | null;
   original_name: string | null;
+  source: string | null;
+  creative_type: string | null;
+  aspect: string | null;
+  mime_type: string | null;
+  width: number | null;
+  height: number | null;
+  metadata: { platform?: string | null } | null;
 }
 
 interface PostRow {
@@ -175,7 +183,9 @@ function PublishingPage() {
     if (assetIds.length > 0) {
       const { data: assetData } = await supabase
         .from("studio_assets")
-        .select("id, asset_type, storage_path, title, original_name")
+        .select(
+          "id, asset_type, storage_path, title, original_name, source, creative_type, aspect, mime_type, width, height, metadata",
+        )
         .in("id", assetIds);
       const aRows = (assetData as AssetRow[]) ?? [];
       setAssets(new Map(aRows.map((a) => [a.id, a])));
@@ -371,11 +381,11 @@ function PublishingPage() {
                   <a
                     key={a.id}
                     href={url ?? "#"}
-                    download={a.original_name ?? a.title ?? undefined}
+                    download={creativeFilename(a)}
                     target="_blank"
                     rel="noreferrer"
                     className="group relative h-20 w-20 overflow-hidden rounded-lg border border-border bg-muted"
-                    title={`Download ${a.title ?? a.original_name ?? "creative"}`}
+                    title={`Download ${creativeFilename(a)}`}
                   >
                     {a.asset_type === "video" ? (
                       url ? (
