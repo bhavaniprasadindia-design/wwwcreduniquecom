@@ -182,7 +182,9 @@ function PublishingPage() {
     if (assetIds.length > 0) {
       const { data: assetData } = await supabase
         .from("studio_assets")
-        .select("id, asset_type, storage_path, title, original_name")
+        .select(
+          "id, asset_type, storage_path, title, original_name, source, creative_type, aspect, mime_type, width, height, metadata",
+        )
         .in("id", assetIds);
       const aRows = (assetData as AssetRow[]) ?? [];
       setAssets(new Map(aRows.map((a) => [a.id, a])));
