@@ -12,7 +12,9 @@ import {
   Image as ImageIcon,
   Film,
   Link2,
+  FolderDown,
 } from "lucide-react";
+import JSZip from "jszip";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import {
