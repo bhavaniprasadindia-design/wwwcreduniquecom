@@ -15,6 +15,7 @@ import { Route as StudioRouteImport } from './routes/studio'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as ServicesRouteImport } from './routes/services'
 import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as PartnersRouteImport } from './routes/partners'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as LoanAgainstPropertyHyderabadRouteImport } from './routes/loan-against-property-hyderabad'
 import { Route as IndustriesWeServeRouteImport } from './routes/industries-we-serve'
@@ -85,6 +86,11 @@ const ServicesRoute = ServicesRouteImport.update({
 const PrivacyRoute = PrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PartnersRoute = PartnersRouteImport.update({
+  id: '/partners',
+  path: '/partners',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -309,6 +315,7 @@ export interface FileRoutesByFullPath {
   '/industries-we-serve': typeof IndustriesWeServeRoute
   '/loan-against-property-hyderabad': typeof LoanAgainstPropertyHyderabadRoute
   '/login': typeof LoginRoute
+  '/partners': typeof PartnersRoute
   '/privacy': typeof PrivacyRoute
   '/services': typeof ServicesRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
@@ -357,6 +364,7 @@ export interface FileRoutesByTo {
   '/industries-we-serve': typeof IndustriesWeServeRoute
   '/loan-against-property-hyderabad': typeof LoanAgainstPropertyHyderabadRoute
   '/login': typeof LoginRoute
+  '/partners': typeof PartnersRoute
   '/privacy': typeof PrivacyRoute
   '/services': typeof ServicesRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
@@ -405,6 +413,7 @@ export interface FileRoutesById {
   '/industries-we-serve': typeof IndustriesWeServeRoute
   '/loan-against-property-hyderabad': typeof LoanAgainstPropertyHyderabadRoute
   '/login': typeof LoginRoute
+  '/partners': typeof PartnersRoute
   '/privacy': typeof PrivacyRoute
   '/services': typeof ServicesRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
@@ -455,6 +464,7 @@ export interface FileRouteTypes {
     | '/industries-we-serve'
     | '/loan-against-property-hyderabad'
     | '/login'
+    | '/partners'
     | '/privacy'
     | '/services'
     | '/sitemap.xml'
@@ -503,6 +513,7 @@ export interface FileRouteTypes {
     | '/industries-we-serve'
     | '/loan-against-property-hyderabad'
     | '/login'
+    | '/partners'
     | '/privacy'
     | '/services'
     | '/sitemap.xml'
@@ -550,6 +561,7 @@ export interface FileRouteTypes {
     | '/industries-we-serve'
     | '/loan-against-property-hyderabad'
     | '/login'
+    | '/partners'
     | '/privacy'
     | '/services'
     | '/sitemap.xml'
@@ -599,6 +611,7 @@ export interface RootRouteChildren {
   IndustriesWeServeRoute: typeof IndustriesWeServeRoute
   LoanAgainstPropertyHyderabadRoute: typeof LoanAgainstPropertyHyderabadRoute
   LoginRoute: typeof LoginRoute
+  PartnersRoute: typeof PartnersRoute
   PrivacyRoute: typeof PrivacyRoute
   ServicesRoute: typeof ServicesRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
@@ -663,6 +676,13 @@ declare module '@tanstack/react-router' {
       path: '/privacy'
       fullPath: '/privacy'
       preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/partners': {
+      id: '/partners'
+      path: '/partners'
+      fullPath: '/partners'
+      preLoaderRoute: typeof PartnersRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -1000,6 +1020,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndustriesWeServeRoute: IndustriesWeServeRoute,
   LoanAgainstPropertyHyderabadRoute: LoanAgainstPropertyHyderabadRoute,
   LoginRoute: LoginRoute,
+  PartnersRoute: PartnersRoute,
   PrivacyRoute: PrivacyRoute,
   ServicesRoute: ServicesRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
