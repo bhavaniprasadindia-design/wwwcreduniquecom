@@ -53,6 +53,18 @@ export const Route = createFileRoute("/")({
                 postalCode: "500073",
                 addressCountry: "IN",
               },
+              parentOrganization: {
+                "@type": "Organization",
+                name: "Gouranga Technologies LLP",
+                url: "https://gourangatechnologies.com",
+              },
+              founder: {
+                "@type": "Person",
+                name: "Bhavani Prasad",
+                jobTitle: "Founder & Strategic Financial Consultant",
+                url: "https://bhavaniprasad.in",
+                sameAs: ["https://bhavaniprasad.in"],
+              },
             },
             {
               "@type": "WebSite",

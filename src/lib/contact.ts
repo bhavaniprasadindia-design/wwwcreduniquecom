@@ -12,6 +12,13 @@ export const FACEBOOK_URL = "https://www.facebook.com/profile.php?id=61589860585
 export const INSTAGRAM_URL = "https://www.instagram.com/credunique/";
 export const LINKEDIN_URL = "https://www.linkedin.com/company/credunique/";
 export const MAPS_URL = "https://maps.app.goo.gl/Vg3GZ3yEbnLEX7es6";
+
+// Business ecosystem — parent company and founder. Used for natural,
+// contextual backlinks across the site (footer, About, legal pages, schema).
+export const PARENT_COMPANY_URL = "https://gourangatechnologies.com";
+export const PARENT_COMPANY_NAME = "Gouranga Technologies LLP";
+export const FOUNDER_URL = "https://bhavaniprasad.in";
+export const FOUNDER_NAME = "Bhavani Prasad";
 export const OFFICE_ADDRESS_LINES = [
   "Wellwork, Plot no. 8-3-323/3, Lower Ground Floor",
   "Vasavi MPM Grand, Ameerpet",
