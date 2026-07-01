@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
-import { EMAIL_INFO, PHONE_DISPLAY } from "@/lib/contact";
+import { EMAIL_INFO, PARENT_COMPANY_NAME, PARENT_COMPANY_URL, PHONE_DISPLAY } from "@/lib/contact";
 
 export const Route = createFileRoute("/terms")({
   head: () => ({
