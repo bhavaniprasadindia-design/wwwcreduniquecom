@@ -13,6 +13,7 @@ type LeadRow = {
   contact_number: string;
   email_address: string;
   source_page: string | null;
+  notes?: string | null;
 };
 
 export async function appendLeadToSheet(lead: LeadRow) {
