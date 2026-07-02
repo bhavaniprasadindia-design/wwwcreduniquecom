@@ -221,6 +221,7 @@ function CreativeStudioPage() {
   const deleteFn = useServerFn(deleteCreativeAsset);
   const connFn = useServerFn(listPlatformConnections);
   const planFn = useServerFn(planCampaign);
+  const briefFn = useServerFn(directCampaignBriefs);
 
   // Creative-Director campaign flow: natural-language brief → editable AI plan
   // → multi-concept campaign generation.
