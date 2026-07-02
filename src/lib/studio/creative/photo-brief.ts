@@ -43,6 +43,9 @@ export function buildPhotoBrief(profile: BrandProfile, opts: PhotoBriefOptions):
     ``,
     `CAMPAIGN CONTEXT (for mood and subject only — do NOT render any of these words): ${opts.brief}`,
     subjectLine,
+    opts.conceptStyle?.trim()
+      ? `CREATIVE CONCEPT / ART DIRECTION: ${opts.conceptStyle.trim()}.`
+      : ``,
 
     `PHOTOGRAPHY STYLE: ${humanStyle}`,
     `Use authentic Indian business settings and people (MSME owners, traders, manufacturers, retailers, professionals, offices, warehouses) as relevant. Natural skin tones, genuine expressions, real hands, soft professional lighting, shallow depth of field, cinematic and aspirational but believable.`,
