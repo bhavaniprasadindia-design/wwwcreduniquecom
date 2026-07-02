@@ -13,21 +13,32 @@
  * (opentype.js) so it runs identically in Node dev SSR and on the edge.
  */
 
-import * as opentype from "opentype.js";
+import * as opentypeNS from "opentype.js";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+
+/**
+ * opentype.js is a CommonJS module. Under some bundlers / the Vite SSR dev
+ * runtime, `import * as opentype` puts the callable API (`parse`, `Font`, …)
+ * on the interop `.default` rather than the namespace root, so `opentype.parse`
+ * is `undefined` ("__vite_ssr_import_0__.parse is not a function"). Resolve the
+ * real module object once, covering both shapes, so the hybrid renderer never
+ * silently degrades to the legacy path.
+ */
+const opentype = ((opentypeNS as unknown as { default?: typeof opentypeNS })
+  .default ?? opentypeNS) as typeof opentypeNS;
 
 const STORAGE_BUCKET = "studio-assets";
 const FONT_DIR = "brand/fonts";
 
 export interface BrandFonts {
-  poppinsBold: opentype.Font;
-  poppinsSemi: opentype.Font;
-  montMedium: opentype.Font;
+  poppinsBold: opentypeNS.Font;
+  poppinsSemi: opentypeNS.Font;
+  montMedium: opentypeNS.Font;
 }
 
 let fontsCache: BrandFonts | null = null;
 
-async function loadFont(file: string): Promise<opentype.Font> {
+async function loadFont(file: string): Promise<opentypeNS.Font> {
   const { data, error } = await supabaseAdmin.storage
     .from(STORAGE_BUCKET)
     .download(`${FONT_DIR}/${file}`);
