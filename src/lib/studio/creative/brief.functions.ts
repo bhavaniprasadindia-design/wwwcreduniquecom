@@ -6,7 +6,7 @@ import {
   DEFAULT_OBJECTIVE,
   objectiveByValue,
 } from "./objectives";
-import { CREATIVE_CONCEPTS, conceptByValue } from "./concepts";
+import { CREATIVE_CONCEPTS, CONCEPT_FAMILIES, conceptByValue, type CreativeConcept } from "./concepts";
 import { PLATFORM_OUTPUT_VALUES } from "./formats";
 
 /**
@@ -46,12 +46,15 @@ const DEFAULT_PLATFORMS = [
   "whatsapp_status",
 ];
 
+// Default concepts span DISTINCT visual families so even the fallback plan is
+// varied (no five office scenes).
 const DEFAULT_CONCEPTS = [
   "premium_corporate",
-  "modern_banking_office",
+  "family_keys_handover",
+  "financial_growth_dashboard",
+  "loan_consultation",
+  "real_estate_premium",
   "success_story",
-  "clean_minimal_white",
-  "financial_growth",
 ];
 
 function toStr(v: unknown, fallback: string): string {
@@ -73,16 +76,31 @@ function snapObjective(v: unknown): string {
   return DEFAULT_OBJECTIVE;
 }
 
+/**
+ * Snap the AI's concept picks into valid concepts while ENFORCING the No-Repeat
+ * Rule: prefer one concept per visual family so no campaign is five variations
+ * of the same shot. Falls back to family-spanning defaults if too few remain.
+ */
 function snapConcepts(v: unknown): CampaignPlanConcept[] {
-  const out: CampaignPlanConcept[] = [];
+  const primary: CreativeConcept[] = [];
+  const overflow: CreativeConcept[] = [];
   const seen = new Set<string>();
+  const usedFamilies = new Set<string>();
+
   const add = (value: string) => {
     const c = conceptByValue(value);
-    if (c && !seen.has(c.value)) {
-      seen.add(c.value);
-      out.push({ value: c.value, label: c.label });
+    if (!c || seen.has(c.value)) return;
+    seen.add(c.value);
+    // First concept of a family goes to primary; later same-family picks are
+    // held back as overflow so variety wins first.
+    if (usedFamilies.has(c.family)) {
+      overflow.push(c);
+    } else {
+      usedFamilies.add(c.family);
+      primary.push(c);
     }
   };
+
   if (Array.isArray(v)) {
     for (const item of v) {
       if (typeof item === "string") {
@@ -92,14 +110,23 @@ function snapConcepts(v: unknown): CampaignPlanConcept[] {
       }
     }
   }
-  // Ensure at least 4 concepts so the campaign has real variety.
-  if (out.length < 4) {
+
+  // Ensure at least 4 concepts, always preferring fresh families first.
+  if (primary.length < 4) {
     for (const dc of DEFAULT_CONCEPTS) {
-      if (out.length >= 5) break;
-      add(dc);
+      if (primary.length >= 5) break;
+      const c = conceptByValue(dc);
+      if (c && !seen.has(c.value) && !usedFamilies.has(c.family)) {
+        seen.add(c.value);
+        usedFamilies.add(c.family);
+        primary.push(c);
+      }
     }
   }
-  return out.slice(0, 7);
+
+  // Combine: family-diverse picks first, then any same-family overflow to top up.
+  const ordered = [...primary, ...overflow].slice(0, 7);
+  return ordered.map((c) => ({ value: c.value, label: c.label }));
 }
 
 function snapPlatforms(v: unknown): string[] {
@@ -170,16 +197,33 @@ export const planCampaign = createServerFn({ method: "POST" })
     const { aiChatJson, logStudioFailure } = await import("../ai-gateway.server");
 
     const objectiveList = BUSINESS_OBJECTIVES.map((o) => `${o.value} (${o.label})`).join(", ");
-    const conceptList = CREATIVE_CONCEPTS.map((c) => `${c.value} (${c.label})`).join(", ");
+    // Present the Creative Style Library grouped by visual family so the Director
+    // can deliberately spread its picks across families (the No-Repeat Rule).
+    const byFamily = new Map<string, CreativeConcept[]>();
+    for (const c of CREATIVE_CONCEPTS) {
+      const arr = byFamily.get(c.family) ?? [];
+      arr.push(c);
+      byFamily.set(c.family, arr);
+    }
+    const conceptLibrary = [...byFamily.entries()]
+      .map(([fam, list]) => {
+        const famLabel = CONCEPT_FAMILIES[fam] ?? fam;
+        return `• ${famLabel}: ${list.map((c) => `${c.value} (${c.label})`).join(", ")}`;
+      })
+      .join("\n");
     const platformList = PLATFORM_OUTPUT_VALUES.join(", ");
 
     const system = [
       "You are the Creative Director for CredUnique, a premium India-first financial-advisory brand (Strategic Loan Guidance, Business Banking & Financial Advisory). CredUnique is NOT a lender and never promises approvals or guaranteed outcomes.",
+      "Think like a top advertising-agency Creative Director, not an image generator. Before choosing concepts, reason internally: What story am I telling? Who is the audience? What emotion should they feel? Which completely different visual styles will make this campaign feel fresh and premium? Then choose.",
       "Read the operator's free-text brief and produce a COMPLETE, structured campaign plan. Be decisive: infer sensible values for anything the operator did not state.",
       "Return STRICT JSON only with this exact shape:",
       '{"campaignName": string, "objective": string, "audience": string, "businessGoal": string, "marketingAngle": string, "tone": string, "visualDirection": string, "colourMood": string, "cta": string, "concepts": string[], "platforms": string[]}',
       `objective MUST be one of these values: ${objectiveList}.`,
-      `concepts MUST be 4-6 values chosen from: ${conceptList}. Pick concepts that give real visual variety and suit the brief.`,
+      "This is the CredUnique Creative Style Library, grouped by visual family:",
+      conceptLibrary,
+      "concepts MUST be 4-6 values chosen from the library above. CRITICAL NO-REPEAT RULE: pick each concept from a DIFFERENT visual family so every creative feels designed by a different agency — never pick two concepts from the same family, and never make a campaign of only office/corporate scenes. Deliberately mix e.g. a corporate shot, a human/family moment, a product or property visual, and a data/illustration treatment. Aim for less than 30% visual similarity between any two picks.",
+      "For a Home Loan campaign, a strong diverse set looks like: premium_corporate, family_keys_handover, real_estate_premium, financial_growth_dashboard, loan_consultation — NOT three office scenes.",
       `platforms MUST be values chosen from: ${platformList}. Map the operator's mentioned channels; if none stated, choose a sensible mix.`,
       "campaignName: short, human, Title Case (e.g. 'Home Loan Awareness'). tone: 3 words separated by ' • '. cta: a single short action phrase. Keep every field concise and free of guaranteed-outcome language.",
     ].join("\n");

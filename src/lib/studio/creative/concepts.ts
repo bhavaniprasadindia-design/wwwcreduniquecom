@@ -1,166 +1,746 @@
 /**
- * Creative concept catalogue (client-safe — no server imports).
+ * Creative Style Library (client-safe — no server imports).
  *
- * A "concept" is a distinct visual/art-direction treatment for a campaign. A
- * single campaign is generated as several concepts, each producing ONE AI
- * photograph rendered at every selected platform size. Because each concept
- * carries a unique `photoStyle`, two creatives in the same campaign never feel
- * like copies of each other.
+ * This is the CREATIVE DIRECTOR INTELLIGENCE layer that sits ON TOP of the
+ * existing generation engine. It does NOT change rendering, downloads, ZIP
+ * packaging, captions, hashtags or the Creative Studio workflow — it only makes
+ * the Creative Director think like a real art director before an image is made.
  *
- * `photoStyle` is injected into the photo brief (photo-brief.ts) as extra
- * art-direction. `mood` steers the on-image copy wording. Brand Lock, logo,
- * compliance and disclaimer always stay intact regardless of concept.
+ * A "concept" is a fully art-directed visual treatment for ONE creative. Each
+ * concept deliberately commits to a DIFFERENT:
+ *   • photography / illustration style   • camera angle & lens
+ *   • lighting                            • subject & environment
+ *   • composition & visual hierarchy      • emotional feeling
+ *   • colour dominance                    • graphic treatment
+ *
+ * Every concept belongs to a `family`. The planner uses families to enforce the
+ * strict "No-Repeat Rule": within one campaign the Creative Director avoids
+ * picking two concepts from the same family, so no campaign ever feels like the
+ * same businessman in the same office shot five times.
+ *
+ * `photoStyle` (+ camera/lighting/composition) is injected into the photo brief
+ * (photo-brief.ts) as strong art direction. `mood` steers the on-image copy
+ * tone. Brand Lock, logo, compliance and disclaimer always stay intact.
  */
 
 export interface CreativeConcept {
   value: string;
   label: string;
-  /** Distinct art-direction line appended to the photo brief. */
+  /** Visual family — used by the No-Repeat Rule to guarantee variety. */
+  family: string;
+  /** Rich art-direction line appended to the photo brief. */
   photoStyle: string;
   /** Short mood cue used to vary the on-image copy tone. */
   mood: string;
+  /** Distinct camera angle / lens so no two creatives share framing. */
+  camera?: string;
+  /** Distinct lighting design. */
+  lighting?: string;
+  /** Composition / visual-hierarchy idea (respecting the calm text zone). */
+  composition?: string;
 }
 
+/**
+ * Human-readable family labels. Keeping this list small and meaningful is what
+ * powers the No-Repeat Rule — the planner spreads concept picks across families.
+ */
+export const CONCEPT_FAMILIES: Record<string, string> = {
+  corporate: "Corporate & Office",
+  portrait: "Portraits & People",
+  family_home: "Family & Home",
+  real_estate: "Property & Real Estate",
+  lifestyle: "Lifestyle & Aspiration",
+  consultation: "Advisory & Consultation",
+  team: "Teams & Collaboration",
+  success: "Success & Story",
+  illustration: "Illustration & 3D",
+  data_viz: "Data & Infographic",
+  editorial: "Editorial & Print",
+  industry: "Industry & MSME",
+  niche: "Professional Niches",
+  fintech: "Fintech & Digital",
+  minimal: "Minimal & Studio",
+  luxury: "Luxury Themes",
+  celebration: "Celebration & Festive",
+  trust: "Trust & Security",
+  product: "Product & Asset",
+};
+
 export const CREATIVE_CONCEPTS: CreativeConcept[] = [
+  // ── Corporate & Office ──────────────────────────────────────────────
   {
     value: "premium_corporate",
     label: "Premium Corporate",
+    family: "corporate",
     photoStyle:
-      "polished premium corporate banking aesthetic — confident Indian professionals in tailored business attire, glass-walled office, navy and gold accents, crisp daylight, aspirational and trustworthy",
+      "polished premium corporate banking aesthetic — a confident Indian professional in tailored business attire inside a glass-walled office, navy and gold accents, aspirational and trustworthy",
     mood: "confident, premium, trustworthy",
+    camera: "eye-level medium shot, 50mm, shallow depth of field",
+    lighting: "crisp cool daylight through floor-to-ceiling glass",
+    composition: "subject to one side of frame, city bokeh behind",
   },
   {
     value: "modern_banking_office",
     label: "Modern Banking Office",
+    family: "corporate",
     photoStyle:
-      "a sleek modern banking / advisory office interior — clean desks, subtle brand-navy tones, an advisor and client in calm discussion, contemporary architecture, bright and professional",
+      "a sleek modern banking / advisory office interior — clean architecture, subtle brand-navy tones, contemporary furniture, bright and professional (interior focus, people optional and small)",
     mood: "professional, calm, modern",
+    camera: "wide architectural shot, 24mm, straight-on",
+    lighting: "even bright ambient interior light",
+    composition: "leading lines of desks and glass drawing the eye inward",
   },
   {
-    value: "dark_luxury",
-    label: "Dark Luxury",
+    value: "neo_corporate_blue",
+    label: "Neo Corporate Blue",
+    family: "corporate",
     photoStyle:
-      "dark luxury editorial mood — deep charcoal and navy tones with warm gold rim lighting, a distinguished Indian professional, cinematic low-key lighting, elegant and exclusive",
-    mood: "luxurious, exclusive, elegant",
+      "a bold neo-corporate scene dominated by deep royal blue — a modern lobby or boardroom with strong blue architectural surfaces, sculptural and premium (minimal people)",
+    mood: "modern, bold, corporate",
+    camera: "low-angle hero shot, 35mm looking slightly up",
+    lighting: "directional blue accent lighting with clean shadows",
+    composition: "strong diagonal architecture, calm lower third",
   },
   {
-    value: "clean_minimal_white",
-    label: "Clean Minimal White",
+    value: "business_presentation",
+    label: "Business Presentation",
+    family: "corporate",
     photoStyle:
-      "clean minimal high-key composition — soft white and light-grey palette, lots of negative space, a single subject, airy and uncluttered, gentle shadows",
-    mood: "minimal, clear, calm",
+      "a professional business presentation moment — a presenter at the front of a modern conference room addressing a small attentive audience, screens glowing softly (no legible text)",
+    mood: "credible, authoritative, engaging",
+    camera: "over-the-shoulder from the back of the room, 35mm",
+    lighting: "warm spotlight on presenter, dim ambient room",
+    composition: "presenter offset, audience silhouettes framing edges",
+  },
+
+  // ── Portraits & People ──────────────────────────────────────────────
+  {
+    value: "executive_portrait",
+    label: "Executive Portrait",
+    family: "portrait",
+    photoStyle:
+      "a striking executive portrait — a single confident Indian business leader, authoritative and credible, refined styling, studio-grade look",
+    mood: "authoritative, credible, personal",
+    camera: "tight portrait, 85mm, very shallow depth of field",
+    lighting: "controlled studio key light with soft rim",
+    composition: "face upper-third, generous dark negative space below",
   },
   {
-    value: "business_meeting",
-    label: "Business Meeting",
+    value: "women_entrepreneur",
+    label: "Women Entrepreneur",
+    family: "portrait",
     photoStyle:
-      "an authentic Indian business meeting — a small group collaborating over documents or a laptop at a conference table, engaged expressions, natural office light, credible teamwork",
-    mood: "collaborative, credible, engaged",
+      "an empowering portrait of a confident Indian woman entrepreneur in her own business — boutique, studio or small factory, proud and capable, warm and real",
+    mood: "empowering, proud, warm",
+    camera: "medium environmental portrait, 50mm",
+    lighting: "soft window daylight wrapping the subject",
+    composition: "subject right of frame, workspace context left",
+  },
+  {
+    value: "happy_customer",
+    label: "Happy Customer",
+    family: "portrait",
+    photoStyle:
+      "a genuine candid portrait of a delighted Indian customer — authentic joyful expression, relatable everyday setting, natural and unposed",
+    mood: "happy, relatable, genuine",
+    camera: "candid medium close-up, 50mm",
+    lighting: "natural golden daylight, gentle and flattering",
+    composition: "off-centre subject, soft real-world background",
+  },
+  {
+    value: "senior_couple_secure",
+    label: "Secure Senior Couple",
+    family: "portrait",
+    photoStyle:
+      "a warm portrait of a content senior Indian couple feeling financially secure at home — reassurance and dignity, soft domestic setting",
+    mood: "secure, warm, dignified",
+    camera: "gentle medium two-shot, 50mm",
+    lighting: "soft warm afternoon window light",
+    composition: "couple slightly left, calm airy space to the right",
+  },
+
+  // ── Family & Home ───────────────────────────────────────────────────
+  {
+    value: "family_home",
+    label: "Family & Home",
+    family: "family_home",
+    photoStyle:
+      "a warm Indian family home-ownership scene — a happy family together at a modern home, genuine warmth and togetherness, emotional and aspirational",
+    mood: "warm, emotional, aspirational",
+    camera: "relaxed wide-medium, 35mm",
+    lighting: "soft golden-hour light",
+    composition: "family grouped to one side, home visible behind",
+  },
+  {
+    value: "family_keys_handover",
+    label: "New Home Keys",
+    family: "family_home",
+    photoStyle:
+      "a joyful young Indian family receiving the keys to their new home — the key handover moment on the doorstep, excitement and pride, cardboard boxes hinting at moving in (NO agents in suits, this is emotional not corporate)",
+    mood: "joyful, hopeful, milestone",
+    camera: "candid mid shot focused on hands and smiles, 50mm",
+    lighting: "bright optimistic daylight at the entrance",
+    composition: "keys as the hero detail, faces softly behind",
+  },
+  {
+    value: "family_dream_home",
+    label: "Family Dream Home",
+    family: "family_home",
+    photoStyle:
+      "a young Indian couple standing outside their aspirational new house looking up at it with hope — the home itself is the hero, lifestyle and dreams realised",
+    mood: "aspirational, hopeful, warm",
+    camera: "wide establishing shot from behind the couple, 24mm",
+    lighting: "clear morning light on the facade",
+    composition: "couple small in foreground, house filling the frame",
+  },
+
+  // ── Property & Real Estate ──────────────────────────────────────────
+  {
+    value: "real_estate_premium",
+    label: "Premium Real Estate",
+    family: "real_estate",
+    photoStyle:
+      "a premium real-estate aesthetic — a modern upscale Indian home or apartment exterior with elegant architecture, clean lines, manicured surroundings, aspirational property (NO people)",
+    mood: "premium, aspirational, elegant",
+    camera: "architectural three-quarter exterior, 24mm",
+    lighting: "blue-hour with warm interior glow in windows",
+    composition: "building offset, sky negative space above",
+  },
+  {
+    value: "luxury_apartment_interior",
+    label: "Luxury Apartment Interior",
+    family: "real_estate",
+    photoStyle:
+      "a luxurious modern apartment interior — designer living room, floor-to-ceiling windows, tasteful decor, calm and expensive (NO people)",
+    mood: "luxurious, calm, refined",
+    camera: "wide interior, 20mm, steady horizon",
+    lighting: "soft daylight flooding a bright room",
+    composition: "furniture leading toward a view, open lower area",
+  },
+  {
+    value: "city_skyline",
+    label: "City Skyline",
+    family: "real_estate",
+    photoStyle:
+      "a cinematic modern Indian city skyline — gleaming towers and business district, sense of scale and ambition (NO people, NO text on buildings)",
+    mood: "ambitious, expansive, modern",
+    camera: "elevated wide vista, 35mm",
+    lighting: "dramatic dusk with city lights igniting",
+    composition: "skyline across upper frame, calm sky/water below",
+  },
+
+  // ── Lifestyle & Aspiration ──────────────────────────────────────────
+  {
+    value: "entrepreneur_lifestyle",
+    label: "Entrepreneur Lifestyle",
+    family: "lifestyle",
+    photoStyle:
+      "an aspirational Indian entrepreneur lifestyle scene — a modern professional relaxed with a laptop in a stylish cafe or loft workspace, contemporary and lifestyle-driven",
+    mood: "aspirational, modern, confident",
+    camera: "lifestyle medium shot, 35mm, natural framing",
+    lighting: "warm café daylight with soft bokeh",
+    composition: "subject off-centre, lifestyle props scattered",
+  },
+  {
+    value: "luxury_lifestyle",
+    label: "Luxury Lifestyle",
+    family: "lifestyle",
+    photoStyle:
+      "an elevated luxury lifestyle moment — refined Indian professional enjoying success (premium car key, upscale interior, tasteful watch), understated wealth, editorial and desirable",
+    mood: "luxurious, refined, desirable",
+    camera: "detail-led medium shot, 50mm",
+    lighting: "warm golden rim light, glossy highlights",
+    composition: "hero object foreground, lifestyle blur behind",
+  },
+  {
+    value: "travel_freedom",
+    label: "Freedom & Travel",
+    family: "lifestyle",
+    photoStyle:
+      "an aspirational freedom scene — an Indian professional at an airport lounge or scenic viewpoint, financial freedom and possibility, open and uplifting (NO office)",
+    mood: "free, uplifting, open",
+    camera: "wide environmental shot, 28mm",
+    lighting: "bright airy natural light",
+    composition: "subject small against an expansive backdrop",
+  },
+
+  // ── Advisory & Consultation ─────────────────────────────────────────
+  {
+    value: "loan_consultation",
+    label: "Loan Consultation",
+    family: "consultation",
+    photoStyle:
+      "a focused loan-consultation scene — an advisor reviewing paperwork with an Indian client across a desk, trust and attention, organised professional setting",
+    mood: "trustworthy, attentive, professional",
+    camera: "over-the-shoulder toward the client, 50mm",
+    lighting: "soft desk-side daylight",
+    composition: "documents in foreground, faces engaged behind",
   },
   {
     value: "customer_interaction",
     label: "Customer Interaction",
+    family: "consultation",
     photoStyle:
-      "a warm advisor-and-customer interaction — a friendly Indian loan advisor guiding a business owner, genuine smiles, welcoming setting, human and reassuring",
+      "a warm advisor-and-customer interaction — a friendly Indian advisor guiding a customer with genuine smiles, welcoming and human, reassuring body language",
     mood: "warm, human, reassuring",
+    camera: "medium two-shot, 50mm",
+    lighting: "warm inviting interior light",
+    composition: "the two figures balanced, open space between",
   },
+  {
+    value: "digital_consultation",
+    label: "Digital Consultation",
+    family: "consultation",
+    photoStyle:
+      "a modern remote-advisory moment — an Indian professional on a friendly video consultation from home or office, laptop screen glowing softly (no legible UI), contemporary convenience",
+    mood: "convenient, modern, helpful",
+    camera: "medium shot slightly to the side of the screen, 35mm",
+    lighting: "soft screen glow blended with room light",
+    composition: "subject engaged, calm desk surface in front",
+  },
+
+  // ── Teams & Collaboration ───────────────────────────────────────────
+  {
+    value: "professional_team",
+    label: "Professional Team",
+    family: "team",
+    photoStyle:
+      "a diverse professional Indian team portrait — a confident, approachable group in a modern office, culture and credibility",
+    mood: "unified, approachable, credible",
+    camera: "wide group shot, 35mm",
+    lighting: "clean even corporate light",
+    composition: "team arranged in a relaxed cluster, room to breathe",
+  },
+  {
+    value: "team_collaboration",
+    label: "Team Collaboration",
+    family: "team",
+    photoStyle:
+      "an energetic collaboration moment — a small Indian team problem-solving around a whiteboard or table, sticky notes and ideas, dynamic teamwork (no legible text)",
+    mood: "collaborative, energetic, creative",
+    camera: "candid in-the-action shot, 35mm",
+    lighting: "bright workshop daylight",
+    composition: "activity centred, negative space at the base",
+  },
+  {
+    value: "business_partnership",
+    label: "Business Partnership",
+    family: "team",
+    photoStyle:
+      "a confident partnership scene — two Indian professionals shaking hands or agreeing in a modern setting, mutual growth and trust between equals",
+    mood: "trustworthy, mutual, professional",
+    camera: "medium shot centred on the handshake, 50mm",
+    lighting: "balanced natural light",
+    composition: "handshake as focal anchor, faces softly framed",
+  },
+
+  // ── Success & Story ─────────────────────────────────────────────────
   {
     value: "success_story",
     label: "Success Story",
+    family: "success",
     photoStyle:
-      "an aspirational Indian entrepreneur success moment — a proud business owner in their thriving shop, office or factory, natural pride, uplifting light, real and relatable",
+      "an aspirational Indian entrepreneur success moment — a proud owner in their thriving shop, office or factory, natural pride, uplifting and real",
     mood: "uplifting, proud, aspirational",
-  },
-  {
-    value: "professional_infographic",
-    label: "Professional Infographic",
-    photoStyle:
-      "a clean editorial backdrop suited for an infographic overlay — calm gradient or soft desk-flatlay of business tools, plenty of quiet space for graphics, no legible text or charts in the photo",
-    mood: "informative, structured, clear",
-  },
-  {
-    value: "financial_growth",
-    label: "Financial Growth",
-    photoStyle:
-      "a subtle visual metaphor for financial growth — an Indian professional looking forward optimistically, soft upward light, a modern city or greenery hint, momentum and progress (NO legible charts or numbers)",
-    mood: "optimistic, forward-looking, growth",
-  },
-  {
-    value: "entrepreneur_lifestyle",
-    label: "Entrepreneur Lifestyle",
-    photoStyle:
-      "an aspirational Indian entrepreneur lifestyle scene — a modern professional in a stylish workspace or cafe with a laptop, relaxed confidence, contemporary and lifestyle-driven",
-    mood: "aspirational, modern, confident",
-  },
-  {
-    value: "startup_workspace",
-    label: "Startup Workspace",
-    photoStyle:
-      "an energetic Indian startup workspace — a young diverse team in a bright co-working space, casual-smart attire, collaborative energy, plants and natural light",
-    mood: "energetic, youthful, dynamic",
-  },
-  {
-    value: "family_home",
-    label: "Family & Home",
-    photoStyle:
-      "a warm Indian family home-ownership scene — a happy family outside or inside a modern home, genuine warmth, soft golden-hour light, aspirational and emotional",
-    mood: "warm, emotional, aspirational",
-  },
-  {
-    value: "real_estate_premium",
-    label: "Premium Real Estate",
-    photoStyle:
-      "a premium real-estate aesthetic — a modern upscale Indian home or apartment exterior/interior, elegant architecture, clean lines, bright inviting light, aspirational property",
-    mood: "premium, aspirational, elegant",
-  },
-  {
-    value: "executive_portrait",
-    label: "Executive Portrait",
-    photoStyle:
-      "a striking executive portrait — a single confident Indian business leader, shallow depth of field, professional studio-style lighting, authoritative and credible",
-    mood: "authoritative, credible, personal",
-  },
-  {
-    value: "loan_consultation",
-    label: "Loan Consultation",
-    photoStyle:
-      "a focused loan-consultation scene — an advisor reviewing paperwork with an Indian business owner across a desk, trust and attention, organised professional setting",
-    mood: "trustworthy, attentive, professional",
+    camera: "environmental portrait, 35mm",
+    lighting: "warm uplifting natural light",
+    composition: "owner in context of their thriving space",
   },
   {
     value: "growth_journey",
     label: "Growth Journey",
+    family: "success",
     photoStyle:
-      "a cinematic journey-of-growth visual — an Indian professional walking confidently through a modern business district, sense of direction and progress, wide aspirational framing",
+      "a cinematic journey-of-growth visual — an Indian professional walking purposefully through a modern business district, momentum and direction, wide aspirational framing",
     mood: "ambitious, progressive, cinematic",
+    camera: "tracking wide shot, 35mm, subject mid-stride",
+    lighting: "backlit early-morning glow",
+    composition: "subject small against an expansive city path",
   },
+  {
+    value: "award_recognition",
+    label: "Award & Recognition",
+    family: "success",
+    photoStyle:
+      "a celebratory recognition moment — an Indian professional receiving applause or holding a trophy/certificate at a modern event, achievement and pride (no legible text on award)",
+    mood: "celebratory, proud, prestigious",
+    camera: "medium shot with soft crowd bokeh, 50mm",
+    lighting: "warm stage lighting with sparkle bokeh",
+    composition: "subject centred-left, glowing stage behind",
+  },
+
+  // ── Illustration & 3D ───────────────────────────────────────────────
+  {
+    value: "flat_illustration",
+    label: "Flat Illustration",
+    family: "illustration",
+    photoStyle:
+      "a clean modern FLAT VECTOR ILLUSTRATION (not a photograph) — simple geometric shapes, friendly characters and finance icons (house, coins, growth arrow), bold navy-and-gold palette, generous flat colour areas",
+    mood: "friendly, clear, modern",
+    camera: "flat 2D illustration, no camera perspective",
+    lighting: "flat even illustrative shading",
+    composition: "central motif with wide flat colour base for text",
+  },
+  {
+    value: "isometric_banking",
+    label: "Isometric Banking",
+    family: "illustration",
+    photoStyle:
+      "a detailed ISOMETRIC ILLUSTRATION (not a photograph) — a miniature 3D isometric world of banking (buildings, coins, tiny people, growth charts) in navy, blue and gold, playful yet premium",
+    mood: "smart, playful, structured",
+    camera: "isometric 2.5D projection",
+    lighting: "soft ambient occlusion, clean edges",
+    composition: "isometric scene floating on a plain field",
+  },
+  {
+    value: "3d_financial_render",
+    label: "3D Financial Render",
+    family: "illustration",
+    photoStyle:
+      "a glossy 3D-RENDERED illustration (not a photograph) — sculpted 3D coins, a rising bar chart, a stylised house or shield, soft-body materials, navy and gold, premium studio render",
+    mood: "premium, modern, tactile",
+    camera: "3D render, gentle three-quarter angle",
+    lighting: "soft studio HDRI with glossy reflections",
+    composition: "hero 3D objects clustered, clean base for text",
+  },
+  {
+    value: "line_art_finance",
+    label: "Elegant Line Art",
+    family: "illustration",
+    photoStyle:
+      "an elegant thin-line ILLUSTRATION (not a photograph) — minimalist gold line-art of finance motifs on a deep navy field, refined and editorial, lots of empty space",
+    mood: "refined, minimal, elegant",
+    camera: "flat line illustration",
+    lighting: "n/a — flat gold lines on navy",
+    composition: "small line motif top area, vast calm space below",
+  },
+
+  // ── Data & Infographic ──────────────────────────────────────────────
+  {
+    value: "professional_infographic",
+    label: "Professional Infographic",
+    family: "data_viz",
+    photoStyle:
+      "a clean editorial backdrop suited for an infographic overlay — a calm gradient or a soft desk-flatlay of business tools, plenty of quiet space for graphics, NO legible text or charts baked in",
+    mood: "informative, structured, clear",
+    camera: "top-down flatlay, 50mm",
+    lighting: "even soft light, no harsh shadows",
+    composition: "objects to the edges, empty centre for graphics",
+  },
+  {
+    value: "financial_growth_dashboard",
+    label: "Growth Dashboard",
+    family: "data_viz",
+    photoStyle:
+      "a sleek abstract financial-growth visual — softly glowing upward-trending graph forms and geometric data shapes in navy and gold (ABSTRACT, no legible numbers or labels)",
+    mood: "optimistic, data-driven, upward",
+    camera: "abstract graphic composition",
+    lighting: "soft glowing gradients",
+    composition: "rising motif upper-right, calm dark base",
+  },
+  {
+    value: "financial_growth",
+    label: "Financial Growth",
+    family: "data_viz",
+    photoStyle:
+      "a subtle visual metaphor for financial growth — an Indian professional looking forward optimistically with a soft upward light and a hint of city or greenery, momentum and progress (NO legible charts or numbers)",
+    mood: "optimistic, forward-looking, growth",
+    camera: "medium shot looking past the subject, 50mm",
+    lighting: "soft upward-directed light",
+    composition: "subject lower-left gazing into open space",
+  },
+
+  // ── Editorial & Print ───────────────────────────────────────────────
+  {
+    value: "magazine_cover",
+    label: "Magazine Cover",
+    family: "editorial",
+    photoStyle:
+      "a high-fashion business MAGAZINE COVER aesthetic — a bold editorial portrait of an Indian professional with striking styling and strong colour blocking, glossy and premium (leave clean margins, NO magazine text)",
+    mood: "bold, editorial, premium",
+    camera: "editorial portrait, 85mm",
+    lighting: "dramatic magazine studio lighting",
+    composition: "subject strong to one side, bold colour field",
+  },
+  {
+    value: "newspaper_editorial",
+    label: "Newspaper Editorial",
+    family: "editorial",
+    photoStyle:
+      "a documentary NEWSPAPER-EDITORIAL photograph — authentic reportage of Indian business life (a market trader, a shop owner at work), honest and grounded, natural imperfection",
+    mood: "authentic, grounded, honest",
+    camera: "reportage medium shot, 35mm",
+    lighting: "available natural light, real shadows",
+    composition: "candid framing, storytelling context",
+  },
+  {
+    value: "annual_report",
+    label: "Annual Report Style",
+    family: "editorial",
+    photoStyle:
+      "a refined ANNUAL-REPORT aesthetic — a calm, confident corporate photograph with lots of white space and understated elegance, the kind used in a premium yearly report",
+    mood: "credible, understated, premium",
+    camera: "clean medium shot, 50mm",
+    lighting: "soft even corporate light",
+    composition: "subject to one edge, expansive negative space",
+  },
+
+  // ── Industry & MSME ─────────────────────────────────────────────────
+  {
+    value: "manufacturing_industry",
+    label: "Manufacturing Industry",
+    family: "industry",
+    photoStyle:
+      "an industrial MSME manufacturing scene — an Indian factory floor with machinery and a proud worker or owner, productive and real, blue-collar credibility",
+    mood: "productive, credible, real",
+    camera: "wide industrial shot, 28mm",
+    lighting: "mixed industrial light with warm accents",
+    composition: "machinery leading lines, figure as focal point",
+  },
+  {
+    value: "msme_growth",
+    label: "MSME Growth",
+    family: "industry",
+    photoStyle:
+      "a thriving small-business scene — a bustling Indian retail shop, warehouse or trading counter doing brisk business, everyday enterprise and growth",
+    mood: "busy, thriving, everyday",
+    camera: "environmental wide-medium, 35mm",
+    lighting: "natural shopfront daylight",
+    composition: "active scene, calm foreground counter",
+  },
+  {
+    value: "agriculture_finance",
+    label: "Agriculture Finance",
+    family: "industry",
+    photoStyle:
+      "an agricultural finance scene — an Indian farmer in green fields or with a tractor, warm earthy tones, dignity of rural enterprise (NO office, NO suits)",
+    mood: "earthy, hopeful, hard-working",
+    camera: "wide golden-field shot, 35mm",
+    lighting: "warm low-sun golden light",
+    composition: "farmer offset, big open sky and fields",
+  },
+  {
+    value: "factory_visit",
+    label: "Factory Visit",
+    family: "industry",
+    photoStyle:
+      "a business-expansion factory-visit scene — professionals touring a modern warehouse or plant, growth and capacity, hard-hats optional, purposeful walkthrough",
+    mood: "expanding, purposeful, industrial",
+    camera: "tracking wide shot, 28mm",
+    lighting: "bright warehouse skylights",
+    composition: "figures mid-space, tall racking framing",
+  },
+
+  // ── Professional Niches ─────────────────────────────────────────────
+  {
+    value: "doctor_loan",
+    label: "Doctor / Clinic",
+    family: "niche",
+    photoStyle:
+      "a professional healthcare scene for a doctor-loan audience — a confident Indian doctor in a modern clinic or hospital corridor, clean clinical whites with brand-blue accents",
+    mood: "trustworthy, clean, professional",
+    camera: "medium environmental portrait, 50mm",
+    lighting: "bright clean clinical daylight",
+    composition: "doctor offset, calm corridor depth behind",
+  },
+  {
+    value: "ca_office",
+    label: "CA / Finance Office",
+    family: "niche",
+    photoStyle:
+      "a chartered-accountant office scene — an Indian CA at a tidy desk with ledgers, calculator and laptop (no legible numbers), precise and credible expertise",
+    mood: "precise, expert, credible",
+    camera: "medium desk shot, 50mm",
+    lighting: "warm focused desk lamp plus daylight",
+    composition: "desk tools foreground, professional behind",
+  },
+  {
+    value: "legal_office",
+    label: "Lawyer / Legal Office",
+    family: "niche",
+    photoStyle:
+      "a refined legal-professional scene — an Indian lawyer in a wood-panelled office with law books, dignified and authoritative, classic and trustworthy",
+    mood: "authoritative, dignified, classic",
+    camera: "medium portrait, 50mm",
+    lighting: "warm library lamp light",
+    composition: "bookshelf backdrop, subject to one side",
+  },
+  {
+    value: "education_loan",
+    label: "Education Loan",
+    family: "niche",
+    photoStyle:
+      "an aspirational education scene — a hopeful Indian student on a modern campus or with books and a laptop, bright future and ambition, youthful and optimistic",
+    mood: "hopeful, youthful, ambitious",
+    camera: "medium campus shot, 35mm",
+    lighting: "bright optimistic daylight",
+    composition: "student offset, airy campus depth",
+  },
+
+  // ── Product & Asset ─────────────────────────────────────────────────
+  {
+    value: "gold_loan",
+    label: "Gold Loan",
+    family: "product",
+    photoStyle:
+      "a premium gold-loan product visual — elegant Indian gold jewellery and coins arranged on a rich dark surface, warm reflective gold, luxurious macro still-life (NO people)",
+    mood: "premium, warm, valuable",
+    camera: "macro still-life, 100mm, tight focus",
+    lighting: "warm directional light glinting off gold",
+    composition: "gold clustered to one side, dark calm space",
+  },
+  {
+    value: "vehicle_finance",
+    label: "Vehicle Finance",
+    family: "product",
+    photoStyle:
+      "a sleek vehicle-finance visual — a shiny new car (or commercial vehicle) in a clean modern setting, aspirational ownership, glossy automotive photography (NO people)",
+    mood: "aspirational, sleek, exciting",
+    camera: "three-quarter hero automotive shot, 35mm",
+    lighting: "studio softbox reflections along the body",
+    composition: "vehicle angled across frame, clean floor below",
+  },
+  {
+    value: "documents_ready",
+    label: "Paperwork Ready",
+    family: "product",
+    photoStyle:
+      "a calm still-life of loan readiness — neatly organised documents, a pen, glasses and a coffee cup on a clean desk, order and preparation (NO legible text on papers, NO people)",
+    mood: "organised, ready, calm",
+    camera: "top-down flatlay, 50mm",
+    lighting: "soft even overhead light",
+    composition: "items arranged to edges, clear centre space",
+  },
+
+  // ── Fintech & Digital ───────────────────────────────────────────────
+  {
+    value: "digital_banking",
+    label: "Digital Banking",
+    family: "fintech",
+    photoStyle:
+      "a modern digital-banking scene — hands holding a smartphone with a soft glowing finance app (no legible UI), sleek and effortless, contemporary fintech feel",
+    mood: "effortless, modern, sleek",
+    camera: "close product shot on the phone, 50mm",
+    lighting: "cool screen glow with soft key light",
+    composition: "phone hero centre-right, blurred modern backdrop",
+  },
+  {
+    value: "ai_finance",
+    label: "AI Finance",
+    family: "fintech",
+    photoStyle:
+      "an abstract AI-finance concept — glowing neural network lines, particles and geometric data forms in navy and gold, futuristic and intelligent (ABSTRACT, no text)",
+    mood: "intelligent, futuristic, premium",
+    camera: "abstract 3D concept composition",
+    lighting: "glowing volumetric light through particles",
+    composition: "energy converging off-centre, calm dark base",
+  },
+  {
+    value: "glassmorphism_fintech",
+    label: "Glassmorphism Fintech",
+    family: "fintech",
+    photoStyle:
+      "a premium GLASSMORPHISM design visual — frosted translucent glass cards and finance icons floating over a navy-to-blue gradient with soft gold glow, sleek modern UI-inspired art (no legible text)",
+    mood: "sleek, premium, modern",
+    camera: "flat layered graphic composition",
+    lighting: "soft blurred backlight through frosted glass",
+    composition: "floating glass panels upper area, clean base",
+  },
+
+  // ── Minimal & Studio ────────────────────────────────────────────────
+  {
+    value: "clean_minimal_white",
+    label: "Clean Minimal White",
+    family: "minimal",
+    photoStyle:
+      "a clean minimal high-key composition — soft white and light-grey palette, a single simple subject, lots of negative space, airy and uncluttered",
+    mood: "minimal, clear, calm",
+    camera: "simple centred product/portrait, 50mm",
+    lighting: "bright high-key even light, gentle shadows",
+    composition: "small subject, vast white breathing room",
+  },
+  {
+    value: "minimal_object_hero",
+    label: "Minimal Object Hero",
+    family: "minimal",
+    photoStyle:
+      "a minimalist single-object hero — one meaningful finance object (a house key, a coin stack, a tiny model house) on a plain pastel or navy studio background, bold simplicity",
+    mood: "bold, simple, iconic",
+    camera: "clean studio still-life, 85mm",
+    lighting: "single soft key with a long clean shadow",
+    composition: "object off-centre, huge empty field around it",
+  },
+
+  // ── Luxury Themes ───────────────────────────────────────────────────
+  {
+    value: "dark_luxury",
+    label: "Dark Luxury",
+    family: "luxury",
+    photoStyle:
+      "a dark luxury editorial mood — deep charcoal and navy tones with warm gold rim lighting, a distinguished Indian professional or refined still-life, cinematic low-key and exclusive",
+    mood: "luxurious, exclusive, elegant",
+    camera: "cinematic medium shot, 50mm",
+    lighting: "low-key with warm gold rim light",
+    composition: "subject emerging from shadow, dark calm base",
+  },
+  {
+    value: "gold_premium_theme",
+    label: "Gold Premium Theme",
+    family: "luxury",
+    photoStyle:
+      "an opulent gold-premium abstract — flowing gold textures, silk and light on a deep navy field, rich and celebratory luxury (ABSTRACT, no people, no text)",
+    mood: "opulent, celebratory, premium",
+    camera: "abstract macro texture composition",
+    lighting: "warm glancing light across gold texture",
+    composition: "gold sweeps through upper frame, calm below",
+  },
+
+  // ── Celebration & Festive ───────────────────────────────────────────
   {
     value: "festive_celebration",
     label: "Festive Celebration",
+    family: "celebration",
     photoStyle:
-      "a tasteful Indian festive celebration mood — warm diyas, marigold and gold tones, a joyful family or professional moment, elegant festive lighting (subtle, premium, not cluttered)",
+      "a tasteful Indian festive celebration mood — warm diyas, marigold and gold tones, a joyful family or professional moment, elegant festive lighting (subtle and premium, not cluttered)",
     mood: "festive, warm, celebratory",
+    camera: "warm medium shot, 50mm",
+    lighting: "glowing diya bokeh and warm highlights",
+    composition: "celebration to one side, soft festive bokeh",
   },
+  {
+    value: "milestone_celebration",
+    label: "Milestone Celebration",
+    family: "celebration",
+    photoStyle:
+      "a corporate milestone celebration — a professional Indian team celebrating an achievement together, confetti or a toast, pride and momentum",
+    mood: "celebratory, proud, energetic",
+    camera: "candid wide-medium, 35mm",
+    lighting: "bright joyful light with sparkle",
+    composition: "group mid-frame, energy rising upward",
+  },
+
+  // ── Trust & Security ────────────────────────────────────────────────
   {
     value: "trust_security",
     label: "Trust & Security",
+    family: "trust",
     photoStyle:
-      "a calm trust-and-security visual — reassuring hands, a protective gesture or steady handshake, soft blue tones, dependable and secure feeling, understated and premium",
+      "a calm trust-and-security visual — reassuring hands, a protective gesture or a steady handshake, soft blue tones, dependable and premium, understated",
     mood: "secure, dependable, calm",
+    camera: "close gesture-led shot, 50mm",
+    lighting: "soft cool even light",
+    composition: "hands/gesture centred, quiet space around",
   },
   {
-    value: "bold_promotional",
-    label: "Bold Promotional",
+    value: "shield_protection",
+    label: "Shield & Protection",
+    family: "trust",
     photoStyle:
-      "a bold high-impact promotional composition — a striking single subject with strong directional lighting and rich brand-navy/gold contrast, punchy and attention-grabbing (still photorealistic, no text)",
-    mood: "bold, high-energy, promotional",
-  },
-  {
-    value: "professional_team",
-    label: "Professional Team",
-    photoStyle:
-      "a diverse professional Indian team portrait — a confident group in a modern office, unified and approachable, natural corporate light, culture and credibility",
-    mood: "unified, approachable, credible",
+      "an abstract protection concept — a softly glowing shield or umbrella motif over a navy gradient with gold accents, safety and reliability (ABSTRACT, no text)",
+    mood: "safe, reliable, reassuring",
+    camera: "abstract 3D icon composition",
+    lighting: "soft glow radiating from the motif",
+    composition: "shield motif upper-centre, calm base for text",
   },
 ];
 
@@ -177,3 +757,35 @@ export function conceptByValue(value: string | undefined | null): CreativeConcep
 export const CONCEPT_LABEL: Record<string, string> = Object.fromEntries(
   CREATIVE_CONCEPTS.map((c) => [c.value, c.label]),
 );
+
+/**
+ * Compose the full art-direction block for a concept — the Creative Director's
+ * complete "thought" for this specific creative. Fed into the photo brief so the
+ * image commits to a distinct style, camera, lighting and composition.
+ */
+export function buildConceptDirection(c: CreativeConcept): string {
+  return [
+    c.photoStyle,
+    c.camera ? `Camera & framing: ${c.camera}.` : "",
+    c.lighting ? `Lighting: ${c.lighting}.` : "",
+    c.composition ? `Composition & hierarchy: ${c.composition}.` : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
+export type ConceptMedium = "photo" | "illustration" | "abstract";
+
+/**
+ * Which visual medium a concept renders as. Illustration / abstract concepts
+ * must NOT be constrained to "photograph only", so the photo brief adapts its
+ * rules. Derived from the authored art-direction wording.
+ */
+export function conceptMedium(c: CreativeConcept | undefined | null): ConceptMedium {
+  if (!c) return "photo";
+  const s = c.photoStyle.toLowerCase();
+  if (s.includes("illustration") || s.includes("glassmorphism")) return "illustration";
+  if (s.includes("abstract")) return "abstract";
+  return "photo";
+}
+

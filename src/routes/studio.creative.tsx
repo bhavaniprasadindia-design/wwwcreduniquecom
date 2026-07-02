@@ -49,7 +49,7 @@ import {
 } from "@/lib/studio/creative/report";
 import { creativeFilename, PLATFORM_OUTPUTS, type PublishingPackage } from "@/lib/studio/creative/formats";
 import { planCampaign, type CampaignPlan } from "@/lib/studio/creative/brief.functions";
-import { CREATIVE_CONCEPTS } from "@/lib/studio/creative/concepts";
+import { CREATIVE_CONCEPTS, CONCEPT_FAMILIES } from "@/lib/studio/creative/concepts";
 import { ShieldCheck, ImageOff, Layers, AlertTriangle } from "lucide-react";
 import { StudioPageHeader } from "@/components/studio/StudioPageHeader";
 import { StudioNextStep } from "@/components/studio/StudioNextStep";
@@ -585,6 +585,11 @@ function CreativeStudioPage() {
     let ok = 0;
     for (let i = 0; i < plan.concepts.length; i++) {
       const c = plan.concepts[i];
+      // No-Repeat Rule: tell the engine which other concepts share this campaign
+      // so each creative is art-directed to look nothing like its siblings.
+      const siblings = plan.concepts
+        .filter((_, idx) => idx !== i)
+        .map((pc) => pc.label);
       try {
         await genFn({
           data: {
@@ -596,6 +601,7 @@ function CreativeStudioPage() {
             platforms: plan.platforms as never,
             concept: c.value,
             concept_label: c.label,
+            sibling_concepts: siblings,
             campaign_group: campaignGroup,
             campaign_name: plan.campaignName,
             post_id: activePostId || undefined,
@@ -1025,26 +1031,43 @@ function CreativeStudioPage() {
 
           <div className="space-y-2">
             <Label className="text-sm">
-              Creative concepts{" "}
+              Creative Style Library{" "}
               <span className="text-muted-foreground">({plan.concepts.length} selected)</span>
             </Label>
-            <div className="flex flex-wrap gap-2">
-              {CREATIVE_CONCEPTS.map((c) => {
-                const active = plan.concepts.some((pc) => pc.value === c.value);
+            <p className="text-xs text-muted-foreground">
+              Pick styles from <span className="text-foreground">different families</span> so every
+              creative feels art-directed by a different agency (the No-Repeat Rule).
+            </p>
+            <div className="max-h-72 space-y-3 overflow-y-auto rounded-lg border border-border bg-muted/20 p-3">
+              {Object.entries(CONCEPT_FAMILIES).map(([fam, famLabel]) => {
+                const items = CREATIVE_CONCEPTS.filter((c) => c.family === fam);
+                if (items.length === 0) return null;
                 return (
-                  <button
-                    key={c.value}
-                    type="button"
-                    onClick={() => togglePlanConcept(c.value, c.label)}
-                    disabled={campaignRunning}
-                    className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
-                      active
-                        ? "border-primary bg-primary text-primary-foreground"
-                        : "border-border bg-background text-muted-foreground hover:border-primary/50 hover:text-foreground"
-                    } disabled:opacity-50`}
-                  >
-                    {c.label}
-                  </button>
+                  <div key={fam} className="space-y-1.5">
+                    <div className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                      {famLabel}
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {items.map((c) => {
+                        const active = plan.concepts.some((pc) => pc.value === c.value);
+                        return (
+                          <button
+                            key={c.value}
+                            type="button"
+                            onClick={() => togglePlanConcept(c.value, c.label)}
+                            disabled={campaignRunning}
+                            className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
+                              active
+                                ? "border-primary bg-primary text-primary-foreground"
+                                : "border-border bg-background text-muted-foreground hover:border-primary/50 hover:text-foreground"
+                            } disabled:opacity-50`}
+                          >
+                            {c.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
                 );
               })}
             </div>
