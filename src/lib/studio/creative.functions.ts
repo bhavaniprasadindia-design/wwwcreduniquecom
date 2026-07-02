@@ -388,9 +388,7 @@ export const generateCreative = createServerFn({ method: "POST" })
         ? vb.model
         : modelForMedium(routeMedium);
 
-    // Learning loop — feed lessons from the Director's recent approvals and
-    // rejections into the prompt so future creatives avoid repeat mistakes.
-    const lessons = await loadDirectorLessons(supabase);
+
 
     const { applyBrandLogo } = await import("./creative/overlay.server");
     const { reviewCreative } = await import("./creative/review.server");
