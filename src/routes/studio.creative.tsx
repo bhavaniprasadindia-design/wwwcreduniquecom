@@ -44,6 +44,7 @@ import {
 } from "@/lib/studio/brand";
 import {
   DIRECTOR_STATUS,
+  FAILURE_CATEGORY_LABEL,
   isLibraryReady,
   needsAttention,
 } from "@/lib/studio/creative/report";
