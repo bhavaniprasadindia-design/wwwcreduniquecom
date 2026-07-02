@@ -1845,6 +1845,16 @@ function CreativeStudioPage() {
                         Regenerate
                       </Button>
                       <Button
+                        variant="outline"
+                        size="sm"
+                        className="h-8 px-2 text-xs"
+                        disabled={busy || !asset.url}
+                        onClick={() => void onDownload(asset)}
+                      >
+                        <Download className="mr-1 h-3.5 w-3.5" />
+                        Download
+                      </Button>
+                      <Button
                         variant="ghost"
                         size="sm"
                         className="h-8 px-2 text-xs text-destructive hover:text-destructive"
