@@ -99,7 +99,26 @@ export interface DirectorReport {
     platform: boolean;
   };
   reviewed_at: string;
+  /**
+   * Normalised primary failure category when the creative was held, e.g.
+   * "chrome_color" (Tier-1 UI colour — a code bug), "photo_tone" (Tier-2 photo
+   * tone off-brand — regenerate), "logo_overlap", "copy", etc. Empty/absent
+   * when approved. Drives the batch guardrail and diagnosable held reasons.
+   */
+  failure_category?: string;
 }
+
+/** Human-readable label for a Director failure category. */
+export const FAILURE_CATEGORY_LABEL: Record<string, string> = {
+  chrome_color: "CTA / logo / panel colour mismatch — template code issue",
+  photo_tone: "Generated image tone outside brand range — regenerate",
+  logo_overlap: "Logo overlaps text or subject",
+  copy: "Copy / wording problem",
+  layout: "Layout / spacing problem",
+  compliance: "Compliance / positioning problem",
+  brief: "Doesn't match the brief",
+  other: "Other quality issue",
+};
 
 export function scoreColor(score: number): string {
   if (score >= DIRECTOR_PASS_THRESHOLD) return "text-emerald-600";

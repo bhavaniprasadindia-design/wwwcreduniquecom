@@ -10,6 +10,7 @@ import {
   CRITERION_LABEL,
   DIRECTOR_PASS_THRESHOLD,
   DIRECTOR_STATUS,
+  FAILURE_CATEGORY_LABEL,
   scoreColor,
   type DirectorReport,
   type ReviewCriterion,
@@ -84,6 +85,12 @@ export function DirectorApprovalPanel({
         <CollapsibleContent className="mt-2 space-y-2">
           {report ? (
             <>
+              {report.failure_category && (
+                <div className="rounded bg-red-100/70 px-2 py-1 text-[10px] font-medium text-red-800">
+                  Why it was held:{" "}
+                  {FAILURE_CATEGORY_LABEL[report.failure_category] ?? report.failure_category}
+                </div>
+              )}
               {criteriaEntries.length > 0 && (
                 <div className="grid grid-cols-2 gap-x-3 gap-y-0.5">
                   {criteriaEntries.map(([k, v]) => (
