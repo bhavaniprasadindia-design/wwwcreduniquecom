@@ -127,7 +127,85 @@ function prettyBytes(n: number | null) {
   return `${(n / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-function CreativeStudioPage() {
+// Friendly platform labels used for on-screen chips and ZIP folder file names.
+const PLATFORM_NICE: Record<string, string> = {
+  instagram_post: "Instagram Feed",
+  instagram_story: "Instagram Story",
+  facebook_post: "Facebook Post",
+  linkedin_post: "LinkedIn Post",
+  youtube_thumbnail: "YouTube Thumbnail",
+  whatsapp_status: "WhatsApp Status",
+  pinterest_pin: "Pinterest Pin",
+};
+function platformNice(v: string | null | undefined): string {
+  return v && PLATFORM_NICE[v] ? PLATFORM_NICE[v] : v ? v : "Creative";
+}
+
+/** Human, self-explanatory example briefs shown under the Creative Brief box. */
+const EXAMPLE_BRIEFS = [
+  "Generate a Home Loan awareness campaign targeting salaried IT professionals in Hyderabad. Premium, trustworthy, blue & gold. For Instagram, Facebook, LinkedIn and WhatsApp.",
+  "Create a Referral Partner recruitment campaign for Chartered Accountants, builders and financial consultants — recurring income and long-term partnership.",
+  "Design a Diwali Home Loan offer campaign — festive, warm, premium. Instagram, WhatsApp and Facebook.",
+  "Create a customer success story campaign for an MSME owner who grew their business with our guidance.",
+];
+
+/** Nice file name for a creative inside a campaign ZIP folder. */
+function zipFileName(asset: AssetWithUrl): string {
+  const ext = creativeFilename(asset).split(".").pop() || "png";
+  const platform = platformNice(asset.metadata?.platform);
+  const size = asset.width && asset.height ? ` ${asset.width}x${asset.height}` : "";
+  return `${platform}${size}.${ext}`;
+}
+
+function buildCaptionsTxt(pkg: PublishingPackage): string {
+  return [
+    `TITLE:\n${pkg.title}`,
+    `CAPTION:\n${pkg.caption}`,
+    `ALT TEXT:\n${pkg.alt_text}`,
+    pkg.youtube_thumbnail_title ? `YOUTUBE TITLE:\n${pkg.youtube_thumbnail_title}` : "",
+    pkg.pinterest_title ? `PINTEREST TITLE:\n${pkg.pinterest_title}` : "",
+    pkg.pinterest_description ? `PINTEREST DESCRIPTION:\n${pkg.pinterest_description}` : "",
+    `SUGGESTED PUBLISH TIME:\n${pkg.suggested_publish_time}`,
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+}
+
+function buildHashtagsTxt(pkg: PublishingPackage): string {
+  const lines = Object.entries(pkg.hashtags || {}).map(
+    ([p, tags]) => `${platformNice(p)}:\n${(tags || []).join(" ")}`,
+  );
+  return lines.length ? lines.join("\n\n") : "";
+}
+
+function buildCampaignSummary(name: string, concepts: Map<string, AssetWithUrl[]>): string {
+  const conceptNames = [...concepts.keys()];
+  const platforms = new Set<string>();
+  let firstPkg: PublishingPackage | undefined;
+  for (const rows of concepts.values()) {
+    for (const r of rows) {
+      if (r.metadata?.platform) platforms.add(platformNice(r.metadata.platform));
+      if (!firstPkg && r.metadata?.publishing_package) firstPkg = r.metadata.publishing_package;
+    }
+  }
+  return [
+    `CredUnique Campaign: ${name}`,
+    ``,
+    `Concepts (${conceptNames.length}):`,
+    ...conceptNames.map((c) => `  - ${c}`),
+    ``,
+    `Platforms: ${[...platforms].join(", ")}`,
+    firstPkg?.cta ? `\nPrimary CTA: ${firstPkg.cta}` : "",
+    ``,
+    `Generated: ${new Date().toLocaleString()}`,
+    ``,
+    `Brand: CredUnique — Strategic Loan Guidance, Business Banking & Financial Advisory.`,
+  ]
+    .filter((l) => l !== undefined)
+    .join("\n");
+}
+
+
   const search = useSearch({ from: "/studio/creative" });
   const genFn = useServerFn(generateCreative);
   const brandFn = useServerFn(getBrandProfile);
