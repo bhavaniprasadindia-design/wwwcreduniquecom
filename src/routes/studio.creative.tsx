@@ -205,6 +205,9 @@ function buildCampaignSummary(name: string, concepts: Map<string, AssetWithUrl[]
     .join("\n");
 }
 
+function CreativeStudioPage() {
+
+
 
   const search = useSearch({ from: "/studio/creative" });
   const genFn = useServerFn(generateCreative);
