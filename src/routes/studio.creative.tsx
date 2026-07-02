@@ -810,9 +810,74 @@ function CreativeStudioPage() {
     }
   };
 
+  // Campaign ZIP: organized folders per concept, with captions/hashtags/cta
+  // text files and a campaign_summary.txt at the root.
+  const downloadCampaignZip = async (
+    name: string,
+    concepts: Map<string, AssetWithUrl[]>,
+  ) => {
+    setZipping(true);
+    const t = toast.loading(`Preparing "${name}" campaign…`);
+    try {
+      const zip = new JSZip();
+      const root = zip.folder(`${name} Campaign`) ?? zip;
+      let added = 0;
+      for (const [conceptName, rows] of concepts) {
+        const folder = root.folder(conceptName) ?? root;
+        const used = new Map<string, number>();
+        for (const asset of rows) {
+          if (!asset.url) continue;
+          try {
+            const res = await fetch(asset.url);
+            if (!res.ok) continue;
+            const blob = await res.blob();
+            let fname = zipFileName(asset);
+            if (used.has(fname)) {
+              const n = used.get(fname)! + 1;
+              used.set(fname, n);
+              const dot = fname.lastIndexOf(".");
+              fname = dot > 0 ? `${fname.slice(0, dot)}_${n}${fname.slice(dot)}` : `${fname}_${n}`;
+            } else {
+              used.set(fname, 1);
+            }
+            folder.file(fname, blob);
+            added += 1;
+          } catch {
+            /* skip one bad file, keep the rest */
+          }
+        }
+        const pkg = rows.find((r) => r.metadata?.publishing_package)?.metadata
+          ?.publishing_package;
+        if (pkg) {
+          folder.file("captions.txt", buildCaptionsTxt(pkg));
+          const tags = buildHashtagsTxt(pkg);
+          if (tags) folder.file("hashtags.txt", tags);
+          if (pkg.cta) folder.file("cta.txt", pkg.cta);
+        }
+      }
+      if (added === 0) {
+        toast.error("Nothing to download yet.", { id: t });
+        return;
+      }
+      root.file("campaign_summary.txt", buildCampaignSummary(name, concepts));
+      const out = await zip.generateAsync({ type: "blob" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(out);
+      const safe = name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+      a.download = `credunique_${safe || "campaign"}.zip`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      toast.success(`Downloaded "${name}" campaign (${added} files)`, { id: t });
+    } catch {
+      toast.error("Campaign download failed", { id: t });
+    } finally {
+      setZipping(false);
+    }
+  };
 
   return (
     <div className="space-y-6">
+
       <StudioPageHeader
         title="Creative Studio"
         description="Generate on-brand CredUnique creatives or upload Canva exports, then link them to a content draft so the whole marketing package — text + visuals — moves through review and publishing together."
