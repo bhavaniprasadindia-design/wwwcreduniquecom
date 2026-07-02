@@ -117,6 +117,18 @@ function safeParse(text: string): CreativeReview | null {
       !logoOverlap &&
       (typeof raw.pass === "boolean" ? raw.pass : score >= DIRECTOR_PASS_THRESHOLD);
 
+    // Normalise the model's failure category. Logo overlap always wins as the
+    // category; otherwise trust the model's slug when it's one we recognise.
+    let failureCategory = "";
+    if (!pass) {
+      const raw2 = typeof raw.failureCategory === "string" ? raw.failureCategory.trim().toLowerCase() : "";
+      failureCategory = logoOverlap
+        ? "logo_overlap"
+        : FAILURE_CATEGORIES.has(raw2)
+          ? raw2
+          : "other";
+    }
+
     return {
       pass,
       score,
@@ -125,6 +137,7 @@ function safeParse(text: string): CreativeReview | null {
       issues: Array.isArray(raw.issues) ? raw.issues.map(String).slice(0, 10) : [],
       reasons: Array.isArray(raw.reasons) ? raw.reasons.map(String).slice(0, 8) : [],
       corrections: typeof raw.corrections === "string" ? raw.corrections.slice(0, 700) : "",
+      failureCategory,
     };
   } catch {
     return null;
