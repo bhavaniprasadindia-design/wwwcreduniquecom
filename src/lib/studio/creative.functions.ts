@@ -22,6 +22,16 @@ import {
 import type { HeroCopy } from "./creative/render.server";
 import { objectiveByValue } from "./creative/objectives";
 import { conceptByValue, buildConceptDirection, conceptMedium } from "./creative/concepts";
+import { modelForMedium } from "./creative/art-director.functions";
+
+/** Image models permitted for medium→model routing (allowlist-guarded). */
+const ALLOWED_IMAGE_MODELS = new Set<string>([
+  "openai/gpt-image-2",
+  "openai/gpt-image-1-mini",
+  "google/gemini-3-pro-image",
+  "google/gemini-3.1-flash-image",
+  "google/gemini-2.5-flash-image",
+]);
 
 type StudioSupabase = SupabaseClient<Database>;
 
@@ -283,6 +293,25 @@ const GenerateInput = z.object({
   campaign_name: z.string().trim().max(80).optional(),
   post_id: z.string().uuid().optional(),
   replace_asset_id: z.string().uuid().optional(),
+  /**
+   * Divergence-checked Art Director shot brief for this concept
+   * (art-director.functions.ts). When present it overrides the static concept
+   * direction with concrete art direction and routes the image to the model
+   * chosen for its medium. Omitted → engine behaves exactly as before.
+   */
+  visual_brief: z
+    .object({
+      subject: z.string().max(600).optional(),
+      setting: z.string().max(600).optional(),
+      composition: z.string().max(600).optional(),
+      camera: z.string().max(300).optional(),
+      lighting: z.string().max(300).optional(),
+      palette: z.string().max(300).optional(),
+      medium: z.enum(["photo", "illustration", "abstract"]).optional(),
+      archetype: z.string().max(60).optional(),
+      model: z.string().max(80).optional(),
+    })
+    .optional(),
 });
 
 export const generateCreative = createServerFn({ method: "POST" })
@@ -336,13 +365,26 @@ export const generateCreative = createServerFn({ method: "POST" })
     // within one campaign force distinct photos & copy so nothing feels cloned.
     const concept = conceptByValue(data.concept);
 
+    // Medium → model routing. The Art Director brief's medium is authoritative
+    // when present; otherwise fall back to the concept's own medium. Illustration
+    // / abstract concepts render on a different model (different visual prior) so
+    // a campaign can't collapse into "the same photoreal shot" every time.
+    const vb = data.visual_brief;
+    const routeMedium = vb?.medium ?? conceptMedium(concept);
+    const photoModel =
+      vb?.model && ALLOWED_IMAGE_MODELS.has(vb.model)
+        ? vb.model
+        : modelForMedium(routeMedium);
+
     // Learning loop — feed lessons from the Director's recent approvals and
     // rejections into the prompt so future creatives avoid repeat mistakes.
     const lessons = await loadDirectorLessons(supabase);
 
     const { applyBrandLogo } = await import("./creative/overlay.server");
     const { reviewCreative } = await import("./creative/review.server");
-    const { aiGenerateImageBytes } = await import("./ai-gateway.server");
+    const { aiGenerateImageBytes, aiGenerateImageBytesRouted } = await import(
+      "./ai-gateway.server"
+    );
     const { loadBrandFonts } = await import("./creative/fonts.server");
     const { renderHeroCreative } = await import("./creative/render.server");
     const { buildPhotoBrief } = await import("./creative/photo-brief");
@@ -420,13 +462,23 @@ export const generateCreative = createServerFn({ method: "POST" })
           objectiveSubject: objective.photoSubject,
           conceptStyle: concept ? buildConceptDirection(concept) : undefined,
           conceptLabel: concept?.label,
-          medium: conceptMedium(concept),
+          medium: routeMedium,
+          visualBrief: vb
+            ? {
+                subject: vb.subject,
+                setting: vb.setting,
+                composition: vb.composition,
+                camera: vb.camera,
+                lighting: vb.lighting,
+                palette: vb.palette,
+              }
+            : undefined,
           avoidStyles: data.sibling_concepts,
           photoFeedback,
         });
-        const photoBytes = await aiGenerateImageBytes({
+        const photoBytes = await aiGenerateImageBytesRouted({
           apiKey,
-          model: "openai/gpt-image-2",
+          model: photoModel,
           prompt: photoPrompt,
           size: heroFormat.aiSize,
           quality: "low",
@@ -591,6 +643,17 @@ export const generateCreative = createServerFn({ method: "POST" })
     }
     const masterAspect = targets[0]?.orientation ?? data.aspect;
     const conceptLabel = data.concept_label || concept?.label || null;
+    // Finalized, divergence-checked Art Director brief (with routed model &
+    // medium) persisted for audit/debug and future display.
+    const finalizedBrief = vb
+      ? {
+          ...vb,
+          concept: data.concept ?? null,
+          label: conceptLabel,
+          medium: routeMedium,
+          model: photoModel,
+        }
+      : null;
     const masterMeta = {
       variant_group: variantGroup,
       is_master: true,
@@ -601,6 +664,7 @@ export const generateCreative = createServerFn({ method: "POST" })
       campaign_group: data.campaign_group ?? null,
       campaign_name: data.campaign_name ?? null,
       concept: conceptLabel,
+      visual_brief: finalizedBrief,
     } as unknown as Database["public"]["Tables"]["studio_assets"]["Insert"]["metadata"];
 
     // Regenerate: replace an existing AI asset in place (keep its post link).
@@ -652,6 +716,8 @@ export const generateCreative = createServerFn({ method: "POST" })
         post_id: data.post_id ?? null,
         created_by: userId,
         metadata: masterMeta,
+        visual_brief: (finalizedBrief ??
+          null) as Database["public"]["Tables"]["studio_assets"]["Insert"]["visual_brief"],
         ...directorFields,
       })
       .select(ASSET_SELECT)
