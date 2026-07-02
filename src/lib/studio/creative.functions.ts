@@ -328,8 +328,28 @@ export const generateCreative = createServerFn({ method: "POST" })
     const apiKey = process.env.LOVABLE_API_KEY;
     if (!apiKey) throw new Error("AI is not configured (missing LOVABLE_API_KEY).");
 
-    // Brand lock: load the permanent CredUnique brand profile.
-    const brand = await loadBrandProfile(supabase, userId);
+    // These four reads are independent of one another, so a single Promise.all
+    // fires them concurrently instead of paying four sequential DB round-trips
+    // per creative: brand profile, brand-voice KB, campaign context, and the
+    // Director's learning-loop lessons.
+    const [brand, kbRes, campaignCtx, lessons] = await Promise.all([
+      // Brand lock: load the permanent CredUnique brand profile.
+      loadBrandProfile(supabase, userId),
+      // Light grounding in the brand-voice Knowledge Base.
+      supabase
+        .from("studio_knowledge_base")
+        .select("content")
+        .eq("is_active", true)
+        .eq("entry_type", "brand_voice")
+        .limit(3),
+      // Campaign context — when the creative is linked to a post that belongs
+      // to a campaign, the Director judges it against the real brief / audience
+      // / platform, not just the raw prompt.
+      loadCampaignContext(supabase, data.post_id),
+      // Learning loop — lessons from the Director's recent approvals and
+      // rejections, fed into the prompt so future creatives avoid repeats.
+      loadDirectorLessons(supabase),
+    ]);
 
     // Highest-priority rule: never let the AI invent the logo. The official
     // logo must exist before any creative can be generated.
@@ -344,14 +364,7 @@ export const generateCreative = createServerFn({ method: "POST" })
     const aspectValue = platform?.aspect ?? data.aspect;
     const aspect = CREATIVE_ASPECTS.find((a) => a.value === aspectValue) ?? CREATIVE_ASPECTS[0];
 
-    // Light grounding in the brand-voice Knowledge Base.
-    const { data: kb } = await supabase
-      .from("studio_knowledge_base")
-      .select("content")
-      .eq("is_active", true)
-      .eq("entry_type", "brand_voice")
-      .limit(3);
-    const brandVoice = (kb ?? []).map((e) => e.content).join(" ").slice(0, 600);
+    const brandVoice = (kbRes.data ?? []).map((e) => e.content).join(" ").slice(0, 600);
 
     // Campaign context — when the creative is linked to a post that belongs to
     // a campaign, the Director judges it against the real brief / audience /
