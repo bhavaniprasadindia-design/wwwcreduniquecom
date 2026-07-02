@@ -1014,6 +1014,72 @@ function CreativeStudioPage() {
     }
   };
 
+  // ---- Bulk actions for the "Needs attention" (held/unreviewed) section ------
+  // Held creatives are a separate pool from the Library, so they get their own
+  // select-all + bulk download/delete. Selections share the same `selectedIds`
+  // set (asset ids are unique), and each bar filters to its own pool, so the two
+  // sections never act on each other's items.
+  const selectedHeldAssets = useMemo(
+    () => heldAssets.filter((a) => selectedIds.has(a.id)),
+    [heldAssets, selectedIds],
+  );
+  const allHeldSelected =
+    heldAssets.length > 0 && selectedHeldAssets.length === heldAssets.length;
+
+  const toggleSelectAllHeld = () =>
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (allHeldSelected) {
+        for (const a of heldAssets) next.delete(a.id);
+      } else {
+        for (const a of heldAssets) next.add(a.id);
+      }
+      return next;
+    });
+
+  const downloadSelectedHeld = async () => {
+    if (selectedHeldAssets.length === 0) {
+      toast.error("Select at least one creative first.");
+      return;
+    }
+    await downloadZip(selectedHeldAssets, "credunique_held_creatives");
+  };
+
+  const deleteSelectedHeld = async () => {
+    if (selectedHeldAssets.length === 0) {
+      toast.error("Select at least one creative first.");
+      return;
+    }
+    if (
+      !confirm(
+        `Permanently delete ${selectedHeldAssets.length} held creative(s)? This cannot be undone.`,
+      )
+    )
+      return;
+    setBulkBusy(true);
+    const t = toast.loading(`Deleting ${selectedHeldAssets.length} creative(s)…`);
+    let ok = 0;
+    try {
+      for (const asset of selectedHeldAssets) {
+        try {
+          await deleteFn({ data: { asset_id: asset.id } });
+          ok += 1;
+        } catch {
+          /* keep going; report at the end */
+        }
+      }
+      toast.success(`Deleted ${ok} creative${ok === 1 ? "" : "s"}`, { id: t });
+      clearSelection();
+      await loadAssets();
+    } catch {
+      toast.error("Bulk delete failed", { id: t });
+    } finally {
+      setBulkBusy(false);
+    }
+  };
+
+
+
   return (
     <div className="space-y-6">
 
@@ -1791,24 +1857,88 @@ function CreativeStudioPage() {
 
       {!loading && heldAssets.length > 0 && (
         <Card className="mb-4 border-red-200 bg-red-50/40 p-3">
-          <div className="mb-2 flex items-center gap-1.5">
-            <AlertTriangle className="h-4 w-4 text-red-600" />
-            <p className="text-sm font-semibold text-red-700">
-              Needs attention — held or unreviewed ({heldAssets.length})
-            </p>
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5">
+              <AlertTriangle className="h-4 w-4 text-red-600" />
+              <p className="text-sm font-semibold text-red-700">
+                Needs attention — held or unreviewed ({heldAssets.length})
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="flex cursor-pointer items-center gap-1.5 text-xs text-muted-foreground">
+                <input
+                  type="checkbox"
+                  checked={allHeldSelected}
+                  onChange={toggleSelectAllHeld}
+                />
+                Select all
+              </label>
+              {selectedHeldAssets.length > 0 && (
+                <>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-8 gap-1.5 text-xs"
+                    disabled={zipping || bulkBusy}
+                    onClick={() => void downloadSelectedHeld()}
+                    title="Download the selected held creatives as a zip"
+                  >
+                    {zipping ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Download className="h-3.5 w-3.5" />
+                    )}
+                    Download selected ({selectedHeldAssets.length})
+                  </Button>
+                  <Button
+                    variant="destructive"
+                    size="sm"
+                    className="h-8 gap-1.5 text-xs"
+                    disabled={bulkBusy || zipping}
+                    onClick={() => void deleteSelectedHeld()}
+                    title="Delete the selected held creatives"
+                  >
+                    {bulkBusy ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Trash2 className="h-3.5 w-3.5" />
+                    )}
+                    Delete selected ({selectedHeldAssets.length})
+                  </Button>
+                </>
+              )}
+            </div>
           </div>
           <p className="mb-3 text-xs text-muted-foreground">
             These creatives either did not pass the Director's quality gate after retries, or the
             Director review could not run — so they are kept out of the Library. Review the report
-            and regenerate.
+            and regenerate, or bulk-select and delete stale ones (e.g. old creatives rejected under
+            an outdated compliance rule).
           </p>
+
 
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {heldAssets.map((asset) => {
               const busy = busyId === asset.id;
+              const checked = selectedIds.has(asset.id);
               return (
-                <Card key={asset.id} className="flex flex-col overflow-hidden">
+                <Card
+                  key={asset.id}
+                  className={`flex flex-col overflow-hidden ${checked ? "ring-2 ring-primary" : ""}`}
+                >
                   <div className="relative flex aspect-square items-center justify-center bg-muted">
+                    <label
+                      className="absolute left-2 top-2 z-10 flex h-6 w-6 cursor-pointer items-center justify-center rounded bg-background/80 shadow-sm"
+                      title="Select this creative"
+                    >
+                      <input
+                        type="checkbox"
+                        className="h-4 w-4 cursor-pointer"
+                        checked={checked}
+                        onChange={() => toggleSelect(asset.id)}
+                      />
+                    </label>
+
                     {asset.url ? (
                       <img
                         src={asset.url}
