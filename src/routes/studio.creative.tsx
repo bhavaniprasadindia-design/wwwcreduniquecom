@@ -1715,6 +1715,50 @@ function CreativeStudioPage() {
             </label>
           )}
           {approvedAssets.length > 0 && (
+            <label className="flex cursor-pointer items-center gap-1.5 text-xs text-muted-foreground">
+              <input
+                type="checkbox"
+                checked={allApprovedSelected}
+                onChange={toggleSelectAll}
+              />
+              Select all
+            </label>
+          )}
+          {selectedAssets.length > 0 && (
+            <>
+              <Button
+                variant="default"
+                size="sm"
+                className="h-8 gap-1.5 text-xs"
+                disabled={zipping || bulkBusy}
+                onClick={() => void downloadSelected()}
+                title="Download the selected creatives as a zip"
+              >
+                {zipping ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Download className="h-3.5 w-3.5" />
+                )}
+                Download selected ({selectedAssets.length})
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-8 gap-1.5 text-xs text-destructive hover:text-destructive"
+                disabled={bulkBusy || zipping}
+                onClick={() => void deleteSelected()}
+                title="Delete the selected creatives"
+              >
+                {bulkBusy ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Trash2 className="h-3.5 w-3.5" />
+                )}
+                Delete selected ({selectedAssets.length})
+              </Button>
+            </>
+          )}
+          {approvedAssets.length > 0 && (
             <Button
               variant="outline"
               size="sm"
