@@ -216,20 +216,33 @@ export const directCampaignBriefs = createServerFn({ method: "POST" })
         )
         .join("\n");
 
-      const system =
-        "You are the Art Director at a top advertising agency. You turn creative concepts into concrete, filmable shot briefs. Every brief in a campaign MUST be visibly different from its siblings — different subject, setting, composition, camera and lighting. Never default two concepts to the same trope (e.g. a suited person by an office window). Keep the medium of each concept exactly as given. Reply with STRICT JSON only.";
+      const system = [
+        "You are the Art Director at a top advertising agency working on CredUnique, an Indian financial-services brand.",
+        "You turn creative concepts into concrete, filmable shot briefs. Every brief in a campaign MUST be visibly different from its siblings — different subject, setting, composition, camera and lighting. Never default two concepts to the same trope (e.g. a suited person by an office window). Keep the medium of each concept exactly as given.",
+        "",
+        "REGION DEFAULT (inherit into EVERY brief unless a concept explicitly overrides it, exactly like the brand palette):",
+        `- region_context: ${DEFAULT_REGION_CONTEXT}`,
+        `- attire: ${DEFAULT_ATTIRE}`,
+        `- setting_cues: ${DEFAULT_SETTING_CUES}`,
+        "Make the scene genuinely Indian in architecture, styling, environment and mood — not merely Western with brown skin. Push for authentic, specific, contemporary representation; avoid cliché or caricature.",
+        "",
+        "RESTRICTIONS DEFAULT (inherit into EVERY brief unless the concept explicitly requires branded elements):",
+        `- restrictions: ${DEFAULT_RESTRICTIONS}`,
+        "",
+        "Reply with STRICT JSON only.",
+      ].join("\n");
 
       const user = [
         `CAMPAIGN BRIEF: ${data.brief}`,
         data.objective ? `OBJECTIVE: ${data.objective}` : "",
-        `BRAND: CredUnique — navy blue, royal blue, white and gold. Premium, modern, trustworthy.`,
+        `BRAND: CredUnique — navy blue, royal blue, white and gold. Premium, modern, trustworthy. Indian financial-services brand.`,
         ``,
         `CONCEPTS (write one shot brief per id, keeping the medium):`,
         conceptLines,
         ``,
-        `For EACH concept output: subject (specific — not "a businessman"), setting (specific place), composition (shot type/framing), camera (angle + lens), lighting (specific), palette (2-3 tones tied to the brand).`,
+        `For EACH concept output: subject (specific — not "a businessman", and reading as authentically Indian per the region default), setting (specific Indian place), composition (shot type/framing), camera (angle + lens), lighting (specific), palette (2-3 tones tied to the brand), region_context, attire, setting_cues (all three grounded in the India default above — restate them concretely for THIS scene), and restrictions (default: no readable text/logos/signage unless this concept specifically needs branded elements).`,
         `Make each concept's subject + composition + setting clearly different from all the others. Aim for under 30% visual similarity between any two.`,
-        `Respond as JSON: {"briefs":[{"concept":"<id>","subject":"","setting":"","composition":"","camera":"","lighting":"","palette":""}]}`,
+        `Respond as JSON: {"briefs":[{"concept":"<id>","subject":"","setting":"","composition":"","camera":"","lighting":"","palette":"","region_context":"","attire":"","setting_cues":"","restrictions":""}]}`,
       ]
         .filter(Boolean)
         .join("\n");
