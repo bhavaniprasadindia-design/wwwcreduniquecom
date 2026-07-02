@@ -955,8 +955,68 @@ function CreativeStudioPage() {
     }
   };
 
+  // ---- Multi-select ("select and download / delete") ------------------------
+  const toggleSelect = (id: string) =>
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+
+  const selectedAssets = useMemo(
+    () => approvedAssets.filter((a) => selectedIds.has(a.id)),
+    [approvedAssets, selectedIds],
+  );
+  const allApprovedSelected =
+    approvedAssets.length > 0 && selectedAssets.length === approvedAssets.length;
+
+  const toggleSelectAll = () =>
+    setSelectedIds(
+      allApprovedSelected ? new Set() : new Set(approvedAssets.map((a) => a.id)),
+    );
+
+  const clearSelection = () => setSelectedIds(new Set());
+
+  const downloadSelected = async () => {
+    if (selectedAssets.length === 0) {
+      toast.error("Select at least one creative first.");
+      return;
+    }
+    await downloadZip(selectedAssets, "credunique_selected_creatives");
+  };
+
+  const deleteSelected = async () => {
+    if (selectedAssets.length === 0) {
+      toast.error("Select at least one creative first.");
+      return;
+    }
+    if (!confirm(`Delete ${selectedAssets.length} selected creative(s) permanently?`)) return;
+    setBulkBusy(true);
+    const t = toast.loading(`Deleting ${selectedAssets.length} creative(s)…`);
+    let ok = 0;
+    try {
+      for (const asset of selectedAssets) {
+        try {
+          await deleteFn({ data: { asset_id: asset.id } });
+          ok += 1;
+        } catch {
+          /* keep going; report at the end */
+        }
+      }
+      toast.success(`Deleted ${ok} creative${ok === 1 ? "" : "s"}`, { id: t });
+      clearSelection();
+      await loadAssets();
+    } catch {
+      toast.error("Bulk delete failed", { id: t });
+    } finally {
+      setBulkBusy(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
+
 
       <StudioPageHeader
         title="Creative Studio"
