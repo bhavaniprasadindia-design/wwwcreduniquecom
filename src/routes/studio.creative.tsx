@@ -1268,11 +1268,24 @@ function CreativeStudioPage() {
           <div className="space-y-2">
             <Label className="text-sm">
               Creative Style Library{" "}
-              <span className="text-muted-foreground">({plan.concepts.length} selected)</span>
+              <span className="text-muted-foreground">({conceptMediumSummary} selected)</span>
             </Label>
             <p className="text-xs text-muted-foreground">
               Pick styles from <span className="text-foreground">different families</span> so every
               creative feels art-directed by a different agency (the No-Repeat Rule).
+            </p>
+            <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+              <span className="text-[10px]">Grey</span>
+              <Badge className="text-[10px] px-1.5 py-0 bg-secondary text-secondary-foreground border-transparent">
+                Photo
+              </Badge>
+              <span>= standard cost</span>
+              <span className="text-border">·</span>
+              <span className="text-[10px]">Gold</span>
+              <Badge className="text-[10px] px-1.5 py-0 bg-gold text-gold-foreground border-transparent">
+                Illustration/Abstract
+              </Badge>
+              <span>= higher cost, different visual style</span>
             </p>
             <div className="max-h-72 space-y-3 overflow-y-auto rounded-lg border border-border bg-muted/20 p-3">
               {Object.entries(CONCEPT_FAMILIES).map(([fam, famLabel]) => {
@@ -1286,19 +1299,32 @@ function CreativeStudioPage() {
                     <div className="flex flex-wrap gap-2">
                       {items.map((c) => {
                         const active = plan.concepts.some((pc) => pc.value === c.value);
+                        const medium = conceptMedium(c);
+                        const premium = medium === "illustration" || medium === "abstract";
                         return (
                           <button
                             key={c.value}
                             type="button"
                             onClick={() => togglePlanConcept(c.value, c.label)}
                             disabled={campaignRunning}
-                            className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
+                            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
                               active
                                 ? "border-primary bg-primary text-primary-foreground"
                                 : "border-border bg-background text-muted-foreground hover:border-primary/50 hover:text-foreground"
                             } disabled:opacity-50`}
                           >
                             {c.label}
+                            <Badge
+                              className={`text-[10px] px-1.5 py-0 border-transparent ${
+                                premium
+                                  ? "bg-gold text-gold-foreground"
+                                  : active
+                                    ? "bg-primary-foreground/20 text-primary-foreground"
+                                    : "bg-secondary text-secondary-foreground"
+                              }`}
+                            >
+                              {medium === "photo" ? "Photo" : medium === "illustration" ? "Illustration" : "Abstract"}
+                            </Badge>
                           </button>
                         );
                       })}
