@@ -13,6 +13,9 @@ import {
   Film,
   Link2,
   FolderDown,
+  Wand2,
+  ChevronDown,
+  PackageOpen,
 } from "lucide-react";
 import JSZip from "jszip";
 import { toast } from "sonner";
