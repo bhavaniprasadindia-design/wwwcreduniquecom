@@ -280,6 +280,12 @@ export const directCampaignBriefs = createServerFn({ method: "POST" })
           camera,
           lighting: str(ai?.lighting, s.lighting),
           palette: str(ai?.palette, s.palette),
+          // Region + restrictions inherit the CredUnique India defaults; the AI
+          // may restate them concretely but can never blank them out.
+          region_context: str(ai?.region_context, s.region_context),
+          attire: str(ai?.attire, s.attire),
+          setting_cues: str(ai?.setting_cues, s.setting_cues),
+          restrictions: str(ai?.restrictions, s.restrictions),
           // Medium & model stay authoritative from the concept.
           archetype: deriveArchetype(s.medium, { composition, camera, subject }),
         };
