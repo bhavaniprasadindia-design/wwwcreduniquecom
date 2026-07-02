@@ -613,6 +613,8 @@ export const generateCreative = createServerFn({ method: "POST" })
         platform: reviewed ? (bestReview!.criteria.platform_suitability ?? 0) >= 60 : false,
       },
       reviewed_at: new Date().toISOString(),
+      failure_category:
+        reviewed && !bestReview!.pass ? bestReview!.failureCategory || "other" : undefined,
     };
     // Library = approved only. Reviewed-but-failed → held. Never-reviewed →
     // review_unavailable. Neither held nor unavailable can silently ship.
