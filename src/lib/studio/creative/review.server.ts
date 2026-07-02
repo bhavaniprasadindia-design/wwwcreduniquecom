@@ -52,7 +52,26 @@ export interface CreativeReview {
   reasons: string[];
   /** Actionable corrections to feed back into a regeneration. */
   corrections: string;
+  /**
+   * Normalised primary failure category (slug) so a batch run can detect the
+   * SAME check failing over and over and halt before burning more credits.
+   * One of: "chrome_color", "photo_tone", "logo_overlap", "copy", "layout",
+   * "compliance", "brief", "other", or "" when it passed.
+   */
+  failureCategory: string;
 }
+
+/** Allowed normalised failure-category slugs (guards untrusted model output). */
+const FAILURE_CATEGORIES = new Set<string>([
+  "chrome_color",
+  "photo_tone",
+  "logo_overlap",
+  "copy",
+  "layout",
+  "compliance",
+  "brief",
+  "other",
+]);
 
 /** Context the Director needs to judge the creative against the brief. */
 export interface ReviewContext {
