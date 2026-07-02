@@ -54,7 +54,7 @@ import {
   directCampaignBriefs,
   type VisualBrief,
 } from "@/lib/studio/creative/art-director.functions";
-import { CREATIVE_CONCEPTS, CONCEPT_FAMILIES } from "@/lib/studio/creative/concepts";
+import { CREATIVE_CONCEPTS, CONCEPT_FAMILIES, conceptMedium, conceptByValue } from "@/lib/studio/creative/concepts";
 import { ShieldCheck, ImageOff, Layers, AlertTriangle } from "lucide-react";
 import { StudioPageHeader } from "@/components/studio/StudioPageHeader";
 import { StudioNextStep } from "@/components/studio/StudioNextStep";
@@ -562,6 +562,19 @@ function CreativeStudioPage() {
         : [...prev.platforms, value];
       return { ...prev, platforms };
     });
+
+  const conceptMediumSummary = useMemo(() => {
+    const counts = { photo: 0, illustration: 0, abstract: 0 };
+    for (const pc of plan?.concepts ?? []) {
+      const medium = conceptMedium(conceptByValue(pc.value));
+      counts[medium]++;
+    }
+    const parts = [];
+    if (counts.photo > 0) parts.push(`${counts.photo} Photo`);
+    const premiumCount = counts.illustration + counts.abstract;
+    if (premiumCount > 0) parts.push(`${premiumCount} Illustration/Abstract`);
+    return parts.length ? parts.join(" + ") : "0 selected";
+  }, [plan?.concepts]);
 
   const campaignConceptBrief = (p: CampaignPlan): string =>
     [
@@ -1255,11 +1268,24 @@ function CreativeStudioPage() {
           <div className="space-y-2">
             <Label className="text-sm">
               Creative Style Library{" "}
-              <span className="text-muted-foreground">({plan.concepts.length} selected)</span>
+              <span className="text-muted-foreground">({conceptMediumSummary} selected)</span>
             </Label>
             <p className="text-xs text-muted-foreground">
               Pick styles from <span className="text-foreground">different families</span> so every
               creative feels art-directed by a different agency (the No-Repeat Rule).
+            </p>
+            <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+              <span className="text-[10px]">Grey</span>
+              <Badge className="text-[10px] px-1.5 py-0 bg-secondary text-secondary-foreground border-transparent">
+                Photo
+              </Badge>
+              <span>= standard cost</span>
+              <span className="text-border">·</span>
+              <span className="text-[10px]">Gold</span>
+              <Badge className="text-[10px] px-1.5 py-0 bg-gold text-gold-foreground border-transparent">
+                Illustration/Abstract
+              </Badge>
+              <span>= higher cost, different visual style</span>
             </p>
             <div className="max-h-72 space-y-3 overflow-y-auto rounded-lg border border-border bg-muted/20 p-3">
               {Object.entries(CONCEPT_FAMILIES).map(([fam, famLabel]) => {
@@ -1273,19 +1299,32 @@ function CreativeStudioPage() {
                     <div className="flex flex-wrap gap-2">
                       {items.map((c) => {
                         const active = plan.concepts.some((pc) => pc.value === c.value);
+                        const medium = conceptMedium(c);
+                        const premium = medium === "illustration" || medium === "abstract";
                         return (
                           <button
                             key={c.value}
                             type="button"
                             onClick={() => togglePlanConcept(c.value, c.label)}
                             disabled={campaignRunning}
-                            className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
+                            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
                               active
                                 ? "border-primary bg-primary text-primary-foreground"
                                 : "border-border bg-background text-muted-foreground hover:border-primary/50 hover:text-foreground"
                             } disabled:opacity-50`}
                           >
                             {c.label}
+                            <span
+                              className={`ml-1 inline-flex items-center rounded-full border px-1.5 py-0 text-[10px] font-medium ${
+                                premium
+                                  ? "border-transparent bg-gold text-gold-foreground"
+                                  : active
+                                    ? "border-transparent bg-primary-foreground/20 text-primary-foreground"
+                                    : "border-transparent bg-secondary text-secondary-foreground"
+                              }`}
+                            >
+                              {medium === "photo" ? "Photo" : medium === "illustration" ? "Illustration" : "Abstract"}
+                            </span>
                           </button>
                         );
                       })}
