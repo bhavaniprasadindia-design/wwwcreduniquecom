@@ -115,6 +115,21 @@ function deriveArchetype(
   return medium === "photo" ? "portrait" : "abstract-data";
 }
 
+/**
+ * Region/representation defaults for CredUnique. Baked into every brief the same
+ * way the brand palette is — the model should read subjects and settings as
+ * genuinely, contemporarily Indian rather than generic Western stock, without
+ * sliding into cliché "ethnic" set-dressing.
+ */
+export const DEFAULT_REGION_CONTEXT =
+  "India — subjects read as authentically Indian (natural Indian skin tones and features), affluent/middle-class urban Indian professionals in a contemporary, believable setting. In the visual register of contemporary Indian fintech/bank advertising (e.g. HDFC, ICICI, Cred). NOT generic global stock, NOT Western-with-brown-skin-swapped-in, NOT caricature (no marigolds, no exaggerated ethnic markers).";
+export const DEFAULT_ATTIRE =
+  "Contemporary Indian professional wear appropriate to the scene — typically modern Western-style business attire (very normal in Indian corporate/banking), or everyday contemporary Indian clothing where a home/family/lifestyle scene reads more authentically that way. Natural and current, not costume.";
+export const DEFAULT_SETTING_CUES =
+  "Recognisably Indian urban or domestic context — Indian streetscapes, architecture and interiors; where background text is genuinely wanted it reads as Devanagari/regional script, not English. Avoid the anonymous glass-tower look that reads as Singapore/Dubai/anywhere.";
+export const DEFAULT_RESTRICTIONS =
+  "No readable text, letters, numbers, logos, brand marks or signage anywhere in the scene (image models hallucinate fake brand names like 'Aureus Capital' onto buildings and props — do not allow it). Any CredUnique branding is composited afterwards, never rendered by the model.";
+
 /** Seed a brief straight from the concept's authored art direction. */
 function seedBrief(value: string, label: string): VisualBrief {
   const c = conceptByValue(value);
@@ -131,6 +146,10 @@ function seedBrief(value: string, label: string): VisualBrief {
     camera,
     lighting: c?.lighting ?? "",
     palette: "CredUnique navy blue, royal blue, white and gold",
+    region_context: DEFAULT_REGION_CONTEXT,
+    attire: DEFAULT_ATTIRE,
+    setting_cues: DEFAULT_SETTING_CUES,
+    restrictions: DEFAULT_RESTRICTIONS,
     medium,
     archetype: deriveArchetype(medium, { composition, camera, subject }),
     model: modelForMedium(medium),
