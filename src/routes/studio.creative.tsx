@@ -231,6 +231,7 @@ function CreativeStudioPage() {
   const [plan, setPlan] = useState<CampaignPlan | null>(null);
   const [campaignRunning, setCampaignRunning] = useState(false);
   const [campaignProgress, setCampaignProgress] = useState<{ done: number; total: number } | null>(null);
+  const [campaignStage, setCampaignStage] = useState<string | null>(null);
   const [advancedOpen, setAdvancedOpen] = useState(false);
 
   const [posts, setPosts] = useState<PostOption[]>([]);
