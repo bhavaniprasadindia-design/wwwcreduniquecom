@@ -76,6 +76,19 @@ export function Hero() {
             </a>
           </div>
 
+          {/* Soft-conversion CTA — lower-commitment, same WhatsApp integration */}
+          <div className="mt-3">
+            <a
+              href={waLink("Hi, I'd like to check my loan eligibility")}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-2 rounded-md border border-white/20 bg-white/[0.03] px-4 py-2 text-sm font-medium text-white/85 backdrop-blur transition-colors hover:bg-white/[0.1] hover:text-white"
+            >
+              <MessageCircle className="size-4 shrink-0" />
+              Not sure yet? Check your eligibility in 2 minutes
+            </a>
+          </div>
+
           {/* Trust indicators */}
           <ul className="mt-8 grid grid-cols-2 gap-x-5 gap-y-2.5 text-[13px] text-white/80 sm:grid-cols-2 md:grid-cols-4">
             {[
