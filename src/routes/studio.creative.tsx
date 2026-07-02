@@ -54,7 +54,7 @@ import {
   directCampaignBriefs,
   type VisualBrief,
 } from "@/lib/studio/creative/art-director.functions";
-import { CREATIVE_CONCEPTS, CONCEPT_FAMILIES } from "@/lib/studio/creative/concepts";
+import { CREATIVE_CONCEPTS, CONCEPT_FAMILIES, conceptMedium, conceptByValue } from "@/lib/studio/creative/concepts";
 import { ShieldCheck, ImageOff, Layers, AlertTriangle } from "lucide-react";
 import { StudioPageHeader } from "@/components/studio/StudioPageHeader";
 import { StudioNextStep } from "@/components/studio/StudioNextStep";
