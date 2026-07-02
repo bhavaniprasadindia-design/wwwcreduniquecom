@@ -475,6 +475,10 @@ export const generateCreative = createServerFn({ method: "POST" })
                 camera: vb.camera,
                 lighting: vb.lighting,
                 palette: vb.palette,
+                region_context: vb.region_context,
+                attire: vb.attire,
+                setting_cues: vb.setting_cues,
+                restrictions: vb.restrictions,
               }
             : undefined,
           avoidStyles: data.sibling_concepts,
