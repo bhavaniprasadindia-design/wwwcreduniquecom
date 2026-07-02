@@ -268,6 +268,14 @@ const GenerateInput = z.object({
    * AI photo (zero extra AI cost). When provided, the first value is the master.
    */
   platforms: z.array(z.enum(PLATFORM_OUTPUT_VALUES as [string, ...string[]])).max(10).optional(),
+  /** Creative-concept value (concepts.ts) — steers photo art-direction & copy mood. */
+  concept: z.string().trim().max(60).optional(),
+  /** Human concept label (e.g. "Premium Corporate") stored for grouping & filenames. */
+  concept_label: z.string().trim().max(80).optional(),
+  /** Campaign grouping id (shared across all concepts of one campaign). */
+  campaign_group: z.string().uuid().optional(),
+  /** Human campaign name stored for grouping & filenames. */
+  campaign_name: z.string().trim().max(80).optional(),
   post_id: z.string().uuid().optional(),
   replace_asset_id: z.string().uuid().optional(),
 });
