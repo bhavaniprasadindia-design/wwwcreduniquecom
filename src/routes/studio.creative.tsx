@@ -880,8 +880,242 @@ function CreativeStudioPage() {
 
       <StudioPageHeader
         title="Creative Studio"
-        description="Generate on-brand CredUnique creatives or upload Canva exports, then link them to a content draft so the whole marketing package — text + visuals — moves through review and publishing together."
+        description="Describe a campaign in plain English. The AI Creative Director plans it, generates multiple on-brand concepts across every platform, and gives you captions, hashtags and CTAs — ready to download."
       />
+
+      {/* Creative Brief — natural-language input */}
+      <Card className="space-y-4 p-4 sm:p-5">
+        <div className="flex items-center gap-2">
+          <Wand2 className="h-4 w-4 text-primary" />
+          <h2 className="text-sm font-semibold">Creative Brief</h2>
+          <Badge variant="outline" className="ml-auto gap-1 text-[10px]">
+            <ShieldCheck className="h-3 w-3" /> Brand Lock
+          </Badge>
+        </div>
+        <p className="text-xs text-muted-foreground">
+          Talk to it like a Creative Director. Describe the campaign, audience, mood and platforms
+          in your own words — no forms required.
+        </p>
+        <Textarea
+          rows={4}
+          value={brief}
+          onChange={(e) => setBrief(e.target.value)}
+          placeholder={'e.g. "A premium Home Loan campaign for young IT professionals in Hyderabad — luxury, trustworthy, modern corporate banking with blue and gold branding. Suitable for Facebook, Instagram, LinkedIn, WhatsApp and Pinterest."'}
+          disabled={planning || campaignRunning}
+        />
+        <div className="flex flex-wrap gap-1.5">
+          {EXAMPLE_BRIEFS.map((ex) => (
+            <button
+              key={ex}
+              type="button"
+              onClick={() => setBrief(ex)}
+              disabled={planning || campaignRunning}
+              className="rounded-full border border-border bg-background px-2.5 py-1 text-[11px] text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground disabled:opacity-50"
+            >
+              {ex.length > 54 ? `${ex.slice(0, 54)}…` : ex}
+            </button>
+          ))}
+        </div>
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-xs text-muted-foreground">
+            The Director drafts an editable plan — you approve or tweak it before anything is generated.
+          </p>
+          <Button
+            onClick={() => void onAnalyze()}
+            disabled={planning || campaignRunning || logoReady === false || brief.trim().length < 3}
+            className="shrink-0"
+          >
+            {planning ? (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            ) : (
+              <Wand2 className="mr-2 h-4 w-4" />
+            )}
+            {planning ? "Analyzing…" : plan ? "Re-analyze brief" : "Analyze brief"}
+          </Button>
+        </div>
+
+        {logoReady === false && (
+          <div className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/5 p-3">
+            <ImageOff className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />
+            <p className="text-xs text-muted-foreground">
+              The AI never draws the CredUnique logo. Upload the official logo in{" "}
+              <Link to="/studio/brand" className="font-medium text-foreground underline">
+                Brand Assets
+              </Link>{" "}
+              to enable generation.
+            </p>
+          </div>
+        )}
+      </Card>
+
+      {/* Editable AI campaign plan */}
+      {plan && (
+        <Card className="space-y-4 border-primary/30 p-4 sm:p-5">
+          <div className="flex items-center gap-2">
+            <Sparkles className="h-4 w-4 text-primary" />
+            <h2 className="text-sm font-semibold">AI Campaign Plan</h2>
+            <span className="text-xs text-muted-foreground">— edit anything below</span>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label className="text-sm">Campaign name</Label>
+              <Textarea
+                rows={1}
+                value={plan.campaignName}
+                onChange={(e) => updatePlan({ campaignName: e.target.value })}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-sm">Objective</Label>
+              <Select value={plan.objective} onValueChange={(v) => updatePlan({ objective: v })}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {BUSINESS_OBJECTIVES.map((o) => (
+                    <SelectItem key={o.value} value={o.value}>
+                      {o.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-sm">Target audience</Label>
+              <Textarea
+                rows={2}
+                value={plan.audience}
+                onChange={(e) => updatePlan({ audience: e.target.value })}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-sm">Tone</Label>
+              <Textarea
+                rows={2}
+                value={plan.tone}
+                onChange={(e) => updatePlan({ tone: e.target.value })}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-sm">Visual direction</Label>
+              <Textarea
+                rows={2}
+                value={plan.visualDirection}
+                onChange={(e) => updatePlan({ visualDirection: e.target.value })}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-sm">Colour mood</Label>
+              <Textarea
+                rows={2}
+                value={plan.colourMood}
+                onChange={(e) => updatePlan({ colourMood: e.target.value })}
+              />
+            </div>
+            <div className="space-y-1.5 sm:col-span-2">
+              <Label className="text-sm">Call to action</Label>
+              <Textarea
+                rows={1}
+                value={plan.cta}
+                onChange={(e) => updatePlan({ cta: e.target.value })}
+              />
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label className="text-sm">
+              Creative concepts{" "}
+              <span className="text-muted-foreground">({plan.concepts.length} selected)</span>
+            </Label>
+            <div className="flex flex-wrap gap-2">
+              {CREATIVE_CONCEPTS.map((c) => {
+                const active = plan.concepts.some((pc) => pc.value === c.value);
+                return (
+                  <button
+                    key={c.value}
+                    type="button"
+                    onClick={() => togglePlanConcept(c.value, c.label)}
+                    disabled={campaignRunning}
+                    className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
+                      active
+                        ? "border-primary bg-primary text-primary-foreground"
+                        : "border-border bg-background text-muted-foreground hover:border-primary/50 hover:text-foreground"
+                    } disabled:opacity-50`}
+                  >
+                    {c.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label className="text-sm">
+              Platforms{" "}
+              <span className="text-muted-foreground">({plan.platforms.length} selected)</span>
+            </Label>
+            <div className="flex flex-wrap gap-2">
+              {Object.keys(PLATFORM_OUTPUTS).map((pv) => {
+                const active = plan.platforms.includes(pv);
+                const out = PLATFORM_OUTPUTS[pv];
+                return (
+                  <button
+                    key={pv}
+                    type="button"
+                    onClick={() => togglePlanPlatform(pv)}
+                    disabled={campaignRunning}
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
+                      active
+                        ? "border-primary bg-primary text-primary-foreground"
+                        : "border-border bg-background text-muted-foreground hover:border-primary/50 hover:text-foreground"
+                    } disabled:opacity-50`}
+                  >
+                    {platformNice(pv)}
+                    <span className="opacity-70">
+                      {out.w}×{out.h}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
+            <p className="text-xs text-muted-foreground">
+              {plan.concepts.length} concept{plan.concepts.length === 1 ? "" : "s"} ×{" "}
+              {plan.platforms.length} platform{plan.platforms.length === 1 ? "" : "s"} —{" "}
+              <span className="text-foreground">{plan.concepts.length} AI image credit{plan.concepts.length === 1 ? "" : "s"}</span>{" "}
+              (one photo per concept, all sizes rendered for free).
+              {campaignProgress && (
+                <span className="ml-1 text-foreground">
+                  Generating concept {Math.min(campaignProgress.done + 1, campaignProgress.total)} of{" "}
+                  {campaignProgress.total}…
+                </span>
+              )}
+            </p>
+            <Button
+              onClick={() => void runCampaign()}
+              disabled={
+                campaignRunning ||
+                logoReady === false ||
+                plan.concepts.length === 0 ||
+                plan.platforms.length === 0
+              }
+              className="shrink-0"
+            >
+              {campaignRunning ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : (
+                <Sparkles className="mr-2 h-4 w-4" />
+              )}
+              {campaignRunning ? "Generating campaign…" : "Generate Campaign"}
+            </Button>
+          </div>
+        </Card>
+      )}
+
+
 
       {/* Package selector */}
       <Card className="space-y-3 p-4 sm:p-5">
