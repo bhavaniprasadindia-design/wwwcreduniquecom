@@ -10,6 +10,7 @@ import {
   CRITERION_LABEL,
   DIRECTOR_PASS_THRESHOLD,
   DIRECTOR_STATUS,
+  FAILURE_CATEGORY_LABEL,
   scoreColor,
   type DirectorReport,
   type ReviewCriterion,
