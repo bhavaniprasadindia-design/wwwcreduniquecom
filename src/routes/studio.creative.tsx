@@ -587,6 +587,24 @@ function CreativeStudioPage() {
     setCampaignRunning(true);
     setCampaignProgress({ done: 0, total: plan.concepts.length });
     const conceptBrief = campaignConceptBrief(plan);
+
+    // Art Director stage: write a divergence-checked shot brief per concept and
+    // resolve model routing BEFORE any image is generated. Runs silently; on
+    // failure we fall back to the engine's static concept direction.
+    let briefByConcept = new Map<string, VisualBrief>();
+    try {
+      const briefs = await briefFn({
+        data: {
+          brief: conceptBrief,
+          objective: plan.objective,
+          concepts: plan.concepts.map((c) => ({ value: c.value, label: c.label })),
+        },
+      });
+      briefByConcept = new Map(briefs.map((b) => [b.concept, b]));
+    } catch {
+      // Non-fatal — generation proceeds with the concept's authored direction.
+    }
+
     let ok = 0;
     for (let i = 0; i < plan.concepts.length; i++) {
       const c = plan.concepts[i];
@@ -595,6 +613,7 @@ function CreativeStudioPage() {
       const siblings = plan.concepts
         .filter((_, idx) => idx !== i)
         .map((pc) => pc.label);
+      const vb = briefByConcept.get(c.value);
       try {
         await genFn({
           data: {
@@ -610,6 +629,19 @@ function CreativeStudioPage() {
             campaign_group: campaignGroup,
             campaign_name: plan.campaignName,
             post_id: activePostId || undefined,
+            visual_brief: vb
+              ? {
+                  subject: vb.subject,
+                  setting: vb.setting,
+                  composition: vb.composition,
+                  camera: vb.camera,
+                  lighting: vb.lighting,
+                  palette: vb.palette,
+                  medium: vb.medium,
+                  archetype: vb.archetype,
+                  model: vb.model,
+                }
+              : undefined,
           },
         });
         ok += 1;
