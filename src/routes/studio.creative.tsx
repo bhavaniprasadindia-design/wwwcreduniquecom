@@ -1676,14 +1676,76 @@ function CreativeStudioPage() {
         </Card>
       ) : (
         <>
-          {variantGroups.length > 0 && (
+          {campaignGroups.length > 0 && (
+            <div className="mb-4 space-y-3 rounded-lg border border-primary/30 bg-primary/5 p-3">
+              <p className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
+                <PackageOpen className="h-3.5 w-3.5 text-primary" />
+                Campaigns — download the full organized package (folders + captions, hashtags, CTA)
+              </p>
+              <div className="space-y-3">
+                {campaignGroups.map(([cg, entry]) => {
+                  const conceptList = [...entry.concepts.entries()];
+                  const total = conceptList.reduce((n, [, rows]) => n + rows.length, 0);
+                  return (
+                    <div key={cg} className="rounded-md border border-border bg-background p-3">
+                      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <p className="text-sm font-medium">{entry.name}</p>
+                          <p className="text-[11px] text-muted-foreground">
+                            {conceptList.length} concept{conceptList.length === 1 ? "" : "s"} · {total}{" "}
+                            creative{total === 1 ? "" : "s"}
+                          </p>
+                        </div>
+                        <Button
+                          size="sm"
+                          className="h-8 gap-1.5 text-xs"
+                          disabled={zipping}
+                          onClick={() => void downloadCampaignZip(entry.name, entry.concepts)}
+                          title="Download the whole campaign as one organized ZIP"
+                        >
+                          {zipping ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <PackageOpen className="h-3.5 w-3.5" />
+                          )}
+                          Download campaign
+                        </Button>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {conceptList.map(([conceptName, rows]) => (
+                          <Button
+                            key={conceptName}
+                            variant="outline"
+                            size="sm"
+                            className="h-7 gap-1.5 text-[11px]"
+                            disabled={zipping}
+                            onClick={() =>
+                              void downloadZip(
+                                rows,
+                                `credunique_${entry.name}_${conceptName}`,
+                              )
+                            }
+                            title={`Download ${rows.length} platform creatives for "${conceptName}"`}
+                          >
+                            <FolderDown className="h-3 w-3" />
+                            {conceptName} ({rows.length})
+                          </Button>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+          {orphanVariantGroups.length > 0 && (
             <div className="mb-4 space-y-2 rounded-lg border border-dashed border-border bg-muted/30 p-3">
               <p className="text-xs font-medium text-muted-foreground">
-                Campaign packs — download every platform size in one zip
+                Concept packs — download every platform size in one zip
               </p>
               <div className="flex flex-wrap gap-2">
-                {variantGroups.map(([gid, rows]) => {
-                  const label = postTitle(rows[0].post_id) ?? rows[0].prompt ?? "Campaign";
+                {orphanVariantGroups.map(([gid, rows]) => {
+                  const label = postTitle(rows[0].post_id) ?? rows[0].prompt ?? "Concept";
                   const short = label.length > 28 ? `${label.slice(0, 28)}…` : label;
                   return (
                     <Button
@@ -1705,6 +1767,7 @@ function CreativeStudioPage() {
               </div>
             </div>
           )}
+
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
 
           {approvedAssets.map((asset) => {
