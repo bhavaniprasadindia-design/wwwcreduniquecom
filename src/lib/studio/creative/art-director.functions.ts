@@ -128,7 +128,7 @@ export const DEFAULT_ATTIRE =
 export const DEFAULT_SETTING_CUES =
   "Recognisably Indian urban or domestic context — Indian streetscapes, architecture and interiors; where background text is genuinely wanted it reads as Devanagari/regional script, not English. Avoid the anonymous glass-tower look that reads as Singapore/Dubai/anywhere.";
 export const DEFAULT_RESTRICTIONS =
-  "No readable text, letters, numbers, logos, brand marks or signage anywhere in the scene (image models hallucinate fake brand names like 'Aureus Capital' onto buildings and props — do not allow it). Any CredUnique branding is composited afterwards, never rendered by the model.";
+  "No readable text, letters, numbers, logos, brand marks or signage anywhere in the scene (image models hallucinate fake brand names like 'Aureus Capital' onto buildings and props — do not allow it). This applies to SMALL surfaces too, not just large signage: product packaging, boxes, shelf labels, price tags, and any phone/tablet/computer screen must stay clean and blank (no printed labels, no pseudo-logos, no illegible micro-text — screens are switched off or show a plain solid colour). Any CredUnique branding is composited afterwards, never rendered by the model.";
 
 /** Seed a brief straight from the concept's authored art direction. */
 function seedBrief(value: string, label: string): VisualBrief {
