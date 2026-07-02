@@ -49,6 +49,10 @@ import {
 } from "@/lib/studio/creative/report";
 import { creativeFilename, PLATFORM_OUTPUTS, type PublishingPackage } from "@/lib/studio/creative/formats";
 import { planCampaign, type CampaignPlan } from "@/lib/studio/creative/brief.functions";
+import {
+  directCampaignBriefs,
+  type VisualBrief,
+} from "@/lib/studio/creative/art-director.functions";
 import { CREATIVE_CONCEPTS, CONCEPT_FAMILIES } from "@/lib/studio/creative/concepts";
 import { ShieldCheck, ImageOff, Layers, AlertTriangle } from "lucide-react";
 import { StudioPageHeader } from "@/components/studio/StudioPageHeader";
