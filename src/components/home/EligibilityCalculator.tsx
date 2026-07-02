@@ -2,6 +2,8 @@ import { useMemo, useState } from "react";
 import { Calculator, MessageCircle, TrendingUp, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { waLink } from "@/lib/contact";
+import { trackContact } from "@/lib/meta-pixel";
+import { trackAdsConversion } from "@/lib/ga4";
 
 // Indicative parameters per loan type. Rates are typical starting points used
 // only for a rough on-page estimate — actual terms depend on the lender and the
@@ -269,7 +271,15 @@ export function EligibilityCalculator() {
             )}
 
             <div className="mt-8">
-              <a href={waLink(waMessage)} target="_blank" rel="noreferrer">
+              <a
+                href={waLink(waMessage)}
+                target="_blank"
+                rel="noreferrer"
+                onClick={() => {
+                  trackContact({ content_name: "Eligibility Calculator WhatsApp" });
+                  trackAdsConversion("lead", { content_name: "Eligibility Calculator WhatsApp" });
+                }}
+              >
                 <Button
                   size="lg"
                   className="w-full bg-[var(--whatsapp)] text-[var(--whatsapp-foreground)] hover:bg-[var(--whatsapp)]/90"
