@@ -165,7 +165,10 @@ export async function reviewCreative(
     "- audience_fit: is it right for the stated target audience?",
     "- copy: headline/subhead/benefit/CTA wording — clear, concise, correctly spelled, compelling, not crammed.",
     "- branding: on-brand identity and tone.",
-    `- branding colours: ONLY navy ${c.navy}, royal blue ${c.royalBlue}, white ${c.white}, gold ${c.gold}. Flag any off-brand colours or unrelated gradients.`,
+    "TWO-TIER BRAND-COLOUR CHECK — apply DIFFERENT tolerances to different parts of the creative. This is critical: do NOT judge the whole image against exact hex values.",
+    `- TIER 1 — TEMPLATE / UI CHROME (exact match, strict): the elements OUR software renders on top of the photo — the CTA button/pill, the composited logo, any solid text panels / bottom copy bars / gradient scrims. These MUST use the brand palette: navy ${c.navy}, royal blue ${c.royalBlue}, white ${c.white}, gold ${c.gold}. The CTA button in particular must read as royal blue ${c.royalBlue}. If any of THESE chrome elements are clearly the wrong colour, that is a real defect — fail it and set failureCategory="chrome_color".`,
+    "- TIER 2 — AI-GENERATED PHOTOGRAPH / ILLUSTRATION (colour-FAMILY tolerance, lenient): the background photo is realistic photography and WILL naturally contain many non-brand colours — human skin tones, clothing, wood, metal, greenery, product packaging, warm indoor lighting, etc. This is EXPECTED and CORRECT. Do NOT require the photo's pixels to match any brand hex. Do NOT fail a creative because the photograph is not navy/blue. Only flag the photo if its DOMINANT overall tone clashes hard with the brand mood (e.g. a garish neon-pink or acid-green wash over the entire frame, or an unrelated rainbow gradient). Realistic, professional, tonally calm photography ALWAYS passes this tier. If (and only if) the whole photo tone genuinely clashes, fail it and set failureCategory=\"photo_tone\".",
+    "Never reject a creative solely because the photographic background contains colours outside the brand palette — the brand identity is carried by the chrome (logo, CTA, panels), not by recolouring the photo.",
     "- layout: strong grid, sensible safe margins, nothing clipped at edges.",
     "- composition: balanced, intentional, no large dead/empty zones, no awkward gaps.",
     "- typography: clean professional sans-serif, clear hierarchy, legible at platform size.",
@@ -176,8 +179,10 @@ export async function reviewCreative(
     "- platform_suitability: fits the target platform's format and safe zones.",
     `- compliance: advisory/consultancy positioning (${COMPLIANCE_POSITIONING.slice(0, 4).join(", ")}); NEVER imply ${COMPLIANCE_FORBIDDEN.slice(0, 4).join(", ")} or any guaranteed outcome.`,
     `An overall score of ${DIRECTOR_PASS_THRESHOLD} or higher AND no logo overlap is required to pass.`,
+    'When you reject a creative, set "failureCategory" to the SINGLE most important reason so the pipeline can diagnose it: "chrome_color" (Tier-1 UI colour wrong — a code bug, not a prompting problem), "photo_tone" (Tier-2 photo tone genuinely off-brand — regenerate), "logo_overlap", "copy", "layout", "compliance", "brief", or "other". When it passes, use an empty string.',
+    "In every rejection reason and correction, make it explicit WHICH tier failed (e.g. \"CTA button colour is wrong — template/code issue\" vs. \"generated photo tone is off-brand — regenerate\") so the failure is diagnosable.",
     "Respond with ONLY a JSON object, no prose, no markdown fences:",
-    `{"pass": boolean, "score": 0-100, "logoOverlap": boolean, "criteria": {"brief_match":0-100,"audience_fit":0-100,"copy":0-100,"branding":0-100,"layout":0-100,"composition":0-100,"typography":0-100,"logo_placement":0-100,"whitespace":0-100,"cta_visibility":0-100,"visual_hierarchy":0-100,"platform_suitability":0-100,"compliance":0-100}, "issues": ["short specific problems"], "reasons": ["why approved or rejected"], "corrections": "specific instructions to fix the issues in a regeneration"}`,
+    `{"pass": boolean, "score": 0-100, "logoOverlap": boolean, "failureCategory": "chrome_color|photo_tone|logo_overlap|copy|layout|compliance|brief|other|", "criteria": {"brief_match":0-100,"audience_fit":0-100,"copy":0-100,"branding":0-100,"layout":0-100,"composition":0-100,"typography":0-100,"logo_placement":0-100,"whitespace":0-100,"cta_visibility":0-100,"visual_hierarchy":0-100,"platform_suitability":0-100,"compliance":0-100}, "issues": ["short specific problems"], "reasons": ["why approved or rejected, naming the tier when colour-related"], "corrections": "specific instructions to fix the issues in a regeneration"}`,
   ].join("\n");
 
   const briefLines = [
