@@ -456,6 +456,48 @@ export const generateCreative = createServerFn({ method: "POST" })
     let feedback: string | undefined; // legacy: full-prompt corrections
     let photoFeedback: string | undefined; // hybrid: photo composition notes
 
+    // Gemini image models (illustration / abstract routing) are ~14x pricier
+    // than gpt-image-2 and occasionally hang or get cancelled upstream (observed
+    // http 499 after ~17s in production). Cap their wait well above a normal
+    // success (~24s) so a genuine render still completes, but stop burning the
+    // full 60s default on a call that is going to fail — then fall back to
+    // gpt-image-2 so the concept is never lost. Model ROUTING is unchanged; this
+    // is a runtime resilience fallback only.
+    const GEMINI_IMAGE_TIMEOUT_MS = 40_000;
+    const isGeminiImageModel = photoModel.startsWith("google/");
+    const generatePhotoBytes = async (prompt: string): Promise<Uint8Array> => {
+      try {
+        return await aiGenerateImageBytesRouted({
+          apiKey,
+          model: photoModel,
+          prompt,
+          size: heroFormat.aiSize,
+          quality: "low",
+          module: "creative",
+          operation: "generatePhoto",
+          timeoutMs: isGeminiImageModel ? GEMINI_IMAGE_TIMEOUT_MS : undefined,
+        });
+      } catch (err) {
+        // Only the Gemini image path gets the safety net — gpt-image-2 failures
+        // are surfaced as before.
+        if (!isGeminiImageModel) throw err;
+        const { logStudioFailure } = await import("./ai-gateway.server");
+        logStudioFailure("creative", "generatePhoto", err, {
+          from: photoModel,
+          fallback: "openai/gpt-image-2",
+        });
+        return aiGenerateImageBytes({
+          apiKey,
+          model: "openai/gpt-image-2",
+          prompt,
+          size: heroFormat.aiSize,
+          quality: "low",
+          module: "creative",
+          operation: "generatePhotoFallback",
+        });
+      }
+    };
+
     // Produce one finished (logo-composited) MASTER creative, returning the raw
     // AI photo so the other platform variants can be rendered from it for free.
     const generateOne = async (): Promise<{ finished: Uint8Array; photo: Uint8Array | null }> => {
@@ -484,15 +526,7 @@ export const generateCreative = createServerFn({ method: "POST" })
           avoidStyles: data.sibling_concepts,
           photoFeedback,
         });
-        const photoBytes = await aiGenerateImageBytesRouted({
-          apiKey,
-          model: photoModel,
-          prompt: photoPrompt,
-          size: heroFormat.aiSize,
-          quality: "low",
-          module: "creative",
-          operation: "generatePhoto",
-        });
+        const photoBytes = await generatePhotoBytes(photoPrompt);
         const rendered = renderHeroCreative({
           format: heroFormat,
           photoBytes,
