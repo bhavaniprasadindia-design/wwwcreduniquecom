@@ -114,6 +114,7 @@ export async function generateHeroCopy(
     ctx.loanTopic ? `TOPIC: ${ctx.loanTopic}` : "",
     ctx.audience ? `AUDIENCE: ${ctx.audience}` : "",
     ctx.platform ? `PLATFORM: ${ctx.platform}` : "",
+    ctx.conceptMood ? `CREATIVE MOOD: ${ctx.conceptMood}` : "",
     ctx.brandVoice ? `BRAND VOICE: ${ctx.brandVoice}` : "",
   ]
     .filter(Boolean)
