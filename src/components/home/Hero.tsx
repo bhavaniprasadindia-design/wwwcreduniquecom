@@ -37,17 +37,22 @@ export function Hero() {
         <div className="lg:col-span-7">
           <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.22em] text-white/85 backdrop-blur">
             <span className="size-1.5 rounded-full bg-[var(--gold)]" />
-            Strategic Loan Guidance
+            Built on guidance, not pressure
           </span>
 
           <h1 className="mt-5 text-balance text-[2rem] font-bold leading-[1.1] tracking-tight text-white sm:text-5xl md:text-[3.25rem]">
-            Strategic Loan Guidance, Business Banking Solutions
-            <span className="block text-white/95">&amp; Financial Advisory</span>
+            Strategic loan guidance,
+            <span className="block text-white/95">without the sales pressure.</span>
           </h1>
 
           <p className="mt-5 max-w-xl text-pretty text-[15px] leading-relaxed text-white/75 sm:text-[17px]">
-            Customized funding guidance, business banking solutions, documentation support and
-            financial consultation for individuals, professionals, MSMEs and growing enterprises.
+            Independent loan and banking advisory for Indian businesses and professionals — we
+            advise before we connect you to a lender, not after.
+          </p>
+
+          {/* Trust signal */}
+          <p className="mt-4 text-[13px] font-medium text-white/70">
+            8+ years advising Indian businesses and professionals on loans and banking
           </p>
 
           {/* CTAs */}
