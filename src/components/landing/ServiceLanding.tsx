@@ -415,7 +415,15 @@ export function ServiceLanding({ content }: { content: ServiceLandingContent }) 
             </p>
 
             <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
-              <a href={waLink(content.waMessage)} target="_blank" rel="noreferrer">
+              <a
+                href={waLink(content.waMessage)}
+                target="_blank"
+                rel="noreferrer"
+                onClick={() => {
+                  trackContact({ content_name: "Service CTA WhatsApp" });
+                  trackAdsConversion("lead", { content_name: "Service CTA WhatsApp" });
+                }}
+              >
                 <Button
                   size="lg"
                   className="h-12 px-6 bg-[var(--whatsapp)] text-[var(--whatsapp-foreground)] hover:bg-[var(--whatsapp)]/90"
