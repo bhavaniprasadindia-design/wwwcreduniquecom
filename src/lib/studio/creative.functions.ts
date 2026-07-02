@@ -332,6 +332,7 @@ export const generateCreative = createServerFn({ method: "POST" })
     // fires them concurrently instead of paying four sequential DB round-trips
     // per creative: brand profile, brand-voice KB, campaign context, and the
     // Director's learning-loop lessons.
+    const _dbReadsStart = Date.now();
     const [brand, kbRes, campaignCtx, lessons] = await Promise.all([
       // Brand lock: load the permanent CredUnique brand profile.
       loadBrandProfile(supabase, userId),
@@ -350,6 +351,10 @@ export const generateCreative = createServerFn({ method: "POST" })
       // rejections, fed into the prompt so future creatives avoid repeats.
       loadDirectorLessons(supabase),
     ]);
+    console.info(
+      `[studio:creative] db_reads_parallel elapsed_ms=${Date.now() - _dbReadsStart} reads=4`,
+    );
+
 
     // Highest-priority rule: never let the AI invent the logo. The official
     // logo must exist before any creative can be generated.
