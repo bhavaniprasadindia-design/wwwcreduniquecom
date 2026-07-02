@@ -200,3 +200,96 @@ export async function aiGenerateImageBytes(opts: {
   }
   return Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
 }
+
+/** Decode a base64 (optionally data-URL prefixed) string into raw bytes. */
+function decodeBase64Image(raw: string): Uint8Array {
+  const b64 = raw.includes(",") ? raw.slice(raw.indexOf(",") + 1) : raw;
+  return Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+}
+
+/**
+ * Generate an image with a Gemini image model. Gemini image generation is NOT
+ * served by the OpenAI `/images/generations` endpoint — it comes back through
+ * the chat/completions image-output path, so this dispatches there and decodes
+ * the returned image (data-URL or bare base64). Used by the medium→model
+ * routing so illustration / abstract concepts render on a genuinely different
+ * visual prior than the photoreal path.
+ */
+export async function aiGenerateImageBytesGemini(opts: {
+  apiKey: string;
+  model: string;
+  prompt: string;
+  module: string;
+  operation: string;
+  timeoutMs?: number;
+  signal?: AbortSignal;
+}): Promise<Uint8Array> {
+  const res = await gatewayFetch(
+    "/chat/completions",
+    opts.apiKey,
+    {
+      model: opts.model,
+      messages: [{ role: "user", content: opts.prompt }],
+      modalities: ["image", "text"],
+    },
+    opts.module,
+    opts.operation,
+    opts.timeoutMs ?? DEFAULT_TIMEOUT_MS,
+    opts.signal,
+  );
+
+  const payload = (await res.json()) as {
+    choices?: {
+      message?: {
+        images?: { image_url?: { url?: string } }[];
+        content?: string | { type?: string; image_url?: { url?: string } }[];
+      };
+    }[];
+  };
+  const msg = payload.choices?.[0]?.message;
+  // Preferred shape: message.images[].image_url.url (data URL).
+  let raw = msg?.images?.[0]?.image_url?.url;
+  // Fallback: an image block inside a structured content array.
+  if (!raw && Array.isArray(msg?.content)) {
+    const block = msg.content.find((c) => c?.image_url?.url);
+    raw = block?.image_url?.url;
+  }
+  if (!raw) {
+    const err = new AiGatewayError("The AI did not return an image. Try a clearer brief.");
+    logStudioFailure(opts.module, opts.operation, err);
+    throw err;
+  }
+  return decodeBase64Image(raw);
+}
+
+/**
+ * Route an image request to the correct endpoint for its model family:
+ *   • `openai/*` (e.g. gpt-image-2) → `/images/generations`
+ *   • everything else (Gemini image models) → chat/completions image output
+ * Keeps the medium→model routing a one-line config change while ensuring each
+ * family hits the endpoint it actually supports (Gemini 400s on the OpenAI path).
+ */
+export async function aiGenerateImageBytesRouted(opts: {
+  apiKey: string;
+  model: string;
+  prompt: string;
+  size: string;
+  quality?: string;
+  module: string;
+  operation: string;
+  timeoutMs?: number;
+  signal?: AbortSignal;
+}): Promise<Uint8Array> {
+  if (opts.model.startsWith("openai/")) {
+    return aiGenerateImageBytes(opts);
+  }
+  return aiGenerateImageBytesGemini({
+    apiKey: opts.apiKey,
+    model: opts.model,
+    prompt: opts.prompt,
+    module: opts.module,
+    operation: opts.operation,
+    timeoutMs: opts.timeoutMs,
+    signal: opts.signal,
+  });
+}

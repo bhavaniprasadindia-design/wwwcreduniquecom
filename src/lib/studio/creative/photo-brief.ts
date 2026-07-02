@@ -37,6 +37,20 @@ export interface PhotoBriefOptions {
    * composition and colour dominance.
    */
   avoidStyles?: string[];
+  /**
+   * Divergence-checked Art Director shot brief (art-director.functions.ts).
+   * When present it overrides the static concept direction with concrete
+   * subject, setting, composition, camera, lighting and palette so each concept
+   * in a campaign renders a distinctly different image.
+   */
+  visualBrief?: {
+    subject?: string;
+    setting?: string;
+    composition?: string;
+    camera?: string;
+    lighting?: string;
+    palette?: string;
+  };
   /** Art-director composition feedback fed back on a Director-triggered retry. */
   photoFeedback?: string;
 }
@@ -48,9 +62,27 @@ export function buildPhotoBrief(
   const { topic, visual } = pickVisual(opts.loanTopic);
   const humanStyle = profile.human_image_style || DEFAULT_HUMAN_IMAGE_STYLE;
   const medium = opts.medium ?? "photo";
-  const subjectLine = opts.objectiveSubject?.trim()
-    ? `SUBJECT: ${opts.objectiveSubject.trim()}.`
-    : `SUBJECT: ${visual} — topic: ${topic.label}.`;
+  const vb = opts.visualBrief;
+  const subjectLine = vb?.subject?.trim()
+    ? `SUBJECT: ${vb.subject.trim()}.`
+    : opts.objectiveSubject?.trim()
+      ? `SUBJECT: ${opts.objectiveSubject.trim()}.`
+      : `SUBJECT: ${visual} — topic: ${topic.label}.`;
+
+  // Divergence-checked Art Director shot brief — concrete, per-concept direction
+  // that overrides the generic template so no two concepts render alike.
+  const shotBrief = vb
+    ? [
+        `ART DIRECTOR SHOT BRIEF (follow precisely — this is what makes this concept unique):`,
+        vb.setting?.trim() ? `SETTING: ${vb.setting.trim()}.` : "",
+        vb.composition?.trim() ? `COMPOSITION: ${vb.composition.trim()}.` : "",
+        vb.camera?.trim() ? `CAMERA & FRAMING: ${vb.camera.trim()}.` : "",
+        vb.lighting?.trim() ? `LIGHTING: ${vb.lighting.trim()}.` : "",
+        vb.palette?.trim() ? `COLOUR PALETTE: ${vb.palette.trim()}.` : "",
+      ]
+        .filter(Boolean)
+        .join("\n")
+    : "";
 
   // No-Repeat Rule — explicitly forbid looking like the campaign's other concepts.
   const avoid = (opts.avoidStyles ?? [])
@@ -72,6 +104,7 @@ export function buildPhotoBrief(
       opts.conceptStyle?.trim()
         ? `CREATIVE CONCEPT / ART DIRECTION: ${opts.conceptStyle.trim()}.`
         : ``,
+      shotBrief,
       noRepeatLine,
       `Stay on-brand: CredUnique navy blue, royal blue, white and gold. Premium, modern and clean.`,
       `COMPOSITION: keep the lower portion calmer / emptier so headline text can sit over it comfortably.`,
@@ -94,6 +127,7 @@ export function buildPhotoBrief(
     opts.conceptStyle?.trim()
       ? `CREATIVE CONCEPT / ART DIRECTION: ${opts.conceptStyle.trim()}.`
       : ``,
+    shotBrief,
     noRepeatLine,
 
     `PHOTOGRAPHY STYLE: ${humanStyle}`,
