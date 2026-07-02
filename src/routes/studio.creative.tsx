@@ -592,6 +592,7 @@ function CreativeStudioPage() {
         : `${Date.now()}`;
     setCampaignRunning(true);
     setCampaignProgress({ done: 0, total: plan.concepts.length });
+    setCampaignStage("Writing art-direction briefs…");
     const conceptBrief = campaignConceptBrief(plan);
 
     // Art Director stage: write a divergence-checked shot brief per concept and
@@ -611,16 +612,10 @@ function CreativeStudioPage() {
       // Non-fatal — generation proceeds with the concept's authored direction.
     }
 
-    let ok = 0;
-    // Guardrail: stop burning image-generation credits when the Director keeps
-    // holding creatives for the SAME reason. If N concepts in a row are held for
-    // the identical failure category, halt the run and surface a clear message
-    // instead of silently generating more that will fail the same check.
-    const HALT_AFTER_CONSECUTIVE = 3;
-    let lastFailCategory: string | null = null;
-    let sameCategoryStreak = 0;
-    let haltedCategory: string | null = null;
-    for (let i = 0; i < plan.concepts.length; i++) {
+    // Generate ONE concept: image + Director review happen server-side. The
+    // briefs above are already finalized, so the per-concept image calls are
+    // independent and safe to run concurrently.
+    const generateConcept = (i: number) => {
       const c = plan.concepts[i];
       // No-Repeat Rule: tell the engine which other concepts share this campaign
       // so each creative is art-directed to look nothing like its siblings.
@@ -628,65 +623,92 @@ function CreativeStudioPage() {
         .filter((_, idx) => idx !== i)
         .map((pc) => pc.label);
       const vb = briefByConcept.get(c.value);
-      try {
-        const asset = await genFn({
-          data: {
-            creative_type: "social_image" as never,
-            prompt: conceptBrief,
-            aspect: "square" as never,
-            objective: plan.objective,
-            platform: plan.platforms[0],
-            platforms: plan.platforms as never,
-            concept: c.value,
-            concept_label: c.label,
-            sibling_concepts: siblings,
-            campaign_group: campaignGroup,
-            campaign_name: plan.campaignName,
-            post_id: activePostId || undefined,
-            visual_brief: vb
-              ? {
-                  subject: vb.subject,
-                  setting: vb.setting,
-                  composition: vb.composition,
-                  camera: vb.camera,
-                  lighting: vb.lighting,
-                  palette: vb.palette,
-                  medium: vb.medium,
-                  archetype: vb.archetype,
-                  model: vb.model,
-                }
-              : undefined,
-          },
-        });
-        // Track consecutive same-category Director holds for the credit guardrail.
+      return genFn({
+        data: {
+          creative_type: "social_image" as never,
+          prompt: conceptBrief,
+          aspect: "square" as never,
+          objective: plan.objective,
+          platform: plan.platforms[0],
+          platforms: plan.platforms as never,
+          concept: c.value,
+          concept_label: c.label,
+          sibling_concepts: siblings,
+          campaign_group: campaignGroup,
+          campaign_name: plan.campaignName,
+          post_id: activePostId || undefined,
+          visual_brief: vb
+            ? {
+                subject: vb.subject,
+                setting: vb.setting,
+                composition: vb.composition,
+                camera: vb.camera,
+                lighting: vb.lighting,
+                palette: vb.palette,
+                medium: vb.medium,
+                archetype: vb.archetype,
+                model: vb.model,
+              }
+            : undefined,
+        },
+      });
+    };
+
+    let ok = 0;
+    let done = 0;
+    // Credit guardrail (reworked for parallel generation): instead of counting
+    // strictly consecutive holds, tally holds per failure category across the
+    // run. If a single category reaches HALT_AFTER_SAME holds, stop launching
+    // further waves — the same check keeps failing, so more generations would
+    // just burn credits. Runs are processed in bounded-concurrency waves so the
+    // guardrail is evaluated between waves.
+    const CONCURRENCY = 3;
+    const HALT_AFTER_SAME = 3;
+    const holdsByCategory = new Map<string, number>();
+    let haltedCategory: string | null = null;
+
+    for (let start = 0; start < plan.concepts.length; start += CONCURRENCY) {
+      const wave = [];
+      for (let i = start; i < Math.min(start + CONCURRENCY, plan.concepts.length); i++) {
+        wave.push(i);
+      }
+      setCampaignStage(
+        `Generating & reviewing concepts ${start + 1}–${start + wave.length} of ${plan.concepts.length}…`,
+      );
+      const results = await Promise.allSettled(
+        wave.map(async (i) => {
+          const asset = await generateConcept(i);
+          done += 1;
+          setCampaignProgress({ done, total: plan.concepts.length });
+          return asset;
+        }),
+      );
+      for (let w = 0; w < results.length; w++) {
+        const r = results[w];
+        if (r.status === "rejected") {
+          toast.error(`${plan.concepts[wave[w]].label}: ${(r.reason as Error).message}`);
+          continue;
+        }
+        const asset = r.value;
         const held = asset.director_status === "held";
         const cat = held ? asset.director_report?.failure_category || "other" : null;
-        if (cat && cat === lastFailCategory) {
-          sameCategoryStreak += 1;
-        } else if (cat) {
-          lastFailCategory = cat;
-          sameCategoryStreak = 1;
+        if (cat) {
+          holdsByCategory.set(cat, (holdsByCategory.get(cat) ?? 0) + 1);
+          if ((holdsByCategory.get(cat) ?? 0) >= HALT_AFTER_SAME) haltedCategory = cat;
         } else {
-          lastFailCategory = null;
-          sameCategoryStreak = 0;
           ok += 1;
         }
-        setCampaignProgress({ done: i + 1, total: plan.concepts.length });
-        if (sameCategoryStreak >= HALT_AFTER_CONSECUTIVE && cat) {
-          haltedCategory = cat;
-          break;
-        }
-      } catch (e) {
-        toast.error(`${c.label}: ${(e as Error).message}`);
-        setCampaignProgress({ done: i + 1, total: plan.concepts.length });
       }
+      if (haltedCategory) break;
     }
+
     setCampaignRunning(false);
     setCampaignProgress(null);
+    setCampaignStage(null);
     if (haltedCategory) {
       const label = FAILURE_CATEGORY_LABEL[haltedCategory] ?? haltedCategory;
       toast.error(
-        `Halted: ${HALT_AFTER_CONSECUTIVE} creatives in a row failed the same check (${label}). Review before continuing so you don't spend more credits on generations that will fail the same way.`,
+        `Halted: ${HALT_AFTER_SAME} creatives failed the same check (${label}). Review before continuing so you don't spend more credits on generations that will fail the same way.`,
         { duration: 12000 },
       );
     }
