@@ -1,6 +1,8 @@
 import { ArrowRight, BadgeCheck, FileCheck2, MessageCircle, ShieldCheck, TrendingUp, Building2, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { waLink } from "@/lib/contact";
+import { trackContact } from "@/lib/meta-pixel";
+import { trackAdsConversion } from "@/lib/ga4";
 
 export function Hero() {
   return (
@@ -58,7 +60,15 @@ export function Hero() {
           {/* CTAs — clear hierarchy: one primary, one secondary */}
           <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
             {/* Primary */}
-            <a href={waLink()} target="_blank" rel="noreferrer">
+            <a
+              href={waLink()}
+              target="_blank"
+              rel="noreferrer"
+              onClick={() => {
+                trackContact({ content_name: "Hero WhatsApp" });
+                trackAdsConversion("lead", { content_name: "Hero WhatsApp" });
+              }}
+            >
               <Button
                 size="lg"
                 className="h-12 w-full px-6 bg-[var(--whatsapp)] text-[var(--whatsapp-foreground)] shadow-lg shadow-black/30 hover:bg-[var(--whatsapp)]/90 sm:w-auto"
@@ -71,6 +81,10 @@ export function Hero() {
               href={waLink("Hi, I'd like to check my loan eligibility")}
               target="_blank"
               rel="noreferrer"
+              onClick={() => {
+                trackContact({ content_name: "Hero Eligibility WhatsApp" });
+                trackAdsConversion("lead", { content_name: "Hero Eligibility WhatsApp" });
+              }}
               className="inline-flex h-12 items-center justify-center gap-2 rounded-md border border-white/25 bg-white/[0.04] px-5 text-sm font-medium text-white/90 backdrop-blur transition-colors hover:bg-white/[0.12] hover:text-white"
             >
               <MessageCircle className="size-4 shrink-0" />

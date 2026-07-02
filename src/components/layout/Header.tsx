@@ -4,6 +4,8 @@ import { Menu, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "@/components/ui/sheet";
 import { waLink } from "@/lib/contact";
+import { trackContact } from "@/lib/meta-pixel";
+import { trackAdsConversion } from "@/lib/ga4";
 import logoHorizontal from "@/assets/logo-horizontal.svg";
 
 const nav = [
@@ -53,7 +55,15 @@ export function Header() {
               {n.label}
             </Link>
           ))}
-          <a href={waLink()} target="_blank" rel="noreferrer">
+          <a
+            href={waLink()}
+            target="_blank"
+            rel="noreferrer"
+            onClick={() => {
+              trackContact({ content_name: "Header WhatsApp" });
+              trackAdsConversion("lead", { content_name: "Header WhatsApp" });
+            }}
+          >
             <Button className="bg-[var(--whatsapp)] text-[var(--whatsapp-foreground)] hover:bg-[var(--whatsapp)]/90">
               <MessageCircle /> WhatsApp
             </Button>
@@ -87,7 +97,17 @@ export function Header() {
                     {n.label}
                   </Link>
                 ))}
-                <a href={waLink()} target="_blank" rel="noreferrer" className="mt-4">
+                <a
+                  href={waLink()}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-4"
+                  onClick={() => {
+                    trackContact({ content_name: "Mobile Menu WhatsApp" });
+                    trackAdsConversion("lead", { content_name: "Mobile Menu WhatsApp" });
+                    setOpen(false);
+                  }}
+                >
                   <Button className="w-full bg-[var(--whatsapp)] text-[var(--whatsapp-foreground)] hover:bg-[var(--whatsapp)]/90">
                     <MessageCircle /> Talk on WhatsApp
                   </Button>

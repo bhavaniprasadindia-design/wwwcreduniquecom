@@ -38,6 +38,8 @@ import {
   PHONE_DISPLAY,
   waLink,
 } from "@/lib/contact";
+import { trackContact } from "@/lib/meta-pixel";
+import { trackAdsConversion } from "@/lib/ga4";
 
 export type LandingFaq = { q: string; a: string };
 export type LandingWhy = {
@@ -285,12 +287,26 @@ export function ServiceLanding({ content }: { content: ServiceLandingContent }) 
                   </address>
                 </div>
                 <div className="mt-6 flex flex-col gap-3">
-                  <a href={waLink(content.waMessage)} target="_blank" rel="noreferrer">
+                  <a
+                    href={waLink(content.waMessage)}
+                    target="_blank"
+                    rel="noreferrer"
+                    onClick={() => {
+                      trackContact({ content_name: "Service Sidebar WhatsApp" });
+                      trackAdsConversion("lead", { content_name: "Service Sidebar WhatsApp" });
+                    }}
+                  >
                     <Button className="h-11 w-full bg-[var(--whatsapp)] text-[var(--whatsapp-foreground)] hover:bg-[var(--whatsapp)]/90">
                       <MessageCircle /> Message on WhatsApp
                     </Button>
                   </a>
-                  <a href={`tel:+91${PHONE}`}>
+                  <a
+                    href={`tel:+91${PHONE}`}
+                    onClick={() => {
+                      trackContact({ content_name: "Service Sidebar Call" });
+                      trackAdsConversion("lead", { content_name: "Service Sidebar Call" });
+                    }}
+                  >
                     <Button variant="outline" className="h-11 w-full">
                       <Phone /> Call {PHONE_DISPLAY}
                     </Button>
@@ -399,7 +415,15 @@ export function ServiceLanding({ content }: { content: ServiceLandingContent }) 
             </p>
 
             <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
-              <a href={waLink(content.waMessage)} target="_blank" rel="noreferrer">
+              <a
+                href={waLink(content.waMessage)}
+                target="_blank"
+                rel="noreferrer"
+                onClick={() => {
+                  trackContact({ content_name: "Service CTA WhatsApp" });
+                  trackAdsConversion("lead", { content_name: "Service CTA WhatsApp" });
+                }}
+              >
                 <Button
                   size="lg"
                   className="h-12 px-6 bg-[var(--whatsapp)] text-[var(--whatsapp-foreground)] hover:bg-[var(--whatsapp)]/90"
