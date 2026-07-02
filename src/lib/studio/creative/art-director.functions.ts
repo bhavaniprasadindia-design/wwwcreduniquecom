@@ -36,6 +36,20 @@ export interface VisualBrief {
   camera: string;
   lighting: string;
   palette: string;
+  /**
+   * Cultural/geographic register the scene must read as. Defaults to India for
+   * CredUnique so the model never falls back to generic Western stock imagery.
+   */
+  region_context: string;
+  /** Wardrobe direction appropriate to the region_context. */
+  attire: string;
+  /** Concrete, authentic setting cues that anchor the region_context. */
+  setting_cues: string;
+  /**
+   * Hard render restrictions (default: no readable text / logos / signage)
+   * unless a concept explicitly calls for branded elements.
+   */
+  restrictions: string;
   /** Visual medium — drives model routing. Authoritative from the concept. */
   medium: ConceptMedium;
   /** Coarse composition archetype used by the collision check. */
@@ -101,6 +115,21 @@ function deriveArchetype(
   return medium === "photo" ? "portrait" : "abstract-data";
 }
 
+/**
+ * Region/representation defaults for CredUnique. Baked into every brief the same
+ * way the brand palette is — the model should read subjects and settings as
+ * genuinely, contemporarily Indian rather than generic Western stock, without
+ * sliding into cliché "ethnic" set-dressing.
+ */
+export const DEFAULT_REGION_CONTEXT =
+  "India — subjects read as authentically Indian (natural Indian skin tones and features), affluent/middle-class urban Indian professionals in a contemporary, believable setting. In the visual register of contemporary Indian fintech/bank advertising (e.g. HDFC, ICICI, Cred). NOT generic global stock, NOT Western-with-brown-skin-swapped-in, NOT caricature (no marigolds, no exaggerated ethnic markers).";
+export const DEFAULT_ATTIRE =
+  "Contemporary Indian professional wear appropriate to the scene — typically modern Western-style business attire (very normal in Indian corporate/banking), or everyday contemporary Indian clothing where a home/family/lifestyle scene reads more authentically that way. Natural and current, not costume.";
+export const DEFAULT_SETTING_CUES =
+  "Recognisably Indian urban or domestic context — Indian streetscapes, architecture and interiors; where background text is genuinely wanted it reads as Devanagari/regional script, not English. Avoid the anonymous glass-tower look that reads as Singapore/Dubai/anywhere.";
+export const DEFAULT_RESTRICTIONS =
+  "No readable text, letters, numbers, logos, brand marks or signage anywhere in the scene (image models hallucinate fake brand names like 'Aureus Capital' onto buildings and props — do not allow it). Any CredUnique branding is composited afterwards, never rendered by the model.";
+
 /** Seed a brief straight from the concept's authored art direction. */
 function seedBrief(value: string, label: string): VisualBrief {
   const c = conceptByValue(value);
@@ -117,6 +146,10 @@ function seedBrief(value: string, label: string): VisualBrief {
     camera,
     lighting: c?.lighting ?? "",
     palette: "CredUnique navy blue, royal blue, white and gold",
+    region_context: DEFAULT_REGION_CONTEXT,
+    attire: DEFAULT_ATTIRE,
+    setting_cues: DEFAULT_SETTING_CUES,
+    restrictions: DEFAULT_RESTRICTIONS,
     medium,
     archetype: deriveArchetype(medium, { composition, camera, subject }),
     model: modelForMedium(medium),
@@ -183,20 +216,33 @@ export const directCampaignBriefs = createServerFn({ method: "POST" })
         )
         .join("\n");
 
-      const system =
-        "You are the Art Director at a top advertising agency. You turn creative concepts into concrete, filmable shot briefs. Every brief in a campaign MUST be visibly different from its siblings — different subject, setting, composition, camera and lighting. Never default two concepts to the same trope (e.g. a suited person by an office window). Keep the medium of each concept exactly as given. Reply with STRICT JSON only.";
+      const system = [
+        "You are the Art Director at a top advertising agency working on CredUnique, an Indian financial-services brand.",
+        "You turn creative concepts into concrete, filmable shot briefs. Every brief in a campaign MUST be visibly different from its siblings — different subject, setting, composition, camera and lighting. Never default two concepts to the same trope (e.g. a suited person by an office window). Keep the medium of each concept exactly as given.",
+        "",
+        "REGION DEFAULT (inherit into EVERY brief unless a concept explicitly overrides it, exactly like the brand palette):",
+        `- region_context: ${DEFAULT_REGION_CONTEXT}`,
+        `- attire: ${DEFAULT_ATTIRE}`,
+        `- setting_cues: ${DEFAULT_SETTING_CUES}`,
+        "Make the scene genuinely Indian in architecture, styling, environment and mood — not merely Western with brown skin. Push for authentic, specific, contemporary representation; avoid cliché or caricature.",
+        "",
+        "RESTRICTIONS DEFAULT (inherit into EVERY brief unless the concept explicitly requires branded elements):",
+        `- restrictions: ${DEFAULT_RESTRICTIONS}`,
+        "",
+        "Reply with STRICT JSON only.",
+      ].join("\n");
 
       const user = [
         `CAMPAIGN BRIEF: ${data.brief}`,
         data.objective ? `OBJECTIVE: ${data.objective}` : "",
-        `BRAND: CredUnique — navy blue, royal blue, white and gold. Premium, modern, trustworthy.`,
+        `BRAND: CredUnique — navy blue, royal blue, white and gold. Premium, modern, trustworthy. Indian financial-services brand.`,
         ``,
         `CONCEPTS (write one shot brief per id, keeping the medium):`,
         conceptLines,
         ``,
-        `For EACH concept output: subject (specific — not "a businessman"), setting (specific place), composition (shot type/framing), camera (angle + lens), lighting (specific), palette (2-3 tones tied to the brand).`,
+        `For EACH concept output: subject (specific — not "a businessman", and reading as authentically Indian per the region default), setting (specific Indian place), composition (shot type/framing), camera (angle + lens), lighting (specific), palette (2-3 tones tied to the brand), region_context, attire, setting_cues (all three grounded in the India default above — restate them concretely for THIS scene), and restrictions (default: no readable text/logos/signage unless this concept specifically needs branded elements).`,
         `Make each concept's subject + composition + setting clearly different from all the others. Aim for under 30% visual similarity between any two.`,
-        `Respond as JSON: {"briefs":[{"concept":"<id>","subject":"","setting":"","composition":"","camera":"","lighting":"","palette":""}]}`,
+        `Respond as JSON: {"briefs":[{"concept":"<id>","subject":"","setting":"","composition":"","camera":"","lighting":"","palette":"","region_context":"","attire":"","setting_cues":"","restrictions":""}]}`,
       ]
         .filter(Boolean)
         .join("\n");
@@ -234,6 +280,12 @@ export const directCampaignBriefs = createServerFn({ method: "POST" })
           camera,
           lighting: str(ai?.lighting, s.lighting),
           palette: str(ai?.palette, s.palette),
+          // Region + restrictions inherit the CredUnique India defaults; the AI
+          // may restate them concretely but can never blank them out.
+          region_context: str(ai?.region_context, s.region_context),
+          attire: str(ai?.attire, s.attire),
+          setting_cues: str(ai?.setting_cues, s.setting_cues),
+          restrictions: str(ai?.restrictions, s.restrictions),
           // Medium & model stay authoritative from the concept.
           archetype: deriveArchetype(s.medium, { composition, camera, subject }),
         };

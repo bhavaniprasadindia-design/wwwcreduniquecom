@@ -50,6 +50,10 @@ export interface PhotoBriefOptions {
     camera?: string;
     lighting?: string;
     palette?: string;
+    region_context?: string;
+    attire?: string;
+    setting_cues?: string;
+    restrictions?: string;
   };
   /** Art-director composition feedback fed back on a Director-triggered retry. */
   photoFeedback?: string;
@@ -74,11 +78,15 @@ export function buildPhotoBrief(
   const shotBrief = vb
     ? [
         `ART DIRECTOR SHOT BRIEF (follow precisely — this is what makes this concept unique):`,
+        vb.region_context?.trim() ? `REGION & REPRESENTATION: ${vb.region_context.trim()}.` : "",
         vb.setting?.trim() ? `SETTING: ${vb.setting.trim()}.` : "",
+        vb.setting_cues?.trim() ? `SETTING CUES: ${vb.setting_cues.trim()}.` : "",
+        vb.attire?.trim() ? `ATTIRE: ${vb.attire.trim()}.` : "",
         vb.composition?.trim() ? `COMPOSITION: ${vb.composition.trim()}.` : "",
         vb.camera?.trim() ? `CAMERA & FRAMING: ${vb.camera.trim()}.` : "",
         vb.lighting?.trim() ? `LIGHTING: ${vb.lighting.trim()}.` : "",
         vb.palette?.trim() ? `COLOUR PALETTE: ${vb.palette.trim()}.` : "",
+        vb.restrictions?.trim() ? `RESTRICTIONS: ${vb.restrictions.trim()}.` : "",
       ]
         .filter(Boolean)
         .join("\n")
