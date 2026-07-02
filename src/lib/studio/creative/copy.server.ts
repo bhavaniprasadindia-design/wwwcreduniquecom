@@ -35,6 +35,8 @@ export interface CopyContext {
   brandVoice?: string;
   /** Business objective value — adapts copy angle, eyebrow and CTA. */
   objective?: string;
+  /** Creative-concept mood cue — varies wording between concepts in a campaign. */
+  conceptMood?: string;
 }
 
 
