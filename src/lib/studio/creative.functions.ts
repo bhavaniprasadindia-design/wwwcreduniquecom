@@ -21,6 +21,7 @@ import {
 } from "./creative/formats";
 import type { HeroCopy } from "./creative/render.server";
 import { objectiveByValue } from "./creative/objectives";
+import { conceptByValue } from "./creative/concepts";
 
 type StudioSupabase = SupabaseClient<Database>;
 
