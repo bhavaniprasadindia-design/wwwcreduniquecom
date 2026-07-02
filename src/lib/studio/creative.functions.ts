@@ -366,11 +366,6 @@ export const generateCreative = createServerFn({ method: "POST" })
 
     const brandVoice = (kbRes.data ?? []).map((e) => e.content).join(" ").slice(0, 600);
 
-    // Campaign context — when the creative is linked to a post that belongs to
-    // a campaign, the Director judges it against the real brief / audience /
-    // platform, not just the raw prompt.
-    const campaignCtx = await loadCampaignContext(supabase, data.post_id);
-
     // Resolve the business objective the creative serves. An explicit operator
     // choice wins; otherwise fall back to the linked campaign's objective, and
     // finally to the loan-lead default. This adapts the photo subject, on-image
