@@ -21,7 +21,7 @@ import {
 } from "./creative/formats";
 import type { HeroCopy } from "./creative/render.server";
 import { objectiveByValue } from "./creative/objectives";
-import { conceptByValue } from "./creative/concepts";
+import { conceptByValue, buildConceptDirection, conceptMedium } from "./creative/concepts";
 
 type StudioSupabase = SupabaseClient<Database>;
 
@@ -272,6 +272,11 @@ const GenerateInput = z.object({
   concept: z.string().trim().max(60).optional(),
   /** Human concept label (e.g. "Premium Corporate") stored for grouping & filenames. */
   concept_label: z.string().trim().max(80).optional(),
+  /**
+   * No-Repeat Rule: labels of the OTHER concepts in this campaign, so the AI is
+   * told to make this creative look nothing like its siblings.
+   */
+  sibling_concepts: z.array(z.string().trim().max(80)).max(8).optional(),
   /** Campaign grouping id (shared across all concepts of one campaign). */
   campaign_group: z.string().uuid().optional(),
   /** Human campaign name stored for grouping & filenames. */
@@ -413,7 +418,10 @@ export const generateCreative = createServerFn({ method: "POST" })
           brief: data.prompt,
           loanTopic: campaignCtx.loanProduct || data.loan_topic,
           objectiveSubject: objective.photoSubject,
-          conceptStyle: concept?.photoStyle,
+          conceptStyle: concept ? buildConceptDirection(concept) : undefined,
+          conceptLabel: concept?.label,
+          medium: conceptMedium(concept),
+          avoidStyles: data.sibling_concepts,
           photoFeedback,
         });
         const photoBytes = await aiGenerateImageBytes({

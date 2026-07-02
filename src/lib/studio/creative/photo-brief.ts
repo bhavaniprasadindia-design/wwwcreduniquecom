@@ -23,34 +23,83 @@ export interface PhotoBriefOptions {
    */
   objectiveSubject?: string;
   /**
-   * Creative-concept art direction (concepts.ts `photoStyle`). Distinguishes
-   * concepts within one campaign so no two creatives look alike.
+   * Creative-concept art direction — the full art-director "thought" for this
+   * creative (concepts.ts `buildConceptDirection`): style, camera, lighting and
+   * composition. This is what makes each concept feel designed by a different
+   * agency rather than a re-skin of the same template.
    */
   conceptStyle?: string;
+  /** Human concept label (e.g. "Family Dream Home") for the uniqueness note. */
+  conceptLabel?: string;
+  /**
+   * No-Repeat Rule: the OTHER concept labels in this same campaign. The image
+   * is told to look nothing like these — different people, angle, environment,
+   * composition and colour dominance.
+   */
+  avoidStyles?: string[];
   /** Art-director composition feedback fed back on a Director-triggered retry. */
   photoFeedback?: string;
 }
 
-export function buildPhotoBrief(profile: BrandProfile, opts: PhotoBriefOptions): string {
+export function buildPhotoBrief(
+  profile: BrandProfile,
+  opts: PhotoBriefOptions & { medium?: "photo" | "illustration" | "abstract" },
+): string {
   const { topic, visual } = pickVisual(opts.loanTopic);
   const humanStyle = profile.human_image_style || DEFAULT_HUMAN_IMAGE_STYLE;
+  const medium = opts.medium ?? "photo";
   const subjectLine = opts.objectiveSubject?.trim()
     ? `SUBJECT: ${opts.objectiveSubject.trim()}.`
     : `SUBJECT: ${visual} — topic: ${topic.label}.`;
+
+  // No-Repeat Rule — explicitly forbid looking like the campaign's other concepts.
+  const avoid = (opts.avoidStyles ?? [])
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .slice(0, 6);
+  const noRepeatLine = avoid.length
+    ? `NO-REPEAT RULE (critical): this creative shares a campaign with other concepts (${avoid.join("; ")}). It MUST look nothing like them — use a DIFFERENT subject, a DIFFERENT camera angle, DIFFERENT lighting, a DIFFERENT environment/background, a DIFFERENT composition and a DIFFERENT colour dominance. Do NOT reuse the same person, face, clothing, pose, office or building. Two creatives from this campaign should be less than 30% visually similar.`
+    : "";
+
+  if (medium !== "photo") {
+    // Illustration / 3D / abstract concepts — do not force a photograph.
+    const kind = medium === "abstract" ? "abstract graphic artwork" : "illustration / rendered artwork";
+    return [
+      `Create ONE premium ${kind} for a high-end financial-advisory brand campaign. This is a BACKGROUND VISUAL ONLY — all text, logos and graphics are added afterwards by a designer, so do NOT include any of them.`,
+      ``,
+      `CAMPAIGN CONTEXT (for mood only — do NOT render any of these words): ${opts.brief}`,
+      opts.conceptLabel ? `CONCEPT: ${opts.conceptLabel}.` : ``,
+      opts.conceptStyle?.trim()
+        ? `CREATIVE CONCEPT / ART DIRECTION: ${opts.conceptStyle.trim()}.`
+        : ``,
+      noRepeatLine,
+      `Stay on-brand: CredUnique navy blue, royal blue, white and gold. Premium, modern and clean.`,
+      `COMPOSITION: keep the lower portion calmer / emptier so headline text can sit over it comfortably.`,
+      ``,
+      `STRICT RULES: absolutely NO text, letters, numbers, words, captions, watermarks, logos, brand marks, legible UI or chart labels, posters or signage. No collage, no split screens, no borders or frames. Single cohesive artwork.`,
+      opts.photoFeedback
+        ? `ART-DIRECTOR NOTES (the previous version was rejected — improve these): ${opts.photoFeedback}`
+        : ``,
+    ]
+      .filter(Boolean)
+      .join("\n");
+  }
 
   return [
     `Create ONE premium, photorealistic editorial photograph for a high-end financial-advisory brand campaign. This is a PHOTOGRAPH ONLY — it will be used as a full-bleed background, with all text, logos and graphics added afterwards by a designer.`,
     ``,
     `CAMPAIGN CONTEXT (for mood and subject only — do NOT render any of these words): ${opts.brief}`,
     subjectLine,
+    opts.conceptLabel ? `CONCEPT: ${opts.conceptLabel}.` : ``,
     opts.conceptStyle?.trim()
       ? `CREATIVE CONCEPT / ART DIRECTION: ${opts.conceptStyle.trim()}.`
       : ``,
+    noRepeatLine,
 
     `PHOTOGRAPHY STYLE: ${humanStyle}`,
-    `Use authentic Indian business settings and people (MSME owners, traders, manufacturers, retailers, professionals, offices, warehouses) as relevant. Natural skin tones, genuine expressions, real hands, soft professional lighting, shallow depth of field, cinematic and aspirational but believable.`,
+    `Use authentic Indian business settings and people (MSME owners, traders, manufacturers, retailers, professionals, offices, warehouses) as relevant. Natural skin tones, genuine expressions, real hands, soft professional lighting, shallow depth of field, cinematic and aspirational but believable. Commit fully to THIS concept's specific camera angle, lighting and environment above — do not default to a generic businessman in a generic office.`,
     ``,
-    `COMPOSITION: place the main subject in the upper two-thirds and toward one side, leaving the lower portion calmer and less busy so headline text can sit over it comfortably. Cohesive, understated colour palette (cool neutrals, navy, soft daylight) that pairs with a deep navy overlay.`,
+    `COMPOSITION: honour this concept's composition idea, but always leave the lower portion calmer and less busy so headline text can sit over it comfortably. Cohesive, understated colour palette that pairs with a deep navy overlay.`,
     ``,
     `STRICT RULES: absolutely NO text, letters, numbers, words, captions, watermarks, logos, brand marks, UI, charts with legible labels, posters or signage in the image. No collage, no split screens, no borders or frames. No fake or distorted faces or hands. Photograph only — clean, single scene.`,
     opts.photoFeedback
