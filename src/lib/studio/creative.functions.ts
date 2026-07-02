@@ -328,8 +328,28 @@ export const generateCreative = createServerFn({ method: "POST" })
     const apiKey = process.env.LOVABLE_API_KEY;
     if (!apiKey) throw new Error("AI is not configured (missing LOVABLE_API_KEY).");
 
-    // Brand lock: load the permanent CredUnique brand profile.
-    const brand = await loadBrandProfile(supabase, userId);
+    // These four reads are independent of one another, so a single Promise.all
+    // fires them concurrently instead of paying four sequential DB round-trips
+    // per creative: brand profile, brand-voice KB, campaign context, and the
+    // Director's learning-loop lessons.
+    const [brand, kbRes, campaignCtx, lessons] = await Promise.all([
+      // Brand lock: load the permanent CredUnique brand profile.
+      loadBrandProfile(supabase, userId),
+      // Light grounding in the brand-voice Knowledge Base.
+      supabase
+        .from("studio_knowledge_base")
+        .select("content")
+        .eq("is_active", true)
+        .eq("entry_type", "brand_voice")
+        .limit(3),
+      // Campaign context — when the creative is linked to a post that belongs
+      // to a campaign, the Director judges it against the real brief / audience
+      // / platform, not just the raw prompt.
+      loadCampaignContext(supabase, data.post_id),
+      // Learning loop — lessons from the Director's recent approvals and
+      // rejections, fed into the prompt so future creatives avoid repeats.
+      loadDirectorLessons(supabase),
+    ]);
 
     // Highest-priority rule: never let the AI invent the logo. The official
     // logo must exist before any creative can be generated.
@@ -344,19 +364,7 @@ export const generateCreative = createServerFn({ method: "POST" })
     const aspectValue = platform?.aspect ?? data.aspect;
     const aspect = CREATIVE_ASPECTS.find((a) => a.value === aspectValue) ?? CREATIVE_ASPECTS[0];
 
-    // Light grounding in the brand-voice Knowledge Base.
-    const { data: kb } = await supabase
-      .from("studio_knowledge_base")
-      .select("content")
-      .eq("is_active", true)
-      .eq("entry_type", "brand_voice")
-      .limit(3);
-    const brandVoice = (kb ?? []).map((e) => e.content).join(" ").slice(0, 600);
-
-    // Campaign context — when the creative is linked to a post that belongs to
-    // a campaign, the Director judges it against the real brief / audience /
-    // platform, not just the raw prompt.
-    const campaignCtx = await loadCampaignContext(supabase, data.post_id);
+    const brandVoice = (kbRes.data ?? []).map((e) => e.content).join(" ").slice(0, 600);
 
     // Resolve the business objective the creative serves. An explicit operator
     // choice wins; otherwise fall back to the linked campaign's objective, and
@@ -380,9 +388,7 @@ export const generateCreative = createServerFn({ method: "POST" })
         ? vb.model
         : modelForMedium(routeMedium);
 
-    // Learning loop — feed lessons from the Director's recent approvals and
-    // rejections into the prompt so future creatives avoid repeat mistakes.
-    const lessons = await loadDirectorLessons(supabase);
+
 
     const { applyBrandLogo } = await import("./creative/overlay.server");
     const { reviewCreative } = await import("./creative/review.server");
@@ -771,13 +777,17 @@ export const generateCreative = createServerFn({ method: "POST" })
     if (data.post_id) await addAssetToPost(supabase, data.post_id, inserted.id);
 
     // Zero-cost multi-format: render EVERY remaining selected platform from the
-    // SAME approved photo. One variant failing must never lose the master.
+    // SAME approved photo. Variants are independent (own render + upload +
+    // insert), so they run concurrently via Promise.allSettled — matching the
+    // error-isolation pattern used for images. One variant failing must never
+    // lose the master or block the others.
     if (useHybrid && fonts && heroCopy && approvedPhoto && targets.length > 1) {
-      for (const pf of targets.slice(1)) {
-        try {
+      const photoForVariants = approvedPhoto;
+      await Promise.allSettled(
+        targets.slice(1).map(async (pf) => {
           const rendered = renderHeroCreative({
             format: pf,
-            photoBytes: approvedPhoto,
+            photoBytes: photoForVariants,
             copy: heroCopy,
             fonts,
           });
@@ -786,7 +796,7 @@ export const generateCreative = createServerFn({ method: "POST" })
           const { error: vUpErr } = await supabase.storage
             .from(STORAGE_BUCKET)
             .upload(vpath, withLogo, { contentType: "image/png", upsert: false });
-          if (vUpErr) continue;
+          if (vUpErr) return;
           const { data: vAsset } = await supabase
             .from("studio_assets")
             .insert({
@@ -819,10 +829,8 @@ export const generateCreative = createServerFn({ method: "POST" })
             .select("id")
             .single();
           if (data.post_id && vAsset) await addAssetToPost(supabase, data.post_id, vAsset.id);
-        } catch {
-          // Non-fatal: skip this platform variant, keep the rest.
-        }
-      }
+        }),
+      );
     }
 
     return inserted as CreativeAsset;
