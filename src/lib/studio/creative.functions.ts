@@ -838,7 +838,11 @@ export const generateCreative = createServerFn({ method: "POST" })
           if (data.post_id && vAsset) await addAssetToPost(supabase, data.post_id, vAsset.id);
         }),
       );
+      console.info(
+        `[studio:creative] variants_parallel elapsed_ms=${Date.now() - _variantsStart} variants=${_variantCount}`,
+      );
     }
+
 
     return inserted as CreativeAsset;
   });
