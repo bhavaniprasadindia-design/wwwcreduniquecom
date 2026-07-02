@@ -30,7 +30,12 @@ export function Founder() {
               </Link>
             </p>
           </div>
-          <p className="mt-8 text-sm font-medium text-primary">— Team CredUnique</p>
+          <p className="mt-8 text-sm font-medium text-primary">
+            Speak with Bhavani Prasad, your dedicated advisor
+          </p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Founder &amp; Strategic Financial Consultant, CredUnique
+          </p>
         </div>
 
 

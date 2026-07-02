@@ -62,7 +62,7 @@ export function Services() {
         <div className="max-w-2xl">
           <p className="text-xs font-semibold uppercase tracking-[0.22em] text-accent">What we do</p>
           <h2 className="mt-3 text-3xl font-bold tracking-tight text-primary sm:text-[2.4rem]">
-            Funding, Banking & Financial Solutions
+            What we help you with
           </h2>
           <p className="mt-4 text-muted-foreground">
             Every engagement starts with understanding your requirement, evaluating suitability and
