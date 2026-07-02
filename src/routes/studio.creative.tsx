@@ -1920,9 +1920,25 @@ function CreativeStudioPage() {
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {heldAssets.map((asset) => {
               const busy = busyId === asset.id;
+              const checked = selectedIds.has(asset.id);
               return (
-                <Card key={asset.id} className="flex flex-col overflow-hidden">
+                <Card
+                  key={asset.id}
+                  className={`flex flex-col overflow-hidden ${checked ? "ring-2 ring-primary" : ""}`}
+                >
                   <div className="relative flex aspect-square items-center justify-center bg-muted">
+                    <label
+                      className="absolute left-2 top-2 z-10 flex h-6 w-6 cursor-pointer items-center justify-center rounded bg-background/80 shadow-sm"
+                      title="Select this creative"
+                    >
+                      <input
+                        type="checkbox"
+                        className="h-4 w-4 cursor-pointer"
+                        checked={checked}
+                        onChange={() => toggleSelect(asset.id)}
+                      />
+                    </label>
+
                     {asset.url ? (
                       <img
                         src={asset.url}
