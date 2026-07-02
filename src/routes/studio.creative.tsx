@@ -606,6 +606,14 @@ function CreativeStudioPage() {
     }
 
     let ok = 0;
+    // Guardrail: stop burning image-generation credits when the Director keeps
+    // holding creatives for the SAME reason. If N concepts in a row are held for
+    // the identical failure category, halt the run and surface a clear message
+    // instead of silently generating more that will fail the same check.
+    const HALT_AFTER_CONSECUTIVE = 3;
+    let lastFailCategory: string | null = null;
+    let sameCategoryStreak = 0;
+    let haltedCategory: string | null = null;
     for (let i = 0; i < plan.concepts.length; i++) {
       const c = plan.concepts[i];
       // No-Repeat Rule: tell the engine which other concepts share this campaign
@@ -615,7 +623,7 @@ function CreativeStudioPage() {
         .map((pc) => pc.label);
       const vb = briefByConcept.get(c.value);
       try {
-        await genFn({
+        const asset = await genFn({
           data: {
             creative_type: "social_image" as never,
             prompt: conceptBrief,
@@ -644,14 +652,38 @@ function CreativeStudioPage() {
               : undefined,
           },
         });
-        ok += 1;
+        // Track consecutive same-category Director holds for the credit guardrail.
+        const held = asset.director_status === "held";
+        const cat = held ? asset.director_report?.failure_category || "other" : null;
+        if (cat && cat === lastFailCategory) {
+          sameCategoryStreak += 1;
+        } else if (cat) {
+          lastFailCategory = cat;
+          sameCategoryStreak = 1;
+        } else {
+          lastFailCategory = null;
+          sameCategoryStreak = 0;
+          ok += 1;
+        }
+        setCampaignProgress({ done: i + 1, total: plan.concepts.length });
+        if (sameCategoryStreak >= HALT_AFTER_CONSECUTIVE && cat) {
+          haltedCategory = cat;
+          break;
+        }
       } catch (e) {
         toast.error(`${c.label}: ${(e as Error).message}`);
+        setCampaignProgress({ done: i + 1, total: plan.concepts.length });
       }
-      setCampaignProgress({ done: i + 1, total: plan.concepts.length });
     }
     setCampaignRunning(false);
     setCampaignProgress(null);
+    if (haltedCategory) {
+      const label = FAILURE_CATEGORY_LABEL[haltedCategory] ?? haltedCategory;
+      toast.error(
+        `Halted: ${HALT_AFTER_CONSECUTIVE} creatives in a row failed the same check (${label}). Review before continuing so you don't spend more credits on generations that will fail the same way.`,
+        { duration: 12000 },
+      );
+    }
     if (ok > 0) {
       toast.success(
         `Generated ${ok} concept${ok === 1 ? "" : "s"} across ${plan.platforms.length} platform${plan.platforms.length === 1 ? "" : "s"} — see the library below.`,
