@@ -286,6 +286,7 @@ export type Database = {
           source: string
           storage_path: string
           title: string | null
+          visual_brief: Json | null
           width: number | null
         }
         Insert: {
@@ -310,6 +311,7 @@ export type Database = {
           source?: string
           storage_path: string
           title?: string | null
+          visual_brief?: Json | null
           width?: number | null
         }
         Update: {
@@ -334,6 +336,7 @@ export type Database = {
           source?: string
           storage_path?: string
           title?: string | null
+          visual_brief?: Json | null
           width?: number | null
         }
         Relationships: [
