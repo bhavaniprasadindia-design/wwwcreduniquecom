@@ -1431,6 +1431,9 @@ function CreativeStudioPage() {
           </div>
         </div>
       </Card>
+      )}
+
+
 
       <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <AlertDialogContent>
