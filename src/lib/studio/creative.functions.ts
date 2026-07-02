@@ -327,6 +327,10 @@ export const generateCreative = createServerFn({ method: "POST" })
     const objective = objectiveByValue(data.objective || campaignCtx.objective);
     const objectiveValue = objective.value;
 
+    // Resolve the creative concept (visual art-direction). Distinct concepts
+    // within one campaign force distinct photos & copy so nothing feels cloned.
+    const concept = conceptByValue(data.concept);
+
     // Learning loop — feed lessons from the Director's recent approvals and
     // rejections into the prompt so future creatives avoid repeat mistakes.
     const lessons = await loadDirectorLessons(supabase);
