@@ -22,6 +22,11 @@ export interface PhotoBriefOptions {
    * (partner recruitment, hiring, testimonials, etc.).
    */
   objectiveSubject?: string;
+  /**
+   * Creative-concept art direction (concepts.ts `photoStyle`). Distinguishes
+   * concepts within one campaign so no two creatives look alike.
+   */
+  conceptStyle?: string;
   /** Art-director composition feedback fed back on a Director-triggered retry. */
   photoFeedback?: string;
 }
