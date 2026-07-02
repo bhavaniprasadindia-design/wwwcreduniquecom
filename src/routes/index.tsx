@@ -13,17 +13,17 @@ import { WhatsAppBanner } from "@/components/home/WhatsAppBanner";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "CredUnique — Strategic Loan Guidance for Businesses" },
+      { title: "CredUnique — Independent Loan & Banking Advisory" },
       {
         name: "description",
         content:
-          "Strategic loan guidance, business banking solutions and financial advisory for individuals, professionals, MSMEs and growing enterprises across India.",
+          "Independent loan and banking advisory for Indian businesses and professionals — we advise before we connect you to a lender, not after.",
       },
-      { property: "og:title", content: "CredUnique — Strategic Loan Guidance" },
+      { property: "og:title", content: "CredUnique — Independent Loan & Banking Advisory" },
       {
         property: "og:description",
         content:
-          "Strategic loan guidance, business banking solutions and financial advisory for individuals, professionals and businesses across India.",
+          "Independent loan and banking advisory for Indian businesses and professionals — we advise before we connect you to a lender, not after.",
       },
       { property: "og:type", content: "website" },
       { property: "og:url", content: "https://www.credunique.com/" },
