@@ -563,6 +563,19 @@ function CreativeStudioPage() {
       return { ...prev, platforms };
     });
 
+  const conceptMediumSummary = useMemo(() => {
+    const counts = { photo: 0, illustration: 0, abstract: 0 };
+    for (const pc of plan?.concepts ?? []) {
+      const medium = conceptMedium(conceptByValue(pc.value));
+      counts[medium]++;
+    }
+    const parts = [];
+    if (counts.photo > 0) parts.push(`${counts.photo} Photo`);
+    const premiumCount = counts.illustration + counts.abstract;
+    if (premiumCount > 0) parts.push(`${premiumCount} Illustration/Abstract`);
+    return parts.length ? parts.join(" + ") : "0 selected";
+  }, [plan?.concepts]);
+
   const campaignConceptBrief = (p: CampaignPlan): string =>
     [
       brief.trim(),
