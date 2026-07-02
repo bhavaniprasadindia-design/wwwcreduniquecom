@@ -1143,7 +1143,17 @@ function CreativeStudioPage() {
         </div>
       </Card>
 
-      {/* AI generation */}
+      {/* Advanced (manual) generation — the original single & batch tools */}
+      <button
+        type="button"
+        onClick={() => setAdvancedOpen((v) => !v)}
+        className="flex w-full items-center gap-2 rounded-lg border border-dashed border-border bg-muted/20 px-4 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+      >
+        <ChevronDown className={`h-4 w-4 transition-transform ${advancedOpen ? "rotate-180" : ""}`} />
+        Advanced (manual) — single creative &amp; per-platform batch
+      </button>
+
+      {advancedOpen && (
       <Card className="space-y-4 p-4 sm:p-5">
         <div className="flex items-center gap-2">
           <Sparkles className="h-4 w-4 text-primary" />
