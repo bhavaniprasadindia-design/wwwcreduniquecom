@@ -692,6 +692,9 @@ export const generateCreative = createServerFn({ method: "POST" })
                 source_photo_path: sourcePhotoPath,
                 copy: heroCopy,
                 publishing_package: publishingPackage,
+                campaign_group: data.campaign_group ?? null,
+                campaign_name: data.campaign_name ?? null,
+                concept: conceptLabel,
               } as unknown as Database["public"]["Tables"]["studio_assets"]["Insert"]["metadata"],
               ...directorFields,
             })
