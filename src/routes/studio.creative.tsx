@@ -617,7 +617,8 @@ function CreativeStudioPage() {
     await loadAssets();
   };
 
-
+  const uploadToBucket = async (file: File) => {
+    const ext = fileExt(file.name);
     const isImage = IMAGE_EXT.includes(ext);
     const isVideo = VIDEO_EXT.includes(ext);
     if (!isImage && !isVideo) {
