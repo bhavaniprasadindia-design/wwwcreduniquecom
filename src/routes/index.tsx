@@ -92,6 +92,8 @@ function Index() {
         <Services />
         <BeyondLoans />
         <WhyUs />
+        <EligibilityCalculator />
+        <LenderLogos />
         <Process />
         <Founder />
         <WhatsAppBanner />
