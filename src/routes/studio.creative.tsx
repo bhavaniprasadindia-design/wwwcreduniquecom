@@ -1014,6 +1014,72 @@ function CreativeStudioPage() {
     }
   };
 
+  // ---- Bulk actions for the "Needs attention" (held/unreviewed) section ------
+  // Held creatives are a separate pool from the Library, so they get their own
+  // select-all + bulk download/delete. Selections share the same `selectedIds`
+  // set (asset ids are unique), and each bar filters to its own pool, so the two
+  // sections never act on each other's items.
+  const selectedHeldAssets = useMemo(
+    () => heldAssets.filter((a) => selectedIds.has(a.id)),
+    [heldAssets, selectedIds],
+  );
+  const allHeldSelected =
+    heldAssets.length > 0 && selectedHeldAssets.length === heldAssets.length;
+
+  const toggleSelectAllHeld = () =>
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (allHeldSelected) {
+        for (const a of heldAssets) next.delete(a.id);
+      } else {
+        for (const a of heldAssets) next.add(a.id);
+      }
+      return next;
+    });
+
+  const downloadSelectedHeld = async () => {
+    if (selectedHeldAssets.length === 0) {
+      toast.error("Select at least one creative first.");
+      return;
+    }
+    await downloadZip(selectedHeldAssets, "credunique_held_creatives");
+  };
+
+  const deleteSelectedHeld = async () => {
+    if (selectedHeldAssets.length === 0) {
+      toast.error("Select at least one creative first.");
+      return;
+    }
+    if (
+      !confirm(
+        `Permanently delete ${selectedHeldAssets.length} held creative(s)? This cannot be undone.`,
+      )
+    )
+      return;
+    setBulkBusy(true);
+    const t = toast.loading(`Deleting ${selectedHeldAssets.length} creative(s)…`);
+    let ok = 0;
+    try {
+      for (const asset of selectedHeldAssets) {
+        try {
+          await deleteFn({ data: { asset_id: asset.id } });
+          ok += 1;
+        } catch {
+          /* keep going; report at the end */
+        }
+      }
+      toast.success(`Deleted ${ok} creative${ok === 1 ? "" : "s"}`, { id: t });
+      clearSelection();
+      await loadAssets();
+    } catch {
+      toast.error("Bulk delete failed", { id: t });
+    } finally {
+      setBulkBusy(false);
+    }
+  };
+
+
+
   return (
     <div className="space-y-6">
 
