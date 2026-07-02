@@ -36,6 +36,20 @@ export interface VisualBrief {
   camera: string;
   lighting: string;
   palette: string;
+  /**
+   * Cultural/geographic register the scene must read as. Defaults to India for
+   * CredUnique so the model never falls back to generic Western stock imagery.
+   */
+  region_context: string;
+  /** Wardrobe direction appropriate to the region_context. */
+  attire: string;
+  /** Concrete, authentic setting cues that anchor the region_context. */
+  setting_cues: string;
+  /**
+   * Hard render restrictions (default: no readable text / logos / signage)
+   * unless a concept explicitly calls for branded elements.
+   */
+  restrictions: string;
   /** Visual medium — drives model routing. Authoritative from the concept. */
   medium: ConceptMedium;
   /** Coarse composition archetype used by the collision check. */
