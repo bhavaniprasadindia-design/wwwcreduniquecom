@@ -55,8 +55,9 @@ export function Hero() {
             8+ years advising Indian businesses and professionals on loans and banking
           </p>
 
-          {/* CTAs */}
-          <div className="mt-7 flex flex-col gap-3 sm:flex-row">
+          {/* CTAs — clear hierarchy: one primary, one secondary */}
+          <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
+            {/* Primary */}
             <a href={waLink()} target="_blank" rel="noreferrer">
               <Button
                 size="lg"
@@ -65,27 +66,25 @@ export function Hero() {
                 <MessageCircle /> Talk on WhatsApp
               </Button>
             </a>
-            <a href="/services">
-              <Button
-                size="lg"
-                variant="outline"
-                className="h-12 w-full border-white/25 bg-white/[0.04] px-6 text-white backdrop-blur hover:bg-white/[0.12] hover:text-white sm:w-auto"
-              >
-                Explore Services <ArrowRight />
-              </Button>
-            </a>
-          </div>
-
-          {/* Soft-conversion CTA — lower-commitment, same WhatsApp integration */}
-          <div className="mt-3">
+            {/* Secondary — soft-conversion path */}
             <a
               href={waLink("Hi, I'd like to check my loan eligibility")}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-2 rounded-md border border-white/20 bg-white/[0.03] px-4 py-2 text-sm font-medium text-white/85 backdrop-blur transition-colors hover:bg-white/[0.1] hover:text-white"
+              className="inline-flex h-12 items-center justify-center gap-2 rounded-md border border-white/25 bg-white/[0.04] px-5 text-sm font-medium text-white/90 backdrop-blur transition-colors hover:bg-white/[0.12] hover:text-white"
             >
               <MessageCircle className="size-4 shrink-0" />
-              Not sure yet? Check your eligibility in 2 minutes
+              Not sure yet? Check eligibility in 2 minutes
+            </a>
+          </div>
+
+          {/* Low-emphasis tertiary link */}
+          <div className="mt-4">
+            <a
+              href="/services"
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-white/65 underline-offset-4 transition-colors hover:text-white/90 hover:underline"
+            >
+              Explore Services <ArrowRight className="size-4" />
             </a>
           </div>
 
