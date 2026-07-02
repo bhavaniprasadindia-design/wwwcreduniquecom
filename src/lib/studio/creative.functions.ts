@@ -582,6 +582,7 @@ export const generateCreative = createServerFn({ method: "POST" })
       if (!srcErr) sourcePhotoPath = sp;
     }
     const masterAspect = targets[0]?.orientation ?? data.aspect;
+    const conceptLabel = data.concept_label || concept?.label || null;
     const masterMeta = {
       variant_group: variantGroup,
       is_master: true,
@@ -589,6 +590,9 @@ export const generateCreative = createServerFn({ method: "POST" })
       source_photo_path: sourcePhotoPath,
       copy: heroCopy,
       publishing_package: publishingPackage,
+      campaign_group: data.campaign_group ?? null,
+      campaign_name: data.campaign_name ?? null,
+      concept: conceptLabel,
     } as unknown as Database["public"]["Tables"]["studio_assets"]["Insert"]["metadata"];
 
     // Regenerate: replace an existing AI asset in place (keep its post link).
