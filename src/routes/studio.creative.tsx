@@ -385,6 +385,37 @@ function CreativeStudioPage() {
     return [...map.entries()].filter(([, rows]) => rows.length > 1);
   }, [approvedAssets]);
 
+  // Campaign grouping: campaign_group → concept name → its platform variants.
+  const campaignGroups = useMemo(() => {
+    const map = new Map<
+      string,
+      { name: string; concepts: Map<string, AssetWithUrl[]> }
+    >();
+    for (const a of approvedAssets) {
+      const cg = a.metadata?.campaign_group;
+      if (!cg) continue;
+      let entry = map.get(cg);
+      if (!entry) {
+        entry = { name: a.metadata?.campaign_name || "Campaign", concepts: new Map() };
+        map.set(cg, entry);
+      }
+      const conceptName = a.metadata?.concept || "Concept";
+      const arr = entry.concepts.get(conceptName) ?? [];
+      arr.push(a);
+      entry.concepts.set(conceptName, arr);
+    }
+    return [...map.entries()];
+  }, [approvedAssets]);
+
+  // Variant groups that are NOT part of a campaign (manual batch runs), so the
+  // two download sections never show the same pack twice.
+  const orphanVariantGroups = useMemo(
+    () => variantGroups.filter(([, rows]) => !rows[0].metadata?.campaign_group),
+    [variantGroups],
+  );
+
+
+
 
 
 
