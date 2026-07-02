@@ -332,6 +332,7 @@ export const generateCreative = createServerFn({ method: "POST" })
     // fires them concurrently instead of paying four sequential DB round-trips
     // per creative: brand profile, brand-voice KB, campaign context, and the
     // Director's learning-loop lessons.
+    const _dbReadsStart = Date.now();
     const [brand, kbRes, campaignCtx, lessons] = await Promise.all([
       // Brand lock: load the permanent CredUnique brand profile.
       loadBrandProfile(supabase, userId),
@@ -350,6 +351,10 @@ export const generateCreative = createServerFn({ method: "POST" })
       // rejections, fed into the prompt so future creatives avoid repeats.
       loadDirectorLessons(supabase),
     ]);
+    console.info(
+      `[studio:creative] db_reads_parallel elapsed_ms=${Date.now() - _dbReadsStart} reads=4`,
+    );
+
 
     // Highest-priority rule: never let the AI invent the logo. The official
     // logo must exist before any creative can be generated.
@@ -783,6 +788,8 @@ export const generateCreative = createServerFn({ method: "POST" })
     // lose the master or block the others.
     if (useHybrid && fonts && heroCopy && approvedPhoto && targets.length > 1) {
       const photoForVariants = approvedPhoto;
+      const _variantCount = targets.length - 1;
+      const _variantsStart = Date.now();
       await Promise.allSettled(
         targets.slice(1).map(async (pf) => {
           const rendered = renderHeroCreative({
@@ -831,7 +838,11 @@ export const generateCreative = createServerFn({ method: "POST" })
           if (data.post_id && vAsset) await addAssetToPost(supabase, data.post_id, vAsset.id);
         }),
       );
+      console.info(
+        `[studio:creative] variants_parallel elapsed_ms=${Date.now() - _variantsStart} variants=${_variantCount}`,
+      );
     }
+
 
     return inserted as CreativeAsset;
   });
