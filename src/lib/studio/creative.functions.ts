@@ -777,13 +777,17 @@ export const generateCreative = createServerFn({ method: "POST" })
     if (data.post_id) await addAssetToPost(supabase, data.post_id, inserted.id);
 
     // Zero-cost multi-format: render EVERY remaining selected platform from the
-    // SAME approved photo. One variant failing must never lose the master.
+    // SAME approved photo. Variants are independent (own render + upload +
+    // insert), so they run concurrently via Promise.allSettled — matching the
+    // error-isolation pattern used for images. One variant failing must never
+    // lose the master or block the others.
     if (useHybrid && fonts && heroCopy && approvedPhoto && targets.length > 1) {
-      for (const pf of targets.slice(1)) {
-        try {
+      const photoForVariants = approvedPhoto;
+      await Promise.allSettled(
+        targets.slice(1).map(async (pf) => {
           const rendered = renderHeroCreative({
             format: pf,
-            photoBytes: approvedPhoto,
+            photoBytes: photoForVariants,
             copy: heroCopy,
             fonts,
           });
@@ -792,7 +796,7 @@ export const generateCreative = createServerFn({ method: "POST" })
           const { error: vUpErr } = await supabase.storage
             .from(STORAGE_BUCKET)
             .upload(vpath, withLogo, { contentType: "image/png", upsert: false });
-          if (vUpErr) continue;
+          if (vUpErr) return;
           const { data: vAsset } = await supabase
             .from("studio_assets")
             .insert({
@@ -825,10 +829,8 @@ export const generateCreative = createServerFn({ method: "POST" })
             .select("id")
             .single();
           if (data.post_id && vAsset) await addAssetToPost(supabase, data.post_id, vAsset.id);
-        } catch {
-          // Non-fatal: skip this platform variant, keep the rest.
-        }
-      }
+        }),
+      );
     }
 
     return inserted as CreativeAsset;
