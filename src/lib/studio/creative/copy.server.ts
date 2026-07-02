@@ -35,6 +35,8 @@ export interface CopyContext {
   brandVoice?: string;
   /** Business objective value — adapts copy angle, eyebrow and CTA. */
   objective?: string;
+  /** Creative-concept mood cue — varies wording between concepts in a campaign. */
+  conceptMood?: string;
 }
 
 
@@ -112,6 +114,7 @@ export async function generateHeroCopy(
     ctx.loanTopic ? `TOPIC: ${ctx.loanTopic}` : "",
     ctx.audience ? `AUDIENCE: ${ctx.audience}` : "",
     ctx.platform ? `PLATFORM: ${ctx.platform}` : "",
+    ctx.conceptMood ? `CREATIVE MOOD: ${ctx.conceptMood}` : "",
     ctx.brandVoice ? `BRAND VOICE: ${ctx.brandVoice}` : "",
   ]
     .filter(Boolean)

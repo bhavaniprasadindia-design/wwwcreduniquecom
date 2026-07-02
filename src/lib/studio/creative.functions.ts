@@ -21,6 +21,7 @@ import {
 } from "./creative/formats";
 import type { HeroCopy } from "./creative/render.server";
 import { objectiveByValue } from "./creative/objectives";
+import { conceptByValue } from "./creative/concepts";
 
 type StudioSupabase = SupabaseClient<Database>;
 
@@ -106,6 +107,11 @@ export interface CreativeVariantMeta {
   copy?: HeroCopy | null;
   /** One-click publishing package (title, caption, per-platform hashtags, SEO…). */
   publishing_package?: PublishingPackage | null;
+  /** Campaign grouping — a campaign contains many concepts, each concept many platform variants. */
+  campaign_group?: string | null;
+  campaign_name?: string | null;
+  /** Creative-concept label (e.g. "Premium Corporate") for grouping & filenames. */
+  concept?: string | null;
 }
 
 const ASSET_SELECT =
@@ -262,6 +268,14 @@ const GenerateInput = z.object({
    * AI photo (zero extra AI cost). When provided, the first value is the master.
    */
   platforms: z.array(z.enum(PLATFORM_OUTPUT_VALUES as [string, ...string[]])).max(10).optional(),
+  /** Creative-concept value (concepts.ts) — steers photo art-direction & copy mood. */
+  concept: z.string().trim().max(60).optional(),
+  /** Human concept label (e.g. "Premium Corporate") stored for grouping & filenames. */
+  concept_label: z.string().trim().max(80).optional(),
+  /** Campaign grouping id (shared across all concepts of one campaign). */
+  campaign_group: z.string().uuid().optional(),
+  /** Human campaign name stored for grouping & filenames. */
+  campaign_name: z.string().trim().max(80).optional(),
   post_id: z.string().uuid().optional(),
   replace_asset_id: z.string().uuid().optional(),
 });
@@ -313,6 +327,10 @@ export const generateCreative = createServerFn({ method: "POST" })
     const objective = objectiveByValue(data.objective || campaignCtx.objective);
     const objectiveValue = objective.value;
 
+    // Resolve the creative concept (visual art-direction). Distinct concepts
+    // within one campaign force distinct photos & copy so nothing feels cloned.
+    const concept = conceptByValue(data.concept);
+
     // Learning loop — feed lessons from the Director's recent approvals and
     // rejections into the prompt so future creatives avoid repeat mistakes.
     const lessons = await loadDirectorLessons(supabase);
@@ -363,6 +381,7 @@ export const generateCreative = createServerFn({ method: "POST" })
           platform: platform?.label ?? data.platform,
           brandVoice: brandVoice || brand.brand_voice,
           objective: objectiveValue,
+          conceptMood: concept?.mood,
         })
       : null;
 
@@ -394,6 +413,7 @@ export const generateCreative = createServerFn({ method: "POST" })
           brief: data.prompt,
           loanTopic: campaignCtx.loanProduct || data.loan_topic,
           objectiveSubject: objective.photoSubject,
+          conceptStyle: concept?.photoStyle,
           photoFeedback,
         });
         const photoBytes = await aiGenerateImageBytes({
@@ -562,6 +582,7 @@ export const generateCreative = createServerFn({ method: "POST" })
       if (!srcErr) sourcePhotoPath = sp;
     }
     const masterAspect = targets[0]?.orientation ?? data.aspect;
+    const conceptLabel = data.concept_label || concept?.label || null;
     const masterMeta = {
       variant_group: variantGroup,
       is_master: true,
@@ -569,6 +590,9 @@ export const generateCreative = createServerFn({ method: "POST" })
       source_photo_path: sourcePhotoPath,
       copy: heroCopy,
       publishing_package: publishingPackage,
+      campaign_group: data.campaign_group ?? null,
+      campaign_name: data.campaign_name ?? null,
+      concept: conceptLabel,
     } as unknown as Database["public"]["Tables"]["studio_assets"]["Insert"]["metadata"];
 
     // Regenerate: replace an existing AI asset in place (keep its post link).
@@ -668,6 +692,9 @@ export const generateCreative = createServerFn({ method: "POST" })
                 source_photo_path: sourcePhotoPath,
                 copy: heroCopy,
                 publishing_package: publishingPackage,
+                campaign_group: data.campaign_group ?? null,
+                campaign_name: data.campaign_name ?? null,
+                concept: conceptLabel,
               } as unknown as Database["public"]["Tables"]["studio_assets"]["Insert"]["metadata"],
               ...directorFields,
             })

@@ -13,6 +13,9 @@ import {
   Film,
   Link2,
   FolderDown,
+  Wand2,
+  ChevronDown,
+  PackageOpen,
 } from "lucide-react";
 import JSZip from "jszip";
 import { toast } from "sonner";
@@ -44,7 +47,9 @@ import {
   isLibraryReady,
   needsAttention,
 } from "@/lib/studio/creative/report";
-import { creativeFilename } from "@/lib/studio/creative/formats";
+import { creativeFilename, PLATFORM_OUTPUTS, type PublishingPackage } from "@/lib/studio/creative/formats";
+import { planCampaign, type CampaignPlan } from "@/lib/studio/creative/brief.functions";
+import { CREATIVE_CONCEPTS } from "@/lib/studio/creative/concepts";
 import { ShieldCheck, ImageOff, Layers, AlertTriangle } from "lucide-react";
 import { StudioPageHeader } from "@/components/studio/StudioPageHeader";
 import { StudioNextStep } from "@/components/studio/StudioNextStep";
@@ -122,7 +127,88 @@ function prettyBytes(n: number | null) {
   return `${(n / (1024 * 1024)).toFixed(1)} MB`;
 }
 
+// Friendly platform labels used for on-screen chips and ZIP folder file names.
+const PLATFORM_NICE: Record<string, string> = {
+  instagram_post: "Instagram Feed",
+  instagram_story: "Instagram Story",
+  facebook_post: "Facebook Post",
+  linkedin_post: "LinkedIn Post",
+  youtube_thumbnail: "YouTube Thumbnail",
+  whatsapp_status: "WhatsApp Status",
+  pinterest_pin: "Pinterest Pin",
+};
+function platformNice(v: string | null | undefined): string {
+  return v && PLATFORM_NICE[v] ? PLATFORM_NICE[v] : v ? v : "Creative";
+}
+
+/** Human, self-explanatory example briefs shown under the Creative Brief box. */
+const EXAMPLE_BRIEFS = [
+  "Generate a Home Loan awareness campaign targeting salaried IT professionals in Hyderabad. Premium, trustworthy, blue & gold. For Instagram, Facebook, LinkedIn and WhatsApp.",
+  "Create a Referral Partner recruitment campaign for Chartered Accountants, builders and financial consultants — recurring income and long-term partnership.",
+  "Design a Diwali Home Loan offer campaign — festive, warm, premium. Instagram, WhatsApp and Facebook.",
+  "Create a customer success story campaign for an MSME owner who grew their business with our guidance.",
+];
+
+/** Nice file name for a creative inside a campaign ZIP folder. */
+function zipFileName(asset: AssetWithUrl): string {
+  const ext = creativeFilename(asset).split(".").pop() || "png";
+  const platform = platformNice(asset.metadata?.platform);
+  const size = asset.width && asset.height ? ` ${asset.width}x${asset.height}` : "";
+  return `${platform}${size}.${ext}`;
+}
+
+function buildCaptionsTxt(pkg: PublishingPackage): string {
+  return [
+    `TITLE:\n${pkg.title}`,
+    `CAPTION:\n${pkg.caption}`,
+    `ALT TEXT:\n${pkg.alt_text}`,
+    pkg.youtube_thumbnail_title ? `YOUTUBE TITLE:\n${pkg.youtube_thumbnail_title}` : "",
+    pkg.pinterest_title ? `PINTEREST TITLE:\n${pkg.pinterest_title}` : "",
+    pkg.pinterest_description ? `PINTEREST DESCRIPTION:\n${pkg.pinterest_description}` : "",
+    `SUGGESTED PUBLISH TIME:\n${pkg.suggested_publish_time}`,
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+}
+
+function buildHashtagsTxt(pkg: PublishingPackage): string {
+  const lines = Object.entries(pkg.hashtags || {}).map(
+    ([p, tags]) => `${platformNice(p)}:\n${(tags || []).join(" ")}`,
+  );
+  return lines.length ? lines.join("\n\n") : "";
+}
+
+function buildCampaignSummary(name: string, concepts: Map<string, AssetWithUrl[]>): string {
+  const conceptNames = [...concepts.keys()];
+  const platforms = new Set<string>();
+  let firstPkg: PublishingPackage | undefined;
+  for (const rows of concepts.values()) {
+    for (const r of rows) {
+      if (r.metadata?.platform) platforms.add(platformNice(r.metadata.platform));
+      if (!firstPkg && r.metadata?.publishing_package) firstPkg = r.metadata.publishing_package;
+    }
+  }
+  return [
+    `CredUnique Campaign: ${name}`,
+    ``,
+    `Concepts (${conceptNames.length}):`,
+    ...conceptNames.map((c) => `  - ${c}`),
+    ``,
+    `Platforms: ${[...platforms].join(", ")}`,
+    firstPkg?.cta ? `\nPrimary CTA: ${firstPkg.cta}` : "",
+    ``,
+    `Generated: ${new Date().toLocaleString()}`,
+    ``,
+    `Brand: CredUnique — Strategic Loan Guidance, Business Banking & Financial Advisory.`,
+  ]
+    .filter((l) => l !== undefined)
+    .join("\n");
+}
+
 function CreativeStudioPage() {
+
+
+
   const search = useSearch({ from: "/studio/creative" });
   const genFn = useServerFn(generateCreative);
   const brandFn = useServerFn(getBrandProfile);
@@ -130,6 +216,16 @@ function CreativeStudioPage() {
   const linkFn = useServerFn(setAssetPost);
   const deleteFn = useServerFn(deleteCreativeAsset);
   const connFn = useServerFn(listPlatformConnections);
+  const planFn = useServerFn(planCampaign);
+
+  // Creative-Director campaign flow: natural-language brief → editable AI plan
+  // → multi-concept campaign generation.
+  const [brief, setBrief] = useState("");
+  const [planning, setPlanning] = useState(false);
+  const [plan, setPlan] = useState<CampaignPlan | null>(null);
+  const [campaignRunning, setCampaignRunning] = useState(false);
+  const [campaignProgress, setCampaignProgress] = useState<{ done: number; total: number } | null>(null);
+  const [advancedOpen, setAdvancedOpen] = useState(false);
 
   const [posts, setPosts] = useState<PostOption[]>([]);
   const [activePostId, setActivePostId] = useState<string>(search.post_id ?? "");
@@ -289,6 +385,37 @@ function CreativeStudioPage() {
     return [...map.entries()].filter(([, rows]) => rows.length > 1);
   }, [approvedAssets]);
 
+  // Campaign grouping: campaign_group → concept name → its platform variants.
+  const campaignGroups = useMemo(() => {
+    const map = new Map<
+      string,
+      { name: string; concepts: Map<string, AssetWithUrl[]> }
+    >();
+    for (const a of approvedAssets) {
+      const cg = a.metadata?.campaign_group;
+      if (!cg) continue;
+      let entry = map.get(cg);
+      if (!entry) {
+        entry = { name: a.metadata?.campaign_name || "Campaign", concepts: new Map() };
+        map.set(cg, entry);
+      }
+      const conceptName = a.metadata?.concept || "Concept";
+      const arr = entry.concepts.get(conceptName) ?? [];
+      arr.push(a);
+      entry.concepts.set(conceptName, arr);
+    }
+    return [...map.entries()];
+  }, [approvedAssets]);
+
+  // Variant groups that are NOT part of a campaign (manual batch runs), so the
+  // two download sections never show the same pack twice.
+  const orphanVariantGroups = useMemo(
+    () => variantGroups.filter(([, rows]) => !rows[0].metadata?.campaign_group),
+    [variantGroups],
+  );
+
+
+
 
 
 
@@ -383,6 +510,112 @@ function CreativeStudioPage() {
     }
   };
 
+  // --- Creative-Director campaign flow ---------------------------------------
+
+  const onAnalyze = async () => {
+    if (brief.trim().length < 3) {
+      toast.error("Describe the campaign you want to create.");
+      return;
+    }
+    setPlanning(true);
+    try {
+      const p = await planFn({ data: { brief: brief.trim() } });
+      setPlan(p);
+      toast.success("Campaign plan ready — edit anything, then generate.");
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setPlanning(false);
+    }
+  };
+
+  const updatePlan = (patch: Partial<CampaignPlan>) =>
+    setPlan((prev) => (prev ? { ...prev, ...patch } : prev));
+
+  const togglePlanConcept = (value: string, label: string) =>
+    setPlan((prev) => {
+      if (!prev) return prev;
+      const has = prev.concepts.some((c) => c.value === value);
+      const concepts = has
+        ? prev.concepts.filter((c) => c.value !== value)
+        : [...prev.concepts, { value, label }];
+      return { ...prev, concepts };
+    });
+
+  const togglePlanPlatform = (value: string) =>
+    setPlan((prev) => {
+      if (!prev) return prev;
+      const has = prev.platforms.includes(value);
+      const platforms = has
+        ? prev.platforms.filter((p) => p !== value)
+        : [...prev.platforms, value];
+      return { ...prev, platforms };
+    });
+
+  const campaignConceptBrief = (p: CampaignPlan): string =>
+    [
+      brief.trim(),
+      p.marketingAngle,
+      p.audience ? `Audience: ${p.audience}` : "",
+      p.tone ? `Tone: ${p.tone}` : "",
+      p.visualDirection ? `Visual direction: ${p.visualDirection}` : "",
+      p.colourMood ? `Colour mood: ${p.colourMood}` : "",
+    ]
+      .filter(Boolean)
+      .join(". ")
+      .slice(0, 800);
+
+  const runCampaign = async () => {
+    if (!plan) return;
+    if (plan.concepts.length === 0) {
+      toast.error("Pick at least one creative concept.");
+      return;
+    }
+    if (plan.platforms.length === 0) {
+      toast.error("Pick at least one platform.");
+      return;
+    }
+    const campaignGroup =
+      typeof crypto !== "undefined" && crypto.randomUUID
+        ? crypto.randomUUID()
+        : `${Date.now()}`;
+    setCampaignRunning(true);
+    setCampaignProgress({ done: 0, total: plan.concepts.length });
+    const conceptBrief = campaignConceptBrief(plan);
+    let ok = 0;
+    for (let i = 0; i < plan.concepts.length; i++) {
+      const c = plan.concepts[i];
+      try {
+        await genFn({
+          data: {
+            creative_type: "social_image" as never,
+            prompt: conceptBrief,
+            aspect: "square" as never,
+            objective: plan.objective,
+            platform: plan.platforms[0],
+            platforms: plan.platforms as never,
+            concept: c.value,
+            concept_label: c.label,
+            campaign_group: campaignGroup,
+            campaign_name: plan.campaignName,
+            post_id: activePostId || undefined,
+          },
+        });
+        ok += 1;
+      } catch (e) {
+        toast.error(`${c.label}: ${(e as Error).message}`);
+      }
+      setCampaignProgress({ done: i + 1, total: plan.concepts.length });
+    }
+    setCampaignRunning(false);
+    setCampaignProgress(null);
+    if (ok > 0) {
+      toast.success(
+        `Generated ${ok} concept${ok === 1 ? "" : "s"} across ${plan.platforms.length} platform${plan.platforms.length === 1 ? "" : "s"} — see the library below.`,
+      );
+    }
+    await loadAssets();
+  };
 
   const uploadToBucket = async (file: File) => {
     const ext = fileExt(file.name);
@@ -577,13 +810,312 @@ function CreativeStudioPage() {
     }
   };
 
+  // Campaign ZIP: organized folders per concept, with captions/hashtags/cta
+  // text files and a campaign_summary.txt at the root.
+  const downloadCampaignZip = async (
+    name: string,
+    concepts: Map<string, AssetWithUrl[]>,
+  ) => {
+    setZipping(true);
+    const t = toast.loading(`Preparing "${name}" campaign…`);
+    try {
+      const zip = new JSZip();
+      const root = zip.folder(`${name} Campaign`) ?? zip;
+      let added = 0;
+      for (const [conceptName, rows] of concepts) {
+        const folder = root.folder(conceptName) ?? root;
+        const used = new Map<string, number>();
+        for (const asset of rows) {
+          if (!asset.url) continue;
+          try {
+            const res = await fetch(asset.url);
+            if (!res.ok) continue;
+            const blob = await res.blob();
+            let fname = zipFileName(asset);
+            if (used.has(fname)) {
+              const n = used.get(fname)! + 1;
+              used.set(fname, n);
+              const dot = fname.lastIndexOf(".");
+              fname = dot > 0 ? `${fname.slice(0, dot)}_${n}${fname.slice(dot)}` : `${fname}_${n}`;
+            } else {
+              used.set(fname, 1);
+            }
+            folder.file(fname, blob);
+            added += 1;
+          } catch {
+            /* skip one bad file, keep the rest */
+          }
+        }
+        const pkg = rows.find((r) => r.metadata?.publishing_package)?.metadata
+          ?.publishing_package;
+        if (pkg) {
+          folder.file("captions.txt", buildCaptionsTxt(pkg));
+          const tags = buildHashtagsTxt(pkg);
+          if (tags) folder.file("hashtags.txt", tags);
+          if (pkg.cta) folder.file("cta.txt", pkg.cta);
+        }
+      }
+      if (added === 0) {
+        toast.error("Nothing to download yet.", { id: t });
+        return;
+      }
+      root.file("campaign_summary.txt", buildCampaignSummary(name, concepts));
+      const out = await zip.generateAsync({ type: "blob" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(out);
+      const safe = name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+      a.download = `credunique_${safe || "campaign"}.zip`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      toast.success(`Downloaded "${name}" campaign (${added} files)`, { id: t });
+    } catch {
+      toast.error("Campaign download failed", { id: t });
+    } finally {
+      setZipping(false);
+    }
+  };
 
   return (
     <div className="space-y-6">
+
       <StudioPageHeader
         title="Creative Studio"
-        description="Generate on-brand CredUnique creatives or upload Canva exports, then link them to a content draft so the whole marketing package — text + visuals — moves through review and publishing together."
+        description="Describe a campaign in plain English. The AI Creative Director plans it, generates multiple on-brand concepts across every platform, and gives you captions, hashtags and CTAs — ready to download."
       />
+
+      {/* Creative Brief — natural-language input */}
+      <Card className="space-y-4 p-4 sm:p-5">
+        <div className="flex items-center gap-2">
+          <Wand2 className="h-4 w-4 text-primary" />
+          <h2 className="text-sm font-semibold">Creative Brief</h2>
+          <Badge variant="outline" className="ml-auto gap-1 text-[10px]">
+            <ShieldCheck className="h-3 w-3" /> Brand Lock
+          </Badge>
+        </div>
+        <p className="text-xs text-muted-foreground">
+          Talk to it like a Creative Director. Describe the campaign, audience, mood and platforms
+          in your own words — no forms required.
+        </p>
+        <Textarea
+          rows={4}
+          value={brief}
+          onChange={(e) => setBrief(e.target.value)}
+          placeholder={'e.g. "A premium Home Loan campaign for young IT professionals in Hyderabad — luxury, trustworthy, modern corporate banking with blue and gold branding. Suitable for Facebook, Instagram, LinkedIn, WhatsApp and Pinterest."'}
+          disabled={planning || campaignRunning}
+        />
+        <div className="flex flex-wrap gap-1.5">
+          {EXAMPLE_BRIEFS.map((ex) => (
+            <button
+              key={ex}
+              type="button"
+              onClick={() => setBrief(ex)}
+              disabled={planning || campaignRunning}
+              className="rounded-full border border-border bg-background px-2.5 py-1 text-[11px] text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground disabled:opacity-50"
+            >
+              {ex.length > 54 ? `${ex.slice(0, 54)}…` : ex}
+            </button>
+          ))}
+        </div>
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-xs text-muted-foreground">
+            The Director drafts an editable plan — you approve or tweak it before anything is generated.
+          </p>
+          <Button
+            onClick={() => void onAnalyze()}
+            disabled={planning || campaignRunning || logoReady === false || brief.trim().length < 3}
+            className="shrink-0"
+          >
+            {planning ? (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            ) : (
+              <Wand2 className="mr-2 h-4 w-4" />
+            )}
+            {planning ? "Analyzing…" : plan ? "Re-analyze brief" : "Analyze brief"}
+          </Button>
+        </div>
+
+        {logoReady === false && (
+          <div className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/5 p-3">
+            <ImageOff className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />
+            <p className="text-xs text-muted-foreground">
+              The AI never draws the CredUnique logo. Upload the official logo in{" "}
+              <Link to="/studio/brand" className="font-medium text-foreground underline">
+                Brand Assets
+              </Link>{" "}
+              to enable generation.
+            </p>
+          </div>
+        )}
+      </Card>
+
+      {/* Editable AI campaign plan */}
+      {plan && (
+        <Card className="space-y-4 border-primary/30 p-4 sm:p-5">
+          <div className="flex items-center gap-2">
+            <Sparkles className="h-4 w-4 text-primary" />
+            <h2 className="text-sm font-semibold">AI Campaign Plan</h2>
+            <span className="text-xs text-muted-foreground">— edit anything below</span>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label className="text-sm">Campaign name</Label>
+              <Textarea
+                rows={1}
+                value={plan.campaignName}
+                onChange={(e) => updatePlan({ campaignName: e.target.value })}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-sm">Objective</Label>
+              <Select value={plan.objective} onValueChange={(v) => updatePlan({ objective: v })}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {BUSINESS_OBJECTIVES.map((o) => (
+                    <SelectItem key={o.value} value={o.value}>
+                      {o.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-sm">Target audience</Label>
+              <Textarea
+                rows={2}
+                value={plan.audience}
+                onChange={(e) => updatePlan({ audience: e.target.value })}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-sm">Tone</Label>
+              <Textarea
+                rows={2}
+                value={plan.tone}
+                onChange={(e) => updatePlan({ tone: e.target.value })}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-sm">Visual direction</Label>
+              <Textarea
+                rows={2}
+                value={plan.visualDirection}
+                onChange={(e) => updatePlan({ visualDirection: e.target.value })}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-sm">Colour mood</Label>
+              <Textarea
+                rows={2}
+                value={plan.colourMood}
+                onChange={(e) => updatePlan({ colourMood: e.target.value })}
+              />
+            </div>
+            <div className="space-y-1.5 sm:col-span-2">
+              <Label className="text-sm">Call to action</Label>
+              <Textarea
+                rows={1}
+                value={plan.cta}
+                onChange={(e) => updatePlan({ cta: e.target.value })}
+              />
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label className="text-sm">
+              Creative concepts{" "}
+              <span className="text-muted-foreground">({plan.concepts.length} selected)</span>
+            </Label>
+            <div className="flex flex-wrap gap-2">
+              {CREATIVE_CONCEPTS.map((c) => {
+                const active = plan.concepts.some((pc) => pc.value === c.value);
+                return (
+                  <button
+                    key={c.value}
+                    type="button"
+                    onClick={() => togglePlanConcept(c.value, c.label)}
+                    disabled={campaignRunning}
+                    className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
+                      active
+                        ? "border-primary bg-primary text-primary-foreground"
+                        : "border-border bg-background text-muted-foreground hover:border-primary/50 hover:text-foreground"
+                    } disabled:opacity-50`}
+                  >
+                    {c.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label className="text-sm">
+              Platforms{" "}
+              <span className="text-muted-foreground">({plan.platforms.length} selected)</span>
+            </Label>
+            <div className="flex flex-wrap gap-2">
+              {Object.keys(PLATFORM_OUTPUTS).map((pv) => {
+                const active = plan.platforms.includes(pv);
+                const out = PLATFORM_OUTPUTS[pv];
+                return (
+                  <button
+                    key={pv}
+                    type="button"
+                    onClick={() => togglePlanPlatform(pv)}
+                    disabled={campaignRunning}
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
+                      active
+                        ? "border-primary bg-primary text-primary-foreground"
+                        : "border-border bg-background text-muted-foreground hover:border-primary/50 hover:text-foreground"
+                    } disabled:opacity-50`}
+                  >
+                    {platformNice(pv)}
+                    <span className="opacity-70">
+                      {out.w}×{out.h}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
+            <p className="text-xs text-muted-foreground">
+              {plan.concepts.length} concept{plan.concepts.length === 1 ? "" : "s"} ×{" "}
+              {plan.platforms.length} platform{plan.platforms.length === 1 ? "" : "s"} —{" "}
+              <span className="text-foreground">{plan.concepts.length} AI image credit{plan.concepts.length === 1 ? "" : "s"}</span>{" "}
+              (one photo per concept, all sizes rendered for free).
+              {campaignProgress && (
+                <span className="ml-1 text-foreground">
+                  Generating concept {Math.min(campaignProgress.done + 1, campaignProgress.total)} of{" "}
+                  {campaignProgress.total}…
+                </span>
+              )}
+            </p>
+            <Button
+              onClick={() => void runCampaign()}
+              disabled={
+                campaignRunning ||
+                logoReady === false ||
+                plan.concepts.length === 0 ||
+                plan.platforms.length === 0
+              }
+              className="shrink-0"
+            >
+              {campaignRunning ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : (
+                <Sparkles className="mr-2 h-4 w-4" />
+              )}
+              {campaignRunning ? "Generating campaign…" : "Generate Campaign"}
+            </Button>
+          </div>
+        </Card>
+      )}
+
+
 
       {/* Package selector */}
       <Card className="space-y-3 p-4 sm:p-5">
@@ -611,7 +1143,17 @@ function CreativeStudioPage() {
         </div>
       </Card>
 
-      {/* AI generation */}
+      {/* Advanced (manual) generation — the original single & batch tools */}
+      <button
+        type="button"
+        onClick={() => setAdvancedOpen((v) => !v)}
+        className="flex w-full items-center gap-2 rounded-lg border border-dashed border-border bg-muted/20 px-4 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+      >
+        <ChevronDown className={`h-4 w-4 transition-transform ${advancedOpen ? "rotate-180" : ""}`} />
+        Advanced (manual) — single creative &amp; per-platform batch
+      </button>
+
+      {advancedOpen && (
       <Card className="space-y-4 p-4 sm:p-5">
         <div className="flex items-center gap-2">
           <Sparkles className="h-4 w-4 text-primary" />
@@ -889,6 +1431,9 @@ function CreativeStudioPage() {
           </div>
         </div>
       </Card>
+      )}
+
+
 
       <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <AlertDialogContent>
@@ -1131,14 +1676,76 @@ function CreativeStudioPage() {
         </Card>
       ) : (
         <>
-          {variantGroups.length > 0 && (
+          {campaignGroups.length > 0 && (
+            <div className="mb-4 space-y-3 rounded-lg border border-primary/30 bg-primary/5 p-3">
+              <p className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
+                <PackageOpen className="h-3.5 w-3.5 text-primary" />
+                Campaigns — download the full organized package (folders + captions, hashtags, CTA)
+              </p>
+              <div className="space-y-3">
+                {campaignGroups.map(([cg, entry]) => {
+                  const conceptList = [...entry.concepts.entries()];
+                  const total = conceptList.reduce((n, [, rows]) => n + rows.length, 0);
+                  return (
+                    <div key={cg} className="rounded-md border border-border bg-background p-3">
+                      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <p className="text-sm font-medium">{entry.name}</p>
+                          <p className="text-[11px] text-muted-foreground">
+                            {conceptList.length} concept{conceptList.length === 1 ? "" : "s"} · {total}{" "}
+                            creative{total === 1 ? "" : "s"}
+                          </p>
+                        </div>
+                        <Button
+                          size="sm"
+                          className="h-8 gap-1.5 text-xs"
+                          disabled={zipping}
+                          onClick={() => void downloadCampaignZip(entry.name, entry.concepts)}
+                          title="Download the whole campaign as one organized ZIP"
+                        >
+                          {zipping ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <PackageOpen className="h-3.5 w-3.5" />
+                          )}
+                          Download campaign
+                        </Button>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {conceptList.map(([conceptName, rows]) => (
+                          <Button
+                            key={conceptName}
+                            variant="outline"
+                            size="sm"
+                            className="h-7 gap-1.5 text-[11px]"
+                            disabled={zipping}
+                            onClick={() =>
+                              void downloadZip(
+                                rows,
+                                `credunique_${entry.name}_${conceptName}`,
+                              )
+                            }
+                            title={`Download ${rows.length} platform creatives for "${conceptName}"`}
+                          >
+                            <FolderDown className="h-3 w-3" />
+                            {conceptName} ({rows.length})
+                          </Button>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+          {orphanVariantGroups.length > 0 && (
             <div className="mb-4 space-y-2 rounded-lg border border-dashed border-border bg-muted/30 p-3">
               <p className="text-xs font-medium text-muted-foreground">
-                Campaign packs — download every platform size in one zip
+                Concept packs — download every platform size in one zip
               </p>
               <div className="flex flex-wrap gap-2">
-                {variantGroups.map(([gid, rows]) => {
-                  const label = postTitle(rows[0].post_id) ?? rows[0].prompt ?? "Campaign";
+                {orphanVariantGroups.map(([gid, rows]) => {
+                  const label = postTitle(rows[0].post_id) ?? rows[0].prompt ?? "Concept";
                   const short = label.length > 28 ? `${label.slice(0, 28)}…` : label;
                   return (
                     <Button
@@ -1160,6 +1767,7 @@ function CreativeStudioPage() {
               </div>
             </div>
           )}
+
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
 
           {approvedAssets.map((asset) => {
