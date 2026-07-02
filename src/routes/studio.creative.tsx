@@ -216,6 +216,16 @@ function CreativeStudioPage() {
   const linkFn = useServerFn(setAssetPost);
   const deleteFn = useServerFn(deleteCreativeAsset);
   const connFn = useServerFn(listPlatformConnections);
+  const planFn = useServerFn(planCampaign);
+
+  // Creative-Director campaign flow: natural-language brief → editable AI plan
+  // → multi-concept campaign generation.
+  const [brief, setBrief] = useState("");
+  const [planning, setPlanning] = useState(false);
+  const [plan, setPlan] = useState<CampaignPlan | null>(null);
+  const [campaignRunning, setCampaignRunning] = useState(false);
+  const [campaignProgress, setCampaignProgress] = useState<{ done: number; total: number } | null>(null);
+  const [advancedOpen, setAdvancedOpen] = useState(false);
 
   const [posts, setPosts] = useState<PostOption[]>([]);
   const [activePostId, setActivePostId] = useState<string>(search.post_id ?? "");
