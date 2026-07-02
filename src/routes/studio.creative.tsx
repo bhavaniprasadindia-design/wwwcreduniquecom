@@ -240,6 +240,10 @@ function CreativeStudioPage() {
   const [assets, setAssets] = useState<AssetWithUrl[]>([]);
   const [loading, setLoading] = useState(true);
 
+  // Multi-select: pick specific creatives, then download or delete just those.
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [bulkBusy, setBulkBusy] = useState(false);
+
   const [creativeType, setCreativeType] = useState<string>(CREATIVE_TYPES[0].value);
   const [aspect, setAspect] = useState<string>(DEFAULT_ASPECT(CREATIVE_TYPES[0].value));
   const [loanTopic, setLoanTopic] = useState<string>(LOAN_TOPICS[0].value);
@@ -951,8 +955,68 @@ function CreativeStudioPage() {
     }
   };
 
+  // ---- Multi-select ("select and download / delete") ------------------------
+  const toggleSelect = (id: string) =>
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+
+  const selectedAssets = useMemo(
+    () => approvedAssets.filter((a) => selectedIds.has(a.id)),
+    [approvedAssets, selectedIds],
+  );
+  const allApprovedSelected =
+    approvedAssets.length > 0 && selectedAssets.length === approvedAssets.length;
+
+  const toggleSelectAll = () =>
+    setSelectedIds(
+      allApprovedSelected ? new Set() : new Set(approvedAssets.map((a) => a.id)),
+    );
+
+  const clearSelection = () => setSelectedIds(new Set());
+
+  const downloadSelected = async () => {
+    if (selectedAssets.length === 0) {
+      toast.error("Select at least one creative first.");
+      return;
+    }
+    await downloadZip(selectedAssets, "credunique_selected_creatives");
+  };
+
+  const deleteSelected = async () => {
+    if (selectedAssets.length === 0) {
+      toast.error("Select at least one creative first.");
+      return;
+    }
+    if (!confirm(`Delete ${selectedAssets.length} selected creative(s) permanently?`)) return;
+    setBulkBusy(true);
+    const t = toast.loading(`Deleting ${selectedAssets.length} creative(s)…`);
+    let ok = 0;
+    try {
+      for (const asset of selectedAssets) {
+        try {
+          await deleteFn({ data: { asset_id: asset.id } });
+          ok += 1;
+        } catch {
+          /* keep going; report at the end */
+        }
+      }
+      toast.success(`Deleted ${ok} creative${ok === 1 ? "" : "s"}`, { id: t });
+      clearSelection();
+      await loadAssets();
+    } catch {
+      toast.error("Bulk delete failed", { id: t });
+    } finally {
+      setBulkBusy(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
+
 
       <StudioPageHeader
         title="Creative Studio"
@@ -1651,6 +1715,50 @@ function CreativeStudioPage() {
             </label>
           )}
           {approvedAssets.length > 0 && (
+            <label className="flex cursor-pointer items-center gap-1.5 text-xs text-muted-foreground">
+              <input
+                type="checkbox"
+                checked={allApprovedSelected}
+                onChange={toggleSelectAll}
+              />
+              Select all
+            </label>
+          )}
+          {selectedAssets.length > 0 && (
+            <>
+              <Button
+                variant="default"
+                size="sm"
+                className="h-8 gap-1.5 text-xs"
+                disabled={zipping || bulkBusy}
+                onClick={() => void downloadSelected()}
+                title="Download the selected creatives as a zip"
+              >
+                {zipping ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Download className="h-3.5 w-3.5" />
+                )}
+                Download selected ({selectedAssets.length})
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-8 gap-1.5 text-xs text-destructive hover:text-destructive"
+                disabled={bulkBusy || zipping}
+                onClick={() => void deleteSelected()}
+                title="Delete the selected creatives"
+              >
+                {bulkBusy ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Trash2 className="h-3.5 w-3.5" />
+                )}
+                Delete selected ({selectedAssets.length})
+              </Button>
+            </>
+          )}
+          {approvedAssets.length > 0 && (
             <Button
               variant="outline"
               size="sm"
@@ -1735,6 +1843,16 @@ function CreativeStudioPage() {
                       >
                         <RefreshCw className="mr-1 h-3.5 w-3.5" />
                         Regenerate
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="h-8 px-2 text-xs"
+                        disabled={busy || !asset.url}
+                        onClick={() => void onDownload(asset)}
+                      >
+                        <Download className="mr-1 h-3.5 w-3.5" />
+                        Download
                       </Button>
                       <Button
                         variant="ghost"
@@ -1866,9 +1984,24 @@ function CreativeStudioPage() {
           {approvedAssets.map((asset) => {
             const isVideo = asset.asset_type === "video";
             const busy = busyId === asset.id;
+            const checked = selectedIds.has(asset.id);
             return (
-              <Card key={asset.id} className="flex flex-col overflow-hidden">
+              <Card
+                key={asset.id}
+                className={`flex flex-col overflow-hidden ${checked ? "ring-2 ring-primary" : ""}`}
+              >
                 <div className="relative flex aspect-square items-center justify-center bg-muted">
+                  <label
+                    className="absolute left-2 top-2 z-10 flex h-6 w-6 cursor-pointer items-center justify-center rounded bg-background/80 shadow-sm"
+                    title="Select this creative"
+                  >
+                    <input
+                      type="checkbox"
+                      className="h-4 w-4 cursor-pointer"
+                      checked={checked}
+                      onChange={() => toggleSelect(asset.id)}
+                    />
+                  </label>
                   {asset.url ? (
                     isVideo ? (
                       <video src={asset.url} controls className="h-full w-full object-contain" />
