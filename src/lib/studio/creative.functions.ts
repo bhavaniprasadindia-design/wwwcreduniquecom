@@ -381,6 +381,7 @@ export const generateCreative = createServerFn({ method: "POST" })
           platform: platform?.label ?? data.platform,
           brandVoice: brandVoice || brand.brand_voice,
           objective: objectiveValue,
+          conceptMood: concept?.mood,
         })
       : null;
 
