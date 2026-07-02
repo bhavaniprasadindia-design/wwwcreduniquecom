@@ -1857,17 +1857,65 @@ function CreativeStudioPage() {
 
       {!loading && heldAssets.length > 0 && (
         <Card className="mb-4 border-red-200 bg-red-50/40 p-3">
-          <div className="mb-2 flex items-center gap-1.5">
-            <AlertTriangle className="h-4 w-4 text-red-600" />
-            <p className="text-sm font-semibold text-red-700">
-              Needs attention — held or unreviewed ({heldAssets.length})
-            </p>
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5">
+              <AlertTriangle className="h-4 w-4 text-red-600" />
+              <p className="text-sm font-semibold text-red-700">
+                Needs attention — held or unreviewed ({heldAssets.length})
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="flex cursor-pointer items-center gap-1.5 text-xs text-muted-foreground">
+                <input
+                  type="checkbox"
+                  checked={allHeldSelected}
+                  onChange={toggleSelectAllHeld}
+                />
+                Select all
+              </label>
+              {selectedHeldAssets.length > 0 && (
+                <>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-8 gap-1.5 text-xs"
+                    disabled={zipping || bulkBusy}
+                    onClick={() => void downloadSelectedHeld()}
+                    title="Download the selected held creatives as a zip"
+                  >
+                    {zipping ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Download className="h-3.5 w-3.5" />
+                    )}
+                    Download selected ({selectedHeldAssets.length})
+                  </Button>
+                  <Button
+                    variant="destructive"
+                    size="sm"
+                    className="h-8 gap-1.5 text-xs"
+                    disabled={bulkBusy || zipping}
+                    onClick={() => void deleteSelectedHeld()}
+                    title="Delete the selected held creatives"
+                  >
+                    {bulkBusy ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Trash2 className="h-3.5 w-3.5" />
+                    )}
+                    Delete selected ({selectedHeldAssets.length})
+                  </Button>
+                </>
+              )}
+            </div>
           </div>
           <p className="mb-3 text-xs text-muted-foreground">
             These creatives either did not pass the Director's quality gate after retries, or the
             Director review could not run — so they are kept out of the Library. Review the report
-            and regenerate.
+            and regenerate, or bulk-select and delete stale ones (e.g. old creatives rejected under
+            an outdated compliance rule).
           </p>
+
 
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {heldAssets.map((asset) => {
