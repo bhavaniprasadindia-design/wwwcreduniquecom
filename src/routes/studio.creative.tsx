@@ -510,9 +510,114 @@ function CreativeStudioPage() {
     }
   };
 
+  // --- Creative-Director campaign flow ---------------------------------------
 
-  const uploadToBucket = async (file: File) => {
-    const ext = fileExt(file.name);
+  const onAnalyze = async () => {
+    if (brief.trim().length < 3) {
+      toast.error("Describe the campaign you want to create.");
+      return;
+    }
+    setPlanning(true);
+    try {
+      const p = await planFn({ data: { brief: brief.trim() } });
+      setPlan(p);
+      toast.success("Campaign plan ready — edit anything, then generate.");
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setPlanning(false);
+    }
+  };
+
+  const updatePlan = (patch: Partial<CampaignPlan>) =>
+    setPlan((prev) => (prev ? { ...prev, ...patch } : prev));
+
+  const togglePlanConcept = (value: string, label: string) =>
+    setPlan((prev) => {
+      if (!prev) return prev;
+      const has = prev.concepts.some((c) => c.value === value);
+      const concepts = has
+        ? prev.concepts.filter((c) => c.value !== value)
+        : [...prev.concepts, { value, label }];
+      return { ...prev, concepts };
+    });
+
+  const togglePlanPlatform = (value: string) =>
+    setPlan((prev) => {
+      if (!prev) return prev;
+      const has = prev.platforms.includes(value);
+      const platforms = has
+        ? prev.platforms.filter((p) => p !== value)
+        : [...prev.platforms, value];
+      return { ...prev, platforms };
+    });
+
+  const campaignConceptBrief = (p: CampaignPlan): string =>
+    [
+      brief.trim(),
+      p.marketingAngle,
+      p.audience ? `Audience: ${p.audience}` : "",
+      p.tone ? `Tone: ${p.tone}` : "",
+      p.visualDirection ? `Visual direction: ${p.visualDirection}` : "",
+      p.colourMood ? `Colour mood: ${p.colourMood}` : "",
+    ]
+      .filter(Boolean)
+      .join(". ")
+      .slice(0, 800);
+
+  const runCampaign = async () => {
+    if (!plan) return;
+    if (plan.concepts.length === 0) {
+      toast.error("Pick at least one creative concept.");
+      return;
+    }
+    if (plan.platforms.length === 0) {
+      toast.error("Pick at least one platform.");
+      return;
+    }
+    const campaignGroup =
+      typeof crypto !== "undefined" && crypto.randomUUID
+        ? crypto.randomUUID()
+        : `${Date.now()}`;
+    setCampaignRunning(true);
+    setCampaignProgress({ done: 0, total: plan.concepts.length });
+    const conceptBrief = campaignConceptBrief(plan);
+    let ok = 0;
+    for (let i = 0; i < plan.concepts.length; i++) {
+      const c = plan.concepts[i];
+      try {
+        await genFn({
+          data: {
+            creative_type: "social_image" as never,
+            prompt: conceptBrief,
+            aspect: "square" as never,
+            objective: plan.objective,
+            platform: plan.platforms[0],
+            platforms: plan.platforms as never,
+            concept: c.value,
+            concept_label: c.label,
+            campaign_group: campaignGroup,
+            campaign_name: plan.campaignName,
+            post_id: activePostId || undefined,
+          },
+        });
+        ok += 1;
+      } catch (e) {
+        toast.error(`${c.label}: ${(e as Error).message}`);
+      }
+      setCampaignProgress({ done: i + 1, total: plan.concepts.length });
+    }
+    setCampaignRunning(false);
+    setCampaignProgress(null);
+    if (ok > 0) {
+      toast.success(
+        `Generated ${ok} concept${ok === 1 ? "" : "s"} across ${plan.platforms.length} platform${plan.platforms.length === 1 ? "" : "s"} — see the library below.`,
+      );
+    }
+    await loadAssets();
+  };
+
+
     const isImage = IMAGE_EXT.includes(ext);
     const isVideo = VIDEO_EXT.includes(ext);
     if (!isImage && !isVideo) {
