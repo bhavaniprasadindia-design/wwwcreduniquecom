@@ -1,6 +1,8 @@
 import { MessageCircle, Phone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PHONE, waLink } from "@/lib/contact";
+import { trackContact } from "@/lib/meta-pixel";
+import { trackAdsConversion } from "@/lib/ga4";
 
 export function WhatsAppBanner() {
   return (
@@ -33,7 +35,15 @@ export function WhatsAppBanner() {
           respond during working hours with guidance tailored to your situation.
         </p>
         <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
-          <a href={waLink()} target="_blank" rel="noreferrer">
+          <a
+            href={waLink()}
+            target="_blank"
+            rel="noreferrer"
+            onClick={() => {
+              trackContact({ content_name: "Banner WhatsApp" });
+              trackAdsConversion("lead", { content_name: "Banner WhatsApp" });
+            }}
+          >
             <Button
               size="lg"
               className="h-12 px-6 bg-[var(--whatsapp)] text-[var(--whatsapp-foreground)] hover:bg-[var(--whatsapp)]/90"
@@ -41,7 +51,13 @@ export function WhatsAppBanner() {
               <MessageCircle /> Chat on WhatsApp
             </Button>
           </a>
-          <a href={`tel:+91${PHONE}`}>
+          <a
+            href={`tel:+91${PHONE}`}
+            onClick={() => {
+              trackContact({ content_name: "Banner Call" });
+              trackAdsConversion("lead", { content_name: "Banner Call" });
+            }}
+          >
             <Button
               size="lg"
               variant="outline"
