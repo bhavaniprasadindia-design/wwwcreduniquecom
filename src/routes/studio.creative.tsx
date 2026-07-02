@@ -1333,10 +1333,12 @@ function CreativeStudioPage() {
               {plan.platforms.length} platform{plan.platforms.length === 1 ? "" : "s"} —{" "}
               <span className="text-foreground">{plan.concepts.length} AI image credit{plan.concepts.length === 1 ? "" : "s"}</span>{" "}
               (one photo per concept, all sizes rendered for free).
-              {campaignProgress && (
-                <span className="ml-1 text-foreground">
-                  Generating concept {Math.min(campaignProgress.done + 1, campaignProgress.total)} of{" "}
-                  {campaignProgress.total}…
+              {(campaignStage || campaignProgress) && (
+                <span className="ml-1 font-medium text-foreground">
+                  {campaignStage ?? "Working…"}
+                  {campaignProgress && campaignProgress.total > 0 && (
+                    <> ({campaignProgress.done}/{campaignProgress.total} done)</>
+                  )}
                 </span>
               )}
             </p>
