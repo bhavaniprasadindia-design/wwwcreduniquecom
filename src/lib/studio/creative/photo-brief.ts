@@ -50,6 +50,10 @@ export interface PhotoBriefOptions {
     camera?: string;
     lighting?: string;
     palette?: string;
+    region_context?: string;
+    attire?: string;
+    setting_cues?: string;
+    restrictions?: string;
   };
   /** Art-director composition feedback fed back on a Director-triggered retry. */
   photoFeedback?: string;
