@@ -221,7 +221,11 @@ export interface DownloadNamable {
   height?: number | null;
   original_name?: string | null;
   source?: string | null;
-  metadata?: { platform?: string | null } | null;
+  metadata?: {
+    platform?: string | null;
+    campaign_name?: string | null;
+    concept?: string | null;
+  } | null;
 }
 
 const MIME_EXT: Record<string, string> = {
