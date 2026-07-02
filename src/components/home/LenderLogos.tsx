@@ -39,7 +39,7 @@ function LenderLogo({ name, domain }: { name: string; domain: string }) {
           src={src}
           alt={`${name} logo`}
           loading="lazy"
-          className="max-h-9 w-auto max-w-[130px] object-contain opacity-80 grayscale transition-all duration-300 hover:opacity-100 hover:grayscale-0"
+          className="max-h-9 w-auto max-w-[130px] object-contain transition-transform duration-300 hover:scale-105"
           onError={() => setFailed(true)}
         />
       ) : (
