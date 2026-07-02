@@ -256,12 +256,14 @@ function extForAsset(asset: DownloadNamable): string {
 }
 
 /**
- * Build a clear, human-readable download filename that includes the platform
- * and the pixel size, e.g. `credunique_instagram_story_1080x1920.png`.
+ * Build a clear, professional, self-explanatory download filename following the
+ * convention:
+ *   credunique_<campaign>_<concept>_<platform>_<WxH>.<ext>
+ * e.g. `credunique_home-loan_premium-corporate_instagram-post_1080x1080.png`.
  *
- * Uploaded (non-AI) files keep their original base name plus the size suffix
- * when dimensions are known. The size segment is dropped cleanly when width or
- * height is missing (never `undefinedxundefined`).
+ * Every segment is optional and dropped cleanly when unknown (never `undefined`
+ * or a UUID). Uploaded (non-AI) files keep their original base name plus the
+ * size suffix when dimensions are known.
  */
 export function creativeFilename(asset: DownloadNamable): string {
   const ext = extForAsset(asset);
@@ -276,8 +278,11 @@ export function creativeFilename(asset: DownloadNamable): string {
     return `${parts.join("_")}.${ext}`;
   }
 
-  const descriptor =
+  const campaign = asset.metadata?.campaign_name ? slug(asset.metadata.campaign_name) : "";
+  const concept = asset.metadata?.concept ? slug(asset.metadata.concept) : "";
+  const platform =
     asset.metadata?.platform || asset.creative_type || asset.aspect || "creative";
-  const parts = ["credunique", slug(descriptor), size].filter(Boolean);
+  const parts = ["credunique", campaign, concept, slug(platform), size].filter(Boolean);
   return `${parts.join("_")}.${ext}`;
 }
+
