@@ -1314,17 +1314,17 @@ function CreativeStudioPage() {
                             } disabled:opacity-50`}
                           >
                             {c.label}
-                            <Badge
-                              className={`text-[10px] px-1.5 py-0 border-transparent ${
+                            <span
+                              className={`ml-1 inline-flex items-center rounded-full border px-1.5 py-0 text-[10px] font-medium ${
                                 premium
-                                  ? "bg-gold text-gold-foreground"
+                                  ? "border-transparent bg-gold text-gold-foreground"
                                   : active
-                                    ? "bg-primary-foreground/20 text-primary-foreground"
-                                    : "bg-secondary text-secondary-foreground"
+                                    ? "border-transparent bg-primary-foreground/20 text-primary-foreground"
+                                    : "border-transparent bg-secondary text-secondary-foreground"
                               }`}
                             >
                               {medium === "photo" ? "Photo" : medium === "illustration" ? "Illustration" : "Abstract"}
-                            </Badge>
+                            </span>
                           </button>
                         );
                       })}
