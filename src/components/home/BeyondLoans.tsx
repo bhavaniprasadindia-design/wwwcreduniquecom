@@ -14,7 +14,7 @@ export function BeyondLoans() {
             <Landmark className="size-4" /> Business banking
           </p>
           <h2 className="mt-3 text-3xl font-bold tracking-tight text-primary sm:text-[2.4rem]">
-            Beyond Loans: Business Banking Solutions
+            Beyond loans: business banking support
           </h2>
           <p className="mt-4 text-muted-foreground">
             Many businesses require more than traditional loans. CredUnique also supports
