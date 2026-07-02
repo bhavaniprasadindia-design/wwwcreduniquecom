@@ -240,6 +240,10 @@ function CreativeStudioPage() {
   const [assets, setAssets] = useState<AssetWithUrl[]>([]);
   const [loading, setLoading] = useState(true);
 
+  // Multi-select: pick specific creatives, then download or delete just those.
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [bulkBusy, setBulkBusy] = useState(false);
+
   const [creativeType, setCreativeType] = useState<string>(CREATIVE_TYPES[0].value);
   const [aspect, setAspect] = useState<string>(DEFAULT_ASPECT(CREATIVE_TYPES[0].value));
   const [loanTopic, setLoanTopic] = useState<string>(LOAN_TOPICS[0].value);
