@@ -10,6 +10,8 @@ import {
   PHONE,
   waLink,
 } from "@/lib/contact";
+import { trackContact } from "@/lib/meta-pixel";
+import { trackAdsConversion } from "@/lib/ga4";
 import logoHorizontalWhite from "@/assets/logo-horizontal-white.svg";
 
 export function Footer() {
@@ -71,13 +73,29 @@ export function Footer() {
             <ul className="mt-4 space-y-3 text-sm text-primary-foreground/75">
               <li className="flex items-start gap-2">
                 <Phone className="mt-0.5 size-4 shrink-0" />
-                <a href={`tel:+91${PHONE}`} className="hover:text-primary-foreground">
+                <a
+                  href={`tel:+91${PHONE}`}
+                  className="hover:text-primary-foreground"
+                  onClick={() => {
+                    trackContact({ content_name: "Footer Call" });
+                    trackAdsConversion("lead", { content_name: "Footer Call" });
+                  }}
+                >
                   +91 {PHONE}
                 </a>
               </li>
               <li className="flex items-start gap-2">
                 <MessageCircle className="mt-0.5 size-4 shrink-0" />
-                <a href={waLink()} target="_blank" rel="noreferrer" className="hover:text-primary-foreground">
+                <a
+                  href={waLink()}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="hover:text-primary-foreground"
+                  onClick={() => {
+                    trackContact({ content_name: "Footer WhatsApp" });
+                    trackAdsConversion("lead", { content_name: "Footer WhatsApp" });
+                  }}
+                >
                   WhatsApp Chat
                 </a>
               </li>
