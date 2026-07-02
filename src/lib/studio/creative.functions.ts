@@ -716,6 +716,8 @@ export const generateCreative = createServerFn({ method: "POST" })
         post_id: data.post_id ?? null,
         created_by: userId,
         metadata: masterMeta,
+        visual_brief: (finalizedBrief ??
+          null) as Database["public"]["Tables"]["studio_assets"]["Insert"]["visual_brief"],
         ...directorFields,
       })
       .select(ASSET_SELECT)
