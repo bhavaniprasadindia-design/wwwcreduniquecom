@@ -788,6 +788,8 @@ export const generateCreative = createServerFn({ method: "POST" })
     // lose the master or block the others.
     if (useHybrid && fonts && heroCopy && approvedPhoto && targets.length > 1) {
       const photoForVariants = approvedPhoto;
+      const _variantCount = targets.length - 1;
+      const _variantsStart = Date.now();
       await Promise.allSettled(
         targets.slice(1).map(async (pf) => {
           const rendered = renderHeroCreative({
