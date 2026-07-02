@@ -8,6 +8,8 @@ import { WhyUs } from "@/components/home/WhyUs";
 import { Process } from "@/components/home/Process";
 import { Founder } from "@/components/home/Founder";
 import { WhatsAppBanner } from "@/components/home/WhatsAppBanner";
+import { EligibilityCalculator } from "@/components/home/EligibilityCalculator";
+import { LenderLogos } from "@/components/home/LenderLogos";
 
 
 export const Route = createFileRoute("/")({
