@@ -590,7 +590,7 @@ export const generateCreative = createServerFn({ method: "POST" })
         module: "creative",
         operation: "generateImage",
       });
-      return { finished: await applyBrandLogo(rawBytes), photo: null };
+      return { finished: await applyBrandLogo(rawBytes, brandLogoOptions), photo: null };
     };
 
     // Creative Director gate: generate → review → (on rejection) regenerate with
