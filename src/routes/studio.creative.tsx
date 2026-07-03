@@ -1424,10 +1424,39 @@ function CreativeStudioPage() {
           </div>
 
           <div className="space-y-2">
-            <Label className="text-sm">
-              Creative Style Library{" "}
-              <span className="text-muted-foreground">({conceptMediumSummary} selected)</span>
-            </Label>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <Label className="text-sm">
+                Creative Style Library{" "}
+                <span className="text-muted-foreground">({conceptMediumSummary} selected)</span>
+              </Label>
+              <Dialog>
+                <DialogTrigger asChild>
+                  <Button variant="outline" size="sm" className="h-7 gap-1.5 text-xs">
+                    <Maximize2 className="h-3.5 w-3.5" />
+                    Expand
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="max-h-[85vh] max-w-3xl overflow-y-auto">
+                  <DialogHeader>
+                    <DialogTitle>
+                      Creative Style Library ({conceptMediumSummary} selected)
+                    </DialogTitle>
+                  </DialogHeader>
+                  <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                    <Badge className="text-[10px] px-1.5 py-0 bg-secondary text-secondary-foreground border-transparent">
+                      Photo
+                    </Badge>
+                    <span>= standard cost</span>
+                    <span className="text-border">·</span>
+                    <Badge className="text-[10px] px-1.5 py-0 bg-gold text-gold-foreground border-transparent">
+                      Illustration/Abstract
+                    </Badge>
+                    <span>= higher cost</span>
+                  </p>
+                  {renderConceptFamilies(true)}
+                </DialogContent>
+              </Dialog>
+            </div>
             <p className="text-xs text-muted-foreground">
               Pick styles from <span className="text-foreground">different families</span> so every
               creative feels art-directed by a different agency (the No-Repeat Rule).
@@ -1445,51 +1474,8 @@ function CreativeStudioPage() {
               </Badge>
               <span>= higher cost, different visual style</span>
             </p>
-            <div className="max-h-72 space-y-3 overflow-y-auto rounded-lg border border-border bg-muted/20 p-3">
-              {Object.entries(CONCEPT_FAMILIES).map(([fam, famLabel]) => {
-                const items = CREATIVE_CONCEPTS.filter((c) => c.family === fam);
-                if (items.length === 0) return null;
-                return (
-                  <div key={fam} className="space-y-1.5">
-                    <div className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-                      {famLabel}
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      {items.map((c) => {
-                        const active = plan.concepts.some((pc) => pc.value === c.value);
-                        const medium = conceptMedium(c);
-                        const premium = medium === "illustration" || medium === "abstract";
-                        return (
-                          <button
-                            key={c.value}
-                            type="button"
-                            onClick={() => togglePlanConcept(c.value, c.label)}
-                            disabled={campaignRunning}
-                            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
-                              active
-                                ? "border-primary bg-primary text-primary-foreground"
-                                : "border-border bg-background text-muted-foreground hover:border-primary/50 hover:text-foreground"
-                            } disabled:opacity-50`}
-                          >
-                            {c.label}
-                            <span
-                              className={`ml-1 inline-flex items-center rounded-full border px-1.5 py-0 text-[10px] font-medium ${
-                                premium
-                                  ? "border-transparent bg-gold text-gold-foreground"
-                                  : active
-                                    ? "border-transparent bg-primary-foreground/20 text-primary-foreground"
-                                    : "border-transparent bg-secondary text-secondary-foreground"
-                              }`}
-                            >
-                              {medium === "photo" ? "Photo" : medium === "illustration" ? "Illustration" : "Abstract"}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                );
-              })}
+            <div className="max-h-72 overflow-y-auto rounded-lg border border-border bg-muted/20 p-3">
+              {renderConceptFamilies(false)}
             </div>
           </div>
 
