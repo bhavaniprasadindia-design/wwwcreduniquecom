@@ -1945,14 +1945,14 @@ function CreativeStudioPage() {
               Only this package
             </label>
           )}
-          {approvedAssets.length > 0 && (
+          {filteredApproved.length > 0 && (
             <label className="flex cursor-pointer items-center gap-1.5 text-xs text-muted-foreground">
               <input
                 type="checkbox"
                 checked={allApprovedSelected}
                 onChange={toggleSelectAll}
               />
-              Select all
+              Select all{filtersActive ? " shown" : ""}
             </label>
           )}
           {selectedAssets.length > 0 && (
