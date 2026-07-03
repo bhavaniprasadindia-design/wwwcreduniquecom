@@ -102,6 +102,16 @@ export const DEFAULT_BRAND_PROFILE: Omit<BrandProfile, "id"> = {
     instagram: "https://www.instagram.com/credunique/",
     facebook: "https://www.facebook.com/profile.php?id=61589860585282",
     linkedin: "https://www.linkedin.com/company/credunique/",
+    // Fixed per-account posting handles (edited in Brand Assets). The two X
+    // accounts don't exist yet, so their handles start blank.
+    facebook_personal: "facebook.com/bhavaniprasadindia",
+    facebook_business: "facebook.com/credunique",
+    instagram_personal: "instagram.com/bhavaniprasadindia",
+    instagram_business: "instagram.com/credunique",
+    linkedin_personal: "linkedin.com/in/bhavani-prasad-chittimalla",
+    linkedin_business: "linkedin.com/company/credunique",
+    x_personal: "",
+    x_business: "",
   },
   icon_style: DEFAULT_ICON_STYLE,
   human_image_style: DEFAULT_HUMAN_IMAGE_STYLE,

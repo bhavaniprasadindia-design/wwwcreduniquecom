@@ -15,6 +15,9 @@ import {
   FolderDown,
   Wand2,
   ChevronDown,
+  ChevronRight,
+  Maximize2,
+  CalendarDays,
   PackageOpen,
 } from "lucide-react";
 import JSZip from "jszip";
@@ -48,7 +51,7 @@ import {
   isLibraryReady,
   needsAttention,
 } from "@/lib/studio/creative/report";
-import { creativeFilename, PLATFORM_OUTPUTS, type PublishingPackage } from "@/lib/studio/creative/formats";
+import { creativeFilename, PLATFORM_OUTPUTS } from "@/lib/studio/creative/formats";
 import { planCampaign, type CampaignPlan } from "@/lib/studio/creative/brief.functions";
 import {
   directCampaignBriefs,
@@ -81,6 +84,20 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
+import { buildConceptCsv } from "@/lib/studio/creative/csv";
+import type { BrandProfile } from "@/lib/studio/brand";
 
 export const Route = createFileRoute("/studio/creative")({
   validateSearch: (search: Record<string, unknown>) => ({
@@ -162,52 +179,72 @@ function zipFileName(asset: AssetWithUrl): string {
   return `${platform}${size}.${ext}`;
 }
 
-function buildCaptionsTxt(pkg: PublishingPackage): string {
-  return [
-    `TITLE:\n${pkg.title}`,
-    `CAPTION:\n${pkg.caption}`,
-    `ALT TEXT:\n${pkg.alt_text}`,
-    pkg.youtube_thumbnail_title ? `YOUTUBE TITLE:\n${pkg.youtube_thumbnail_title}` : "",
-    pkg.pinterest_title ? `PINTEREST TITLE:\n${pkg.pinterest_title}` : "",
-    pkg.pinterest_description ? `PINTEREST DESCRIPTION:\n${pkg.pinterest_description}` : "",
-    `SUGGESTED PUBLISH TIME:\n${pkg.suggested_publish_time}`,
-  ]
+/** PascalCase a label for filenames, e.g. "Premium Corporate" → "PremiumCorporate". */
+function pascalCase(raw: string): string {
+  const parts = (raw || "")
+    .replace(/[^a-zA-Z0-9]+/g, " ")
+    .trim()
+    .split(/\s+/)
     .filter(Boolean)
-    .join("\n\n");
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1));
+  return parts.join("") || "Campaign";
 }
 
-function buildHashtagsTxt(pkg: PublishingPackage): string {
-  const lines = Object.entries(pkg.hashtags || {}).map(
-    ([p, tags]) => `${platformNice(p)}:\n${(tags || []).join(" ")}`,
-  );
-  return lines.length ? lines.join("\n\n") : "";
+/** Batch date/time stamp parts from an ISO date (local time). */
+function stampParts(iso: string | undefined | null): { day: string; time: string } {
+  const d = iso ? new Date(iso) : new Date();
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return {
+    day: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`,
+    time: `${pad(d.getHours())}${pad(d.getMinutes())}`,
+  };
 }
 
-function buildCampaignSummary(name: string, concepts: Map<string, AssetWithUrl[]>): string {
-  const conceptNames = [...concepts.keys()];
-  const platforms = new Set<string>();
-  let firstPkg: PublishingPackage | undefined;
-  for (const rows of concepts.values()) {
-    for (const r of rows) {
-      if (r.metadata?.platform) platforms.add(platformNice(r.metadata.platform));
-      if (!firstPkg && r.metadata?.publishing_package) firstPkg = r.metadata.publishing_package;
-    }
-  }
-  return [
-    `CredUnique Campaign: ${name}`,
+/** Human-friendly batch label shown on cards, e.g. "3 Jul 2026, 6:30 PM". */
+function batchLabel(iso: string | undefined | null): string {
+  const d = iso ? new Date(iso) : new Date();
+  return d.toLocaleString(undefined, {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
+
+/** One-line description for a concept in the SUMMARY (title, else the brief). */
+function conceptDescription(rows: AssetWithUrl[]): string {
+  const pkg = rows.find((r) => r.metadata?.publishing_package)?.metadata?.publishing_package;
+  const line = (pkg?.title || rows[0]?.prompt || "").replace(/\s+/g, " ").trim();
+  return line.length > 120 ? `${line.slice(0, 120)}…` : line || "On-brand creative concept";
+}
+
+/** Root-level SUMMARY.md for a batch. Tracking now lives in each content.csv. */
+function buildSummaryMd(
+  name: string,
+  iso: string | undefined | null,
+  concepts: Map<string, AssetWithUrl[]>,
+): string {
+  const d = iso ? new Date(iso) : new Date();
+  const conceptList = [...concepts.entries()];
+  const lines = [
+    `# ${name}`,
     ``,
-    `Concepts (${conceptNames.length}):`,
-    ...conceptNames.map((c) => `  - ${c}`),
+    `**Generated:** ${d.toLocaleString()}`,
     ``,
-    `Platforms: ${[...platforms].join(", ")}`,
-    firstPkg?.cta ? `\nPrimary CTA: ${firstPkg.cta}` : "",
+    `## Concepts (${conceptList.length})`,
     ``,
-    `Generated: ${new Date().toLocaleString()}`,
+    ...conceptList.map(
+      ([conceptName, rows]) => `- **${conceptName}** — ${conceptDescription(rows)}`,
+    ),
+    ``,
+    `## How to post`,
+    ``,
+    `Open each concept folder and its \`content.csv\`. Each row is one platform + account with ready-to-paste text and the image to attach. Mark the **Posted** column as you go — that's your only checklist.`,
     ``,
     `Brand: CredUnique — Strategic Loan Guidance, Business Banking & Financial Advisory.`,
-  ]
-    .filter((l) => l !== undefined)
-    .join("\n");
+  ];
+  return lines.join("\n");
 }
 
 function CreativeStudioPage() {
@@ -256,6 +293,14 @@ function CreativeStudioPage() {
   const [uploading, setUploading] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [logoReady, setLogoReady] = useState<boolean | null>(null);
+  const [brandProfile, setBrandProfile] = useState<BrandProfile | null>(null);
+  // Collapsible batches: everything collapsed except the most recent, so the
+  // library opens to today's work instead of a long scroll.
+  const [openBatches, setOpenBatches] = useState<Set<string>>(new Set());
+  const batchesInitRef = useRef(false);
+  // Library filters (bulk ops act on the filtered set): campaign + date.
+  const [campaignFilter, setCampaignFilter] = useState<string>("all");
+  const [dateFilter, setDateFilter] = useState<string>("all");
 
   // Multi-platform batch generation: one design concept, rendered at each
   // selected platform's correct size.
@@ -311,6 +356,7 @@ function CreativeStudioPage() {
     void (async () => {
       try {
         const b = await brandFn();
+        setBrandProfile(b);
         setLogoReady(Boolean(b.logo_path || b.logo_white_path));
       } catch {
         setLogoReady(false);
@@ -400,23 +446,71 @@ function CreativeStudioPage() {
   const campaignGroups = useMemo(() => {
     const map = new Map<
       string,
-      { name: string; concepts: Map<string, AssetWithUrl[]> }
+      { name: string; created_at: string; concepts: Map<string, AssetWithUrl[]> }
     >();
     for (const a of approvedAssets) {
       const cg = a.metadata?.campaign_group;
       if (!cg) continue;
       let entry = map.get(cg);
       if (!entry) {
-        entry = { name: a.metadata?.campaign_name || "Campaign", concepts: new Map() };
+        entry = {
+          name: a.metadata?.campaign_name || "Campaign",
+          created_at: a.created_at,
+          concepts: new Map(),
+        };
         map.set(cg, entry);
       }
+      // Track the most recent asset time as the batch timestamp.
+      if (a.created_at > entry.created_at) entry.created_at = a.created_at;
       const conceptName = a.metadata?.concept || "Concept";
       const arr = entry.concepts.get(conceptName) ?? [];
       arr.push(a);
       entry.concepts.set(conceptName, arr);
     }
-    return [...map.entries()];
+    // Most recent batch first — newest work is what the daily poster wants.
+    return [...map.entries()].sort((a, b) =>
+      b[1].created_at.localeCompare(a[1].created_at),
+    );
   }, [approvedAssets]);
+
+  // Open only the most recent batch the first time batches appear.
+  useEffect(() => {
+    if (batchesInitRef.current || campaignGroups.length === 0) return;
+    batchesInitRef.current = true;
+    setOpenBatches(new Set([campaignGroups[0][0]]));
+  }, [campaignGroups]);
+
+  const toggleBatch = (cg: string) =>
+    setOpenBatches((prev) => {
+      const next = new Set(prev);
+      if (next.has(cg)) next.delete(cg);
+      else next.add(cg);
+      return next;
+    });
+
+  // Distinct campaign names + batch dates for the Library filter bar.
+  const campaignNames = useMemo(
+    () => [...new Set(campaignGroups.map(([, e]) => e.name))],
+    [campaignGroups],
+  );
+  const batchDates = useMemo(
+    () =>
+      [...new Set(approvedAssets.map((a) => stampParts(a.created_at).day))].sort((a, b) =>
+        b.localeCompare(a),
+      ),
+    [approvedAssets],
+  );
+  const filtersActive = campaignFilter !== "all" || dateFilter !== "all";
+  const filteredApproved = useMemo(
+    () =>
+      approvedAssets.filter((a) => {
+        if (campaignFilter !== "all" && (a.metadata?.campaign_name || "") !== campaignFilter)
+          return false;
+        if (dateFilter !== "all" && stampParts(a.created_at).day !== dateFilter) return false;
+        return true;
+      }),
+    [approvedAssets, campaignFilter, dateFilter],
+  );
 
   // Variant groups that are NOT part of a campaign (manual batch runs), so the
   // two download sections never show the same pack twice.
@@ -552,6 +646,63 @@ function CreativeStudioPage() {
         : [...prev.concepts, { value, label }];
       return { ...prev, concepts };
     });
+
+  // Shared render for the concept picker — used both inline (compact) and in
+  // the full-screen "Expand" gallery. `large` bumps chip size for the modal.
+  const renderConceptFamilies = (large: boolean) => (
+    <div className={large ? "space-y-4" : "space-y-3"}>
+      {Object.entries(CONCEPT_FAMILIES).map(([fam, famLabel]) => {
+        const items = CREATIVE_CONCEPTS.filter((c) => c.family === fam);
+        if (items.length === 0) return null;
+        return (
+          <div key={fam} className="space-y-1.5">
+            <div className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+              {famLabel}
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {items.map((c) => {
+                const active = plan?.concepts.some((pc) => pc.value === c.value) ?? false;
+                const medium = conceptMedium(c);
+                const premium = medium === "illustration" || medium === "abstract";
+                return (
+                  <button
+                    key={c.value}
+                    type="button"
+                    onClick={() => togglePlanConcept(c.value, c.label)}
+                    disabled={campaignRunning}
+                    className={`inline-flex items-center gap-1.5 rounded-full border font-semibold transition-colors ${
+                      large ? "px-3.5 py-2 text-sm" : "px-3 py-1.5 text-xs"
+                    } ${
+                      active
+                        ? "border-primary bg-primary text-primary-foreground"
+                        : "border-border bg-background text-foreground hover:border-primary/50"
+                    } disabled:opacity-50`}
+                  >
+                    {c.label}
+                    <span
+                      className={`ml-1 inline-flex items-center rounded-full border px-1.5 py-0 text-[10px] font-medium ${
+                        premium
+                          ? "border-transparent bg-gold text-gold-foreground"
+                          : active
+                            ? "border-transparent bg-primary-foreground/20 text-primary-foreground"
+                            : "border-transparent bg-secondary text-secondary-foreground"
+                      }`}
+                    >
+                      {medium === "photo"
+                        ? "Photo"
+                        : medium === "illustration"
+                          ? "Illustration"
+                          : "Abstract"}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
 
   const togglePlanPlatform = (value: string) =>
     setPlan((prev) => {
@@ -926,21 +1077,27 @@ function CreativeStudioPage() {
     }
   };
 
-  // Campaign ZIP: organized folders per concept, with captions/hashtags/cta
-  // text files and a campaign_summary.txt at the root.
+  // Campaign ZIP: timestamped folders per concept, each with ONE content.csv
+  // (all 8 platform+account rows, ready-to-paste, with a Posted column) and the
+  // rendered images, plus a root SUMMARY.md. Filenames/folders carry the batch
+  // date so nothing gets confused across days.
   const downloadCampaignZip = async (
     name: string,
     concepts: Map<string, AssetWithUrl[]>,
+    iso?: string,
   ) => {
     setZipping(true);
     const t = toast.loading(`Preparing "${name}" campaign…`);
     try {
+      const { day, time } = stampParts(iso);
+      const social = brandProfile?.social_links ?? {};
       const zip = new JSZip();
-      const root = zip.folder(`${name} Campaign`) ?? zip;
+      const root = zip.folder(`${pascalCase(name)}_${day}`) ?? zip;
       let added = 0;
       for (const [conceptName, rows] of concepts) {
-        const folder = root.folder(conceptName) ?? root;
+        const folder = root.folder(`${pascalCase(conceptName)}_${day}`) ?? root;
         const used = new Map<string, number>();
+        const imageByPlatform: Record<string, string> = {};
         for (const asset of rows) {
           if (!asset.url) continue;
           try {
@@ -957,6 +1114,8 @@ function CreativeStudioPage() {
               used.set(fname, 1);
             }
             folder.file(fname, blob);
+            const pf = asset.metadata?.platform;
+            if (pf && !imageByPlatform[pf]) imageByPlatform[pf] = fname;
             added += 1;
           } catch {
             /* skip one bad file, keep the rest */
@@ -964,23 +1123,22 @@ function CreativeStudioPage() {
         }
         const pkg = rows.find((r) => r.metadata?.publishing_package)?.metadata
           ?.publishing_package;
-        if (pkg) {
-          folder.file("captions.txt", buildCaptionsTxt(pkg));
-          const tags = buildHashtagsTxt(pkg);
-          if (tags) folder.file("hashtags.txt", tags);
-          if (pkg.cta) folder.file("cta.txt", pkg.cta);
-        }
+        const personalCaption = rows.find((r) => r.metadata?.personal_caption)?.metadata
+          ?.personal_caption;
+        folder.file(
+          "content.csv",
+          buildConceptCsv({ pkg, personalCaption, social, imageByPlatform }),
+        );
       }
       if (added === 0) {
         toast.error("Nothing to download yet.", { id: t });
         return;
       }
-      root.file("campaign_summary.txt", buildCampaignSummary(name, concepts));
+      root.file("SUMMARY.md", buildSummaryMd(name, iso, concepts));
       const out = await zip.generateAsync({ type: "blob" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(out);
-      const safe = name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
-      a.download = `credunique_${safe || "campaign"}.zip`;
+      a.download = `${pascalCase(name)}_${day}_${time}.zip`;
       a.click();
       URL.revokeObjectURL(a.href);
       toast.success(`Downloaded "${name}" campaign (${added} files)`, { id: t });
@@ -1001,15 +1159,15 @@ function CreativeStudioPage() {
     });
 
   const selectedAssets = useMemo(
-    () => approvedAssets.filter((a) => selectedIds.has(a.id)),
-    [approvedAssets, selectedIds],
+    () => filteredApproved.filter((a) => selectedIds.has(a.id)),
+    [filteredApproved, selectedIds],
   );
   const allApprovedSelected =
-    approvedAssets.length > 0 && selectedAssets.length === approvedAssets.length;
+    filteredApproved.length > 0 && selectedAssets.length === filteredApproved.length;
 
   const toggleSelectAll = () =>
     setSelectedIds(
-      allApprovedSelected ? new Set() : new Set(approvedAssets.map((a) => a.id)),
+      allApprovedSelected ? new Set() : new Set(filteredApproved.map((a) => a.id)),
     );
 
   const clearSelection = () => setSelectedIds(new Set());
@@ -1266,10 +1424,39 @@ function CreativeStudioPage() {
           </div>
 
           <div className="space-y-2">
-            <Label className="text-sm">
-              Creative Style Library{" "}
-              <span className="text-muted-foreground">({conceptMediumSummary} selected)</span>
-            </Label>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <Label className="text-sm">
+                Creative Style Library{" "}
+                <span className="text-muted-foreground">({conceptMediumSummary} selected)</span>
+              </Label>
+              <Dialog>
+                <DialogTrigger asChild>
+                  <Button variant="outline" size="sm" className="h-7 gap-1.5 text-xs">
+                    <Maximize2 className="h-3.5 w-3.5" />
+                    Expand
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="max-h-[85vh] max-w-3xl overflow-y-auto">
+                  <DialogHeader>
+                    <DialogTitle>
+                      Creative Style Library ({conceptMediumSummary} selected)
+                    </DialogTitle>
+                  </DialogHeader>
+                  <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                    <Badge className="text-[10px] px-1.5 py-0 bg-secondary text-secondary-foreground border-transparent">
+                      Photo
+                    </Badge>
+                    <span>= standard cost</span>
+                    <span className="text-border">·</span>
+                    <Badge className="text-[10px] px-1.5 py-0 bg-gold text-gold-foreground border-transparent">
+                      Illustration/Abstract
+                    </Badge>
+                    <span>= higher cost</span>
+                  </p>
+                  {renderConceptFamilies(true)}
+                </DialogContent>
+              </Dialog>
+            </div>
             <p className="text-xs text-muted-foreground">
               Pick styles from <span className="text-foreground">different families</span> so every
               creative feels art-directed by a different agency (the No-Repeat Rule).
@@ -1287,51 +1474,8 @@ function CreativeStudioPage() {
               </Badge>
               <span>= higher cost, different visual style</span>
             </p>
-            <div className="max-h-72 space-y-3 overflow-y-auto rounded-lg border border-border bg-muted/20 p-3">
-              {Object.entries(CONCEPT_FAMILIES).map(([fam, famLabel]) => {
-                const items = CREATIVE_CONCEPTS.filter((c) => c.family === fam);
-                if (items.length === 0) return null;
-                return (
-                  <div key={fam} className="space-y-1.5">
-                    <div className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-                      {famLabel}
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      {items.map((c) => {
-                        const active = plan.concepts.some((pc) => pc.value === c.value);
-                        const medium = conceptMedium(c);
-                        const premium = medium === "illustration" || medium === "abstract";
-                        return (
-                          <button
-                            key={c.value}
-                            type="button"
-                            onClick={() => togglePlanConcept(c.value, c.label)}
-                            disabled={campaignRunning}
-                            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
-                              active
-                                ? "border-primary bg-primary text-primary-foreground"
-                                : "border-border bg-background text-muted-foreground hover:border-primary/50 hover:text-foreground"
-                            } disabled:opacity-50`}
-                          >
-                            {c.label}
-                            <span
-                              className={`ml-1 inline-flex items-center rounded-full border px-1.5 py-0 text-[10px] font-medium ${
-                                premium
-                                  ? "border-transparent bg-gold text-gold-foreground"
-                                  : active
-                                    ? "border-transparent bg-primary-foreground/20 text-primary-foreground"
-                                    : "border-transparent bg-secondary text-secondary-foreground"
-                              }`}
-                            >
-                              {medium === "photo" ? "Photo" : medium === "illustration" ? "Illustration" : "Abstract"}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                );
-              })}
+            <div className="max-h-72 overflow-y-auto rounded-lg border border-border bg-muted/20 p-3">
+              {renderConceptFamilies(false)}
             </div>
           </div>
 
@@ -1844,14 +1988,14 @@ function CreativeStudioPage() {
               Only this package
             </label>
           )}
-          {approvedAssets.length > 0 && (
+          {filteredApproved.length > 0 && (
             <label className="flex cursor-pointer items-center gap-1.5 text-xs text-muted-foreground">
               <input
                 type="checkbox"
                 checked={allApprovedSelected}
                 onChange={toggleSelectAll}
               />
-              Select all
+              Select all{filtersActive ? " shown" : ""}
             </label>
           )}
           {selectedAssets.length > 0 && (
@@ -1888,7 +2032,7 @@ function CreativeStudioPage() {
               </Button>
             </>
           )}
-          {approvedAssets.length > 0 && (
+          {filteredApproved.length > 0 && (
             <Button
               variant="outline"
               size="sm"
@@ -1896,7 +2040,7 @@ function CreativeStudioPage() {
               disabled={zipping}
               onClick={() =>
                 void downloadZip(
-                  approvedAssets,
+                  filteredApproved,
                   onlyThisPackage && activePostId
                     ? `credunique_${postTitle(activePostId) ?? "package"}_creatives`
                     : "credunique_creatives",
@@ -1909,7 +2053,7 @@ function CreativeStudioPage() {
               ) : (
                 <FolderDown className="h-3.5 w-3.5" />
               )}
-              Download all ({approvedAssets.length})
+              Download all ({filteredApproved.length})
             </Button>
           )}
           <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => void loadAssets()}>
@@ -1918,6 +2062,55 @@ function CreativeStudioPage() {
 
         </div>
       </div>
+
+      {/* Library filters — bulk select/download/delete act on what's shown */}
+      {!loading && approvedAssets.length > 0 && (campaignNames.length > 0 || batchDates.length > 1) && (
+        <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg border border-border bg-muted/20 p-2">
+          <span className="text-[11px] font-medium text-muted-foreground">Filter:</span>
+          <Select value={campaignFilter} onValueChange={setCampaignFilter}>
+            <SelectTrigger className="h-8 w-auto min-w-[9rem] text-xs">
+              <SelectValue placeholder="All campaigns" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All campaigns</SelectItem>
+              {campaignNames.map((n) => (
+                <SelectItem key={n} value={n}>
+                  {n}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select value={dateFilter} onValueChange={setDateFilter}>
+            <SelectTrigger className="h-8 w-auto min-w-[8rem] text-xs">
+              <SelectValue placeholder="All dates" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All dates</SelectItem>
+              {batchDates.map((d) => (
+                <SelectItem key={d} value={d}>
+                  {d}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <span className="text-[11px] text-muted-foreground">
+            {filteredApproved.length} shown
+          </span>
+          {filtersActive && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-7 text-[11px]"
+              onClick={() => {
+                setCampaignFilter("all");
+                setDateFilter("all");
+              }}
+            >
+              Clear
+            </Button>
+          )}
+        </div>
+      )}
 
       {!loading && heldAssets.length > 0 && (
         <Card className="mb-4 border-red-200 bg-red-50/40 p-3">
@@ -2085,59 +2278,78 @@ function CreativeStudioPage() {
             <div className="mb-4 space-y-3 rounded-lg border border-primary/30 bg-primary/5 p-3">
               <p className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
                 <PackageOpen className="h-3.5 w-3.5 text-primary" />
-                Campaigns — download the full organized package (folders + captions, hashtags, CTA)
+                Campaign batches — newest is open; click a batch to expand it
               </p>
-              <div className="space-y-3">
+              <div className="space-y-2">
                 {campaignGroups.map(([cg, entry]) => {
                   const conceptList = [...entry.concepts.entries()];
                   const total = conceptList.reduce((n, [, rows]) => n + rows.length, 0);
+                  const open = openBatches.has(cg);
                   return (
-                    <div key={cg} className="rounded-md border border-border bg-background p-3">
-                      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                        <div>
-                          <p className="text-sm font-medium">{entry.name}</p>
-                          <p className="text-[11px] text-muted-foreground">
-                            {conceptList.length} concept{conceptList.length === 1 ? "" : "s"} · {total}{" "}
-                            creative{total === 1 ? "" : "s"}
-                          </p>
-                        </div>
+                    <Collapsible
+                      key={cg}
+                      open={open}
+                      onOpenChange={() => toggleBatch(cg)}
+                      className="rounded-md border border-border bg-background"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2 p-3">
+                        <CollapsibleTrigger className="flex flex-1 items-center gap-2 text-left">
+                          {open ? (
+                            <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
+                          ) : (
+                            <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+                          )}
+                          <div>
+                            <p className="text-sm font-medium">{entry.name}</p>
+                            <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                              <CalendarDays className="h-3 w-3" />
+                              {batchLabel(entry.created_at)} · {conceptList.length} concept
+                              {conceptList.length === 1 ? "" : "s"} · {total} creative
+                              {total === 1 ? "" : "s"}
+                            </p>
+                          </div>
+                        </CollapsibleTrigger>
                         <Button
                           size="sm"
                           className="h-8 gap-1.5 text-xs"
                           disabled={zipping}
-                          onClick={() => void downloadCampaignZip(entry.name, entry.concepts)}
-                          title="Download the whole campaign as one organized ZIP"
+                          onClick={() =>
+                            void downloadCampaignZip(entry.name, entry.concepts, entry.created_at)
+                          }
+                          title="Download the whole batch as one organized ZIP (folders + content.csv + images + SUMMARY.md)"
                         >
                           {zipping ? (
                             <Loader2 className="h-3.5 w-3.5 animate-spin" />
                           ) : (
                             <PackageOpen className="h-3.5 w-3.5" />
                           )}
-                          Download campaign
+                          Download batch
                         </Button>
                       </div>
-                      <div className="flex flex-wrap gap-1.5">
-                        {conceptList.map(([conceptName, rows]) => (
-                          <Button
-                            key={conceptName}
-                            variant="outline"
-                            size="sm"
-                            className="h-7 gap-1.5 text-[11px]"
-                            disabled={zipping}
-                            onClick={() =>
-                              void downloadZip(
-                                rows,
-                                `credunique_${entry.name}_${conceptName}`,
-                              )
-                            }
-                            title={`Download ${rows.length} platform creatives for "${conceptName}"`}
-                          >
-                            <FolderDown className="h-3 w-3" />
-                            {conceptName} ({rows.length})
-                          </Button>
-                        ))}
-                      </div>
-                    </div>
+                      <CollapsibleContent>
+                        <div className="flex flex-wrap gap-1.5 border-t border-border p-3">
+                          {conceptList.map(([conceptName, rows]) => (
+                            <Button
+                              key={conceptName}
+                              variant="outline"
+                              size="sm"
+                              className="h-7 gap-1.5 text-[11px]"
+                              disabled={zipping}
+                              onClick={() =>
+                                void downloadZip(
+                                  rows,
+                                  `credunique_${entry.name}_${conceptName}`,
+                                )
+                              }
+                              title={`Download ${rows.length} platform creatives for "${conceptName}"`}
+                            >
+                              <FolderDown className="h-3 w-3" />
+                              {conceptName} ({rows.length})
+                            </Button>
+                          ))}
+                        </div>
+                      </CollapsibleContent>
+                    </Collapsible>
                   );
                 })}
               </div>
@@ -2175,7 +2387,7 @@ function CreativeStudioPage() {
 
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
 
-          {approvedAssets.map((asset) => {
+          {filteredApproved.map((asset) => {
             const isVideo = asset.asset_type === "video";
             const busy = busyId === asset.id;
             const checked = selectedIds.has(asset.id);

@@ -10,6 +10,11 @@ import {
   FIXED_DISCLAIMER,
   type BrandProfile,
 } from "@/lib/studio/brand";
+import {
+  PLATFORM_ACCOUNTS,
+  HANDLE_KEYS,
+  HANDLE_NOT_SET,
+} from "@/lib/studio/creative/handles";
 import { StudioPageHeader } from "@/components/studio/StudioPageHeader";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -56,6 +61,7 @@ function BrandAssetsPage() {
   const [disclaimer, setDisclaimer] = useState("");
   const [ctas, setCtas] = useState("");
   const [social, setSocial] = useState("");
+  const [handles, setHandles] = useState<Record<string, string>>({});
   const [iconStyle, setIconStyle] = useState("");
   const [humanStyle, setHumanStyle] = useState("");
   const [layoutStyle, setLayoutStyle] = useState("");
@@ -78,11 +84,19 @@ function BrandAssetsPage() {
     setFooter(p.footer_text);
     setDisclaimer(p.disclaimer);
     setCtas(p.cta_library.join("\n"));
+    // The 8 fixed posting handles are managed in their own section; keep them
+    // out of the free-form "other links" box so nothing is edited twice.
     setSocial(
       Object.entries(p.social_links)
+        .filter(([k]) => !HANDLE_KEYS.includes(k))
         .map(([k, v]) => `${k}: ${v}`)
         .join("\n"),
     );
+    const h: Record<string, string> = {};
+    for (const acct of PLATFORM_ACCOUNTS) {
+      h[acct.key] = p.social_links[acct.key] ?? acct.defaultValue;
+    }
+    setHandles(h);
     setIconStyle(p.icon_style);
     setHumanStyle(p.human_image_style);
     setLayoutStyle(p.layout_style);
@@ -178,7 +192,13 @@ function BrandAssetsPage() {
           footer_text: footer,
           disclaimer,
           cta_library: ctas.split("\n").map((c) => c.trim()).filter(Boolean),
-          social_links: parseSocial(social),
+          social_links: {
+            ...parseSocial(social),
+            // Fixed posting handles override; keep blanks so X stays "not set".
+            ...Object.fromEntries(
+              HANDLE_KEYS.map((k) => [k, (handles[k] ?? "").trim()]),
+            ),
+          },
           icon_style: iconStyle,
           human_image_style: humanStyle,
           layout_style: layoutStyle,
@@ -346,6 +366,43 @@ function BrandAssetsPage() {
             onChange={(e) => setSocial(e.target.value)}
             placeholder={"instagram: https://...\nlinkedin: https://..."}
           />
+        </div>
+      </Card>
+
+      {/* Social posting handles — the single editable place for all 8 accounts */}
+      <Card className="space-y-4 p-4 sm:p-5">
+        <div>
+          <h2 className="text-sm font-semibold">Social posting handles</h2>
+          <p className="mt-1 text-xs text-muted-foreground">
+            The 8 accounts posts go out to. Every content sheet (the{" "}
+            <span className="font-medium">content.csv</span> inside each concept
+            folder) pulls these at download time — so updating a handle here is a
+            one-time change, never a new build. The two X accounts start blank;
+            fill them in once the accounts exist.
+          </p>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          {PLATFORM_ACCOUNTS.map((acct) => (
+            <div key={acct.key} className="space-y-1.5">
+              <Label className="text-xs">
+                {acct.platform} — {acct.accountLabel}
+              </Label>
+              <Input
+                value={handles[acct.key] ?? ""}
+                onChange={(e) =>
+                  setHandles((h) => ({ ...h, [acct.key]: e.target.value }))
+                }
+                placeholder={
+                  acct.defaultValue || "Not yet created — fill in when the account exists"
+                }
+              />
+              {acct.platform === "X" && !(handles[acct.key] ?? "").trim() && (
+                <p className="text-[11px] text-amber-600">
+                  Blank — content sheets will show “{HANDLE_NOT_SET}”.
+                </p>
+              )}
+            </div>
+          ))}
         </div>
       </Card>
 
