@@ -349,6 +349,7 @@ function CreativeStudioPage() {
     void (async () => {
       try {
         const b = await brandFn();
+        setBrandProfile(b);
         setLogoReady(Boolean(b.logo_path || b.logo_white_path));
       } catch {
         setLogoReady(false);
