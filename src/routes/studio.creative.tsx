@@ -972,21 +972,27 @@ function CreativeStudioPage() {
     }
   };
 
-  // Campaign ZIP: organized folders per concept, with captions/hashtags/cta
-  // text files and a campaign_summary.txt at the root.
+  // Campaign ZIP: timestamped folders per concept, each with ONE content.csv
+  // (all 8 platform+account rows, ready-to-paste, with a Posted column) and the
+  // rendered images, plus a root SUMMARY.md. Filenames/folders carry the batch
+  // date so nothing gets confused across days.
   const downloadCampaignZip = async (
     name: string,
     concepts: Map<string, AssetWithUrl[]>,
+    iso?: string,
   ) => {
     setZipping(true);
     const t = toast.loading(`Preparing "${name}" campaign…`);
     try {
+      const { day, time } = stampParts(iso);
+      const social = brandProfile?.social_links ?? {};
       const zip = new JSZip();
-      const root = zip.folder(`${name} Campaign`) ?? zip;
+      const root = zip.folder(`${pascalCase(name)}_${day}`) ?? zip;
       let added = 0;
       for (const [conceptName, rows] of concepts) {
-        const folder = root.folder(conceptName) ?? root;
+        const folder = root.folder(`${pascalCase(conceptName)}_${day}`) ?? root;
         const used = new Map<string, number>();
+        const imageByPlatform: Record<string, string> = {};
         for (const asset of rows) {
           if (!asset.url) continue;
           try {
@@ -1003,6 +1009,8 @@ function CreativeStudioPage() {
               used.set(fname, 1);
             }
             folder.file(fname, blob);
+            const pf = asset.metadata?.platform;
+            if (pf && !imageByPlatform[pf]) imageByPlatform[pf] = fname;
             added += 1;
           } catch {
             /* skip one bad file, keep the rest */
@@ -1010,23 +1018,22 @@ function CreativeStudioPage() {
         }
         const pkg = rows.find((r) => r.metadata?.publishing_package)?.metadata
           ?.publishing_package;
-        if (pkg) {
-          folder.file("captions.txt", buildCaptionsTxt(pkg));
-          const tags = buildHashtagsTxt(pkg);
-          if (tags) folder.file("hashtags.txt", tags);
-          if (pkg.cta) folder.file("cta.txt", pkg.cta);
-        }
+        const personalCaption = rows.find((r) => r.metadata?.personal_caption)?.metadata
+          ?.personal_caption;
+        folder.file(
+          "content.csv",
+          buildConceptCsv({ pkg, personalCaption, social, imageByPlatform }),
+        );
       }
       if (added === 0) {
         toast.error("Nothing to download yet.", { id: t });
         return;
       }
-      root.file("campaign_summary.txt", buildCampaignSummary(name, concepts));
+      root.file("SUMMARY.md", buildSummaryMd(name, iso, concepts));
       const out = await zip.generateAsync({ type: "blob" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(out);
-      const safe = name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
-      a.download = `credunique_${safe || "campaign"}.zip`;
+      a.download = `${pascalCase(name)}_${day}_${time}.zip`;
       a.click();
       URL.revokeObjectURL(a.href);
       toast.success(`Downloaded "${name}" campaign (${added} files)`, { id: t });
