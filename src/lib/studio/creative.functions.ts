@@ -821,7 +821,7 @@ export const generateCreative = createServerFn({ method: "POST" })
             copy: heroCopy,
             fonts,
           });
-          const withLogo = await applyBrandLogo(rendered);
+          const withLogo = await applyBrandLogo(rendered, brandLogoOptions);
           const vpath = `creatives/${userId}/${crypto.randomUUID()}.png`;
           const { error: vUpErr } = await supabase.storage
             .from(STORAGE_BUCKET)
