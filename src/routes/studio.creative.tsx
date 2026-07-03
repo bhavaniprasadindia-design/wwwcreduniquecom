@@ -473,6 +473,45 @@ function CreativeStudioPage() {
     );
   }, [approvedAssets]);
 
+  // Open only the most recent batch the first time batches appear.
+  useEffect(() => {
+    if (batchesInitRef.current || campaignGroups.length === 0) return;
+    batchesInitRef.current = true;
+    setOpenBatches(new Set([campaignGroups[0][0]]));
+  }, [campaignGroups]);
+
+  const toggleBatch = (cg: string) =>
+    setOpenBatches((prev) => {
+      const next = new Set(prev);
+      if (next.has(cg)) next.delete(cg);
+      else next.add(cg);
+      return next;
+    });
+
+  // Distinct campaign names + batch dates for the Library filter bar.
+  const campaignNames = useMemo(
+    () => [...new Set(campaignGroups.map(([, e]) => e.name))],
+    [campaignGroups],
+  );
+  const batchDates = useMemo(
+    () =>
+      [...new Set(approvedAssets.map((a) => stampParts(a.created_at).day))].sort((a, b) =>
+        b.localeCompare(a),
+      ),
+    [approvedAssets],
+  );
+  const filtersActive = campaignFilter !== "all" || dateFilter !== "all";
+  const filteredApproved = useMemo(
+    () =>
+      approvedAssets.filter((a) => {
+        if (campaignFilter !== "all" && (a.metadata?.campaign_name || "") !== campaignFilter)
+          return false;
+        if (dateFilter !== "all" && stampParts(a.created_at).day !== dateFilter) return false;
+        return true;
+      }),
+    [approvedAssets, campaignFilter, dateFilter],
+  );
+
   // Variant groups that are NOT part of a campaign (manual batch runs), so the
   // two download sections never show the same pack twice.
   const orphanVariantGroups = useMemo(
