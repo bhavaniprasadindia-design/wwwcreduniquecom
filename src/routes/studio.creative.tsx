@@ -647,6 +647,63 @@ function CreativeStudioPage() {
       return { ...prev, concepts };
     });
 
+  // Shared render for the concept picker — used both inline (compact) and in
+  // the full-screen "Expand" gallery. `large` bumps chip size for the modal.
+  const renderConceptFamilies = (large: boolean) => (
+    <div className={large ? "space-y-4" : "space-y-3"}>
+      {Object.entries(CONCEPT_FAMILIES).map(([fam, famLabel]) => {
+        const items = CREATIVE_CONCEPTS.filter((c) => c.family === fam);
+        if (items.length === 0) return null;
+        return (
+          <div key={fam} className="space-y-1.5">
+            <div className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+              {famLabel}
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {items.map((c) => {
+                const active = plan?.concepts.some((pc) => pc.value === c.value) ?? false;
+                const medium = conceptMedium(c);
+                const premium = medium === "illustration" || medium === "abstract";
+                return (
+                  <button
+                    key={c.value}
+                    type="button"
+                    onClick={() => togglePlanConcept(c.value, c.label)}
+                    disabled={campaignRunning}
+                    className={`inline-flex items-center gap-1.5 rounded-full border font-semibold transition-colors ${
+                      large ? "px-3.5 py-2 text-sm" : "px-3 py-1.5 text-xs"
+                    } ${
+                      active
+                        ? "border-primary bg-primary text-primary-foreground"
+                        : "border-border bg-background text-foreground hover:border-primary/50"
+                    } disabled:opacity-50`}
+                  >
+                    {c.label}
+                    <span
+                      className={`ml-1 inline-flex items-center rounded-full border px-1.5 py-0 text-[10px] font-medium ${
+                        premium
+                          ? "border-transparent bg-gold text-gold-foreground"
+                          : active
+                            ? "border-transparent bg-primary-foreground/20 text-primary-foreground"
+                            : "border-transparent bg-secondary text-secondary-foreground"
+                      }`}
+                    >
+                      {medium === "photo"
+                        ? "Photo"
+                        : medium === "illustration"
+                          ? "Illustration"
+                          : "Abstract"}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+
   const togglePlanPlatform = (value: string) =>
     setPlan((prev) => {
       if (!prev) return prev;
