@@ -51,7 +51,7 @@ import {
   isLibraryReady,
   needsAttention,
 } from "@/lib/studio/creative/report";
-import { creativeFilename, PLATFORM_OUTPUTS, type PublishingPackage } from "@/lib/studio/creative/formats";
+import { creativeFilename, PLATFORM_OUTPUTS } from "@/lib/studio/creative/formats";
 import { planCampaign, type CampaignPlan } from "@/lib/studio/creative/brief.functions";
 import {
   directCampaignBriefs,
