@@ -293,6 +293,7 @@ function CreativeStudioPage() {
   const [uploading, setUploading] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [logoReady, setLogoReady] = useState<boolean | null>(null);
+  const [brandProfile, setBrandProfile] = useState<BrandProfile | null>(null);
 
   // Multi-platform batch generation: one design concept, rendered at each
   // selected platform's correct size.
