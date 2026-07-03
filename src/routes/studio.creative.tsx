@@ -437,22 +437,31 @@ function CreativeStudioPage() {
   const campaignGroups = useMemo(() => {
     const map = new Map<
       string,
-      { name: string; concepts: Map<string, AssetWithUrl[]> }
+      { name: string; created_at: string; concepts: Map<string, AssetWithUrl[]> }
     >();
     for (const a of approvedAssets) {
       const cg = a.metadata?.campaign_group;
       if (!cg) continue;
       let entry = map.get(cg);
       if (!entry) {
-        entry = { name: a.metadata?.campaign_name || "Campaign", concepts: new Map() };
+        entry = {
+          name: a.metadata?.campaign_name || "Campaign",
+          created_at: a.created_at,
+          concepts: new Map(),
+        };
         map.set(cg, entry);
       }
+      // Track the most recent asset time as the batch timestamp.
+      if (a.created_at > entry.created_at) entry.created_at = a.created_at;
       const conceptName = a.metadata?.concept || "Concept";
       const arr = entry.concepts.get(conceptName) ?? [];
       arr.push(a);
       entry.concepts.set(conceptName, arr);
     }
-    return [...map.entries()];
+    // Most recent batch first — newest work is what the daily poster wants.
+    return [...map.entries()].sort((a, b) =>
+      b[1].created_at.localeCompare(a[1].created_at),
+    );
   }, [approvedAssets]);
 
   // Variant groups that are NOT part of a campaign (manual batch runs), so the
