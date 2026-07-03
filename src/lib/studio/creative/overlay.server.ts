@@ -170,35 +170,35 @@ export function decideCorner(composition?: string | null): LogoCorner {
   if (!composition) return DEFAULT;
   const c = composition.toLowerCase();
 
-  const hasLeft = /\bleft\b/.test(c);
-  const hasRight = /\bright\b/.test(c);
-
-  // 1) Explicit empty / negative / copy space cue wins — put the logo there.
-  const spaceWord = "(?:negative|empty|open|copy|clear|clean|dead)\\s+space";
-  const spaceRight = new RegExp(`${spaceWord}[^.]{0,40}\\bright\\b|\\bright[^.]{0,20}${spaceWord}`).test(c);
-  const spaceLeft = new RegExp(`${spaceWord}[^.]{0,40}\\bleft\\b|\\bleft[^.]{0,20}${spaceWord}`).test(c);
+  // 1) Explicit empty / negative space cue wins — the logo goes INTO that space.
+  //    Matched in natural English order ("negative space to the right") plus the
+  //    adjacent form ("right-hand negative space"), so a side word belonging to
+  //    the OTHER half of the sentence can't leak in.
+  const space = "(?:negative|empty|open|copy|clear|clean|dead)\\s+space";
+  const spaceRight =
+    new RegExp(`${space}\\s+(?:to|on|in|at)\\s+the\\s+right`).test(c) ||
+    new RegExp(`\\bright(?:-|\\s)(?:hand\\s+|side\\s+)?${space}`).test(c);
+  const spaceLeft =
+    new RegExp(`${space}\\s+(?:to|on|in|at)\\s+the\\s+left`).test(c) ||
+    new RegExp(`\\bleft(?:-|\\s)(?:hand\\s+|side\\s+)?${space}`).test(c);
   if (spaceRight && !spaceLeft) return "right";
   if (spaceLeft && !spaceRight) return "left";
 
-  // 2) Subject placement — the logo goes into the OPPOSITE corner.
-  const subj = "(?:subject|figure|person|man|woman|hero|portrait|face|advisor|couple|family)";
-  const subjectLeft =
-    new RegExp(`${subj}[^.]{0,40}\\b(?:left|left third|left-hand|left side)\\b`).test(c) ||
-    /\b(?:on|to|in|at)\s+the\s+left\b/.test(c) ||
-    /\bleft[- ]third\b/.test(c);
-  const subjectRight =
-    new RegExp(`${subj}[^.]{0,40}\\b(?:right|right third|right-hand|right side)\\b`).test(c) ||
-    /\b(?:on|to|in|at)\s+the\s+right\b/.test(c) ||
-    /\bright[- ]third\b/.test(c);
+  // 2) Subject placement — the logo goes into the OPPOSITE corner. Anchored to a
+  //    subject noun within a tight window so a side word attached to the scenery
+  //    (e.g. "open sky to the left") doesn't get read as the subject's side.
+  const subj =
+    "(?:subject|figure|person|man|woman|hero|portrait|face|advisor|couple|family|model|professional)";
+  const subjectLeft = new RegExp(`${subj}[^.]{0,25}\\bleft\\b`).test(c);
+  const subjectRight = new RegExp(`${subj}[^.]{0,25}\\bright\\b`).test(c);
   if (subjectLeft && !subjectRight) return "right";
   if (subjectRight && !subjectLeft) return "left";
 
-  // 3) Only one side is named at all — treat that as where the subject is.
-  if (hasLeft && !hasRight) return "right";
-  if (hasRight && !hasLeft) return "left";
-
+  // Ambiguous / no clean left-right signal — keep the historical default corner
+  // rather than guessing.
   return DEFAULT;
 }
+
 
 // Per-path badge cache so each logo variant is downloaded at most once per isolate.
 const logoCache = new Map<string, RGBA | null>();
