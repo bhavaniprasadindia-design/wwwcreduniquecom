@@ -395,6 +395,17 @@ export const generateCreative = createServerFn({ method: "POST" })
         ? vb.model
         : modelForMedium(routeMedium);
 
+    // Brand-logo overlay options — contrast-aware variant (dark vs white mark)
+    // plus composition-aware corner. Shared by the master + every platform
+    // variant so the whole set is branded consistently.
+    const brandLogoOptions = {
+      darkLogoPath: brand.logo_path,
+      lightLogoPath: brand.logo_white_path,
+      composition: vb?.composition ?? null,
+    };
+
+
+
 
 
     const { applyBrandLogo } = await import("./creative/overlay.server");
@@ -553,8 +564,10 @@ export const generateCreative = createServerFn({ method: "POST" })
           copy: heroCopy,
           fonts,
         });
-        // Brand lock: composite the OFFICIAL CredUnique logo into the top-left.
-        return { finished: await applyBrandLogo(rendered), photo: photoBytes };
+        // Brand lock: composite the OFFICIAL CredUnique logo (contrast-aware
+        // variant, composition-aware corner).
+        return { finished: await applyBrandLogo(rendered, brandLogoOptions), photo: photoBytes };
+
       }
 
       // Legacy fallback — the AI renders the entire creative.
@@ -577,7 +590,7 @@ export const generateCreative = createServerFn({ method: "POST" })
         module: "creative",
         operation: "generateImage",
       });
-      return { finished: await applyBrandLogo(rawBytes), photo: null };
+      return { finished: await applyBrandLogo(rawBytes, brandLogoOptions), photo: null };
     };
 
     // Creative Director gate: generate → review → (on rejection) regenerate with
@@ -808,7 +821,7 @@ export const generateCreative = createServerFn({ method: "POST" })
             copy: heroCopy,
             fonts,
           });
-          const withLogo = await applyBrandLogo(rendered);
+          const withLogo = await applyBrandLogo(rendered, brandLogoOptions);
           const vpath = `creatives/${userId}/${crypto.randomUUID()}.png`;
           const { error: vUpErr } = await supabase.storage
             .from(STORAGE_BUCKET)
