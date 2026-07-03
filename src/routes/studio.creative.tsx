@@ -1102,15 +1102,15 @@ function CreativeStudioPage() {
     });
 
   const selectedAssets = useMemo(
-    () => approvedAssets.filter((a) => selectedIds.has(a.id)),
-    [approvedAssets, selectedIds],
+    () => filteredApproved.filter((a) => selectedIds.has(a.id)),
+    [filteredApproved, selectedIds],
   );
   const allApprovedSelected =
-    approvedAssets.length > 0 && selectedAssets.length === approvedAssets.length;
+    filteredApproved.length > 0 && selectedAssets.length === filteredApproved.length;
 
   const toggleSelectAll = () =>
     setSelectedIds(
-      allApprovedSelected ? new Set() : new Set(approvedAssets.map((a) => a.id)),
+      allApprovedSelected ? new Set() : new Set(filteredApproved.map((a) => a.id)),
     );
 
   const clearSelection = () => setSelectedIds(new Set());
