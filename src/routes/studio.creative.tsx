@@ -1989,7 +1989,7 @@ function CreativeStudioPage() {
               </Button>
             </>
           )}
-          {approvedAssets.length > 0 && (
+          {filteredApproved.length > 0 && (
             <Button
               variant="outline"
               size="sm"
@@ -1997,7 +1997,7 @@ function CreativeStudioPage() {
               disabled={zipping}
               onClick={() =>
                 void downloadZip(
-                  approvedAssets,
+                  filteredApproved,
                   onlyThisPackage && activePostId
                     ? `credunique_${postTitle(activePostId) ?? "package"}_creatives`
                     : "credunique_creatives",
@@ -2010,7 +2010,7 @@ function CreativeStudioPage() {
               ) : (
                 <FolderDown className="h-3.5 w-3.5" />
               )}
-              Download all ({approvedAssets.length})
+              Download all ({filteredApproved.length})
             </Button>
           )}
           <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => void loadAssets()}>
