@@ -15,6 +15,9 @@ import {
   FolderDown,
   Wand2,
   ChevronDown,
+  ChevronRight,
+  Maximize2,
+  CalendarDays,
   PackageOpen,
 } from "lucide-react";
 import JSZip from "jszip";
@@ -81,6 +84,20 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
+import { buildConceptCsv } from "@/lib/studio/creative/csv";
+import type { BrandProfile } from "@/lib/studio/brand";
 
 export const Route = createFileRoute("/studio/creative")({
   validateSearch: (search: Record<string, unknown>) => ({
@@ -162,52 +179,72 @@ function zipFileName(asset: AssetWithUrl): string {
   return `${platform}${size}.${ext}`;
 }
 
-function buildCaptionsTxt(pkg: PublishingPackage): string {
-  return [
-    `TITLE:\n${pkg.title}`,
-    `CAPTION:\n${pkg.caption}`,
-    `ALT TEXT:\n${pkg.alt_text}`,
-    pkg.youtube_thumbnail_title ? `YOUTUBE TITLE:\n${pkg.youtube_thumbnail_title}` : "",
-    pkg.pinterest_title ? `PINTEREST TITLE:\n${pkg.pinterest_title}` : "",
-    pkg.pinterest_description ? `PINTEREST DESCRIPTION:\n${pkg.pinterest_description}` : "",
-    `SUGGESTED PUBLISH TIME:\n${pkg.suggested_publish_time}`,
-  ]
+/** PascalCase a label for filenames, e.g. "Premium Corporate" → "PremiumCorporate". */
+function pascalCase(raw: string): string {
+  const parts = (raw || "")
+    .replace(/[^a-zA-Z0-9]+/g, " ")
+    .trim()
+    .split(/\s+/)
     .filter(Boolean)
-    .join("\n\n");
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1));
+  return parts.join("") || "Campaign";
 }
 
-function buildHashtagsTxt(pkg: PublishingPackage): string {
-  const lines = Object.entries(pkg.hashtags || {}).map(
-    ([p, tags]) => `${platformNice(p)}:\n${(tags || []).join(" ")}`,
-  );
-  return lines.length ? lines.join("\n\n") : "";
+/** Batch date/time stamp parts from an ISO date (local time). */
+function stampParts(iso: string | undefined | null): { day: string; time: string } {
+  const d = iso ? new Date(iso) : new Date();
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return {
+    day: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`,
+    time: `${pad(d.getHours())}${pad(d.getMinutes())}`,
+  };
 }
 
-function buildCampaignSummary(name: string, concepts: Map<string, AssetWithUrl[]>): string {
-  const conceptNames = [...concepts.keys()];
-  const platforms = new Set<string>();
-  let firstPkg: PublishingPackage | undefined;
-  for (const rows of concepts.values()) {
-    for (const r of rows) {
-      if (r.metadata?.platform) platforms.add(platformNice(r.metadata.platform));
-      if (!firstPkg && r.metadata?.publishing_package) firstPkg = r.metadata.publishing_package;
-    }
-  }
-  return [
-    `CredUnique Campaign: ${name}`,
+/** Human-friendly batch label shown on cards, e.g. "3 Jul 2026, 6:30 PM". */
+function batchLabel(iso: string | undefined | null): string {
+  const d = iso ? new Date(iso) : new Date();
+  return d.toLocaleString(undefined, {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
+
+/** One-line description for a concept in the SUMMARY (title, else the brief). */
+function conceptDescription(rows: AssetWithUrl[]): string {
+  const pkg = rows.find((r) => r.metadata?.publishing_package)?.metadata?.publishing_package;
+  const line = (pkg?.title || rows[0]?.prompt || "").replace(/\s+/g, " ").trim();
+  return line.length > 120 ? `${line.slice(0, 120)}…` : line || "On-brand creative concept";
+}
+
+/** Root-level SUMMARY.md for a batch. Tracking now lives in each content.csv. */
+function buildSummaryMd(
+  name: string,
+  iso: string | undefined | null,
+  concepts: Map<string, AssetWithUrl[]>,
+): string {
+  const d = iso ? new Date(iso) : new Date();
+  const conceptList = [...concepts.entries()];
+  const lines = [
+    `# ${name}`,
     ``,
-    `Concepts (${conceptNames.length}):`,
-    ...conceptNames.map((c) => `  - ${c}`),
+    `**Generated:** ${d.toLocaleString()}`,
     ``,
-    `Platforms: ${[...platforms].join(", ")}`,
-    firstPkg?.cta ? `\nPrimary CTA: ${firstPkg.cta}` : "",
+    `## Concepts (${conceptList.length})`,
     ``,
-    `Generated: ${new Date().toLocaleString()}`,
+    ...conceptList.map(
+      ([conceptName, rows]) => `- **${conceptName}** — ${conceptDescription(rows)}`,
+    ),
+    ``,
+    `## How to post`,
+    ``,
+    `Open each concept folder and its \`content.csv\`. Each row is one platform + account with ready-to-paste text and the image to attach. Mark the **Posted** column as you go — that's your only checklist.`,
     ``,
     `Brand: CredUnique — Strategic Loan Guidance, Business Banking & Financial Advisory.`,
-  ]
-    .filter((l) => l !== undefined)
-    .join("\n");
+  ];
+  return lines.join("\n");
 }
 
 function CreativeStudioPage() {

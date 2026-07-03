@@ -241,3 +241,78 @@ export async function generatePublishingPackage(
     return fallback;
   }
 }
+
+/* ------------------------------------------------------------------ *
+ * Founder personal-voice caption
+ * ------------------------------------------------------------------ */
+
+const PERSONAL_MODEL = "google/gemini-3-flash-preview";
+const PERSONAL_TIMEOUT_MS = 30_000;
+
+/** Founder name used for the first-person personal-voice caption. */
+const FOUNDER_NAME = "Bhavani Prasad";
+
+/** Safe, brand-derived personal caption used if the model fails or returns junk. */
+function fallbackPersonalCaption(ctx: PackageContext): string {
+  const topic = ctx.loanTopic || ctx.creativeTypeLabel || "business finance";
+  return [
+    `Over the years, I've sat across the table from so many business owners who felt stuck — not because their business wasn't good, but because the funding side felt confusing and overwhelming.`,
+    `What I've learned is that the right guidance at the right time changes everything. Clear steps, honest advice, and someone who actually understands ${topic}.`,
+    `That's exactly why we built CredUnique — to guide, not to pressure. If you're thinking about your next step, I'm always happy to help.`,
+  ].join("\n\n");
+}
+
+/**
+ * Generate a first-person, founder personal-voice caption written as if from
+ * {@link FOUNDER_NAME}: a short personal story / observation / reflection tied
+ * to the concept, warm and human, mentioning CredUnique naturally near the END
+ * rather than opening with a pitch. This is a separate cheap text call (no
+ * image) that runs alongside the business publishing package. On any AI failure
+ * we fall back to a safe brand-derived caption so generation never hard-fails.
+ */
+export async function generatePersonalCaption(
+  profile: BrandProfile,
+  ctx: PackageContext,
+): Promise<string> {
+  const fallback = fallbackPersonalCaption(ctx);
+  const apiKey = process.env.LOVABLE_API_KEY;
+  if (!apiKey) return fallback;
+
+  const topic = ctx.loanTopic || ctx.creativeTypeLabel || "business finance";
+  const system = [
+    `You write in the FIRST-PERSON voice of ${FOUNDER_NAME}, the founder of CredUnique — an India-first financial advisory brand (Strategic Loan Guidance, Business Banking Solutions & Financial Advisory). CredUnique is NOT a lender.`,
+    "Write ONE personal-voice social caption as if the founder is speaking directly and warmly to their own network — a short personal story, observation or reflection tied to the topic.",
+    "STYLE: first-person ('I', 'we'), warm, human, humble and conversational — NOT corporate, NOT a sales pitch, NO hype.",
+    "STRUCTURE: open with the personal story/observation. Mention CredUnique NATURALLY only near the END, as a soft, low-key invitation — never open with a pitch.",
+    "LENGTH: 3–5 short sentences / small paragraphs, roughly 400–700 characters. No headings, no bullet points, no emojis.",
+    "COMPLIANCE: never imply guaranteed loans, guaranteed approval or guaranteed outcomes. Position as guidance, clarity and support.",
+    'Return STRICT JSON only: {"caption": string}. The caption is plain text (line breaks allowed inside the string).',
+  ].join("\n");
+
+  const user = [
+    `TOPIC / CONCEPT: ${topic}`,
+    ctx.brief ? `CAMPAIGN BRIEF: ${ctx.brief}` : "",
+    ctx.headline ? `RELATED HEADLINE: ${ctx.headline}` : "",
+    ctx.audience ? `AUDIENCE: ${ctx.audience}` : "",
+    profile.brand_voice ? `BRAND VOICE (adapt to a personal register): ${profile.brand_voice}` : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+  try {
+    const raw = (await aiChatJson({
+      apiKey,
+      model: PERSONAL_MODEL,
+      system,
+      user,
+      module: "creative",
+      operation: "personalCaption",
+      timeoutMs: PERSONAL_TIMEOUT_MS,
+    })) as Record<string, unknown>;
+    const caption = typeof raw.caption === "string" ? raw.caption.trim() : "";
+    return caption.length >= 40 ? caption.slice(0, 1200) : fallback;
+  } catch (e) {
+    logStudioFailure("creative", "personalCaption", e);
+    return fallback;
+  }
+}

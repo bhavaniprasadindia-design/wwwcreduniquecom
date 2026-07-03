@@ -117,6 +117,8 @@ export interface CreativeVariantMeta {
   copy?: HeroCopy | null;
   /** One-click publishing package (title, caption, per-platform hashtags, SEO…). */
   publishing_package?: PublishingPackage | null;
+  /** Founder personal-voice caption (first-person), for Personal-account CSV rows. */
+  personal_caption?: string | null;
   /** Campaign grouping — a campaign contains many concepts, each concept many platform variants. */
   campaign_group?: string | null;
   campaign_name?: string | null;
@@ -404,7 +406,7 @@ export const generateCreative = createServerFn({ method: "POST" })
     const { renderHeroCreative } = await import("./creative/render.server");
     const { buildPhotoBrief } = await import("./creative/photo-brief");
     const { generateHeroCopy } = await import("./creative/copy.server");
-    const { generatePublishingPackage } = await import("./creative/package.server");
+    const { generatePublishingPackage, generatePersonalCaption } = await import("./creative/package.server");
 
     // Hybrid engine: the AI generates ONLY the hero photograph; crisp branding,
     // typography and CTA are rendered deterministically (vector-quality, never
@@ -449,9 +451,12 @@ export const generateCreative = createServerFn({ method: "POST" })
 
     // One-click publishing package — generated ONCE per creative (cheap text
     // call, no image). Provides title, caption, per-platform hashtags, SEO
-    // keywords, alt text, CTA, publish time, and YouTube/Pinterest copy. Stored
-    // with the asset so it's ready at scheduling and publishing.
-    const publishingPackage = await generatePublishingPackage(brand, {
+    // keywords, alt text, CTA, publish time, and YouTube/Pinterest copy. In
+    // parallel we also generate a founder personal-voice caption (a separate
+    // cheap text call) so the daily poster gets ready-to-paste copy in BOTH the
+    // CredUnique business voice and the founder's personal voice. Both stored
+    // with the asset so they're ready at scheduling, publishing and CSV export.
+    const packageCtx = {
       brief: data.prompt,
       headline: heroCopy?.headline,
       support: heroCopy?.support,
@@ -462,7 +467,11 @@ export const generateCreative = createServerFn({ method: "POST" })
       platforms: targets.length ? targets.map((t) => t.platform) : [data.platform].filter(Boolean) as string[],
       cta: heroCopy?.cta,
       objective: objectiveValue,
-    });
+    };
+    const [publishingPackage, personalCaption] = await Promise.all([
+      generatePublishingPackage(brand, packageCtx),
+      generatePersonalCaption(brand, packageCtx),
+    ]);
 
     let feedback: string | undefined; // legacy: full-prompt corrections
     let photoFeedback: string | undefined; // hybrid: photo composition notes
@@ -716,6 +725,7 @@ export const generateCreative = createServerFn({ method: "POST" })
       source_photo_path: sourcePhotoPath,
       copy: heroCopy,
       publishing_package: publishingPackage,
+      personal_caption: personalCaption,
       campaign_group: data.campaign_group ?? null,
       campaign_name: data.campaign_name ?? null,
       concept: conceptLabel,
@@ -827,6 +837,7 @@ export const generateCreative = createServerFn({ method: "POST" })
                 source_photo_path: sourcePhotoPath,
                 copy: heroCopy,
                 publishing_package: publishingPackage,
+                personal_caption: personalCaption,
                 campaign_group: data.campaign_group ?? null,
                 campaign_name: data.campaign_name ?? null,
                 concept: conceptLabel,
