@@ -294,6 +294,13 @@ function CreativeStudioPage() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [logoReady, setLogoReady] = useState<boolean | null>(null);
   const [brandProfile, setBrandProfile] = useState<BrandProfile | null>(null);
+  // Collapsible batches: everything collapsed except the most recent, so the
+  // library opens to today's work instead of a long scroll.
+  const [openBatches, setOpenBatches] = useState<Set<string>>(new Set());
+  const batchesInitRef = useRef(false);
+  // Library filters (bulk ops act on the filtered set): campaign + date.
+  const [campaignFilter, setCampaignFilter] = useState<string>("all");
+  const [dateFilter, setDateFilter] = useState<string>("all");
 
   // Multi-platform batch generation: one design concept, rendered at each
   // selected platform's correct size.
