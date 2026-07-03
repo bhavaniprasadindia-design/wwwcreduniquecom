@@ -564,8 +564,10 @@ export const generateCreative = createServerFn({ method: "POST" })
           copy: heroCopy,
           fonts,
         });
-        // Brand lock: composite the OFFICIAL CredUnique logo into the top-left.
-        return { finished: await applyBrandLogo(rendered), photo: photoBytes };
+        // Brand lock: composite the OFFICIAL CredUnique logo (contrast-aware
+        // variant, composition-aware corner).
+        return { finished: await applyBrandLogo(rendered, brandLogoOptions), photo: photoBytes };
+
       }
 
       // Legacy fallback — the AI renders the entire creative.
