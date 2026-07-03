@@ -395,6 +395,17 @@ export const generateCreative = createServerFn({ method: "POST" })
         ? vb.model
         : modelForMedium(routeMedium);
 
+    // Brand-logo overlay options — contrast-aware variant (dark vs white mark)
+    // plus composition-aware corner. Shared by the master + every platform
+    // variant so the whole set is branded consistently.
+    const brandLogoOptions = {
+      darkLogoPath: brand.logo_path,
+      lightLogoPath: brand.logo_white_path,
+      composition: vb?.composition ?? null,
+    };
+
+
+
 
 
     const { applyBrandLogo } = await import("./creative/overlay.server");
