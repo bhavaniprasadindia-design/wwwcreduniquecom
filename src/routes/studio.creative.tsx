@@ -2020,6 +2020,55 @@ function CreativeStudioPage() {
         </div>
       </div>
 
+      {/* Library filters — bulk select/download/delete act on what's shown */}
+      {!loading && approvedAssets.length > 0 && (campaignNames.length > 0 || batchDates.length > 1) && (
+        <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg border border-border bg-muted/20 p-2">
+          <span className="text-[11px] font-medium text-muted-foreground">Filter:</span>
+          <Select value={campaignFilter} onValueChange={setCampaignFilter}>
+            <SelectTrigger className="h-8 w-auto min-w-[9rem] text-xs">
+              <SelectValue placeholder="All campaigns" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All campaigns</SelectItem>
+              {campaignNames.map((n) => (
+                <SelectItem key={n} value={n}>
+                  {n}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select value={dateFilter} onValueChange={setDateFilter}>
+            <SelectTrigger className="h-8 w-auto min-w-[8rem] text-xs">
+              <SelectValue placeholder="All dates" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All dates</SelectItem>
+              {batchDates.map((d) => (
+                <SelectItem key={d} value={d}>
+                  {d}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <span className="text-[11px] text-muted-foreground">
+            {filteredApproved.length} shown
+          </span>
+          {filtersActive && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-7 text-[11px]"
+              onClick={() => {
+                setCampaignFilter("all");
+                setDateFilter("all");
+              }}
+            >
+              Clear
+            </Button>
+          )}
+        </div>
+      )}
+
       {!loading && heldAssets.length > 0 && (
         <Card className="mb-4 border-red-200 bg-red-50/40 p-3">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
