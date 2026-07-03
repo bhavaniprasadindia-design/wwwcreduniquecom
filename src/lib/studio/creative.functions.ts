@@ -395,17 +395,6 @@ export const generateCreative = createServerFn({ method: "POST" })
         ? vb.model
         : modelForMedium(routeMedium);
 
-    // Brand-logo overlay options — contrast-aware variant (dark vs white mark)
-    // plus composition-aware corner. Shared by the master + every platform
-    // variant so the whole set is branded consistently.
-    const brandLogoOptions = {
-      darkLogoPath: brand.logo_path,
-      lightLogoPath: brand.logo_white_path,
-      composition: vb?.composition ?? null,
-    };
-
-
-
 
 
     const { applyBrandLogo } = await import("./creative/overlay.server");
@@ -564,10 +553,8 @@ export const generateCreative = createServerFn({ method: "POST" })
           copy: heroCopy,
           fonts,
         });
-        // Brand lock: composite the OFFICIAL CredUnique logo (contrast-aware
-        // variant, composition-aware corner).
-        return { finished: await applyBrandLogo(rendered, brandLogoOptions), photo: photoBytes };
-
+        // Brand lock: composite the OFFICIAL CredUnique logo into the top-left.
+        return { finished: await applyBrandLogo(rendered), photo: photoBytes };
       }
 
       // Legacy fallback — the AI renders the entire creative.
@@ -590,7 +577,7 @@ export const generateCreative = createServerFn({ method: "POST" })
         module: "creative",
         operation: "generateImage",
       });
-      return { finished: await applyBrandLogo(rawBytes, brandLogoOptions), photo: null };
+      return { finished: await applyBrandLogo(rawBytes), photo: null };
     };
 
     // Creative Director gate: generate → review → (on rejection) regenerate with
@@ -805,32 +792,28 @@ export const generateCreative = createServerFn({ method: "POST" })
     if (data.post_id) await addAssetToPost(supabase, data.post_id, inserted.id);
 
     // Zero-cost multi-format: render EVERY remaining selected platform from the
-    // SAME approved photo. These are rendered SEQUENTIALLY (not concurrently):
-    // each variant decodes the source photo to RGBA, rasterises a full-size
-    // canvas and re-decodes/encodes the PNG during logo compositing — several
-    // multi-megabyte buffers per variant. Running them in parallel stacked those
-    // buffers for every platform at once and blew past the Worker memory limit
-    // (502 "Worker exceeded memory limit"). A sequential loop caps peak memory
-    // at ONE image pipeline at a time. Each variant is still fully isolated:
-    // one failing variant never loses the master or blocks the rest.
+    // SAME approved photo. Variants are independent (own render + upload +
+    // insert), so they run concurrently via Promise.allSettled — matching the
+    // error-isolation pattern used for images. One variant failing must never
+    // lose the master or block the others.
     if (useHybrid && fonts && heroCopy && approvedPhoto && targets.length > 1) {
       const photoForVariants = approvedPhoto;
       const _variantCount = targets.length - 1;
       const _variantsStart = Date.now();
-      for (const pf of targets.slice(1)) {
-        try {
+      await Promise.allSettled(
+        targets.slice(1).map(async (pf) => {
           const rendered = renderHeroCreative({
             format: pf,
             photoBytes: photoForVariants,
             copy: heroCopy,
             fonts,
           });
-          const withLogo = await applyBrandLogo(rendered, brandLogoOptions);
+          const withLogo = await applyBrandLogo(rendered);
           const vpath = `creatives/${userId}/${crypto.randomUUID()}.png`;
           const { error: vUpErr } = await supabase.storage
             .from(STORAGE_BUCKET)
             .upload(vpath, withLogo, { contentType: "image/png", upsert: false });
-          if (vUpErr) continue;
+          if (vUpErr) return;
           const { data: vAsset } = await supabase
             .from("studio_assets")
             .insert({
@@ -864,13 +847,10 @@ export const generateCreative = createServerFn({ method: "POST" })
             .select("id")
             .single();
           if (data.post_id && vAsset) await addAssetToPost(supabase, data.post_id, vAsset.id);
-        } catch (e) {
-          const { logStudioFailure } = await import("./ai-gateway.server");
-          logStudioFailure("creative", "renderVariant", e, { platform: pf.platform });
-        }
-      }
+        }),
+      );
       console.info(
-        `[studio:creative] variants_sequential elapsed_ms=${Date.now() - _variantsStart} variants=${_variantCount}`,
+        `[studio:creative] variants_parallel elapsed_ms=${Date.now() - _variantsStart} variants=${_variantCount}`,
       );
     }
 
