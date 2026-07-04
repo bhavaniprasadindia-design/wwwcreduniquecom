@@ -182,7 +182,7 @@ export function AdvisorChat({ surface = "public", userId = null }: AdvisorChatPr
         scrollToBottom();
       }
     },
-    [streaming, surface, userId, scrollToBottom, saveLeadFromReply],
+    [streaming, surface, userId, scrollToBottom, pollLeadStatus],
   );
 
   const startNew = useCallback(() => {
