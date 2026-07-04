@@ -89,6 +89,18 @@ async function captureLeadFromConversation(
   apiKey: string,
 ): Promise<void> {
   try {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    // Cost guard: if a lead already exists for this session, skip the whole
+    // extraction (an AI call) entirely — nothing more to capture per session.
+    const { data: existing } = await supabaseAdmin
+      .from("leads")
+      .select("id")
+      .eq("session_id", sessionId)
+      .limit(1)
+      .maybeSingle();
+    if (existing) return;
+
     const history = await loadHistory(sessionId);
     const extracted = await extractLeadFromHistory(history, apiKey);
     if (!extracted.name || !extracted.phone || !extracted.email) return;
@@ -106,16 +118,6 @@ async function captureLeadFromConversation(
     const mxResult = await verifyEmailDomainMx(emailSyntax.domain);
     if (!mxResult.ok) return;
 
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-
-    // Server-side de-dup guard: one chat lead per session.
-    const { data: existing } = await supabaseAdmin
-      .from("leads")
-      .select("id")
-      .eq("session_id", sessionId)
-      .limit(1)
-      .maybeSingle();
-    if (existing) return;
 
     const metaEventId =
       typeof crypto !== "undefined" && "randomUUID" in crypto

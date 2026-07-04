@@ -15,8 +15,8 @@
 const SESSION_KEY = "cu_advisor_session_id";
 const LAST_ACTIVE_KEY = "cu_advisor_last_active";
 
-/** Inactivity window after which a stored session is discarded (48 hours). */
-const SESSION_TTL_MS = 48 * 60 * 60 * 1000;
+/** Inactivity window after which a stored session is discarded (7 days). */
+const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 function newId(): string {
   return typeof crypto !== "undefined" && "randomUUID" in crypto
