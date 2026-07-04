@@ -7,7 +7,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
+// Only allow same-origin relative paths as the post-login redirect target.
+const safeNext = (next: string | undefined) =>
+  next && next.startsWith("/") && !next.startsWith("//") ? next : null;
+
 export const Route = createFileRoute("/login")({
+  validateSearch: (s: Record<string, unknown>) => ({
+    next: typeof s.next === "string" ? s.next : undefined,
+  }),
   head: () => ({
     meta: [
       { title: "Studio Login · CredUnique" },
