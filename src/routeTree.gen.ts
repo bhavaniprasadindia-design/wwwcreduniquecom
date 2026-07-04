@@ -55,6 +55,7 @@ import { Route as Char91DotwellKnownChar93OauthProtectedResourceRouteImport } fr
 import { Route as LovableEmailSuppressionRouteImport } from './routes/lovable/email/suppression'
 import { Route as ApiPublicLeadsRouteImport } from './routes/api/public/leads'
 import { Route as ApiPublicCreditResolutionRouteImport } from './routes/api/public/credit-resolution'
+import { Route as DotlovableOauthConsentRouteImport } from './routes/[.]lovable.oauth.consent'
 import { Route as LovableEmailTransactionalSendRouteImport } from './routes/lovable/email/transactional/send'
 import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
 import { Route as LovableEmailQueueProcessRouteImport } from './routes/lovable/email/queue/process'
@@ -298,6 +299,11 @@ const ApiPublicCreditResolutionRoute =
     path: '/api/public/credit-resolution',
     getParentRoute: () => rootRouteImport,
   } as any)
+const DotlovableOauthConsentRoute = DotlovableOauthConsentRouteImport.update({
+  id: '/.lovable/oauth/consent',
+  path: '/.lovable/oauth/consent',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LovableEmailTransactionalSendRoute =
   LovableEmailTransactionalSendRouteImport.update({
     id: '/lovable/email/transactional/send',
@@ -373,6 +379,7 @@ export interface FileRoutesByFullPath {
   '/studio/review': typeof StudioReviewRoute
   '/studio/settings': typeof StudioSettingsRoute
   '/studio/': typeof StudioIndexRoute
+  '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/api/public/credit-resolution': typeof ApiPublicCreditResolutionRoute
   '/api/public/leads': typeof ApiPublicLeadsRoute
   '/lovable/email/suppression': typeof LovableEmailSuppressionRoute
@@ -425,6 +432,7 @@ export interface FileRoutesByTo {
   '/studio/review': typeof StudioReviewRoute
   '/studio/settings': typeof StudioSettingsRoute
   '/studio': typeof StudioIndexRoute
+  '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/api/public/credit-resolution': typeof ApiPublicCreditResolutionRoute
   '/api/public/leads': typeof ApiPublicLeadsRoute
   '/lovable/email/suppression': typeof LovableEmailSuppressionRoute
@@ -479,6 +487,7 @@ export interface FileRoutesById {
   '/studio/review': typeof StudioReviewRoute
   '/studio/settings': typeof StudioSettingsRoute
   '/studio/': typeof StudioIndexRoute
+  '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/api/public/credit-resolution': typeof ApiPublicCreditResolutionRoute
   '/api/public/leads': typeof ApiPublicLeadsRoute
   '/lovable/email/suppression': typeof LovableEmailSuppressionRoute
@@ -534,6 +543,7 @@ export interface FileRouteTypes {
     | '/studio/review'
     | '/studio/settings'
     | '/studio/'
+    | '/.lovable/oauth/consent'
     | '/api/public/credit-resolution'
     | '/api/public/leads'
     | '/lovable/email/suppression'
@@ -586,6 +596,7 @@ export interface FileRouteTypes {
     | '/studio/review'
     | '/studio/settings'
     | '/studio'
+    | '/.lovable/oauth/consent'
     | '/api/public/credit-resolution'
     | '/api/public/leads'
     | '/lovable/email/suppression'
@@ -639,6 +650,7 @@ export interface FileRouteTypes {
     | '/studio/review'
     | '/studio/settings'
     | '/studio/'
+    | '/.lovable/oauth/consent'
     | '/api/public/credit-resolution'
     | '/api/public/leads'
     | '/lovable/email/suppression'
@@ -677,6 +689,7 @@ export interface RootRouteChildren {
   LpLapHyderabadRoute: typeof LpLapHyderabadRoute
   LpPersonalLoanRoute: typeof LpPersonalLoanRoute
   LpWorkingCapitalRoute: typeof LpWorkingCapitalRoute
+  DotlovableOauthConsentRoute: typeof DotlovableOauthConsentRoute
   ApiPublicCreditResolutionRoute: typeof ApiPublicCreditResolutionRoute
   ApiPublicLeadsRoute: typeof ApiPublicLeadsRoute
   LovableEmailSuppressionRoute: typeof LovableEmailSuppressionRoute
@@ -1011,6 +1024,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicCreditResolutionRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/.lovable/oauth/consent': {
+      id: '/.lovable/oauth/consent'
+      path: '/.lovable/oauth/consent'
+      fullPath: '/.lovable/oauth/consent'
+      preLoaderRoute: typeof DotlovableOauthConsentRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/lovable/email/transactional/send': {
       id: '/lovable/email/transactional/send'
       path: '/lovable/email/transactional/send'
@@ -1119,6 +1139,7 @@ const rootRouteChildren: RootRouteChildren = {
   LpLapHyderabadRoute: LpLapHyderabadRoute,
   LpPersonalLoanRoute: LpPersonalLoanRoute,
   LpWorkingCapitalRoute: LpWorkingCapitalRoute,
+  DotlovableOauthConsentRoute: DotlovableOauthConsentRoute,
   ApiPublicCreditResolutionRoute: ApiPublicCreditResolutionRoute,
   ApiPublicLeadsRoute: ApiPublicLeadsRoute,
   LovableEmailSuppressionRoute: LovableEmailSuppressionRoute,
