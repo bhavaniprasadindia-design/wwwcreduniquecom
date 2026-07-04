@@ -82,9 +82,74 @@ export function AdvisorChat({ surface = "public", userId = null }: AdvisorChatPr
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const leadSavedRef = useRef(false);
 
-  // Ensure a session id exists once mounted (client only).
+  // Ensure a session id exists once mounted (client only), and restore the
+  // once-per-session lead guard so we never re-save on a returning visit.
   useEffect(() => {
-    sessionRef.current = getChatSessionId();
+    const session = getChatSessionId();
+    sessionRef.current = session;
+    try {
+      if (window.localStorage.getItem(LEAD_SAVED_KEY) === session) {
+        leadSavedRef.current = true;
+      }
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
+  // Proactive teaser bubble ~6s after load — public site only, never auto-opens
+  // the panel, shown once per browser.
+  useEffect(() => {
+    if (surface !== "public" || open) return;
+    let seen = false;
+    try {
+      seen = window.localStorage.getItem(TEASER_SEEN_KEY) === "1";
+    } catch {
+      /* ignore */
+    }
+    if (seen) return;
+    const t = setTimeout(() => setShowTeaser(true), 6000);
+    return () => clearTimeout(t);
+  }, [surface, open]);
+
+  const dismissTeaser = useCallback(() => {
+    setShowTeaser(false);
+    try {
+      window.localStorage.setItem(TEASER_SEEN_KEY, "1");
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
+  const saveLeadFromReply = useCallback(async (reply: string) => {
+    const lead = parseLeadBlock(reply);
+    if (!lead || leadSavedRef.current) return;
+    const session = sessionRef.current || getChatSessionId();
+    // Optimistically claim the guard so concurrent replies can't double-save.
+    leadSavedRef.current = true;
+    const eventId = generateEventId();
+    try {
+      const res = await fetch("/api/chat/lead", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...lead, meta_event_id: eventId }),
+      });
+      const data = (await res.json().catch(() => null)) as { ok?: boolean } | null;
+      if (data?.ok) {
+        try {
+          window.localStorage.setItem(LEAD_SAVED_KEY, session);
+        } catch {
+          /* ignore */
+        }
+        trackLead(eventId, { content_name: "chat_advisor_lead" });
+        trackGenerateLead({ method: "chat_advisor" });
+        trackAdsConversion("lead", { method: "chat_advisor" });
+      } else {
+        // Validation failed silently server-side — allow a later valid capture.
+        leadSavedRef.current = false;
+      }
+    } catch {
+      leadSavedRef.current = false;
+    }
   }, []);
 
   const scrollToBottom = useCallback(() => {
