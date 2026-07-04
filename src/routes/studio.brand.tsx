@@ -374,11 +374,11 @@ function BrandAssetsPage() {
         <div>
           <h2 className="text-sm font-semibold">Social posting handles</h2>
           <p className="mt-1 text-xs text-muted-foreground">
-            The 8 accounts posts go out to. Every content sheet (the{" "}
-            <span className="font-medium">content.csv</span> inside each concept
-            folder) pulls these at download time — so updating a handle here is a
-            one-time change, never a new build. The two X accounts start blank;
-            fill them in once the accounts exist.
+            The accounts posts go out to. The batch{" "}
+            <span className="font-medium">Excel posting guide</span> pulls these
+            at download time — so updating a handle here is a one-time change,
+            never a new build. The two X accounts start blank; fill them in once
+            the accounts exist.
           </p>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
