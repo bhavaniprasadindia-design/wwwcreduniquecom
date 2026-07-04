@@ -1135,7 +1135,11 @@ function CreativeStudioPage() {
       }
       // ONE Excel posting guide for the whole batch, at the pack root.
       const xlsxName = `PostingGuide_${pascalCase(name)}_${day}.xlsx`;
-      const xlsxBlob = await buildBatchXlsx({ concepts: xlsxConcepts, social });
+      const xlsxBlob = await buildBatchXlsx({
+        concepts: xlsxConcepts,
+        social,
+        generatedOn: iso ? new Date(iso) : new Date(),
+      });
       root.file(xlsxName, xlsxBlob);
       root.file("SUMMARY.md", buildSummaryMd(name, iso, concepts, xlsxName));
       const out = await zip.generateAsync({ type: "blob" });
