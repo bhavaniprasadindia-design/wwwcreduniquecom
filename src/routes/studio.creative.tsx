@@ -138,6 +138,7 @@ const MAX_UPLOAD_BYTES = 50 * 1024 * 1024; // 50 MB
 interface PostOption {
   id: string;
   title: string;
+  trend_report_id: string | null;
 }
 interface AssetWithUrl extends CreativeAsset {
   url: string | null;
@@ -279,6 +280,10 @@ function CreativeStudioPage() {
   const [posts, setPosts] = useState<PostOption[]>([]);
   const [activePostId, setActivePostId] = useState<string>(search.post_id ?? "");
   const [onlyThisPackage, setOnlyThisPackage] = useState(false);
+  // When the open working package traces back to a Trend Research report, we
+  // seed the Creative Brief from it (only if empty) and show a "grounded" badge.
+  const [groundedReport, setGroundedReport] = useState<{ title: string } | null>(null);
+  const seededPostRef = useRef<string | null>(null);
 
   const [assets, setAssets] = useState<AssetWithUrl[]>([]);
   const [loading, setLoading] = useState(true);
@@ -331,7 +336,7 @@ function CreativeStudioPage() {
   const loadPosts = async () => {
     const { data } = await supabase
       .from("studio_posts")
-      .select("id, title")
+      .select("id, title, trend_report_id")
       .order("created_at", { ascending: false });
     setPosts((data ?? []) as PostOption[]);
   };
@@ -392,6 +397,65 @@ function CreativeStudioPage() {
       }
     })();
   }, []);
+
+  // Ground the Creative Brief in the Trend Report behind the open package.
+  // Reads the package's trend_report_id back, fetches the report, and seeds
+  // the brief ONLY when the box is empty — user typing is never overwritten.
+  useEffect(() => {
+    if (!activePostId) {
+      setGroundedReport(null);
+      return;
+    }
+    const post = posts.find((p) => p.id === activePostId);
+    if (!post || !post.trend_report_id) {
+      setGroundedReport(null);
+      return;
+    }
+    let cancelled = false;
+    void (async () => {
+      const { data, error } = await supabase
+        .from("studio_trend_reports")
+        .select("title, report")
+        .eq("id", post.trend_report_id!)
+        .maybeSingle();
+      if (cancelled || error || !data) {
+        if (!cancelled) setGroundedReport(null);
+        return;
+      }
+      setGroundedReport({ title: data.title });
+      // Seed only once per package, and only when the brief is still empty.
+      if (seededPostRef.current === activePostId) return;
+      seededPostRef.current = activePostId;
+      const rep = (data.report ?? {}) as unknown as {
+        summary?: string;
+        target_audience?: string[];
+        seo_keywords?: string[];
+        cta_recommendations?: string[];
+      };
+      const audience = (rep.target_audience ?? []).slice(0, 2).join("; ");
+      const keyMessage =
+        (rep.summary ?? "").split(/(?<=[.!?])\s/)[0]?.slice(0, 200) ?? "";
+      const seoKeywords = (rep.seo_keywords ?? []).slice(0, 5).join(", ");
+      const cta = (rep.cta_recommendations ?? [])[0] ?? "";
+      const seeded = [
+        `Objective: ${post.title}`,
+        audience ? `Audience: ${audience}` : "",
+        keyMessage ? `Key message: ${keyMessage}` : "",
+        "Tone: Advisory-first, trustworthy, plain-spoken",
+        seoKeywords ? `SEO keywords: ${seoKeywords}` : "",
+        cta ? `CTA: ${cta}` : "",
+      ]
+        .filter(Boolean)
+        .join("\n");
+      // Non-destructive: only fill when empty (guarded again inside setState).
+      setBrief((prev) => (prev.trim() === "" ? seeded : prev));
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [activePostId, posts]);
+
+
 
   const platformState = (formatValue: string): PlatformConnState => {
     const p = FORMAT_TO_PLATFORM[formatValue];
@@ -1365,10 +1429,25 @@ function CreativeStudioPage() {
             <ShieldCheck className="h-3 w-3" /> Brand Lock
           </Badge>
         </div>
+        {groundedReport ? (
+          <div className="flex items-center gap-2 rounded-md border border-primary/30 bg-primary/5 px-3 py-2">
+            <Sparkles className="h-3.5 w-3.5 shrink-0 text-primary" />
+            <span className="text-xs text-foreground">
+              Grounded in Trend Report:{" "}
+              <span className="font-medium">{groundedReport.title}</span>
+            </span>
+          </div>
+        ) : (
+          <p className="text-xs text-muted-foreground">
+            Tip: start from Trend Research to auto-fill this brief with your audience, key message
+            and SEO keywords.
+          </p>
+        )}
         <p className="text-xs text-muted-foreground">
           Talk to it like a Creative Director. Describe the campaign, audience, mood and platforms
           in your own words — no forms required.
         </p>
+
         <Textarea
           rows={4}
           value={brief}
