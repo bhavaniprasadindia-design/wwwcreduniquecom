@@ -1,46 +1,36 @@
-# Creative Director Intelligence — Minimal Layer
+# Balance Transfer + Top-Up Landing Page
 
-Goal: stop two concepts from collapsing into the same shot (e.g. "suited man by a window"), without touching the working engine, ZIP, captions, filenames, or the Studio UI flow. The fix is one backend stage inserted between concept-picking and image generation, plus a config-driven 2-way model split. No new tables. No wizard.
+A new standalone ad-destination page at `/balance-transfer-topup`, built to match the existing `/lp/*` design system and conversion patterns. Nothing on the homepage, services page, or site navigation is modified.
 
-## What's actually broken
+## Key decisions (from your answers)
+- **Minimal LP chrome** — logo + WhatsApp button only, no site nav (same shell style as existing `/lp/*` pages).
+- **WhatsApp number:** every CTA, button, and pre-filled link on this page uses **+91 9949462001** (`wa.me/919949462001`) — not the homepage number. This is scoped to this page only; the shared contact number and homepage links are untouched.
+- **Calculator CTA** just opens WhatsApp (pre-filled with the visitor's inputs) — no silent DB writes. Only the lead form writes to the database/Sheet.
 
-Today `runCampaign` loops over concepts and calls `generateCreative` once per concept. Each call builds its photo prompt from the concept's *static* `photoStyle` text and a soft "No-Repeat" hint. Nothing compares one concept's brief against another before spending an image credit, and every concept renders on the same model (`openai/gpt-image-2`, hardcoded). So overlapping `photoStyle` wording + one model's visual prior = the same picture twice.
-
-## The fix (3 pieces)
-
-### 1. Art Director stage — divergence-checked visual briefs (before generation)
-New server function `directCampaignBriefs` (`src/lib/studio/creative/art-director.functions.ts`). Input: the brief + the full list of chosen concepts. In ONE structured AI text call it writes a shot brief per concept — `subject, setting, composition, camera, lighting, palette, medium` — seeded from each concept's existing `buildConceptDirection` / `conceptMedium`, but written together so the model can actively differ each from its siblings.
-
-Then a deterministic collision check runs in code: compare every pair on `(medium, composition-archetype)`. Archetype is derived from the composition text (e.g. `window-office`, `desk-interaction`, `outdoor-lifestyle`, `abstract-data`, `flat-lay`, `macro-detail`). If two collide, the later brief is re-written with an explicit `differ from: <sibling composition/medium>` instruction (a cheap targeted text re-call), falling back to reassigning it to an unused archetype. Output: one finalized `visual_brief` per concept — pure text, zero image credits spent.
-
-### 2. Feed the brief into the existing engine
-`generateCreative` gains an optional `visual_brief` input. When present, `buildPhotoBrief` uses its concrete fields (subject/setting/composition/camera/lighting/palette) instead of leaning on the static concept text. The rest of the engine (Director review, hybrid render, platform variants, ZIP, captions) is untouched. The finalized `visual_brief` is persisted on the asset row.
-
-`runCampaign` (client) changes only in wiring: call `directCampaignBriefs` once before the loop, then pass each concept's `visual_brief` into its `genFn` call. No new screens.
-
-### 3. 2-way model routing (config map)
-A `MEDIUM_MODEL_ROUTES` config: `photo` → `openai/gpt-image-2` (strongest at multi-subject/interaction), `illustration` + `abstract` → a Gemini image model (genuinely different visual prior). The hardcoded model at the image call is replaced with a lookup on the brief's `medium`. Kept as a one-object config so adding Flux/Ideogram later via paid keys is a one-line change.
-
-## Data (one column, no tables)
-Add `visual_brief jsonb` to `studio_assets` (the table already holding concept/campaign metadata). Persist the finalized brief there for audit/debug and future display. No parallel `concepts` / `visual_briefs` / `generated_assets` tables, no migration risk to the engine. (Optional later: `visual_brief_history jsonb[]` if we want to keep pre-diversify drafts.)
-
-## UI
-Nothing new to click through. The diversity check runs silently server-side — that's the whole point of moving it off a soft prompt hint. Optional phase-2 (not in this pass): a small collapsible "creative brief" panel per concept in the existing results view for debugging.
-
-## Out of scope (per your call)
-- No editable Strategy/Matrix/Brief wizard screens.
-- No new tables.
-- No external image providers (Flux/Ideogram/Recraft) — routing table is ready for them, but this ships on gateway models only.
-
-## Verification
-Run one live 3-concept campaign, then compare the raw hero photos with the same pHash + colour-histogram check used last time. Target: no two concepts above ~30% structural similarity, and at least one concept rendered on the Gemini route (so it's visibly a different medium, not just a re-prompt). Report the diversity table before/after.
-
----
+## Page structure (`/balance-transfer-topup`)
+1. **Hero** — headline "Still Paying Your Old Home Loan Rate? Hyderabad Techies Are Saving ₹8,000–15,000/Month by Switching.", subheadline, primary CTA "Check My Savings in 60 Seconds" (smooth-scrolls to calculator), secondary "Talk on WhatsApp" (wa.me/919949462001), and a trust strip (8+ years advising Hyderabad professionals · Multi-bank network · No spam calls, advisor-led only).
+2. **"Are You Overpaying?"** — two-column visual comparison (now vs BT+Top-Up), illustrative, with "indicative, not an offer" disclaimer.
+3. **BT + Top-Up Calculator** — new dedicated component (see technical notes). Inputs: current outstanding, current rate, current EMI, remaining tenure, top-up needed. Outputs: estimated new EMI, estimated monthly savings, estimated top-up eligible amount. CTA "Discuss My Exact Savings" opens WhatsApp pre-filled with their inputs. Required disclaimer shown directly under it.
+4. **"Who this is for"** — 4 cards (salaried IT/software professional; existing home loan/LAP running 2+ years; CIBIL 750+; wants to reduce EMI or unlock funds).
+5. **"How it works"** — reuses the homepage 5-step Process component, with step 1 reframed to mention BT+Top-Up.
+6. **Lender network** — reuses the existing `LenderLogos` strip as-is.
+7. **FAQ** — accordion with the 5 questions (CIBIL impact, documents, timeline, processing fee, top-up without transfer).
+8. **Final CTA** — WhatsApp CTA block plus a campaign-tagged lead form (name/phone/email) so visitors who prefer a callback are captured.
 
 ## Technical notes
+- **Route:** `src/routes/balance-transfer-topup.tsx` → `createFileRoute("/balance-transfer-topup")`, `head()` with page-specific title/description + `robots: noindex, follow` + canonical (matching the `/lp/*` convention). No og:image (none meaningful).
+- **New component `src/components/lp/BtTopUpCalculator.tsx`** — a fresh calculator (EMI math adapted from `EligibilityCalculator`) so the homepage calculator is not modified. Computes new EMI at an indicative lower rate, monthly savings vs current EMI, and indicative top-up amount. WhatsApp CTA builds a `wa.me/919949462001` link pre-filled with all inputs (same pre-fill style as the homepage).
+- **Lead form:** reuse `LpLeadForm`, posting to the existing `/api/public/leads` pipeline (DB → Google Sheet mirror). Campaign tagging uses the existing `source_page` mechanism — the form is passed a source that stores `ads:meta_bt_topup_hyderabad`, so these leads appear separately in both the database and the Google Sheet with no schema or API changes. `LpLeadForm` gets one small, backward-compatible optional prop to point its WhatsApp success button at 9949462001 (default behavior for all other pages unchanged).
+- **Process reuse:** add an optional `steps` override prop to the shared `Process` component (defaulting to the current homepage steps), so this page can reframe step 1 without changing the homepage.
+- **Meta Pixel / GA4 wiring** (matches existing pattern):
+  - Page view — fired automatically by the root route tracker.
+  - Calculator use — `trackContact` + `trackAdsConversion("lead")` on the calculator's WhatsApp CTA.
+  - WhatsApp CTA clicks (hero, final CTA) — `trackContact` + `trackAdsConversion("lead")` with distinct `content_name` labels.
+  - Lead form submit — already fires `trackLead` + `trackGenerateLead` + `trackAdsConversion` inside `LpLeadForm`.
+- **Performance / mobile:** no new raster images (icons via existing lucide set, lender logos already lazy-loaded), mobile-first layout, all sections responsive — suited to majority-mobile paid traffic.
+- **Compliance:** the required disclaimer ("This is an indicative estimate only, not a loan offer or approval. Final eligibility, rate and top-up amount are determined by the lender. CredUnique is an independent advisory and does not extend credit directly.") is placed at the calculator, and the standard advisory footer note is included.
 
-- **Files touched**: new `src/lib/studio/creative/art-director.functions.ts`; edit `photo-brief.ts` (accept structured brief fields), `creative.functions.ts` (accept + persist `visual_brief`, route model), `studio.creative.tsx` (`runCampaign` wiring only); one migration adding `visual_brief jsonb` to `studio_assets`.
-- **Model routing endpoint caveat (important)**: `aiGenerateImageBytes` currently POSTs to `/v1/images/generations`, which is the OpenAI image path — correct for `gpt-image-2`. Gemini image models (`google/gemini-3-pro-image` / `gemini-3.1-flash-image`) generate images via the **chat/completions image-output path**, not `/images/generations`. The routing helper must dispatch by model family and decode the Gemini image from the chat response, or the Gemini route silently 400s. This is the one real implementation risk and will be built + tested explicitly.
-- **Structured output**: the Art Director call returns strict JSON; on Gemini keep `structuredOutputs` off, keep the schema flat (no min/max/enums) and state limits in the prompt, wrapping the parse so malformed output degrades to the concept's static direction rather than crashing the campaign.
-- **Cost**: adds one (occasionally two) text calls per campaign; image-credit spend is unchanged. Diversity is enforced before any image credit is spent.
-- **Backward compatible**: `generateCreative` with no `visual_brief` behaves exactly as today, so single-creative generation and older flows keep working.
+## Out of scope / untouched
+- Homepage, services page, and main navigation — no edits.
+- Shared `contact.ts` WhatsApp number — unchanged; the new number is used inline on this page only.
+- No database migration or leads-API change.
