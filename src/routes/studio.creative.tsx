@@ -138,6 +138,7 @@ const MAX_UPLOAD_BYTES = 50 * 1024 * 1024; // 50 MB
 interface PostOption {
   id: string;
   title: string;
+  trend_report_id: string | null;
 }
 interface AssetWithUrl extends CreativeAsset {
   url: string | null;
