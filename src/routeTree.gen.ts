@@ -52,6 +52,7 @@ import { Route as LpHomeLoanRouteImport } from './routes/lp.home-loan'
 import { Route as LpBusinessLoanHyderabadRouteImport } from './routes/lp.business-loan-hyderabad'
 import { Route as EmailUnsubscribeRouteImport } from './routes/email/unsubscribe'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
+import { Route as Char91DotwellKnownChar93OauthProtectedResourceDevRouteImport } from './routes/[.well-known]/oauth-protected-resource-dev'
 import { Route as Char91DotwellKnownChar93OauthProtectedResourceRouteImport } from './routes/[.well-known]/oauth-protected-resource'
 import { Route as Char91DotmcpChar93ListToolsRouteImport } from './routes/[.mcp]/list-tools'
 import { Route as LovableEmailSuppressionRouteImport } from './routes/lovable/email/suppression'
@@ -285,6 +286,12 @@ const ApiChatRoute = ApiChatRouteImport.update({
   path: '/api/chat',
   getParentRoute: () => rootRouteImport,
 } as any)
+const Char91DotwellKnownChar93OauthProtectedResourceDevRoute =
+  Char91DotwellKnownChar93OauthProtectedResourceDevRouteImport.update({
+    id: '/.well-known/oauth-protected-resource-dev',
+    path: '/.well-known/oauth-protected-resource-dev',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const Char91DotwellKnownChar93OauthProtectedResourceRoute =
   Char91DotwellKnownChar93OauthProtectedResourceRouteImport.update({
     id: '/.well-known/oauth-protected-resource',
@@ -378,6 +385,7 @@ export interface FileRoutesByFullPath {
   '/working-capital-funding-hyderabad': typeof WorkingCapitalFundingHyderabadRoute
   '/.mcp/list-tools': typeof Char91DotmcpChar93ListToolsRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
+  '/.well-known/oauth-protected-resource-dev': typeof Char91DotwellKnownChar93OauthProtectedResourceDevRoute
   '/api/chat': typeof ApiChatRoute
   '/email/unsubscribe': typeof EmailUnsubscribeRoute
   '/lp/business-loan-hyderabad': typeof LpBusinessLoanHyderabadRoute
@@ -434,6 +442,7 @@ export interface FileRoutesByTo {
   '/working-capital-funding-hyderabad': typeof WorkingCapitalFundingHyderabadRoute
   '/.mcp/list-tools': typeof Char91DotmcpChar93ListToolsRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
+  '/.well-known/oauth-protected-resource-dev': typeof Char91DotwellKnownChar93OauthProtectedResourceDevRoute
   '/api/chat': typeof ApiChatRoute
   '/email/unsubscribe': typeof EmailUnsubscribeRoute
   '/lp/business-loan-hyderabad': typeof LpBusinessLoanHyderabadRoute
@@ -492,6 +501,7 @@ export interface FileRoutesById {
   '/working-capital-funding-hyderabad': typeof WorkingCapitalFundingHyderabadRoute
   '/.mcp/list-tools': typeof Char91DotmcpChar93ListToolsRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
+  '/.well-known/oauth-protected-resource-dev': typeof Char91DotwellKnownChar93OauthProtectedResourceDevRoute
   '/api/chat': typeof ApiChatRoute
   '/email/unsubscribe': typeof EmailUnsubscribeRoute
   '/lp/business-loan-hyderabad': typeof LpBusinessLoanHyderabadRoute
@@ -551,6 +561,7 @@ export interface FileRouteTypes {
     | '/working-capital-funding-hyderabad'
     | '/.mcp/list-tools'
     | '/.well-known/oauth-protected-resource'
+    | '/.well-known/oauth-protected-resource-dev'
     | '/api/chat'
     | '/email/unsubscribe'
     | '/lp/business-loan-hyderabad'
@@ -607,6 +618,7 @@ export interface FileRouteTypes {
     | '/working-capital-funding-hyderabad'
     | '/.mcp/list-tools'
     | '/.well-known/oauth-protected-resource'
+    | '/.well-known/oauth-protected-resource-dev'
     | '/api/chat'
     | '/email/unsubscribe'
     | '/lp/business-loan-hyderabad'
@@ -664,6 +676,7 @@ export interface FileRouteTypes {
     | '/working-capital-funding-hyderabad'
     | '/.mcp/list-tools'
     | '/.well-known/oauth-protected-resource'
+    | '/.well-known/oauth-protected-resource-dev'
     | '/api/chat'
     | '/email/unsubscribe'
     | '/lp/business-loan-hyderabad'
@@ -722,6 +735,7 @@ export interface RootRouteChildren {
   WorkingCapitalFundingHyderabadRoute: typeof WorkingCapitalFundingHyderabadRoute
   Char91DotmcpChar93ListToolsRoute: typeof Char91DotmcpChar93ListToolsRoute
   Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
+  Char91DotwellKnownChar93OauthProtectedResourceDevRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceDevRoute
   ApiChatRoute: typeof ApiChatRoute
   EmailUnsubscribeRoute: typeof EmailUnsubscribeRoute
   LpBusinessLoanHyderabadRoute: typeof LpBusinessLoanHyderabadRoute
@@ -1044,6 +1058,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiChatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/.well-known/oauth-protected-resource-dev': {
+      id: '/.well-known/oauth-protected-resource-dev'
+      path: '/.well-known/oauth-protected-resource-dev'
+      fullPath: '/.well-known/oauth-protected-resource-dev'
+      preLoaderRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceDevRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/.well-known/oauth-protected-resource': {
       id: '/.well-known/oauth-protected-resource'
       path: '/.well-known/oauth-protected-resource'
@@ -1196,6 +1217,8 @@ const rootRouteChildren: RootRouteChildren = {
   Char91DotmcpChar93ListToolsRoute: Char91DotmcpChar93ListToolsRoute,
   Char91DotwellKnownChar93OauthProtectedResourceRoute:
     Char91DotwellKnownChar93OauthProtectedResourceRoute,
+  Char91DotwellKnownChar93OauthProtectedResourceDevRoute:
+    Char91DotwellKnownChar93OauthProtectedResourceDevRoute,
   ApiChatRoute: ApiChatRoute,
   EmailUnsubscribeRoute: EmailUnsubscribeRoute,
   LpBusinessLoanHyderabadRoute: LpBusinessLoanHyderabadRoute,
