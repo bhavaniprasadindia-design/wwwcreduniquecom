@@ -39,6 +39,12 @@ interface LpLeadFormProps {
   waMessage: string;
   /** Friendly name stored on the tracking events. */
   offerName: string;
+  /**
+   * Optional override for the WhatsApp number used on the success screen.
+   * International format without "+", e.g. "919949462001". Defaults to the
+   * shared CredUnique number via waLink().
+   */
+  waNumber?: string;
 }
 
 /**
@@ -53,6 +59,7 @@ export function LpLeadForm({
   ctaLabel,
   waMessage,
   offerName,
+  waNumber,
 }: LpLeadFormProps) {
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
