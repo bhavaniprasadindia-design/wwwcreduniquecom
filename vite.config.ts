@@ -14,6 +14,19 @@ export default defineConfig({
     server: { entry: "server" },
   },
   vite: {
-    plugins: [mcpPlugin()],
+    plugins: [
+      // Public business endpoint at /mcp. No auth, so no OAuth metadata route
+      // (the admin endpoint below owns /.well-known/oauth-protected-resource).
+      mcpPlugin({ protectedResourceMetadataRoute: false }),
+      // Admin-only developer endpoint at /mcp-dev. Requires Supabase OAuth
+      // sign-in; each tool additionally enforces the `admin` role. restRoutes
+      // is disabled so it doesn't collide with /mcp's [.mcp] companion routes.
+      mcpPlugin({
+        mcpEntry: "src/lib/mcp/index-dev.ts",
+        path: "/mcp-dev",
+        restRoutes: false,
+      }),
+    ],
   },
+
 });
