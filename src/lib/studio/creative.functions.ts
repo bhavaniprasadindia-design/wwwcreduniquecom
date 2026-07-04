@@ -467,6 +467,9 @@ export const generateCreative = createServerFn({ method: "POST" })
       platforms: targets.length ? targets.map((t) => t.platform) : [data.platform].filter(Boolean) as string[],
       cta: heroCopy?.cta,
       objective: objectiveValue,
+      conceptLabel: data.concept_label || concept?.label || undefined,
+      website: brand.website,
+      social: brand.social_links,
     };
     const [publishingPackage, personalCaption] = await Promise.all([
       generatePublishingPackage(brand, packageCtx),
