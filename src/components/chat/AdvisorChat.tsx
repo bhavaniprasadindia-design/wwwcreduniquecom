@@ -299,12 +299,12 @@ export function AdvisorChat({ surface = "public", userId = null }: AdvisorChatPr
           {/* Header */}
           <div className="flex items-center justify-between gap-2 bg-primary px-4 py-3 text-primary-foreground">
             <div className="flex items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary-foreground/15">
-                <MessageSquareText className="h-4 w-4" />
+              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary-foreground/15 text-sm font-bold text-primary-foreground ring-2 ring-gold">
+                M
               </div>
               <div className="leading-tight">
-                <p className="text-sm font-semibold">CredUnique Advisor</p>
-                <p className="text-[11px] text-primary-foreground/70">Loan & banking guidance</p>
+                <p className="text-sm font-semibold">Meera</p>
+                <p className="text-[11px] text-primary-foreground/70">Your CredUnique Advisor</p>
               </div>
             </div>
             <div className="flex items-center gap-1">
