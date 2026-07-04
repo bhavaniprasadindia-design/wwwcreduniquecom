@@ -69,7 +69,42 @@ export function PublishingPackagePanel({ pkg }: { pkg: PublishingPackage }) {
       {open && (
         <div className="flex flex-col gap-2 p-2 pt-0">
           {pkg.title && <Row label="Title" value={pkg.title} copyKey="title" />}
-          {pkg.caption && <Row label="Caption" value={pkg.caption} copyKey="caption" />}
+
+          {pkg.captions && Object.keys(pkg.captions).length > 0 && (
+            <div className="rounded-md border bg-muted/30 p-2">
+              <span className="mb-1 block text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                Captions (per platform)
+              </span>
+              <div className="flex flex-col gap-1.5">
+                {Object.entries(pkg.captions).map(([platform, text]) => {
+                  if (!text?.trim()) return null;
+                  const label = HASHTAG_RULES[platform]?.label ?? platform;
+                  return (
+                    <div key={platform} className="flex items-start gap-1.5">
+                      <Badge variant="outline" className="shrink-0 text-[9px]">
+                        {label}
+                      </Badge>
+                      <p className="flex-1 whitespace-pre-wrap break-words text-[11px] text-foreground/80">
+                        {text}
+                      </p>
+                      <button
+                        type="button"
+                        className="mt-0.5 text-muted-foreground hover:text-foreground"
+                        onClick={() => void copy(`cap-${platform}`, text)}
+                        aria-label={`Copy ${label} caption`}
+                      >
+                        {copied === `cap-${platform}` ? (
+                          <Check className="h-3 w-3 text-green-600" />
+                        ) : (
+                          <Copy className="h-3 w-3" />
+                        )}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
           {pkg.hashtags && Object.keys(pkg.hashtags).length > 0 && (
             <div className="rounded-md border bg-muted/30 p-2">
