@@ -15,7 +15,9 @@ export default defineTool({
       .describe("Optional case-insensitive substring to filter file paths."),
   },
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
-  handler: ({ filter }) => {
+  handler: async ({ filter }, ctx) => {
+    const denied = await assertMcpAdmin(ctx);
+    if (denied) return denied;
     const q = filter?.trim().toLowerCase();
     const paths = q
       ? CODE_PATHS.filter((p) => p.toLowerCase().includes(q))
