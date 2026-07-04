@@ -792,16 +792,23 @@ export const generateCreative = createServerFn({ method: "POST" })
     if (data.post_id) await addAssetToPost(supabase, data.post_id, inserted.id);
 
     // Zero-cost multi-format: render EVERY remaining selected platform from the
-    // SAME approved photo. Variants are independent (own render + upload +
-    // insert), so they run concurrently via Promise.allSettled — matching the
-    // error-isolation pattern used for images. One variant failing must never
+    // SAME approved photo. Each variant decodes the photo to RGBA, allocates a
+    // full-size canvas RGBA, and re-decodes the rendered PNG inside the logo
+    // overlay — roughly 30–40 MB of transient buffers per variant. Rendering
+    // them concurrently (one Promise per target) stacked those buffers and blew
+    // the Worker isolate's memory budget on multi-platform campaigns
+    // ("Worker exceeded memory limit" 502s, which also killed unrelated
+    // requests sharing the isolate). We now render variants SEQUENTIALLY so at
+    // most one heavy RGBA pipeline is resident at a time — peak memory stays
+    // flat regardless of how many platforms are selected. Error isolation is
+    // preserved with a per-variant try/catch: one variant failing must never
     // lose the master or block the others.
     if (useHybrid && fonts && heroCopy && approvedPhoto && targets.length > 1) {
       const photoForVariants = approvedPhoto;
       const _variantCount = targets.length - 1;
       const _variantsStart = Date.now();
-      await Promise.allSettled(
-        targets.slice(1).map(async (pf) => {
+      for (const pf of targets.slice(1)) {
+        try {
           const rendered = renderHeroCreative({
             format: pf,
             photoBytes: photoForVariants,
@@ -813,7 +820,7 @@ export const generateCreative = createServerFn({ method: "POST" })
           const { error: vUpErr } = await supabase.storage
             .from(STORAGE_BUCKET)
             .upload(vpath, withLogo, { contentType: "image/png", upsert: false });
-          if (vUpErr) return;
+          if (vUpErr) continue;
           const { data: vAsset } = await supabase
             .from("studio_assets")
             .insert({
@@ -847,12 +854,16 @@ export const generateCreative = createServerFn({ method: "POST" })
             .select("id")
             .single();
           if (data.post_id && vAsset) await addAssetToPost(supabase, data.post_id, vAsset.id);
-        }),
-      );
+        } catch (e) {
+          const { logStudioFailure } = await import("./ai-gateway.server");
+          logStudioFailure("creative", "renderVariant", e, { platform: pf.platform });
+        }
+      }
       console.info(
-        `[studio:creative] variants_parallel elapsed_ms=${Date.now() - _variantsStart} variants=${_variantCount}`,
+        `[studio:creative] variants_sequential elapsed_ms=${Date.now() - _variantsStart} variants=${_variantCount}`,
       );
     }
+
 
 
     return inserted as CreativeAsset;
