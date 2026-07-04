@@ -1326,7 +1326,35 @@ function CreativeStudioPage() {
       <StudioPageHeader
         title="Creative Studio"
         description="Describe a campaign in plain English. The AI Creative Director plans it, generates multiple on-brand concepts across every platform, and gives you captions, hashtags and CTAs — ready to download."
+        action={
+          <>
+            <input
+              ref={calendarInputRef}
+              type="file"
+              accept=".xlsx"
+              multiple
+              className="hidden"
+              onChange={(e) => void onBuildMonthlyCalendar(e.target.files)}
+            />
+            <Button
+              variant="outline"
+              size="sm"
+              className="gap-2"
+              disabled={calendarBusy}
+              onClick={() => calendarInputRef.current?.click()}
+              title="Upload your filled-in Posting Guide(s); builds a calendar of what was actually posted this month from the 'Date Posted' column."
+            >
+              {calendarBusy ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <CalendarDays className="h-4 w-4" />
+              )}
+              Download Monthly Calendar
+            </Button>
+          </>
+        }
       />
+
 
       {/* Creative Brief — natural-language input */}
       <Card className="space-y-4 p-4 sm:p-5">
