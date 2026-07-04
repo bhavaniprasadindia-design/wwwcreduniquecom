@@ -18,6 +18,7 @@ import {
   GOOGLE_ADS_CONFIG_SNIPPET,
   trackPageView as trackGa4PageView,
 } from "@/lib/ga4";
+import { AdvisorChat } from "@/components/chat/AdvisorChat";
 import { FloatingContactBar } from "@/components/layout/FloatingContactBar";
 
 function NotFoundComponent() {
@@ -182,12 +183,16 @@ function RootComponent() {
   // auth screens — it's a public-site conversion tool only.
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const hideContactBar = pathname.startsWith("/studio") || pathname.startsWith("/login");
+  // The advisor chat is available everywhere except the auth screen.
+  const isStudio = pathname.startsWith("/studio");
+  const showAdvisor = !pathname.startsWith("/login");
 
   return (
     <QueryClientProvider client={queryClient}>
       <AnalyticsPageView />
       <Outlet />
       {!hideContactBar && <FloatingContactBar />}
+      {showAdvisor && <AdvisorChat surface={isStudio ? "studio" : "public"} />}
     </QueryClientProvider>
   );
 }

@@ -1,0 +1,74 @@
+{
+  "version": 1,
+  "sdk_version": "0.20.0",
+  "path": "/mcp",
+  "auth": {
+    "type": "none"
+  },
+  "mcp": {
+    "server": {
+      "name": "credunique-mcp",
+      "version": "0.1.0",
+      "title": "CredUnique"
+    },
+    "tools": [
+      {
+        "name": "list_services",
+        "title": "List CredUnique services",
+        "description": "List all advisory services CredUnique offers (business loans, LAP, working capital, business banking, credit resolution, balance transfer & top-up) with a short summary and page path for each.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "type": "object",
+          "properties": {}
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "get_service",
+        "title": "Get a CredUnique service",
+        "description": "Get details for a single CredUnique service by its slug (e.g. business-loans, loan-against-property, working-capital, business-banking-solutions, credit-resolution, balance-transfer-topup).",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "slug": {
+              "type": "string",
+              "description": "The service slug, e.g. 'business-loans'."
+            }
+          },
+          "required": [
+            "slug"
+          ],
+          "additionalProperties": false,
+          "$schema": "http://json-schema.org/draft-07/schema#"
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "company_overview",
+        "title": "CredUnique overview & contact",
+        "description": "Get an overview of CredUnique: positioning, how the advisory process works, the industries served, contact details (phone, WhatsApp, email, office, hours) and how to book a free consultation.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "type": "object",
+          "properties": {}
+        },
+        "outputSchema": null
+      }
+    ]
+  }
+}
