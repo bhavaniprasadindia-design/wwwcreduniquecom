@@ -277,6 +277,9 @@ export const Route = createFileRoute("/api/chat")({
               controller.close();
               if (full.trim()) {
                 await saveMessage(sessionId, surface, "assistant", full, userId);
+                // Silent note-taker: extract + save any complete lead. Never
+                // blocks or breaks the chat; safe to retry next turn.
+                await captureLeadFromConversation(sessionId, apiKey);
               }
             }
           },
