@@ -26,17 +26,25 @@ export const Route = createFileRoute("/login")({
 
 function LoginPage() {
   const navigate = useNavigate();
+  const { next } = Route.useSearch();
   const { user, isAdmin, loading } = useStudioAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const target = safeNext(next);
+
   useEffect(() => {
-    if (!loading && user && isAdmin) {
-      void navigate({ to: "/studio" });
+    if (loading || !user) return;
+    // A pending OAuth consent (or other same-origin destination) only needs a
+    // session — send the signed-in user straight back to it.
+    if (target) {
+      void navigate({ href: target });
+      return;
     }
-  }, [loading, user, isAdmin, navigate]);
+    if (isAdmin) void navigate({ to: "/studio" });
+  }, [loading, user, isAdmin, target, navigate]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -51,8 +59,13 @@ function LoginPage() {
       setError(signInError.message);
       return;
     }
+    if (target) {
+      void navigate({ href: target });
+      return;
+    }
     void navigate({ to: "/studio" });
   };
+
 
   const signedInNonAdmin = !loading && user && !isAdmin;
 
