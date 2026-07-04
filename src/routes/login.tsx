@@ -12,9 +12,10 @@ const safeNext = (next: string | undefined) =>
   next && next.startsWith("/") && !next.startsWith("//") ? next : null;
 
 export const Route = createFileRoute("/login")({
-  validateSearch: (s: Record<string, unknown>) => ({
-    next: typeof s.next === "string" ? s.next : undefined,
-  }),
+  // Optional key (return {} when absent) so `search` stays optional for
+  // existing navigations to /login elsewhere in the app.
+  validateSearch: (s: Record<string, unknown>): { next?: string } =>
+    typeof s.next === "string" ? { next: s.next } : {},
   head: () => ({
     meta: [
       { title: "Studio Login · CredUnique" },
