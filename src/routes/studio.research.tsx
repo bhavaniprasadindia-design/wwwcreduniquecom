@@ -549,10 +549,23 @@ function TrendResearchPage() {
       )}
       <StudioNextStep
         steps={[
-          { to: "/studio/content", label: "Content Studio", hint: "Turn a recommendation into channel-ready content" },
-          { to: "/studio/creative", label: "Creative Studio", hint: "Design on-brand visuals for the campaign" },
+          {
+            to: "/studio/content",
+            label: "Content Studio",
+            hint: "Turn a recommendation into channel-ready content",
+            // Carry the selected report's campaign data so the footer link
+            // hands off the same params as the "Generate Campaign" button.
+            search: active ? buildCampaignSearch(active) : undefined,
+          },
+          {
+            to: "/studio/creative",
+            label: "Creative Studio",
+            hint: "Design on-brand visuals for the campaign",
+            search: active ? buildCampaignSearch(active) : undefined,
+          },
         ]}
       />
+
     </div>
   );
 }
