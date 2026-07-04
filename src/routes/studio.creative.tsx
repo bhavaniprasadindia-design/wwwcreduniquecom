@@ -97,6 +97,10 @@ import {
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
 import { buildBatchXlsx } from "@/lib/studio/creative/xlsx";
+import {
+  readPostedDates,
+  buildMonthlyActivityCalendar,
+} from "@/lib/studio/creative/calendar-xlsx";
 import type { BrandProfile } from "@/lib/studio/brand";
 
 export const Route = createFileRoute("/studio/creative")({
@@ -316,6 +320,8 @@ function CreativeStudioPage() {
   const uploadInputRef = useRef<HTMLInputElement>(null);
   const replaceInputRef = useRef<HTMLInputElement>(null);
   const replaceTarget = useRef<AssetWithUrl | null>(null);
+  const calendarInputRef = useRef<HTMLInputElement>(null);
+  const [calendarBusy, setCalendarBusy] = useState(false);
 
   const onTypeChange = (value: string) => {
     setCreativeType(value);
@@ -1078,6 +1084,37 @@ function CreativeStudioPage() {
     }
   };
 
+  // Monthly posting-ACTIVITY calendar (retrospective log — NOT a plan).
+  // The operator uploads one or more filled-in Posting Guide .xlsx files; we
+  // read the manually-typed "Date Posted" values and render a calendar grid for
+  // the current month showing how many things were actually posted per date.
+  const onBuildMonthlyCalendar = async (files: FileList | null) => {
+    if (!files || files.length === 0) return;
+    setCalendarBusy(true);
+    const t = toast.loading("Reading posting dates…");
+    try {
+      const dates = await readPostedDates(Array.from(files));
+      const { blob, totalPosts, activeDays } = await buildMonthlyActivityCalendar(dates);
+      const now = new Date();
+      const monthTag = now.toLocaleString("en-IN", { month: "short", year: "numeric" }).replace(/\s/g, "");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `PostingActivity_${monthTag}.xlsx`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      if (totalPosts === 0) {
+        toast.info("No posting dates found for this month in those files.", { id: t });
+      } else {
+        toast.success(`Calendar ready — ${totalPosts} post${totalPosts === 1 ? "" : "s"} across ${activeDays} day${activeDays === 1 ? "" : "s"}.`, { id: t });
+      }
+    } catch {
+      toast.error("Couldn't read those files. Upload the filled-in Posting Guide .xlsx.", { id: t });
+    } finally {
+      setCalendarBusy(false);
+      if (calendarInputRef.current) calendarInputRef.current.value = "";
+    }
+  };
+
   // Campaign ZIP: timestamped folders per concept holding the rendered images,
   // plus ONE Excel posting guide at the root covering EVERY concept (one row per
   // concept × platform × account, ready-to-paste) and a root SUMMARY.md.
@@ -1289,7 +1326,35 @@ function CreativeStudioPage() {
       <StudioPageHeader
         title="Creative Studio"
         description="Describe a campaign in plain English. The AI Creative Director plans it, generates multiple on-brand concepts across every platform, and gives you captions, hashtags and CTAs — ready to download."
+        action={
+          <>
+            <input
+              ref={calendarInputRef}
+              type="file"
+              accept=".xlsx"
+              multiple
+              className="hidden"
+              onChange={(e) => void onBuildMonthlyCalendar(e.target.files)}
+            />
+            <Button
+              variant="outline"
+              size="sm"
+              className="gap-2"
+              disabled={calendarBusy}
+              onClick={() => calendarInputRef.current?.click()}
+              title="Upload your filled-in Posting Guide(s); builds a calendar of what was actually posted this month from the 'Date Posted' column."
+            >
+              {calendarBusy ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <CalendarDays className="h-4 w-4" />
+              )}
+              Download Monthly Calendar
+            </Button>
+          </>
+        }
       />
+
 
       {/* Creative Brief — natural-language input */}
       <Card className="space-y-4 p-4 sm:p-5">
