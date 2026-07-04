@@ -160,7 +160,13 @@ export const APPROVED_HASHTAGS = [
 /** Complete publishing package generated alongside each creative. */
 export interface PublishingPackage {
   title: string;
-  caption: string;
+  /**
+   * platform value → genuinely distinct, platform-native, ready-to-paste
+   * caption (already includes the website link/CTA and a light cross-platform
+   * follow mention). Same keying pattern as `hashtags`. A legacy single-string
+   * `caption` may still exist on old stored assets — read via `captionFor()`.
+   */
+  captions: Record<string, string>;
   /** platform value → ordered hashtag list (already capped per HASHTAG_RULES). */
   hashtags: Record<string, string[]>;
   seo_keywords: string[];
@@ -170,6 +176,48 @@ export interface PublishingPackage {
   youtube_thumbnail_title: string;
   pinterest_title: string;
   pinterest_description: string;
+}
+
+/**
+ * Read the caption for a platform from a package, tolerant of BOTH the new
+ * per-platform `captions` record and legacy single-string `caption` (old
+ * batches). Falls back to the first available caption so a row is never blank.
+ */
+export function captionFor(
+  pkg:
+    | (Partial<PublishingPackage> & { caption?: string | Record<string, string> })
+    | null
+    | undefined,
+  platformKey: string,
+): string {
+  if (!pkg) return "";
+  const captions = pkg.captions;
+  if (captions && typeof captions === "object") {
+    if (captions[platformKey]) return captions[platformKey];
+    const first = Object.values(captions).find((v) => v && v.trim());
+    if (first) return first;
+  }
+  // Legacy shape: caption could be a plain string or an old record.
+  const legacy = (pkg as { caption?: string | Record<string, string> }).caption;
+  if (typeof legacy === "string") return legacy;
+  if (legacy && typeof legacy === "object") {
+    return legacy[platformKey] || Object.values(legacy).find((v) => v && v.trim()) || "";
+  }
+  return "";
+}
+
+/**
+ * Read a per-platform personal (founder-voice) caption, tolerant of the new
+ * `Record<string,string>` shape and the legacy single string.
+ */
+export function personalCaptionFor(
+  personal: Record<string, string> | string | null | undefined,
+  platformKey: string,
+): string {
+  if (!personal) return "";
+  if (typeof personal === "string") return personal;
+  if (personal[platformKey]) return personal[platformKey];
+  return Object.values(personal).find((v) => v && v.trim()) || "";
 }
 
 /**

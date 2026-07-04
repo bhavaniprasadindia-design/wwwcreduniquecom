@@ -114,6 +114,57 @@ export const PLATFORM_ACCOUNTS: PlatformAccount[] = [
 /** All handle keys, for seeding the Brand Assets form. */
 export const HANDLE_KEYS = PLATFORM_ACCOUNTS.map((a) => a.key);
 
+/* ------------------------------------------------------------------ *
+ * Caption platforms — the distinct networks we write per-platform copy
+ * for. Derived DYNAMICALLY from PLATFORM_ACCOUNTS (never a hardcoded
+ * count) so adding a platform+accounts in one place flows through to
+ * per-platform caption generation and the batch spreadsheet automatically.
+ * ------------------------------------------------------------------ */
+
+export interface CaptionPlatform {
+  /** Caption key — identical to the account's hashtagKey so a row can look up caption[key]. */
+  key: string;
+  /** Display network name, e.g. "Facebook". */
+  label: string;
+  /**
+   * How the website link should appear in this network's caption:
+   * - "url"  → paste a clickable URL (Facebook / LinkedIn / X auto-hyperlink text)
+   * - "bio"  → say "Link in bio" (Instagram does NOT make caption URLs clickable)
+   */
+  link: "url" | "bio";
+}
+
+/** The distinct caption platforms, derived from the configured accounts. */
+export const CAPTION_PLATFORMS: CaptionPlatform[] = (() => {
+  const seen = new Set<string>();
+  const out: CaptionPlatform[] = [];
+  for (const a of PLATFORM_ACCOUNTS) {
+    if (seen.has(a.hashtagKey)) continue;
+    seen.add(a.hashtagKey);
+    out.push({
+      key: a.hashtagKey,
+      label: a.platform,
+      link: a.platform.toLowerCase().startsWith("instagram") ? "bio" : "url",
+    });
+  }
+  return out;
+})();
+
+/** Caption platform keys in order (facebook_post, instagram_post, …). */
+export const CAPTION_PLATFORM_KEYS = CAPTION_PLATFORMS.map((p) => p.key);
+
+/**
+ * Map a caption-platform key back to the account-key prefix used in
+ * social_links (e.g. "facebook_post" → "facebook", "twitter" → "x"), so we can
+ * resolve a real business handle for cross-platform "follow us" mentions.
+ */
+export function accountPrefixForCaptionKey(captionKey: string): string {
+  const acct = PLATFORM_ACCOUNTS.find((a) => a.hashtagKey === captionKey);
+  if (!acct) return captionKey.replace(/_post$/, "");
+  // key looks like "facebook_business" → prefix "facebook"; X uses "x".
+  return acct.key.replace(/_(business|personal)$/, "");
+}
+
 /**
  * Resolve the raw stored handle for an account, falling back to its default
  * (empty for the X accounts). Returns the trimmed stored value if present.

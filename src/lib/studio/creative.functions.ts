@@ -117,8 +117,8 @@ export interface CreativeVariantMeta {
   copy?: HeroCopy | null;
   /** One-click publishing package (title, caption, per-platform hashtags, SEO…). */
   publishing_package?: PublishingPackage | null;
-  /** Founder personal-voice caption (first-person), for Personal-account CSV rows. */
-  personal_caption?: string | null;
+  /** Founder personal-voice captions (first-person), keyed per platform. Legacy assets may hold a single string. */
+  personal_caption?: Record<string, string> | string | null;
   /** Campaign grouping — a campaign contains many concepts, each concept many platform variants. */
   campaign_group?: string | null;
   campaign_name?: string | null;
@@ -467,6 +467,9 @@ export const generateCreative = createServerFn({ method: "POST" })
       platforms: targets.length ? targets.map((t) => t.platform) : [data.platform].filter(Boolean) as string[],
       cta: heroCopy?.cta,
       objective: objectiveValue,
+      conceptLabel: data.concept_label || concept?.label || undefined,
+      website: brand.website,
+      social: brand.social_links,
     };
     const [publishingPackage, personalCaption] = await Promise.all([
       generatePublishingPackage(brand, packageCtx),
