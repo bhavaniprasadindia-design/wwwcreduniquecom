@@ -230,6 +230,10 @@ export function AdvisorChat({ surface = "public", userId = null }: AdvisorChatPr
           });
           scrollToBottom();
         }
+
+        // Once the full reply is in, look for the hidden lead block and, if
+        // present, save it (once per session) — never interrupts the chat.
+        void saveLeadFromReply(acc);
       } catch {
         setMessages((prev) => {
           const next = [...prev];
@@ -244,7 +248,7 @@ export function AdvisorChat({ surface = "public", userId = null }: AdvisorChatPr
         scrollToBottom();
       }
     },
-    [streaming, surface, userId, scrollToBottom],
+    [streaming, surface, userId, scrollToBottom, saveLeadFromReply],
   );
 
   const startNew = useCallback(() => {
