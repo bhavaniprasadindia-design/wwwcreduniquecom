@@ -96,7 +96,7 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
-import { buildConceptCsv } from "@/lib/studio/creative/csv";
+import { buildBatchXlsx } from "@/lib/studio/creative/xlsx";
 import type { BrandProfile } from "@/lib/studio/brand";
 
 export const Route = createFileRoute("/studio/creative")({
