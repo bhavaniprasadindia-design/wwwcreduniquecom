@@ -1084,6 +1084,37 @@ function CreativeStudioPage() {
     }
   };
 
+  // Monthly posting-ACTIVITY calendar (retrospective log — NOT a plan).
+  // The operator uploads one or more filled-in Posting Guide .xlsx files; we
+  // read the manually-typed "Date Posted" values and render a calendar grid for
+  // the current month showing how many things were actually posted per date.
+  const onBuildMonthlyCalendar = async (files: FileList | null) => {
+    if (!files || files.length === 0) return;
+    setCalendarBusy(true);
+    const t = toast.loading("Reading posting dates…");
+    try {
+      const dates = await readPostedDates(Array.from(files));
+      const { blob, totalPosts, activeDays } = await buildMonthlyActivityCalendar(dates);
+      const now = new Date();
+      const monthTag = now.toLocaleString("en-IN", { month: "short", year: "numeric" }).replace(/\s/g, "");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `PostingActivity_${monthTag}.xlsx`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      if (totalPosts === 0) {
+        toast.info("No posting dates found for this month in those files.", { id: t });
+      } else {
+        toast.success(`Calendar ready — ${totalPosts} post${totalPosts === 1 ? "" : "s"} across ${activeDays} day${activeDays === 1 ? "" : "s"}.`, { id: t });
+      }
+    } catch {
+      toast.error("Couldn't read those files. Upload the filled-in Posting Guide .xlsx.", { id: t });
+    } finally {
+      setCalendarBusy(false);
+      if (calendarInputRef.current) calendarInputRef.current.value = "";
+    }
+  };
+
   // Campaign ZIP: timestamped folders per concept holding the rendered images,
   // plus ONE Excel posting guide at the root covering EVERY concept (one row per
   // concept × platform × account, ready-to-paste) and a root SUMMARY.md.
