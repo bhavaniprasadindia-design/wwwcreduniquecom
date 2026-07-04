@@ -332,7 +332,7 @@ export function AdvisorChat({ surface = "public", userId = null }: AdvisorChatPr
             {messages.length === 0 && (
               <div className="space-y-4">
                 <p className="text-sm text-muted-foreground">
-                  Hi! I'm the CredUnique Advisor. Ask me about our services, loan guidance, or how we work.
+                  Hi! I'm Meera, your CredUnique Advisor. Ask me about our services, loan guidance, or how we work.
                 </p>
                 <div className="flex flex-col gap-2">
                   {SUGGESTIONS.map((s) => (
