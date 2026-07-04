@@ -219,11 +219,12 @@ function conceptDescription(rows: AssetWithUrl[]): string {
   return line.length > 120 ? `${line.slice(0, 120)}…` : line || "On-brand creative concept";
 }
 
-/** Root-level SUMMARY.md for a batch. Tracking now lives in each content.csv. */
+/** Root-level SUMMARY.md for a batch. Ready-to-paste content lives in the one Excel file. */
 function buildSummaryMd(
   name: string,
   iso: string | undefined | null,
   concepts: Map<string, AssetWithUrl[]>,
+  xlsxName: string,
 ): string {
   const d = iso ? new Date(iso) : new Date();
   const conceptList = [...concepts.entries()];
@@ -240,7 +241,7 @@ function buildSummaryMd(
     ``,
     `## How to post`,
     ``,
-    `Open each concept folder and its \`content.csv\`. Each row is one platform + account with ready-to-paste text and the image to attach. Mark the **Posted** column as you go — that's your only checklist.`,
+    `Open **\`${xlsxName}\`** at the root of this pack — it's the single posting guide for the whole batch. Each row is one concept + platform + account, with ready-to-paste text (already tailored per platform) and the image filename to attach. Filter or sort by the **Concept** column, and mark the **Posted** column as you go — that's your only checklist.`,
     ``,
     `Brand: CredUnique — Strategic Loan Guidance, Business Banking & Financial Advisory.`,
   ];
