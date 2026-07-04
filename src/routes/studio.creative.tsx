@@ -1078,10 +1078,10 @@ function CreativeStudioPage() {
     }
   };
 
-  // Campaign ZIP: timestamped folders per concept, each with ONE content.csv
-  // (all 8 platform+account rows, ready-to-paste, with a Posted column) and the
-  // rendered images, plus a root SUMMARY.md. Filenames/folders carry the batch
-  // date so nothing gets confused across days.
+  // Campaign ZIP: timestamped folders per concept holding the rendered images,
+  // plus ONE Excel posting guide at the root covering EVERY concept (one row per
+  // concept × platform × account, ready-to-paste) and a root SUMMARY.md.
+  // Filenames/folders carry the batch date so nothing gets confused across days.
   const downloadCampaignZip = async (
     name: string,
     concepts: Map<string, AssetWithUrl[]>,
@@ -1095,6 +1095,7 @@ function CreativeStudioPage() {
       const zip = new JSZip();
       const root = zip.folder(`${pascalCase(name)}_${day}`) ?? zip;
       let added = 0;
+      const xlsxConcepts: Parameters<typeof buildBatchXlsx>[0]["concepts"] = [];
       for (const [conceptName, rows] of concepts) {
         const folder = root.folder(`${pascalCase(conceptName)}_${day}`) ?? root;
         const used = new Map<string, number>();
@@ -1126,16 +1127,17 @@ function CreativeStudioPage() {
           ?.publishing_package;
         const personalCaption = rows.find((r) => r.metadata?.personal_caption)?.metadata
           ?.personal_caption;
-        folder.file(
-          "content.csv",
-          buildConceptCsv({ pkg, personalCaption, social, imageByPlatform }),
-        );
+        xlsxConcepts.push({ concept: conceptName, pkg, personalCaption, imageByPlatform });
       }
       if (added === 0) {
         toast.error("Nothing to download yet.", { id: t });
         return;
       }
-      root.file("SUMMARY.md", buildSummaryMd(name, iso, concepts));
+      // ONE Excel posting guide for the whole batch, at the pack root.
+      const xlsxName = `PostingGuide_${pascalCase(name)}_${day}.xlsx`;
+      const xlsxBlob = await buildBatchXlsx({ concepts: xlsxConcepts, social });
+      root.file(xlsxName, xlsxBlob);
+      root.file("SUMMARY.md", buildSummaryMd(name, iso, concepts, xlsxName));
       const out = await zip.generateAsync({ type: "blob" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(out);
@@ -1149,6 +1151,7 @@ function CreativeStudioPage() {
       setZipping(false);
     }
   };
+
 
   // ---- Multi-select ("select and download / delete") ------------------------
   const toggleSelect = (id: string) =>
