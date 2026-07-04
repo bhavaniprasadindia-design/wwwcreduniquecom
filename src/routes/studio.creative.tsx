@@ -280,6 +280,10 @@ function CreativeStudioPage() {
   const [posts, setPosts] = useState<PostOption[]>([]);
   const [activePostId, setActivePostId] = useState<string>(search.post_id ?? "");
   const [onlyThisPackage, setOnlyThisPackage] = useState(false);
+  // When the open working package traces back to a Trend Research report, we
+  // seed the Creative Brief from it (only if empty) and show a "grounded" badge.
+  const [groundedReport, setGroundedReport] = useState<{ title: string } | null>(null);
+  const seededPostRef = useRef<string | null>(null);
 
   const [assets, setAssets] = useState<AssetWithUrl[]>([]);
   const [loading, setLoading] = useState(true);
