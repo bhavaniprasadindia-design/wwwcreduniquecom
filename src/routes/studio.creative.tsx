@@ -2320,7 +2320,7 @@ function CreativeStudioPage() {
                           onClick={() =>
                             void downloadCampaignZip(entry.name, entry.concepts, entry.created_at)
                           }
-                          title="Download the whole batch as one organized ZIP (folders + content.csv + images + SUMMARY.md)"
+                          title="Download the whole batch as one organized ZIP (one Excel posting guide + images + SUMMARY.md)"
                         >
                           {zipping ? (
                             <Loader2 className="h-3.5 w-3.5 animate-spin" />
