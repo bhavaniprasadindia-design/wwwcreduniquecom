@@ -285,7 +285,7 @@ export function AdvisorChat({ surface = "public", userId = null }: AdvisorChatPr
             aria-label="Chat with Meera, the CredUnique Advisor"
             className="flex items-center gap-2 rounded-full bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground shadow-2xl shadow-black/25 ring-1 ring-black/5 transition-transform hover:-translate-y-0.5 active:translate-y-0"
           >
-            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary-foreground/15 text-xs font-bold ring-2 ring-[hsl(var(--accent))]">
+            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary-foreground/15 text-xs font-bold text-primary-foreground ring-2 ring-gold">
               M
             </span>
             <span className="hidden sm:inline">Ask Meera</span>
