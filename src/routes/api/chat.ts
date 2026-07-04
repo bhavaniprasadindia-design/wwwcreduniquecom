@@ -107,11 +107,22 @@ export const Route = createFileRoute("/api/chat")({
         const history = await loadHistory(sessionId);
         await saveMessage(sessionId, surface, "user", message, userId);
 
+        const isContinuing = history.length > 0;
         const messages = [
           { role: "system", content: buildSystemPrompt(surface) },
+          ...(isContinuing
+            ? [
+                {
+                  role: "system",
+                  content:
+                    "This is a CONTINUING conversation — you have already greeted this visitor earlier. Do NOT introduce yourself, do NOT say 'Hi, I'm Meera' or similar, and do NOT restate who you are. Just continue naturally from the prior messages.",
+                },
+              ]
+            : []),
           ...history.slice(-MAX_HISTORY),
           { role: "user", content: message },
         ];
+
 
         let upstream: Response;
         try {
