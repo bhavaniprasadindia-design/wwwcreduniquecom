@@ -22,11 +22,6 @@ interface AdvisorChatProps {
   userId?: string | null;
 }
 
-const SUGGESTIONS = [
-  "What services do you offer?",
-  "Help me understand business loan eligibility",
-  "How does the advisory process work?",
-];
 
 // Hidden machine-readable lead block Meera appends once she has all four
 // fields, e.g. <<LEAD>>{"name":"..","phone":"..","email":"..","requirement":".."}<<END>>
