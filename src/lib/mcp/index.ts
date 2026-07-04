@@ -2,15 +2,16 @@ import { defineMcp } from "@lovable.dev/mcp-js";
 import listServices from "./tools/list-services";
 import getService from "./tools/get-service";
 import companyOverview from "./tools/company-overview";
-import listCodeFiles from "./tools/list-code-files";
-import readCodeFile from "./tools/read-code-file";
 
 /**
- * CredUnique MCP server.
+ * CredUnique MCP server (public).
  *
  * Exposes read-only, public information about CredUnique so AI assistants
  * (ChatGPT, Claude, Cursor) can answer accurately about the advisory's
  * services, process and contact details. No private data and no auth required.
+ *
+ * The source-code inspection tools (`list_code_files`, `read_code_file`) live
+ * on a separate, admin-only endpoint — see `src/lib/mcp/index-dev.ts`.
  *
  * Import-safe: no env reads, I/O or throws at module scope.
  */
@@ -19,6 +20,6 @@ export default defineMcp({
   title: "CredUnique",
   version: "0.1.0",
   instructions:
-    "Tools for CredUnique, an independent loan & banking advisory in India. Business info: `list_services` (all services), `get_service` (one service by slug), `company_overview` (positioning, process, contact/booking). CredUnique gives guidance only — it is not a lender. Source code: `list_code_files` to browse the app's source paths and `read_code_file` to read a file — use these to explain, review or reason about how the app is built.",
-  tools: [listServices, getService, companyOverview, listCodeFiles, readCodeFile],
+    "Tools for CredUnique, an independent loan & banking advisory in India. Business info: `list_services` (all services), `get_service` (one service by slug), `company_overview` (positioning, process, contact/booking). CredUnique gives guidance only — it is not a lender.",
+  tools: [listServices, getService, companyOverview],
 });

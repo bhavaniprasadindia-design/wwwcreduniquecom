@@ -14,6 +14,13 @@ export default defineConfig({
     server: { entry: "server" },
   },
   vite: {
+    // Single plugin owns the public /mcp endpoint (+ its [.mcp] companions and
+    // the /.well-known/oauth-protected-resource route). The admin-only /mcp-dev
+    // endpoint is hand-authored (src/routes/mcp-dev.ts + its own metadata route)
+    // because a second mcpPlugin instance would delete this one's generated
+    // files (each instance prunes every banner-marked route not in its own set).
     plugins: [mcpPlugin()],
   },
+
+
 });

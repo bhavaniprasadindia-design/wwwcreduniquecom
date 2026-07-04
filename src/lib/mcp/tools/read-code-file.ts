@@ -1,6 +1,7 @@
 import { defineTool } from "@lovable.dev/mcp-js";
 import { z } from "zod";
 import { CODE_FILES, CODE_PATHS } from "../code-index";
+import { assertMcpAdmin } from "../admin-guard";
 
 export default defineTool({
   name: "read_code_file",
@@ -14,7 +15,9 @@ export default defineTool({
       .describe("Project-relative file path, e.g. 'src/lib/mcp/index.ts'."),
   },
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
-  handler: ({ path }) => {
+  handler: async ({ path }, ctx) => {
+    const denied = await assertMcpAdmin(ctx);
+    if (denied) return denied;
     const key = path.replace(/^\.?\//, "");
     const content = CODE_FILES[key];
     if (content === undefined) {

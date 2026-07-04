@@ -5,6 +5,8 @@ export interface NextStepLink {
   to: string;
   label: string;
   hint?: string;
+  /** Optional search params carried to the destination (e.g. handoff data). */
+  search?: Record<string, unknown>;
 }
 
 /**
@@ -30,6 +32,7 @@ export function StudioNextStep({
           <Link
             key={step.to}
             to={step.to}
+            search={step.search}
             className="group flex min-w-[200px] flex-1 items-center justify-between gap-3 rounded-xl border border-border bg-background px-4 py-3 transition-colors hover:border-[var(--gold)] hover:bg-muted/50"
           >
             <span className="min-w-0">

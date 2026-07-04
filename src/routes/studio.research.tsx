@@ -264,7 +264,9 @@ function TrendResearchPage() {
     await load();
   };
 
-  const generateCampaign = (r: ReportRow, rec?: LeadRecommendation) => {
+  // Build the Content Studio handoff search params for a report — mirrors the
+  // "Generate Campaign" button so the footer quick-links carry the same data.
+  const buildCampaignSearch = (r: ReportRow, rec?: LeadRecommendation) => {
     const rep = r.report ?? ({} as StructuredResearchReport);
     const lead = rec ?? r.recommendations[0];
     const p = r.params ?? ({} as ResearchParams);
@@ -296,17 +298,22 @@ function TrendResearchPage() {
     let notes = lines.join("\n");
     if (notes.length > 800) notes = notes.slice(0, 797).trimEnd() + "…";
 
+    return {
+      topic: rec?.title ?? r.title,
+      cta: cta || undefined,
+      destination_url: lead?.destination_url,
+      notes: notes || undefined,
+      trend_report_id: r.id,
+    };
+  };
+
+  const generateCampaign = (r: ReportRow, rec?: LeadRecommendation) => {
     void navigate({
       to: "/studio/content",
-      search: {
-        topic: rec?.title ?? r.title,
-        cta: cta || undefined,
-        destination_url: lead?.destination_url,
-        notes: notes || undefined,
-        trend_report_id: r.id,
-      },
+      search: buildCampaignSearch(r, rec),
     });
   };
+
 
   const active = reports.find((r) => r.id === activeId) ?? null;
   const visibleReports = favOnly ? reports.filter((r) => r.is_favorite) : reports;
@@ -542,10 +549,23 @@ function TrendResearchPage() {
       )}
       <StudioNextStep
         steps={[
-          { to: "/studio/content", label: "Content Studio", hint: "Turn a recommendation into channel-ready content" },
-          { to: "/studio/creative", label: "Creative Studio", hint: "Design on-brand visuals for the campaign" },
+          {
+            to: "/studio/content",
+            label: "Content Studio",
+            hint: "Turn a recommendation into channel-ready content",
+            // Carry the selected report's campaign data so the footer link
+            // hands off the same params as the "Generate Campaign" button.
+            search: active ? buildCampaignSearch(active) : undefined,
+          },
+          {
+            to: "/studio/creative",
+            label: "Creative Studio",
+            hint: "Design on-brand visuals for the campaign",
+            search: active ? buildCampaignSearch(active) : undefined,
+          },
         ]}
       />
+
     </div>
   );
 }

@@ -16,6 +16,7 @@ import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as ServicesRouteImport } from './routes/services'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as PartnersRouteImport } from './routes/partners'
+import { Route as McpDevRouteImport } from './routes/mcp-dev'
 import { Route as McpRouteImport } from './routes/mcp'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as LoanAgainstPropertyHyderabadRouteImport } from './routes/loan-against-property-hyderabad'
@@ -51,12 +52,14 @@ import { Route as LpHomeLoanRouteImport } from './routes/lp.home-loan'
 import { Route as LpBusinessLoanHyderabadRouteImport } from './routes/lp.business-loan-hyderabad'
 import { Route as EmailUnsubscribeRouteImport } from './routes/email/unsubscribe'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
+import { Route as Char91DotwellKnownChar93OauthProtectedResourceDevRouteImport } from './routes/[.well-known]/oauth-protected-resource-dev'
 import { Route as Char91DotwellKnownChar93OauthProtectedResourceRouteImport } from './routes/[.well-known]/oauth-protected-resource'
 import { Route as Char91DotmcpChar93ListToolsRouteImport } from './routes/[.mcp]/list-tools'
 import { Route as LovableEmailSuppressionRouteImport } from './routes/lovable/email/suppression'
 import { Route as ApiPublicLeadsRouteImport } from './routes/api/public/leads'
 import { Route as ApiPublicCreditResolutionRouteImport } from './routes/api/public/credit-resolution'
 import { Route as Char91DotmcpChar93InvokeToolToolRouteImport } from './routes/[.mcp]/invoke-tool/$tool'
+import { Route as DotlovableOauthConsentRouteImport } from './routes/[.]lovable.oauth.consent'
 import { Route as LovableEmailTransactionalSendRouteImport } from './routes/lovable/email/transactional/send'
 import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
 import { Route as LovableEmailQueueProcessRouteImport } from './routes/lovable/email/queue/process'
@@ -97,6 +100,11 @@ const PrivacyRoute = PrivacyRouteImport.update({
 const PartnersRoute = PartnersRouteImport.update({
   id: '/partners',
   path: '/partners',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const McpDevRoute = McpDevRouteImport.update({
+  id: '/mcp-dev',
+  path: '/mcp-dev',
   getParentRoute: () => rootRouteImport,
 } as any)
 const McpRoute = McpRouteImport.update({
@@ -278,6 +286,12 @@ const ApiChatRoute = ApiChatRouteImport.update({
   path: '/api/chat',
   getParentRoute: () => rootRouteImport,
 } as any)
+const Char91DotwellKnownChar93OauthProtectedResourceDevRoute =
+  Char91DotwellKnownChar93OauthProtectedResourceDevRouteImport.update({
+    id: '/.well-known/oauth-protected-resource-dev',
+    path: '/.well-known/oauth-protected-resource-dev',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const Char91DotwellKnownChar93OauthProtectedResourceRoute =
   Char91DotwellKnownChar93OauthProtectedResourceRouteImport.update({
     id: '/.well-known/oauth-protected-resource',
@@ -312,6 +326,11 @@ const Char91DotmcpChar93InvokeToolToolRoute =
     path: '/.mcp/invoke-tool/$tool',
     getParentRoute: () => rootRouteImport,
   } as any)
+const DotlovableOauthConsentRoute = DotlovableOauthConsentRouteImport.update({
+  id: '/.lovable/oauth/consent',
+  path: '/.lovable/oauth/consent',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LovableEmailTransactionalSendRoute =
   LovableEmailTransactionalSendRouteImport.update({
     id: '/lovable/email/transactional/send',
@@ -356,6 +375,7 @@ export interface FileRoutesByFullPath {
   '/loan-against-property-hyderabad': typeof LoanAgainstPropertyHyderabadRoute
   '/login': typeof LoginRoute
   '/mcp': typeof McpRoute
+  '/mcp-dev': typeof McpDevRoute
   '/partners': typeof PartnersRoute
   '/privacy': typeof PrivacyRoute
   '/services': typeof ServicesRoute
@@ -365,6 +385,7 @@ export interface FileRoutesByFullPath {
   '/working-capital-funding-hyderabad': typeof WorkingCapitalFundingHyderabadRoute
   '/.mcp/list-tools': typeof Char91DotmcpChar93ListToolsRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
+  '/.well-known/oauth-protected-resource-dev': typeof Char91DotwellKnownChar93OauthProtectedResourceDevRoute
   '/api/chat': typeof ApiChatRoute
   '/email/unsubscribe': typeof EmailUnsubscribeRoute
   '/lp/business-loan-hyderabad': typeof LpBusinessLoanHyderabadRoute
@@ -388,6 +409,7 @@ export interface FileRoutesByFullPath {
   '/studio/review': typeof StudioReviewRoute
   '/studio/settings': typeof StudioSettingsRoute
   '/studio/': typeof StudioIndexRoute
+  '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/.mcp/invoke-tool/$tool': typeof Char91DotmcpChar93InvokeToolToolRoute
   '/api/public/credit-resolution': typeof ApiPublicCreditResolutionRoute
   '/api/public/leads': typeof ApiPublicLeadsRoute
@@ -411,6 +433,7 @@ export interface FileRoutesByTo {
   '/loan-against-property-hyderabad': typeof LoanAgainstPropertyHyderabadRoute
   '/login': typeof LoginRoute
   '/mcp': typeof McpRoute
+  '/mcp-dev': typeof McpDevRoute
   '/partners': typeof PartnersRoute
   '/privacy': typeof PrivacyRoute
   '/services': typeof ServicesRoute
@@ -419,6 +442,7 @@ export interface FileRoutesByTo {
   '/working-capital-funding-hyderabad': typeof WorkingCapitalFundingHyderabadRoute
   '/.mcp/list-tools': typeof Char91DotmcpChar93ListToolsRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
+  '/.well-known/oauth-protected-resource-dev': typeof Char91DotwellKnownChar93OauthProtectedResourceDevRoute
   '/api/chat': typeof ApiChatRoute
   '/email/unsubscribe': typeof EmailUnsubscribeRoute
   '/lp/business-loan-hyderabad': typeof LpBusinessLoanHyderabadRoute
@@ -442,6 +466,7 @@ export interface FileRoutesByTo {
   '/studio/review': typeof StudioReviewRoute
   '/studio/settings': typeof StudioSettingsRoute
   '/studio': typeof StudioIndexRoute
+  '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/.mcp/invoke-tool/$tool': typeof Char91DotmcpChar93InvokeToolToolRoute
   '/api/public/credit-resolution': typeof ApiPublicCreditResolutionRoute
   '/api/public/leads': typeof ApiPublicLeadsRoute
@@ -466,6 +491,7 @@ export interface FileRoutesById {
   '/loan-against-property-hyderabad': typeof LoanAgainstPropertyHyderabadRoute
   '/login': typeof LoginRoute
   '/mcp': typeof McpRoute
+  '/mcp-dev': typeof McpDevRoute
   '/partners': typeof PartnersRoute
   '/privacy': typeof PrivacyRoute
   '/services': typeof ServicesRoute
@@ -475,6 +501,7 @@ export interface FileRoutesById {
   '/working-capital-funding-hyderabad': typeof WorkingCapitalFundingHyderabadRoute
   '/.mcp/list-tools': typeof Char91DotmcpChar93ListToolsRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
+  '/.well-known/oauth-protected-resource-dev': typeof Char91DotwellKnownChar93OauthProtectedResourceDevRoute
   '/api/chat': typeof ApiChatRoute
   '/email/unsubscribe': typeof EmailUnsubscribeRoute
   '/lp/business-loan-hyderabad': typeof LpBusinessLoanHyderabadRoute
@@ -498,6 +525,7 @@ export interface FileRoutesById {
   '/studio/review': typeof StudioReviewRoute
   '/studio/settings': typeof StudioSettingsRoute
   '/studio/': typeof StudioIndexRoute
+  '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/.mcp/invoke-tool/$tool': typeof Char91DotmcpChar93InvokeToolToolRoute
   '/api/public/credit-resolution': typeof ApiPublicCreditResolutionRoute
   '/api/public/leads': typeof ApiPublicLeadsRoute
@@ -523,6 +551,7 @@ export interface FileRouteTypes {
     | '/loan-against-property-hyderabad'
     | '/login'
     | '/mcp'
+    | '/mcp-dev'
     | '/partners'
     | '/privacy'
     | '/services'
@@ -532,6 +561,7 @@ export interface FileRouteTypes {
     | '/working-capital-funding-hyderabad'
     | '/.mcp/list-tools'
     | '/.well-known/oauth-protected-resource'
+    | '/.well-known/oauth-protected-resource-dev'
     | '/api/chat'
     | '/email/unsubscribe'
     | '/lp/business-loan-hyderabad'
@@ -555,6 +585,7 @@ export interface FileRouteTypes {
     | '/studio/review'
     | '/studio/settings'
     | '/studio/'
+    | '/.lovable/oauth/consent'
     | '/.mcp/invoke-tool/$tool'
     | '/api/public/credit-resolution'
     | '/api/public/leads'
@@ -578,6 +609,7 @@ export interface FileRouteTypes {
     | '/loan-against-property-hyderabad'
     | '/login'
     | '/mcp'
+    | '/mcp-dev'
     | '/partners'
     | '/privacy'
     | '/services'
@@ -586,6 +618,7 @@ export interface FileRouteTypes {
     | '/working-capital-funding-hyderabad'
     | '/.mcp/list-tools'
     | '/.well-known/oauth-protected-resource'
+    | '/.well-known/oauth-protected-resource-dev'
     | '/api/chat'
     | '/email/unsubscribe'
     | '/lp/business-loan-hyderabad'
@@ -609,6 +642,7 @@ export interface FileRouteTypes {
     | '/studio/review'
     | '/studio/settings'
     | '/studio'
+    | '/.lovable/oauth/consent'
     | '/.mcp/invoke-tool/$tool'
     | '/api/public/credit-resolution'
     | '/api/public/leads'
@@ -632,6 +666,7 @@ export interface FileRouteTypes {
     | '/loan-against-property-hyderabad'
     | '/login'
     | '/mcp'
+    | '/mcp-dev'
     | '/partners'
     | '/privacy'
     | '/services'
@@ -641,6 +676,7 @@ export interface FileRouteTypes {
     | '/working-capital-funding-hyderabad'
     | '/.mcp/list-tools'
     | '/.well-known/oauth-protected-resource'
+    | '/.well-known/oauth-protected-resource-dev'
     | '/api/chat'
     | '/email/unsubscribe'
     | '/lp/business-loan-hyderabad'
@@ -664,6 +700,7 @@ export interface FileRouteTypes {
     | '/studio/review'
     | '/studio/settings'
     | '/studio/'
+    | '/.lovable/oauth/consent'
     | '/.mcp/invoke-tool/$tool'
     | '/api/public/credit-resolution'
     | '/api/public/leads'
@@ -688,6 +725,7 @@ export interface RootRouteChildren {
   LoanAgainstPropertyHyderabadRoute: typeof LoanAgainstPropertyHyderabadRoute
   LoginRoute: typeof LoginRoute
   McpRoute: typeof McpRoute
+  McpDevRoute: typeof McpDevRoute
   PartnersRoute: typeof PartnersRoute
   PrivacyRoute: typeof PrivacyRoute
   ServicesRoute: typeof ServicesRoute
@@ -697,6 +735,7 @@ export interface RootRouteChildren {
   WorkingCapitalFundingHyderabadRoute: typeof WorkingCapitalFundingHyderabadRoute
   Char91DotmcpChar93ListToolsRoute: typeof Char91DotmcpChar93ListToolsRoute
   Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
+  Char91DotwellKnownChar93OauthProtectedResourceDevRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceDevRoute
   ApiChatRoute: typeof ApiChatRoute
   EmailUnsubscribeRoute: typeof EmailUnsubscribeRoute
   LpBusinessLoanHyderabadRoute: typeof LpBusinessLoanHyderabadRoute
@@ -704,6 +743,7 @@ export interface RootRouteChildren {
   LpLapHyderabadRoute: typeof LpLapHyderabadRoute
   LpPersonalLoanRoute: typeof LpPersonalLoanRoute
   LpWorkingCapitalRoute: typeof LpWorkingCapitalRoute
+  DotlovableOauthConsentRoute: typeof DotlovableOauthConsentRoute
   Char91DotmcpChar93InvokeToolToolRoute: typeof Char91DotmcpChar93InvokeToolToolRoute
   ApiPublicCreditResolutionRoute: typeof ApiPublicCreditResolutionRoute
   ApiPublicLeadsRoute: typeof ApiPublicLeadsRoute
@@ -764,6 +804,13 @@ declare module '@tanstack/react-router' {
       path: '/partners'
       fullPath: '/partners'
       preLoaderRoute: typeof PartnersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/mcp-dev': {
+      id: '/mcp-dev'
+      path: '/mcp-dev'
+      fullPath: '/mcp-dev'
+      preLoaderRoute: typeof McpDevRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/mcp': {
@@ -1011,6 +1058,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiChatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/.well-known/oauth-protected-resource-dev': {
+      id: '/.well-known/oauth-protected-resource-dev'
+      path: '/.well-known/oauth-protected-resource-dev'
+      fullPath: '/.well-known/oauth-protected-resource-dev'
+      preLoaderRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceDevRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/.well-known/oauth-protected-resource': {
       id: '/.well-known/oauth-protected-resource'
       path: '/.well-known/oauth-protected-resource'
@@ -1051,6 +1105,13 @@ declare module '@tanstack/react-router' {
       path: '/.mcp/invoke-tool/$tool'
       fullPath: '/.mcp/invoke-tool/$tool'
       preLoaderRoute: typeof Char91DotmcpChar93InvokeToolToolRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/.lovable/oauth/consent': {
+      id: '/.lovable/oauth/consent'
+      path: '/.lovable/oauth/consent'
+      fullPath: '/.lovable/oauth/consent'
+      preLoaderRoute: typeof DotlovableOauthConsentRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/lovable/email/transactional/send': {
@@ -1145,6 +1206,7 @@ const rootRouteChildren: RootRouteChildren = {
   LoanAgainstPropertyHyderabadRoute: LoanAgainstPropertyHyderabadRoute,
   LoginRoute: LoginRoute,
   McpRoute: McpRoute,
+  McpDevRoute: McpDevRoute,
   PartnersRoute: PartnersRoute,
   PrivacyRoute: PrivacyRoute,
   ServicesRoute: ServicesRoute,
@@ -1155,6 +1217,8 @@ const rootRouteChildren: RootRouteChildren = {
   Char91DotmcpChar93ListToolsRoute: Char91DotmcpChar93ListToolsRoute,
   Char91DotwellKnownChar93OauthProtectedResourceRoute:
     Char91DotwellKnownChar93OauthProtectedResourceRoute,
+  Char91DotwellKnownChar93OauthProtectedResourceDevRoute:
+    Char91DotwellKnownChar93OauthProtectedResourceDevRoute,
   ApiChatRoute: ApiChatRoute,
   EmailUnsubscribeRoute: EmailUnsubscribeRoute,
   LpBusinessLoanHyderabadRoute: LpBusinessLoanHyderabadRoute,
@@ -1162,6 +1226,7 @@ const rootRouteChildren: RootRouteChildren = {
   LpLapHyderabadRoute: LpLapHyderabadRoute,
   LpPersonalLoanRoute: LpPersonalLoanRoute,
   LpWorkingCapitalRoute: LpWorkingCapitalRoute,
+  DotlovableOauthConsentRoute: DotlovableOauthConsentRoute,
   Char91DotmcpChar93InvokeToolToolRoute: Char91DotmcpChar93InvokeToolToolRoute,
   ApiPublicCreditResolutionRoute: ApiPublicCreditResolutionRoute,
   ApiPublicLeadsRoute: ApiPublicLeadsRoute,
