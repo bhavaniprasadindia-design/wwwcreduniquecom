@@ -245,6 +245,7 @@ export type Database = {
       leads: {
         Row: {
           ack_sent_at: string | null
+          chat_tracked_at: string | null
           contact_number: string
           created_at: string
           email_address: string
@@ -254,6 +255,7 @@ export type Database = {
           lead_source: string
           meta_event_id: string | null
           notes: string | null
+          session_id: string | null
           sheet_synced_at: string | null
           source_page: string | null
           status: Database["public"]["Enums"]["lead_status"]
@@ -261,6 +263,7 @@ export type Database = {
         }
         Insert: {
           ack_sent_at?: string | null
+          chat_tracked_at?: string | null
           contact_number: string
           created_at?: string
           email_address: string
@@ -270,6 +273,7 @@ export type Database = {
           lead_source?: string
           meta_event_id?: string | null
           notes?: string | null
+          session_id?: string | null
           sheet_synced_at?: string | null
           source_page?: string | null
           status?: Database["public"]["Enums"]["lead_status"]
@@ -277,6 +281,7 @@ export type Database = {
         }
         Update: {
           ack_sent_at?: string | null
+          chat_tracked_at?: string | null
           contact_number?: string
           created_at?: string
           email_address?: string
@@ -286,6 +291,7 @@ export type Database = {
           lead_source?: string
           meta_event_id?: string | null
           notes?: string | null
+          session_id?: string | null
           sheet_synced_at?: string | null
           source_page?: string | null
           status?: Database["public"]["Enums"]["lead_status"]
