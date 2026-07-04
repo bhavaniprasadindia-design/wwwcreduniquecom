@@ -68,6 +68,54 @@
           "properties": {}
         },
         "outputSchema": null
+      },
+      {
+        "name": "list_code_files",
+        "title": "List project source files",
+        "description": "List the source-code file paths available in this project (src/** plus key root config files). Optionally pass a case-insensitive substring to filter the list (e.g. 'routes', '.tsx', 'mcp'). Use this to discover files, then call `read_code_file` to read one.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "filter": {
+              "type": "string",
+              "description": "Optional case-insensitive substring to filter file paths."
+            }
+          },
+          "additionalProperties": false,
+          "$schema": "http://json-schema.org/draft-07/schema#"
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "read_code_file",
+        "title": "Read a project source file",
+        "description": "Read the full contents of one project source file by its path (as returned by `list_code_files`, e.g. 'src/routes/index.tsx'). Read-only.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Project-relative file path, e.g. 'src/lib/mcp/index.ts'."
+            }
+          },
+          "required": [
+            "path"
+          ],
+          "additionalProperties": false,
+          "$schema": "http://json-schema.org/draft-07/schema#"
+        },
+        "outputSchema": null
       }
     ]
   }
