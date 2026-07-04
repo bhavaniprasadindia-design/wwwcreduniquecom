@@ -36,20 +36,10 @@ export function AdvisorChat({ surface = "public", userId = null }: AdvisorChatPr
   const sessionRef = useRef<string>("");
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
-  const leadSavedRef = useRef(false);
 
-  // Ensure a session id exists once mounted (client only), and restore the
-  // once-per-session lead guard so we never re-save on a returning visit.
+  // Ensure a session id exists once mounted (client only).
   useEffect(() => {
-    const session = getChatSessionId();
-    sessionRef.current = session;
-    try {
-      if (window.localStorage.getItem(LEAD_SAVED_KEY) === session) {
-        leadSavedRef.current = true;
-      }
-    } catch {
-      /* ignore */
-    }
+    sessionRef.current = getChatSessionId();
   }, []);
 
   // Proactive teaser bubble ~6s after load — public site only, never auto-opens
@@ -76,35 +66,23 @@ export function AdvisorChat({ surface = "public", userId = null }: AdvisorChatPr
     }
   }, []);
 
-  const saveLeadFromReply = useCallback(async (reply: string) => {
-    const lead = parseLeadBlock(reply);
-    if (!lead || leadSavedRef.current) return;
+  // After each reply, ask the server whether the silent note-taker just saved a
+  // lead for this session. It returns true exactly once; fire ad tracking then.
+  const pollLeadStatus = useCallback(async () => {
     const session = sessionRef.current || getChatSessionId();
-    // Optimistically claim the guard so concurrent replies can't double-save.
-    leadSavedRef.current = true;
-    const eventId = generateEventId();
     try {
-      const res = await fetch("/api/chat/lead", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...lead, meta_event_id: eventId }),
-      });
-      const data = (await res.json().catch(() => null)) as { ok?: boolean } | null;
-      if (data?.ok) {
-        try {
-          window.localStorage.setItem(LEAD_SAVED_KEY, session);
-        } catch {
-          /* ignore */
-        }
-        trackLead(eventId, { content_name: "chat_advisor_lead" });
+      const res = await fetch(`/api/chat/lead-status?session=${encodeURIComponent(session)}`);
+      if (!res.ok) return;
+      const data = (await res.json().catch(() => null)) as
+        | { justCaptured?: boolean; eventId?: string }
+        | null;
+      if (data?.justCaptured) {
+        trackLead(data.eventId ?? "", { content_name: "chat_advisor_lead" });
         trackGenerateLead({ method: "chat_advisor" });
         trackAdsConversion("lead", { method: "chat_advisor" });
-      } else {
-        // Validation failed silently server-side — allow a later valid capture.
-        leadSavedRef.current = false;
       }
     } catch {
-      leadSavedRef.current = false;
+      /* ignore — tracking is best-effort and retried next turn */
     }
   }, []);
 
