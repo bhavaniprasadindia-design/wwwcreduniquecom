@@ -330,24 +330,11 @@ export function AdvisorChat({ surface = "public", userId = null }: AdvisorChatPr
           {/* Messages */}
           <div ref={scrollRef} className="flex-1 space-y-3 overflow-y-auto bg-muted/30 px-3 py-4">
             {messages.length === 0 && (
-              <div className="space-y-4">
-                <p className="text-sm text-muted-foreground">
-                  Hi! I'm Meera, your CredUnique Advisor. Ask me about our services, loan guidance, or how we work.
-                </p>
-                <div className="flex flex-col gap-2">
-                  {SUGGESTIONS.map((s) => (
-                    <button
-                      key={s}
-                      type="button"
-                      onClick={() => send(s)}
-                      className="rounded-lg border border-border bg-background px-3 py-2 text-left text-sm text-foreground transition-colors hover:border-primary/50 hover:bg-accent"
-                    >
-                      {s}
-                    </button>
-                  ))}
-                </div>
-              </div>
+              <p className="text-sm text-muted-foreground">
+                Hi! I'm Meera, CredUnique's AI Advisor. How can I help you today?
+              </p>
             )}
+
 
             {messages.map((m, i) => (
               <div
