@@ -14,6 +14,12 @@
 
 import { createFileRoute } from "@tanstack/react-router";
 import { buildSystemPrompt, CHAT_MODEL } from "@/lib/chat/knowledge";
+import { extractLeadFromHistory } from "@/lib/chat/lead-extractor.server";
+import { validateIndianMobileServer } from "@/lib/validation/phone";
+import { validateEmailSyntax, verifyEmailDomainMx } from "@/lib/validation/email";
+import { validateFullName } from "@/lib/validation/name";
+import { sendLeadEmails } from "@/lib/leads/email.server";
+import { appendLeadToSheet } from "@/lib/leads/sheets.server";
 
 const GATEWAY_URL = "https://ai.gateway.lovable.dev/v1/chat/completions";
 const MAX_HISTORY = 24;
