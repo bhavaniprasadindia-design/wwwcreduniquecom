@@ -22,11 +22,6 @@ interface AdvisorChatProps {
   userId?: string | null;
 }
 
-const SUGGESTIONS = [
-  "What services do you offer?",
-  "Help me understand business loan eligibility",
-  "How does the advisory process work?",
-];
 
 // Hidden machine-readable lead block Meera appends once she has all four
 // fields, e.g. <<LEAD>>{"name":"..","phone":"..","email":"..","requirement":".."}<<END>>
@@ -295,7 +290,7 @@ export function AdvisorChat({ surface = "public", userId = null }: AdvisorChatPr
 
       {/* Panel */}
       {open && (
-        <div className="fixed inset-x-3 bottom-3 z-50 flex max-h-[80vh] flex-col overflow-hidden rounded-2xl border border-border bg-background shadow-2xl shadow-black/30 sm:inset-x-auto sm:bottom-6 sm:left-6 sm:h-[560px] sm:w-[380px]">
+        <div className="fixed inset-x-3 bottom-3 z-50 flex max-h-[65vh] flex-col overflow-hidden rounded-2xl border border-border bg-background shadow-2xl shadow-black/30 sm:inset-x-auto sm:bottom-6 sm:left-6 sm:h-[560px] sm:max-h-[80vh] sm:w-[380px]">
           {/* Header */}
           <div className="flex items-center justify-between gap-2 bg-primary px-4 py-3 text-primary-foreground">
             <div className="flex items-center gap-2">
@@ -330,24 +325,11 @@ export function AdvisorChat({ surface = "public", userId = null }: AdvisorChatPr
           {/* Messages */}
           <div ref={scrollRef} className="flex-1 space-y-3 overflow-y-auto bg-muted/30 px-3 py-4">
             {messages.length === 0 && (
-              <div className="space-y-4">
-                <p className="text-sm text-muted-foreground">
-                  Hi! I'm Meera, your CredUnique Advisor. Ask me about our services, loan guidance, or how we work.
-                </p>
-                <div className="flex flex-col gap-2">
-                  {SUGGESTIONS.map((s) => (
-                    <button
-                      key={s}
-                      type="button"
-                      onClick={() => send(s)}
-                      className="rounded-lg border border-border bg-background px-3 py-2 text-left text-sm text-foreground transition-colors hover:border-primary/50 hover:bg-accent"
-                    >
-                      {s}
-                    </button>
-                  ))}
-                </div>
-              </div>
+              <p className="text-sm text-muted-foreground">
+                Hi! I'm Meera, CredUnique's AI Advisor. How can I help you today?
+              </p>
             )}
+
 
             {messages.map((m, i) => (
               <div
