@@ -15,7 +15,9 @@ export default defineTool({
       .describe("Project-relative file path, e.g. 'src/lib/mcp/index.ts'."),
   },
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
-  handler: ({ path }) => {
+  handler: async ({ path }, ctx) => {
+    const denied = await assertMcpAdmin(ctx);
+    if (denied) return denied;
     const key = path.replace(/^\.?\//, "");
     const content = CODE_FILES[key];
     if (content === undefined) {
