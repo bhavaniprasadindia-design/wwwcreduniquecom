@@ -283,7 +283,7 @@ export function AdvisorChat({ surface = "public", userId = null }: AdvisorChatPr
                   <div className="max-w-[90%] text-sm text-foreground">
                     {m.content ? (
                       <div className="prose prose-sm max-w-none prose-p:my-1.5 prose-ul:my-1.5 prose-li:my-0.5 prose-headings:my-2 prose-a:text-primary">
-                        <ReactMarkdown>{stripLeadBlock(m.content)}</ReactMarkdown>
+                        <ReactMarkdown>{m.content}</ReactMarkdown>
                       </div>
                     ) : (
                       <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
