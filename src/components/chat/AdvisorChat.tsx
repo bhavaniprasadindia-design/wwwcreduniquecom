@@ -165,9 +165,9 @@ export function AdvisorChat({ surface = "public", userId = null }: AdvisorChatPr
           scrollToBottom();
         }
 
-        // Once the full reply is in, look for the hidden lead block and, if
-        // present, save it (once per session) — never interrupts the chat.
-        void saveLeadFromReply(acc);
+        // Reply finished — the server-side note-taker may have just saved a
+        // lead; check and fire ad tracking if so (once per session).
+        void pollLeadStatus();
       } catch {
         setMessages((prev) => {
           const next = [...prev];
