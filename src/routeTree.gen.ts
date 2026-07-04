@@ -16,6 +16,7 @@ import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as ServicesRouteImport } from './routes/services'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as PartnersRouteImport } from './routes/partners'
+import { Route as McpDevRouteImport } from './routes/mcp-dev'
 import { Route as McpRouteImport } from './routes/mcp'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as LoanAgainstPropertyHyderabadRouteImport } from './routes/loan-against-property-hyderabad'
@@ -98,6 +99,11 @@ const PrivacyRoute = PrivacyRouteImport.update({
 const PartnersRoute = PartnersRouteImport.update({
   id: '/partners',
   path: '/partners',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const McpDevRoute = McpDevRouteImport.update({
+  id: '/mcp-dev',
+  path: '/mcp-dev',
   getParentRoute: () => rootRouteImport,
 } as any)
 const McpRoute = McpRouteImport.update({
@@ -362,6 +368,7 @@ export interface FileRoutesByFullPath {
   '/loan-against-property-hyderabad': typeof LoanAgainstPropertyHyderabadRoute
   '/login': typeof LoginRoute
   '/mcp': typeof McpRoute
+  '/mcp-dev': typeof McpDevRoute
   '/partners': typeof PartnersRoute
   '/privacy': typeof PrivacyRoute
   '/services': typeof ServicesRoute
@@ -418,6 +425,7 @@ export interface FileRoutesByTo {
   '/loan-against-property-hyderabad': typeof LoanAgainstPropertyHyderabadRoute
   '/login': typeof LoginRoute
   '/mcp': typeof McpRoute
+  '/mcp-dev': typeof McpDevRoute
   '/partners': typeof PartnersRoute
   '/privacy': typeof PrivacyRoute
   '/services': typeof ServicesRoute
@@ -474,6 +482,7 @@ export interface FileRoutesById {
   '/loan-against-property-hyderabad': typeof LoanAgainstPropertyHyderabadRoute
   '/login': typeof LoginRoute
   '/mcp': typeof McpRoute
+  '/mcp-dev': typeof McpDevRoute
   '/partners': typeof PartnersRoute
   '/privacy': typeof PrivacyRoute
   '/services': typeof ServicesRoute
@@ -532,6 +541,7 @@ export interface FileRouteTypes {
     | '/loan-against-property-hyderabad'
     | '/login'
     | '/mcp'
+    | '/mcp-dev'
     | '/partners'
     | '/privacy'
     | '/services'
@@ -588,6 +598,7 @@ export interface FileRouteTypes {
     | '/loan-against-property-hyderabad'
     | '/login'
     | '/mcp'
+    | '/mcp-dev'
     | '/partners'
     | '/privacy'
     | '/services'
@@ -643,6 +654,7 @@ export interface FileRouteTypes {
     | '/loan-against-property-hyderabad'
     | '/login'
     | '/mcp'
+    | '/mcp-dev'
     | '/partners'
     | '/privacy'
     | '/services'
@@ -700,6 +712,7 @@ export interface RootRouteChildren {
   LoanAgainstPropertyHyderabadRoute: typeof LoanAgainstPropertyHyderabadRoute
   LoginRoute: typeof LoginRoute
   McpRoute: typeof McpRoute
+  McpDevRoute: typeof McpDevRoute
   PartnersRoute: typeof PartnersRoute
   PrivacyRoute: typeof PrivacyRoute
   ServicesRoute: typeof ServicesRoute
@@ -777,6 +790,13 @@ declare module '@tanstack/react-router' {
       path: '/partners'
       fullPath: '/partners'
       preLoaderRoute: typeof PartnersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/mcp-dev': {
+      id: '/mcp-dev'
+      path: '/mcp-dev'
+      fullPath: '/mcp-dev'
+      preLoaderRoute: typeof McpDevRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/mcp': {
@@ -1165,6 +1185,7 @@ const rootRouteChildren: RootRouteChildren = {
   LoanAgainstPropertyHyderabadRoute: LoanAgainstPropertyHyderabadRoute,
   LoginRoute: LoginRoute,
   McpRoute: McpRoute,
+  McpDevRoute: McpDevRoute,
   PartnersRoute: PartnersRoute,
   PrivacyRoute: PrivacyRoute,
   ServicesRoute: ServicesRoute,
