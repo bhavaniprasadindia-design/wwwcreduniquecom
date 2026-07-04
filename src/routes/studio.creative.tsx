@@ -398,6 +398,65 @@ function CreativeStudioPage() {
     })();
   }, []);
 
+  // Ground the Creative Brief in the Trend Report behind the open package.
+  // Reads the package's trend_report_id back, fetches the report, and seeds
+  // the brief ONLY when the box is empty — user typing is never overwritten.
+  useEffect(() => {
+    if (!activePostId) {
+      setGroundedReport(null);
+      return;
+    }
+    const post = posts.find((p) => p.id === activePostId);
+    if (!post || !post.trend_report_id) {
+      setGroundedReport(null);
+      return;
+    }
+    let cancelled = false;
+    void (async () => {
+      const { data, error } = await supabase
+        .from("studio_trend_reports")
+        .select("title, report")
+        .eq("id", post.trend_report_id!)
+        .maybeSingle();
+      if (cancelled || error || !data) {
+        if (!cancelled) setGroundedReport(null);
+        return;
+      }
+      setGroundedReport({ title: data.title });
+      // Seed only once per package, and only when the brief is still empty.
+      if (seededPostRef.current === activePostId) return;
+      seededPostRef.current = activePostId;
+      const rep = (data.report ?? {}) as {
+        summary?: string;
+        target_audience?: string[];
+        seo_keywords?: string[];
+        cta_recommendations?: string[];
+      };
+      const audience = (rep.target_audience ?? []).slice(0, 2).join("; ");
+      const keyMessage =
+        (rep.summary ?? "").split(/(?<=[.!?])\s/)[0]?.slice(0, 200) ?? "";
+      const seoKeywords = (rep.seo_keywords ?? []).slice(0, 5).join(", ");
+      const cta = (rep.cta_recommendations ?? [])[0] ?? "";
+      const seeded = [
+        `Objective: ${post.title}`,
+        audience ? `Audience: ${audience}` : "",
+        keyMessage ? `Key message: ${keyMessage}` : "",
+        "Tone: Advisory-first, trustworthy, plain-spoken",
+        seoKeywords ? `SEO keywords: ${seoKeywords}` : "",
+        cta ? `CTA: ${cta}` : "",
+      ]
+        .filter(Boolean)
+        .join("\n");
+      // Non-destructive: only fill when empty (guarded again inside setState).
+      setBrief((prev) => (prev.trim() === "" ? seeded : prev));
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [activePostId, posts]);
+
+
+
   const platformState = (formatValue: string): PlatformConnState => {
     const p = FORMAT_TO_PLATFORM[formatValue];
     if (p === null || p === undefined) return "manual";
