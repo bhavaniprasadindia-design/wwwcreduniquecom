@@ -191,6 +191,10 @@ export function LpLeadForm({
     })();
   }
 
+  const waHref = waNumber
+    ? `https://wa.me/${waNumber}?text=${encodeURIComponent(waMessage)}`
+    : waLink(waMessage);
+
   if (submitted) {
     return (
       <div className="rounded-2xl border border-border bg-card p-8 shadow-xl">
@@ -200,7 +204,7 @@ export function LpLeadForm({
           An advisor will contact you shortly during working hours. For an immediate response,
           message us on WhatsApp.
         </p>
-        <a href={waLink(waMessage)} target="_blank" rel="noreferrer" className="mt-6 inline-block">
+        <a href={waHref} target="_blank" rel="noreferrer" className="mt-6 inline-block">
           <Button className="bg-[var(--whatsapp)] text-[var(--whatsapp-foreground)] hover:bg-[var(--whatsapp)]/90">
             <MessageCircle /> Message on WhatsApp
           </Button>
