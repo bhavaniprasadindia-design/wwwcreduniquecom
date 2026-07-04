@@ -2,14 +2,17 @@
  * One-click publishing package generator (server-only).
  *
  * When a creative is generated the studio also produces EVERYTHING needed to
- * publish it in one click: title, caption, platform-specific hashtags, SEO
- * keywords, alt text, CTA, a suggested publish time, plus YouTube thumbnail and
- * Pinterest pin copy.
+ * publish it in one click: title, per-platform captions, platform-specific
+ * hashtags, SEO keywords, alt text, CTA, a suggested publish time, plus YouTube
+ * thumbnail and Pinterest pin copy.
  *
- * This is ONE cheap text call (no image) — consistent with the "one AI IMAGE
- * per creative" rule, which caps IMAGE generations, not copywriting. On any AI
- * failure we fall back to a safe, brand-derived package so generation never
- * hard-fails.
+ * Captions are generated PER PLATFORM (same pattern as hashtags) in ONE cheap
+ * text call — a Facebook caption reads differently from a LinkedIn or Instagram
+ * caption (tone, length, platform-native style), and each already builds in the
+ * correct website-link behaviour and a light, rotating cross-platform "follow
+ * us" mention. This caps IMAGE generations (one AI IMAGE per creative), not
+ * copywriting. On any AI failure we fall back to a safe, brand-derived package
+ * so generation never hard-fails.
  */
 
 import { aiChatJson, logStudioFailure } from "../ai-gateway.server";
@@ -26,6 +29,12 @@ import {
   cleanHashtag,
   type PublishingPackage,
 } from "./formats";
+import {
+  CAPTION_PLATFORMS,
+  CAPTION_PLATFORM_KEYS,
+  accountPrefixForCaptionKey,
+  type CaptionPlatform,
+} from "./handles";
 import { objectiveByValue, type BusinessObjective } from "./objectives";
 
 const PKG_MODEL = "google/gemini-3-flash-preview";
@@ -44,12 +53,24 @@ export interface PackageContext {
   cta?: string;
   /** Business objective value — adapts caption, hashtags, CTA and SEO. */
   objective?: string;
+  /** Creative-concept label (e.g. "Premium Corporate") — varies copy by concept. */
+  conceptLabel?: string;
+  /** Brand website (e.g. "www.credunique.com") for clickable-link CTAs. */
+  website?: string;
+  /** Brand social handles (social_links) for cross-platform follow mentions. */
+  social?: Record<string, string>;
 }
 
 
 function clampStr(text: unknown, max: number, fallback: string): string {
   if (typeof text !== "string" || !text.trim()) return fallback;
   return text.trim().replace(/\s+/g, " ").slice(0, max);
+}
+
+/** Like clampStr but preserves intentional line breaks (for captions). */
+function clampMultiline(text: unknown, max: number, fallback: string): string {
+  if (typeof text !== "string" || !text.trim()) return fallback;
+  return text.trim().replace(/[ \t]+/g, " ").slice(0, max);
 }
 
 function asStringArray(v: unknown): string[] {
@@ -79,6 +100,81 @@ function objectiveHashtagPool(objective: BusinessObjective): string[] {
   );
 }
 
+/* ------------------------------------------------------------------ *
+ * Per-platform caption helpers (website link + cross-platform mention)
+ * ------------------------------------------------------------------ */
+
+/** Bare website display, e.g. "www.credunique.com" → "credunique.com". */
+function websiteDisplay(website?: string): string {
+  const w = (website || "www.credunique.com")
+    .replace(/^https?:\/\//i, "")
+    .replace(/\/+$/, "")
+    .trim();
+  return w.replace(/^www\./i, "") || "credunique.com";
+}
+
+/** Resolve a clean cross-platform handle from social_links for a caption key. */
+function mentionHandle(
+  social: Record<string, string> | undefined,
+  captionKey: string,
+): string {
+  const prefix = accountPrefixForCaptionKey(captionKey);
+  const raw = (social?.[`${prefix}_business`] || social?.[prefix] || "").trim();
+  if (!raw) return "";
+  const clean = raw.replace(/^https?:\/\//i, "").replace(/^@/, "");
+  const segs = clean.split("/").filter(Boolean);
+  return segs.length ? segs[segs.length - 1] : clean;
+}
+
+/** Platform-native tone guidance for the caption prompt. */
+const CAPTION_STYLE: Record<string, string> = {
+  facebook_post:
+    "Friendly, approachable middle-ground tone. 2–4 short sentences.",
+  instagram_post:
+    "Casual, warm and a little more personality. Short punchy sentences, line breaks welcome, tasteful.",
+  linkedin_post:
+    "Professional, insight-led and slightly longer-form (3–5 sentences). Thought-leadership register.",
+  twitter:
+    "Short, tight and punchy — respect X brevity, keep the whole caption well under 280 characters including any link.",
+};
+
+function styleFor(key: string): string {
+  return (
+    CAPTION_STYLE[key] ||
+    "Clear, on-brand and concise, tailored to this platform's native style."
+  );
+}
+
+/** The rotating cross-platform mention target for platform index i. */
+function mentionTargetFor(i: number): CaptionPlatform {
+  const list = CAPTION_PLATFORMS;
+  return list[(i + 1) % list.length];
+}
+
+/** Build a safe, brand-derived per-platform caption used as a fallback. */
+function fallbackCaptionFor(
+  p: CaptionPlatform,
+  i: number,
+  ctx: PackageContext,
+  base: string,
+  cta: string,
+): string {
+  const site = websiteDisplay(ctx.website);
+  const linkLine =
+    p.link === "url"
+      ? `Visit ${site} to check your eligibility.`
+      : `Link in bio to check your eligibility.`;
+  const target = mentionTargetFor(i);
+  const handle = mentionHandle(ctx.social, target.key);
+  const mentionLine = handle
+    ? `Follow us on ${target.label} (${handle}) for more.`
+    : `Follow CredUnique on ${target.label} for more.`;
+  return [base, cta, linkLine, mentionLine]
+    .map((s) => (s ?? "").trim())
+    .filter(Boolean)
+    .join("\n\n");
+}
+
 /** Safe, brand-derived package used if the model fails or returns junk. */
 function fallbackPackage(
   profile: BrandProfile,
@@ -91,19 +187,27 @@ function fallbackPackage(
     ...(profile.cta_library?.length ? profile.cta_library : CTA_LIBRARY),
   ].filter((v, i, a) => a.indexOf(v) === i);
   const topic = ctx.loanTopic || ctx.creativeTypeLabel || objective.label;
+  const conceptBit = ctx.conceptLabel ? ` — ${ctx.conceptLabel}` : "";
   const title = clampStr(ctx.headline || ctx.brief, 80, `CredUnique — ${topic}`);
-  const caption = clampStr(
+  const base = clampStr(
     ctx.support || ctx.brief,
-    280,
-    `Strategic loan guidance, business banking solutions and financial advisory for Indian businesses. ${ctaLib[0]}.`,
+    240,
+    `Strategic loan guidance, business banking solutions and financial advisory for Indian businesses${conceptBit}.`,
   );
+  const cta = ctx.cta || ctaLib[0];
+
+  const captions: Record<string, string> = {};
+  CAPTION_PLATFORMS.forEach((p, i) => {
+    captions[p.key] = fallbackCaptionFor(p, i, ctx, base, cta);
+  });
+
   const hashtags: Record<string, string[]> = {};
   for (const p of hashtagPlatformsFor(ctx.platforms)) {
     hashtags[p] = capHashtags(pool, p);
   }
   return {
     title,
-    caption,
+    captions,
     hashtags,
     seo_keywords: objective.seoKeywords,
     alt_text: clampStr(
@@ -111,18 +215,19 @@ function fallbackPackage(
       120,
       `CredUnique branded creative about ${topic}`,
     ),
-    cta: ctx.cta || ctaLib[0],
+    cta,
     suggested_publish_time: "Tue–Thu, 11:00 AM or 7:00 PM IST",
     youtube_thumbnail_title: clampStr(ctx.headline || topic, 40, "CredUnique Guidance"),
     pinterest_title: clampStr(ctx.headline || `CredUnique — ${topic}`, 100, "CredUnique Financial Guidance"),
-    pinterest_description: caption,
+    pinterest_description: base,
   };
 }
 
 
 /**
- * Generate the full publishing package. Hashtags are always constrained to the
- * approved brand pool and capped per platform via {@link capHashtags}.
+ * Generate the full publishing package. Captions AND hashtags are produced per
+ * platform in a single call; hashtags are always constrained to the approved
+ * brand pool and capped per platform via {@link capHashtags}.
  */
 export async function generatePublishingPackage(
   profile: BrandProfile,
@@ -146,20 +251,39 @@ export async function generatePublishingPackage(
     })
     .join("\n");
 
+  const site = websiteDisplay(ctx.website);
+  // Per-platform caption instructions (tone + link behaviour + rotating mention).
+  const captionRules = CAPTION_PLATFORMS.map((p, i) => {
+    const target = mentionTargetFor(i);
+    const handle = mentionHandle(ctx.social, target.key);
+    const linkRule =
+      p.link === "url"
+        ? `Include the clickable website URL ${site} with a natural CTA (e.g. "Visit ${site} to check your eligibility"). ${site} auto-hyperlinks here.`
+        : `Do NOT paste any URL (Instagram caption links are not clickable). Use "Link in bio" as the CTA instead.`;
+    const mentionRule = `Add exactly ONE short, light line inviting the reader to follow CredUnique on ${target.label}${
+      handle ? ` (${handle})` : ""
+    } — gentle cross-discovery, not a list.`;
+    return `- "${p.key}" (${p.label}): ${styleFor(p.key)} ${linkRule} ${mentionRule}`;
+  }).join("\n");
+  const captionKeysJson = CAPTION_PLATFORM_KEYS.map((k) => `"${k}"`).join(", ");
+
   const system = [
     "You are a senior social-media marketing strategist for CredUnique, a premium India-first financial advisory brand (Strategic Loan Guidance, Business Banking Solutions & Financial Advisory). CredUnique is NOT a lender.",
     "Produce a COMPLETE publishing package for ONE marketing creative. Calm, confident, advisory — never pushy or hypey.",
     "Return STRICT JSON only with this exact shape:",
-    '{"title": string, "caption": string, "hashtags": { "<platform>": string[] }, "seo_keywords": string[], "alt_text": string, "cta": string, "suggested_publish_time": string, "youtube_thumbnail_title": string, "pinterest_title": string, "pinterest_description": string}',
+    '{"title": string, "captions": { "<platform>": string }, "hashtags": { "<platform>": string[] }, "seo_keywords": string[], "alt_text": string, "cta": string, "suggested_publish_time": string, "youtube_thumbnail_title": string, "pinterest_title": string, "pinterest_description": string}',
+    `CAPTIONS — write a GENUINELY DISTINCT, platform-native caption for EACH of these keys: ${captionKeysJson}. They must NOT be the same text reworded slightly; vary tone, length and style per platform per the rules below:`,
+    captionRules,
+    "Every caption must be specific to the creative's concept and topic (below), value-first with a soft CTA, and compliant. No emojis in excess; tasteful only.",
     "HASHTAG RULES — generate a dedicated set PER platform, respecting these counts:",
     rulesText,
-    `Always include ${BRAND_HASHTAG} in every non-empty set.`,
+    `Always include ${BRAND_HASHTAG} in every non-empty hashtag set.`,
     `CAMPAIGN OBJECTIVE: ${objective.label}. ${objective.copyAngle}`,
     `Choose ONLY relevant hashtags from or closely aligned to this approved pool: ${pool.join(" ")}.`,
     "Mix broad industry + niche service + (when applicable) local/India hashtags. NO spam, NO random trending tags, NO duplicates, NO misleading tags.",
     "Field rules:",
     "- title: MAX ~80 chars, benefit-led, no ending period.",
-    "- caption: 2–4 short sentences, MAX ~300 chars, value-first with a soft CTA.",
+    "- each caption: MAX ~600 chars (X far shorter). Line breaks allowed inside the string.",
     "- seo_keywords: 5–8 lowercase search phrases.",
     "- alt_text: MAX ~120 chars, factual description of the creative for accessibility/SEO.",
     `- cta: choose the single best option from: ${ctaLib.join(" | ")}.`,
@@ -172,13 +296,14 @@ export async function generatePublishingPackage(
 
   const user = [
     `BRIEF: ${ctx.brief}`,
+    ctx.conceptLabel ? `CREATIVE CONCEPT: ${ctx.conceptLabel}` : "",
     ctx.headline ? `HEADLINE ON IMAGE: ${ctx.headline}` : "",
     ctx.support ? `SUPPORT LINE ON IMAGE: ${ctx.support}` : "",
     ctx.creativeTypeLabel ? `CREATIVE TYPE: ${ctx.creativeTypeLabel}` : "",
     ctx.loanTopic ? `TOPIC / SERVICE: ${ctx.loanTopic}` : "",
     ctx.audience ? `AUDIENCE: ${ctx.audience}` : "",
     ctx.offer ? `OFFER: ${ctx.offer}` : "",
-    `TARGET PLATFORMS: ${platforms.join(", ")}`,
+    `WEBSITE: ${site}`,
   ]
     .filter(Boolean)
     .join("\n");
@@ -193,6 +318,15 @@ export async function generatePublishingPackage(
       operation: "publishingPackage",
       timeoutMs: PKG_TIMEOUT_MS,
     })) as Record<string, unknown>;
+
+    // Captions: keep only known platform keys, backfill any missing from fallback.
+    const rawCaptions = (raw.captions && typeof raw.captions === "object"
+      ? (raw.captions as Record<string, unknown>)
+      : {}) as Record<string, unknown>;
+    const captions: Record<string, string> = {};
+    CAPTION_PLATFORM_KEYS.forEach((key) => {
+      captions[key] = clampMultiline(rawCaptions[key], 600, fallback.captions[key]);
+    });
 
     // Rebuild hashtags safely: only approved-style tags, brand tag first, capped.
     const rawHashtags = (raw.hashtags && typeof raw.hashtags === "object"
@@ -214,7 +348,7 @@ export async function generatePublishingPackage(
 
     return {
       title: clampStr(raw.title, 80, fallback.title),
-      caption: clampStr(raw.caption, 300, fallback.caption),
+      captions,
       hashtags,
       seo_keywords: seo.length ? seo : fallback.seo_keywords,
       alt_text: clampStr(raw.alt_text, 120, fallback.alt_text),
@@ -243,7 +377,7 @@ export async function generatePublishingPackage(
 }
 
 /* ------------------------------------------------------------------ *
- * Founder personal-voice caption
+ * Founder personal-voice captions (per platform)
  * ------------------------------------------------------------------ */
 
 const PERSONAL_MODEL = "google/gemini-3-flash-preview";
@@ -252,49 +386,82 @@ const PERSONAL_TIMEOUT_MS = 30_000;
 /** Founder name used for the first-person personal-voice caption. */
 const FOUNDER_NAME = "Bhavani Prasad";
 
-/** Safe, brand-derived personal caption used if the model fails or returns junk. */
-function fallbackPersonalCaption(ctx: PackageContext): string {
+/** Safe, brand-derived per-platform personal captions if the model fails. */
+function fallbackPersonalCaptions(ctx: PackageContext): Record<string, string> {
   const topic = ctx.loanTopic || ctx.creativeTypeLabel || "business finance";
-  return [
-    `Over the years, I've sat across the table from so many business owners who felt stuck — not because their business wasn't good, but because the funding side felt confusing and overwhelming.`,
-    `What I've learned is that the right guidance at the right time changes everything. Clear steps, honest advice, and someone who actually understands ${topic}.`,
-    `That's exactly why we built CredUnique — to guide, not to pressure. If you're thinking about your next step, I'm always happy to help.`,
-  ].join("\n\n");
+  const site = websiteDisplay(ctx.website);
+  const story = `Over the years, I've sat across the table from so many business owners who felt stuck — not because their business wasn't good, but because the funding side felt confusing and overwhelming. What I've learned is that the right guidance at the right time changes everything, especially around ${topic}. That's exactly why we built CredUnique — to guide, not to pressure.`;
+  const out: Record<string, string> = {};
+  CAPTION_PLATFORMS.forEach((p, i) => {
+    const linkLine =
+      p.link === "url"
+        ? `If it helps, you can check your eligibility at ${site}.`
+        : `If it helps, the link is in my bio.`;
+    const target = mentionTargetFor(i);
+    const handle = mentionHandle(ctx.social, target.key);
+    const mentionLine = handle
+      ? `I also share more on ${target.label} (${handle}) if you'd like to follow along.`
+      : `I also share more on ${target.label} if you'd like to follow along.`;
+    out[p.key] = [story, linkLine, mentionLine]
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .join("\n\n");
+  });
+  return out;
 }
 
 /**
- * Generate a first-person, founder personal-voice caption written as if from
- * {@link FOUNDER_NAME}: a short personal story / observation / reflection tied
- * to the concept, warm and human, mentioning CredUnique naturally near the END
- * rather than opening with a pitch. This is a separate cheap text call (no
- * image) that runs alongside the business publishing package. On any AI failure
- * we fall back to a safe brand-derived caption so generation never hard-fails.
+ * Generate first-person, founder personal-voice captions PER PLATFORM (a
+ * separate cheap text call, no image), written as if from {@link FOUNDER_NAME}.
+ * Each is a short personal story/observation tied to the concept, tailored to
+ * the platform's norms — Facebook/LinkedIn/Instagram/X do NOT read identically.
+ * Website-link behaviour and a light, rotating cross-platform mention are built
+ * in. On any AI failure we fall back to safe brand-derived captions.
  */
 export async function generatePersonalCaption(
   profile: BrandProfile,
   ctx: PackageContext,
-): Promise<string> {
-  const fallback = fallbackPersonalCaption(ctx);
+): Promise<Record<string, string>> {
+  const fallback = fallbackPersonalCaptions(ctx);
   const apiKey = process.env.LOVABLE_API_KEY;
   if (!apiKey) return fallback;
 
   const topic = ctx.loanTopic || ctx.creativeTypeLabel || "business finance";
+  const site = websiteDisplay(ctx.website);
+  const captionRules = CAPTION_PLATFORMS.map((p, i) => {
+    const target = mentionTargetFor(i);
+    const handle = mentionHandle(ctx.social, target.key);
+    const linkRule =
+      p.link === "url"
+        ? `You may include ${site} once with a soft invitation (e.g. "check your eligibility at ${site}").`
+        : `Do NOT paste any URL — say "link in my bio" instead.`;
+    const mentionRule = `Add ONE light line inviting people to follow along on ${target.label}${
+      handle ? ` (${handle})` : ""
+    }.`;
+    return `- "${p.key}" (${p.label}): ${styleFor(p.key)} First-person founder voice. ${linkRule} ${mentionRule}`;
+  }).join("\n");
+  const captionKeysJson = CAPTION_PLATFORM_KEYS.map((k) => `"${k}"`).join(", ");
+
   const system = [
     `You write in the FIRST-PERSON voice of ${FOUNDER_NAME}, the founder of CredUnique — an India-first financial advisory brand (Strategic Loan Guidance, Business Banking Solutions & Financial Advisory). CredUnique is NOT a lender.`,
-    "Write ONE personal-voice social caption as if the founder is speaking directly and warmly to their own network — a short personal story, observation or reflection tied to the topic.",
+    "Write personal-voice social captions as if the founder is speaking directly and warmly to their own network — a short personal story, observation or reflection tied to the topic.",
     "STYLE: first-person ('I', 'we'), warm, human, humble and conversational — NOT corporate, NOT a sales pitch, NO hype.",
     "STRUCTURE: open with the personal story/observation. Mention CredUnique NATURALLY only near the END, as a soft, low-key invitation — never open with a pitch.",
-    "LENGTH: 3–5 short sentences / small paragraphs, roughly 400–700 characters. No headings, no bullet points, no emojis.",
+    `Write a GENUINELY DISTINCT caption for EACH of these platform keys: ${captionKeysJson}. They must differ per platform (tone/length/style), not one paragraph copy-pasted everywhere:`,
+    captionRules,
+    "LENGTH: roughly 3–5 short sentences / small paragraphs each (X shorter). No headings, no bullet points.",
     "COMPLIANCE: never imply guaranteed loans, guaranteed approval or guaranteed outcomes. Position as guidance, clarity and support.",
-    'Return STRICT JSON only: {"caption": string}. The caption is plain text (line breaks allowed inside the string).',
+    'Return STRICT JSON only: {"captions": { "<platform>": string }}. Each caption is plain text (line breaks allowed inside the string).',
   ].join("\n");
 
   const user = [
     `TOPIC / CONCEPT: ${topic}`,
+    ctx.conceptLabel ? `CREATIVE CONCEPT: ${ctx.conceptLabel}` : "",
     ctx.brief ? `CAMPAIGN BRIEF: ${ctx.brief}` : "",
     ctx.headline ? `RELATED HEADLINE: ${ctx.headline}` : "",
     ctx.audience ? `AUDIENCE: ${ctx.audience}` : "",
     profile.brand_voice ? `BRAND VOICE (adapt to a personal register): ${profile.brand_voice}` : "",
+    `WEBSITE: ${site}`,
   ]
     .filter(Boolean)
     .join("\n");
@@ -309,8 +476,14 @@ export async function generatePersonalCaption(
       operation: "personalCaption",
       timeoutMs: PERSONAL_TIMEOUT_MS,
     })) as Record<string, unknown>;
-    const caption = typeof raw.caption === "string" ? raw.caption.trim() : "";
-    return caption.length >= 40 ? caption.slice(0, 1200) : fallback;
+    const rawCaptions = (raw.captions && typeof raw.captions === "object"
+      ? (raw.captions as Record<string, unknown>)
+      : {}) as Record<string, unknown>;
+    const out: Record<string, string> = {};
+    CAPTION_PLATFORM_KEYS.forEach((key) => {
+      out[key] = clampMultiline(rawCaptions[key], 1200, fallback[key]);
+    });
+    return out;
   } catch (e) {
     logStudioFailure("creative", "personalCaption", e);
     return fallback;
