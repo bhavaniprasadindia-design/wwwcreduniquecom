@@ -24,6 +24,7 @@ import { Route as CreditResolutionFundingReadinessRouteImport } from './routes/c
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as BusinessLoanConsultantHyderabadRouteImport } from './routes/business-loan-consultant-hyderabad'
 import { Route as BusinessBankingSolutionsRouteImport } from './routes/business-banking-solutions'
+import { Route as BalanceTransferTopupRouteImport } from './routes/balance-transfer-topup'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as StudioIndexRouteImport } from './routes/studio.index'
@@ -137,6 +138,11 @@ const BusinessBankingSolutionsRoute =
     path: '/business-banking-solutions',
     getParentRoute: () => rootRouteImport,
   } as any)
+const BalanceTransferTopupRoute = BalanceTransferTopupRouteImport.update({
+  id: '/balance-transfer-topup',
+  path: '/balance-transfer-topup',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AboutRoute = AboutRouteImport.update({
   id: '/about',
   path: '/about',
@@ -307,6 +313,7 @@ const ApiPublicHooksPublishDueRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/balance-transfer-topup': typeof BalanceTransferTopupRoute
   '/business-banking-solutions': typeof BusinessBankingSolutionsRoute
   '/business-loan-consultant-hyderabad': typeof BusinessLoanConsultantHyderabadRoute
   '/contact': typeof ContactRoute
@@ -356,6 +363,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/balance-transfer-topup': typeof BalanceTransferTopupRoute
   '/business-banking-solutions': typeof BusinessBankingSolutionsRoute
   '/business-loan-consultant-hyderabad': typeof BusinessLoanConsultantHyderabadRoute
   '/contact': typeof ContactRoute
@@ -405,6 +413,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/balance-transfer-topup': typeof BalanceTransferTopupRoute
   '/business-banking-solutions': typeof BusinessBankingSolutionsRoute
   '/business-loan-consultant-hyderabad': typeof BusinessLoanConsultantHyderabadRoute
   '/contact': typeof ContactRoute
@@ -456,6 +465,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/about'
+    | '/balance-transfer-topup'
     | '/business-banking-solutions'
     | '/business-loan-consultant-hyderabad'
     | '/contact'
@@ -505,6 +515,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/about'
+    | '/balance-transfer-topup'
     | '/business-banking-solutions'
     | '/business-loan-consultant-hyderabad'
     | '/contact'
@@ -553,6 +564,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/about'
+    | '/balance-transfer-topup'
     | '/business-banking-solutions'
     | '/business-loan-consultant-hyderabad'
     | '/contact'
@@ -603,6 +615,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AboutRoute: typeof AboutRoute
+  BalanceTransferTopupRoute: typeof BalanceTransferTopupRoute
   BusinessBankingSolutionsRoute: typeof BusinessBankingSolutionsRoute
   BusinessLoanConsultantHyderabadRoute: typeof BusinessLoanConsultantHyderabadRoute
   ContactRoute: typeof ContactRoute
@@ -739,6 +752,13 @@ declare module '@tanstack/react-router' {
       path: '/business-banking-solutions'
       fullPath: '/business-banking-solutions'
       preLoaderRoute: typeof BusinessBankingSolutionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/balance-transfer-topup': {
+      id: '/balance-transfer-topup'
+      path: '/balance-transfer-topup'
+      fullPath: '/balance-transfer-topup'
+      preLoaderRoute: typeof BalanceTransferTopupRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/about': {
@@ -1012,6 +1032,7 @@ const StudioRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
+  BalanceTransferTopupRoute: BalanceTransferTopupRoute,
   BusinessBankingSolutionsRoute: BusinessBankingSolutionsRoute,
   BusinessLoanConsultantHyderabadRoute: BusinessLoanConsultantHyderabadRoute,
   ContactRoute: ContactRoute,
@@ -1045,13 +1066,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}

@@ -39,6 +39,12 @@ interface LpLeadFormProps {
   waMessage: string;
   /** Friendly name stored on the tracking events. */
   offerName: string;
+  /**
+   * Optional override for the WhatsApp number used on the success screen.
+   * International format without "+", e.g. "919949462001". Defaults to the
+   * shared CredUnique number via waLink().
+   */
+  waNumber?: string;
 }
 
 /**
@@ -53,6 +59,7 @@ export function LpLeadForm({
   ctaLabel,
   waMessage,
   offerName,
+  waNumber,
 }: LpLeadFormProps) {
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -184,6 +191,10 @@ export function LpLeadForm({
     })();
   }
 
+  const waHref = waNumber
+    ? `https://wa.me/${waNumber}?text=${encodeURIComponent(waMessage)}`
+    : waLink(waMessage);
+
   if (submitted) {
     return (
       <div className="rounded-2xl border border-border bg-card p-8 shadow-xl">
@@ -193,7 +204,7 @@ export function LpLeadForm({
           An advisor will contact you shortly during working hours. For an immediate response,
           message us on WhatsApp.
         </p>
-        <a href={waLink(waMessage)} target="_blank" rel="noreferrer" className="mt-6 inline-block">
+        <a href={waHref} target="_blank" rel="noreferrer" className="mt-6 inline-block">
           <Button className="bg-[var(--whatsapp)] text-[var(--whatsapp-foreground)] hover:bg-[var(--whatsapp)]/90">
             <MessageCircle /> Message on WhatsApp
           </Button>

@@ -1,4 +1,6 @@
-const steps = [
+export type ProcessStep = { n: string; t: string; d: string };
+
+const defaultSteps: ProcessStep[] = [
   { n: "01", t: "Consultation", d: "We listen first — purpose, amount and timelines." },
   { n: "02", t: "Profile Evaluation", d: "Eligibility, income and credit profile assessment." },
   { n: "03", t: "Documentation", d: "Clear checklist and review before submission." },
@@ -6,17 +8,27 @@ const steps = [
   { n: "05", t: "Processing Support", d: "Ongoing support until disbursal and beyond." },
 ];
 
-export function Process() {
+export function Process({
+  steps = defaultSteps,
+  eyebrow = "How it works",
+  title = "A structured, five-step process",
+  subtitle = "Operationally mature. Transparent at every step.",
+}: {
+  steps?: ProcessStep[];
+  eyebrow?: string;
+  title?: string;
+  subtitle?: string;
+}) {
   return (
     <section className="border-b border-border bg-[var(--surface)] py-20 sm:py-24">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="max-w-2xl">
-          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-accent">How it works</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-accent">{eyebrow}</p>
           <h2 className="mt-3 text-3xl font-bold tracking-tight text-primary sm:text-[2.4rem]">
-            A structured, five-step process
+            {title}
           </h2>
           <p className="mt-4 text-muted-foreground">
-            Operationally mature. Transparent at every step.
+            {subtitle}
           </p>
         </div>
 
