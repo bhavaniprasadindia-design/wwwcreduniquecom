@@ -12,7 +12,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import { X, Send, Loader2, RotateCcw } from "lucide-react";
 import { getChatSessionId, resetChatSession, type ChatMessage } from "@/lib/chat/session";
-import { generateEventId, trackLead } from "@/lib/meta-pixel";
+import { trackLead } from "@/lib/meta-pixel";
 import { trackGenerateLead, trackAdsConversion } from "@/lib/ga4";
 import { cn } from "@/lib/utils";
 
@@ -22,47 +22,8 @@ interface AdvisorChatProps {
   userId?: string | null;
 }
 
-
-// Hidden machine-readable lead block Meera appends once she has all four
-// fields, e.g. <<LEAD>>{"name":"..","phone":"..","email":"..","requirement":".."}<<END>>
-const LEAD_BLOCK_RE = /<<LEAD>>\s*([\s\S]*?)\s*<<END>>/;
-const LEAD_SAVED_KEY = "cu_advisor_lead_saved";
 const TEASER_SEEN_KEY = "cu_advisor_teaser_seen";
 
-interface ParsedLead {
-  name: string;
-  phone: string;
-  email: string;
-  requirement: string;
-}
-
-/** Strip the hidden lead block (complete or still streaming) from displayed text. */
-function stripLeadBlock(text: string): string {
-  return text
-    .replace(LEAD_BLOCK_RE, "")
-    .replace(/<<LEAD>>[\s\S]*$/, "")
-    .trimEnd();
-}
-
-/** Parse a complete lead block into fields, or null if absent/invalid. */
-function parseLeadBlock(text: string): ParsedLead | null {
-  const match = text.match(LEAD_BLOCK_RE);
-  if (!match) return null;
-  try {
-    const obj = JSON.parse(match[1]) as Partial<ParsedLead>;
-    if (obj && obj.name && obj.phone && obj.email) {
-      return {
-        name: String(obj.name),
-        phone: String(obj.phone),
-        email: String(obj.email),
-        requirement: obj.requirement ? String(obj.requirement) : "",
-      };
-    }
-  } catch {
-    /* ignore malformed block */
-  }
-  return null;
-}
 
 export function AdvisorChat({ surface = "public", userId = null }: AdvisorChatProps) {
   const [open, setOpen] = useState(false);
@@ -75,20 +36,10 @@ export function AdvisorChat({ surface = "public", userId = null }: AdvisorChatPr
   const sessionRef = useRef<string>("");
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
-  const leadSavedRef = useRef(false);
 
-  // Ensure a session id exists once mounted (client only), and restore the
-  // once-per-session lead guard so we never re-save on a returning visit.
+  // Ensure a session id exists once mounted (client only).
   useEffect(() => {
-    const session = getChatSessionId();
-    sessionRef.current = session;
-    try {
-      if (window.localStorage.getItem(LEAD_SAVED_KEY) === session) {
-        leadSavedRef.current = true;
-      }
-    } catch {
-      /* ignore */
-    }
+    sessionRef.current = getChatSessionId();
   }, []);
 
   // Proactive teaser bubble ~6s after load — public site only, never auto-opens
@@ -115,35 +66,23 @@ export function AdvisorChat({ surface = "public", userId = null }: AdvisorChatPr
     }
   }, []);
 
-  const saveLeadFromReply = useCallback(async (reply: string) => {
-    const lead = parseLeadBlock(reply);
-    if (!lead || leadSavedRef.current) return;
+  // After each reply, ask the server whether the silent note-taker just saved a
+  // lead for this session. It returns true exactly once; fire ad tracking then.
+  const pollLeadStatus = useCallback(async () => {
     const session = sessionRef.current || getChatSessionId();
-    // Optimistically claim the guard so concurrent replies can't double-save.
-    leadSavedRef.current = true;
-    const eventId = generateEventId();
     try {
-      const res = await fetch("/api/chat/lead", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...lead, meta_event_id: eventId }),
-      });
-      const data = (await res.json().catch(() => null)) as { ok?: boolean } | null;
-      if (data?.ok) {
-        try {
-          window.localStorage.setItem(LEAD_SAVED_KEY, session);
-        } catch {
-          /* ignore */
-        }
-        trackLead(eventId, { content_name: "chat_advisor_lead" });
+      const res = await fetch(`/api/chat/lead-status?session=${encodeURIComponent(session)}`);
+      if (!res.ok) return;
+      const data = (await res.json().catch(() => null)) as
+        | { justCaptured?: boolean; eventId?: string }
+        | null;
+      if (data?.justCaptured) {
+        trackLead(data.eventId ?? "", { content_name: "chat_advisor_lead" });
         trackGenerateLead({ method: "chat_advisor" });
         trackAdsConversion("lead", { method: "chat_advisor" });
-      } else {
-        // Validation failed silently server-side — allow a later valid capture.
-        leadSavedRef.current = false;
       }
     } catch {
-      leadSavedRef.current = false;
+      /* ignore — tracking is best-effort and retried next turn */
     }
   }, []);
 
@@ -226,9 +165,9 @@ export function AdvisorChat({ surface = "public", userId = null }: AdvisorChatPr
           scrollToBottom();
         }
 
-        // Once the full reply is in, look for the hidden lead block and, if
-        // present, save it (once per session) — never interrupts the chat.
-        void saveLeadFromReply(acc);
+        // Reply finished — the server-side note-taker may have just saved a
+        // lead; check and fire ad tracking if so (once per session).
+        void pollLeadStatus();
       } catch {
         setMessages((prev) => {
           const next = [...prev];
@@ -243,7 +182,7 @@ export function AdvisorChat({ surface = "public", userId = null }: AdvisorChatPr
         scrollToBottom();
       }
     },
-    [streaming, surface, userId, scrollToBottom, saveLeadFromReply],
+    [streaming, surface, userId, scrollToBottom, pollLeadStatus],
   );
 
   const startNew = useCallback(() => {
@@ -344,7 +283,7 @@ export function AdvisorChat({ surface = "public", userId = null }: AdvisorChatPr
                   <div className="max-w-[90%] text-sm text-foreground">
                     {m.content ? (
                       <div className="prose prose-sm max-w-none prose-p:my-1.5 prose-ul:my-1.5 prose-li:my-0.5 prose-headings:my-2 prose-a:text-primary">
-                        <ReactMarkdown>{stripLeadBlock(m.content)}</ReactMarkdown>
+                        <ReactMarkdown>{m.content}</ReactMarkdown>
                       </div>
                     ) : (
                       <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
