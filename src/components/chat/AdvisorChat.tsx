@@ -259,17 +259,38 @@ export function AdvisorChat({ surface = "public", userId = null }: AdvisorChatPr
 
   return (
     <>
-      {/* Launcher */}
+      {/* Launcher + proactive teaser */}
       {!open && (
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          aria-label="Chat with the CredUnique Advisor"
-          className="fixed bottom-4 left-4 z-50 flex items-center gap-2 rounded-full bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground shadow-2xl shadow-black/25 ring-1 ring-black/5 transition-transform hover:-translate-y-0.5 active:translate-y-0 sm:bottom-6 sm:left-6"
-        >
-          <MessageSquareText className="h-5 w-5" />
-          <span className="hidden sm:inline">Ask our Advisor</span>
-        </button>
+        <div className="fixed bottom-4 left-4 z-50 flex flex-col items-start gap-2 sm:bottom-6 sm:left-6">
+          {showTeaser && (
+            <div className="relative max-w-[240px] rounded-2xl rounded-bl-sm border border-border bg-background px-3.5 py-2.5 pr-7 text-sm text-foreground shadow-xl shadow-black/20">
+              <button
+                type="button"
+                onClick={dismissTeaser}
+                aria-label="Dismiss"
+                className="absolute right-1.5 top-1.5 rounded p-0.5 text-muted-foreground transition-colors hover:text-foreground"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+              <p className="font-medium">Need help with a loan?</p>
+              <p className="text-muted-foreground">Ask me anything — I'm Meera.</p>
+            </div>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(true);
+              dismissTeaser();
+            }}
+            aria-label="Chat with Meera, the CredUnique Advisor"
+            className="flex items-center gap-2 rounded-full bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground shadow-2xl shadow-black/25 ring-1 ring-black/5 transition-transform hover:-translate-y-0.5 active:translate-y-0"
+          >
+            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary-foreground/15 text-xs font-bold ring-2 ring-[hsl(var(--accent))]">
+              M
+            </span>
+            <span className="hidden sm:inline">Ask Meera</span>
+          </button>
+        </div>
       )}
 
       {/* Panel */}
