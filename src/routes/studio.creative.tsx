@@ -97,6 +97,10 @@ import {
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
 import { buildBatchXlsx } from "@/lib/studio/creative/xlsx";
+import {
+  readPostedDates,
+  buildMonthlyActivityCalendar,
+} from "@/lib/studio/creative/calendar-xlsx";
 import type { BrandProfile } from "@/lib/studio/brand";
 
 export const Route = createFileRoute("/studio/creative")({
