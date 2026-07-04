@@ -124,6 +124,8 @@ export function AdvisorChat({ surface = "public", userId = null }: AdvisorChatPr
       const trimmed = text.trim();
       if (!trimmed || streaming) return;
       const session = sessionRef.current || getChatSessionId();
+      // Keep this device's session alive so the 48h expiry window rolls forward.
+      touchChatSession();
 
       setInput("");
       setMessages((prev) => [...prev, { role: "user", content: trimmed }, { role: "assistant", content: "" }]);
