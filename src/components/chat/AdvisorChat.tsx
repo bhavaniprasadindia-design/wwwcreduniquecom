@@ -28,16 +28,59 @@ const SUGGESTIONS = [
   "How does the advisory process work?",
 ];
 
+// Hidden machine-readable lead block Meera appends once she has all four
+// fields, e.g. <<LEAD>>{"name":"..","phone":"..","email":"..","requirement":".."}<<END>>
+const LEAD_BLOCK_RE = /<<LEAD>>\s*([\s\S]*?)\s*<<END>>/;
+const LEAD_SAVED_KEY = "cu_advisor_lead_saved";
+const TEASER_SEEN_KEY = "cu_advisor_teaser_seen";
+
+interface ParsedLead {
+  name: string;
+  phone: string;
+  email: string;
+  requirement: string;
+}
+
+/** Strip the hidden lead block (complete or still streaming) from displayed text. */
+function stripLeadBlock(text: string): string {
+  return text
+    .replace(LEAD_BLOCK_RE, "")
+    .replace(/<<LEAD>>[\s\S]*$/, "")
+    .trimEnd();
+}
+
+/** Parse a complete lead block into fields, or null if absent/invalid. */
+function parseLeadBlock(text: string): ParsedLead | null {
+  const match = text.match(LEAD_BLOCK_RE);
+  if (!match) return null;
+  try {
+    const obj = JSON.parse(match[1]) as Partial<ParsedLead>;
+    if (obj && obj.name && obj.phone && obj.email) {
+      return {
+        name: String(obj.name),
+        phone: String(obj.phone),
+        email: String(obj.email),
+        requirement: obj.requirement ? String(obj.requirement) : "",
+      };
+    }
+  } catch {
+    /* ignore malformed block */
+  }
+  return null;
+}
+
 export function AdvisorChat({ surface = "public", userId = null }: AdvisorChatProps) {
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [streaming, setStreaming] = useState(false);
   const [loadedHistory, setLoadedHistory] = useState(false);
+  const [showTeaser, setShowTeaser] = useState(false);
 
   const sessionRef = useRef<string>("");
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const leadSavedRef = useRef(false);
 
   // Ensure a session id exists once mounted (client only).
   useEffect(() => {
