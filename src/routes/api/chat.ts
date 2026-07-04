@@ -73,6 +73,89 @@ async function saveMessage(
   }
 }
 
+/**
+ * Silent, best-effort lead capture (the "note-taker"). Runs AFTER a reply is
+ * saved. Reads the full transcript, extracts contact details via a separate
+ * low-temperature AI call, validates them with the SAME validators as the
+ * public contact form, de-duplicates per session_id server-side, and — on
+ * success — persists to the same `leads` table + Google Sheet + email flow.
+ *
+ * Every failure is logged and swallowed so the live chat is never affected.
+ * Because nothing is saved on a partial/invalid extraction, it is naturally
+ * re-attempted on the next turn.
+ */
+async function captureLeadFromConversation(
+  sessionId: string,
+  apiKey: string,
+): Promise<void> {
+  try {
+    const history = await loadHistory(sessionId);
+    const extracted = await extractLeadFromHistory(history, apiKey);
+    if (!extracted.name || !extracted.phone || !extracted.email) return;
+
+    // Same validation stack as /api/public/leads.ts — any failure = do nothing.
+    const nameResult = validateFullName(extracted.name);
+    if (!nameResult.ok || !nameResult.normalized) return;
+
+    const phoneResult = validateIndianMobileServer(extracted.phone);
+    if (!phoneResult.ok || !phoneResult.e164) return;
+
+    const emailSyntax = validateEmailSyntax(extracted.email);
+    if (!emailSyntax.ok || !emailSyntax.normalized || !emailSyntax.domain) return;
+
+    const mxResult = await verifyEmailDomainMx(emailSyntax.domain);
+    if (!mxResult.ok) return;
+
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    // Server-side de-dup guard: one chat lead per session.
+    const { data: existing } = await supabaseAdmin
+      .from("leads")
+      .select("id")
+      .eq("session_id", sessionId)
+      .limit(1)
+      .maybeSingle();
+    if (existing) return;
+
+    const metaEventId =
+      typeof crypto !== "undefined" && "randomUUID" in crypto
+        ? crypto.randomUUID()
+        : `evt_${Date.now()}_${Math.random().toString(36).slice(2, 11)}`;
+
+    const { data: lead, error: insertError } = await supabaseAdmin
+      .from("leads")
+      .insert({
+        full_name: nameResult.normalized,
+        contact_number: phoneResult.e164,
+        email_address: emailSyntax.normalized,
+        source_page: "chat_advisor",
+        notes: extracted.requirement?.trim() ? extracted.requirement.trim() : null,
+        session_id: sessionId,
+        meta_event_id: metaEventId,
+      })
+      .select(
+        "id, created_at, full_name, contact_number, email_address, source_page, notes",
+      )
+      .single();
+
+    if (insertError || !lead) {
+      console.error("[chat/lead] insert failed", insertError);
+      return;
+    }
+
+    // Same notification + sheet flow as every other lead. Fire-and-forget.
+    const ackPromise = sendLeadEmails(lead).catch((err) => {
+      console.error("[chat/lead] email dispatch failed", err);
+    });
+    const sheetPromise = appendLeadToSheet(lead).catch((err) => {
+      console.error("[chat/lead] sheet sync failed", err);
+    });
+    await Promise.allSettled([ackPromise, sheetPromise]);
+  } catch (err) {
+    console.error("[chat/lead] capture failed", err);
+  }
+}
+
 export const Route = createFileRoute("/api/chat")({
   server: {
     handlers: {
