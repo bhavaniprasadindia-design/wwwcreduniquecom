@@ -295,7 +295,7 @@ export function AdvisorChat({ surface = "public", userId = null }: AdvisorChatPr
 
       {/* Panel */}
       {open && (
-        <div className="fixed inset-x-3 bottom-3 z-50 flex max-h-[80vh] flex-col overflow-hidden rounded-2xl border border-border bg-background shadow-2xl shadow-black/30 sm:inset-x-auto sm:bottom-6 sm:left-6 sm:h-[560px] sm:w-[380px]">
+        <div className="fixed inset-x-3 bottom-3 z-50 flex max-h-[65vh] flex-col overflow-hidden rounded-2xl border border-border bg-background shadow-2xl shadow-black/30 sm:inset-x-auto sm:bottom-6 sm:left-6 sm:h-[560px] sm:max-h-[80vh] sm:w-[380px]">
           {/* Header */}
           <div className="flex items-center justify-between gap-2 bg-primary px-4 py-3 text-primary-foreground">
             <div className="flex items-center gap-2">
