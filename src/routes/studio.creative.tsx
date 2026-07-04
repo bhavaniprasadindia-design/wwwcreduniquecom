@@ -332,7 +332,7 @@ function CreativeStudioPage() {
   const loadPosts = async () => {
     const { data } = await supabase
       .from("studio_posts")
-      .select("id, title")
+      .select("id, title, trend_report_id")
       .order("created_at", { ascending: false });
     setPosts((data ?? []) as PostOption[]);
   };
