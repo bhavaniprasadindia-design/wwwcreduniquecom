@@ -38,90 +38,22 @@ export interface BrandFonts {
 
 let fontsCache: BrandFonts | null = null;
 
-/** Hard timeout on each font download so a hung storage call fails fast and
- * loudly instead of silently stalling the generation into the legacy path. */
-const FONT_DOWNLOAD_TIMEOUT_MS = 15_000;
-
-/** Distinct failure categories so logs say WHY font loading failed, not just
- * that it did — the difference between "storage is down", "the interop broke"
- * and "a .ttf is corrupt" is the difference between a 2-minute and a 2-hour fix. */
-type FontFailureStage = "download" | "empty" | "interop" | "parse";
-
-class FontLoadError extends Error {
-  stage: FontFailureStage;
-  file: string;
-  constructor(stage: FontFailureStage, file: string, message: string) {
-    super(message);
-    this.name = "FontLoadError";
-    this.stage = stage;
-    this.file = file;
-  }
-}
-
 async function loadFont(file: string): Promise<opentypeNS.Font> {
-  // opentype.parse must be a real function; if the CJS/ESM interop resolves to
-  // the wrong shape, EVERY parse throws and we silently ship legacy AI text.
-  // Surface that as its own category rather than a generic parse failure.
-  if (typeof opentype.parse !== "function") {
-    throw new FontLoadError(
-      "interop",
-      file,
-      "opentype.parse is not a function (module interop resolved to the wrong shape)",
-    );
-  }
-
-  const timeout = new Promise<never>((_, reject) =>
-    setTimeout(
-      () =>
-        reject(
-          new FontLoadError(
-            "download",
-            file,
-            `download timed out after ${FONT_DOWNLOAD_TIMEOUT_MS}ms`,
-          ),
-        ),
-      FONT_DOWNLOAD_TIMEOUT_MS,
-    ),
-  );
-
-  const download = supabaseAdmin.storage
+  const { data, error } = await supabaseAdmin.storage
     .from(STORAGE_BUCKET)
     .download(`${FONT_DIR}/${file}`);
-
-  const { data, error } = await Promise.race([download, timeout]);
   if (error || !data) {
-    throw new FontLoadError(
-      "download",
-      file,
-      `storage download failed: ${error?.message ?? "not found"}`,
-    );
+    throw new Error(`Brand font missing: ${file} (${error?.message ?? "not found"})`);
   }
-
   const buf = new Uint8Array(await data.arrayBuffer());
-  if (buf.byteLength === 0) {
-    throw new FontLoadError("empty", file, "downloaded font file is empty (0 bytes)");
-  }
-
   // opentype.parse needs an ArrayBuffer whose bounds match the file exactly.
   const ab = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) as ArrayBuffer;
-  try {
-    return opentype.parse(ab);
-  } catch (e) {
-    throw new FontLoadError(
-      "parse",
-      file,
-      `opentype failed to parse ${buf.byteLength} bytes: ${(e as Error).message}`,
-    );
-  }
+  return opentype.parse(ab);
 }
 
 /**
  * Load (and cache) the three brand fonts. Returns null on any failure so the
  * caller can fall back to the legacy AI path instead of hard-failing.
- *
- * On failure this logs the exact stage + file so a fallback is diagnosable at a
- * glance (`[fonts] load failed stage=download file=Poppins-Bold.ttf ...`)
- * instead of surfacing only downstream as a run of Director rejections.
  */
 export async function loadBrandFonts(): Promise<BrandFonts | null> {
   if (fontsCache) return fontsCache;
@@ -134,17 +66,7 @@ export async function loadBrandFonts(): Promise<BrandFonts | null> {
     fontsCache = { poppinsBold, poppinsSemi, montMedium };
     return fontsCache;
   } catch (e) {
-    if (e instanceof FontLoadError) {
-      console.error(
-        `[fonts] load failed stage=${e.stage} file=${e.file}: ${e.message} — ` +
-          `hybrid vector-text renderer DISABLED, creatives will use the legacy AI-text path`,
-      );
-    } else {
-      console.error(
-        `[fonts] load failed (unexpected): ${(e as Error).message} — ` +
-          `hybrid vector-text renderer DISABLED, creatives will use the legacy AI-text path`,
-      );
-    }
+    console.error("[fonts] failed to load brand fonts:", (e as Error).message);
     return null;
   }
 }

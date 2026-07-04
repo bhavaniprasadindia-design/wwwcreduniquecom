@@ -415,21 +415,6 @@ export const generateCreative = createServerFn({ method: "POST" })
     const fonts = await loadBrandFonts();
     const useHybrid = fonts !== null;
 
-    // Visibility safeguard: a fallback to the legacy full-AI-text renderer is the
-    // root cause of "raw prompt as headline" / mid-word truncation ("flexibi…")
-    // creatives. It used to be invisible — only showing up downstream as a run of
-    // Director rejections. Log the switch explicitly (loadBrandFonts already
-    // logged the specific stage/file that failed just above) so the pattern is
-    // obvious the moment it happens.
-    if (!useHybrid) {
-      console.error(
-        "[studio:creative] HYBRID DISABLED — falling back to legacy full-AI-text rendering " +
-          `(brand fonts unavailable). creative_type=${data.creative_type} ` +
-          `platform=${data.platform ?? "n/a"} post_id=${data.post_id ?? "n/a"}. ` +
-          "Expect fuzzy/AI-drawn text until the [fonts] load failure above is resolved.",
-      );
-    }
-
     // Resolve platform output targets. Multi-platform generation produces ONE AI
     // photo and renders EVERY selected platform variant from it (zero extra AI
     // cost). Falls back to the single requested platform, else the base aspect.
