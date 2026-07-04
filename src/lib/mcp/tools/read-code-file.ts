@@ -1,6 +1,7 @@
 import { defineTool } from "@lovable.dev/mcp-js";
 import { z } from "zod";
 import { CODE_FILES, CODE_PATHS } from "../code-index";
+import { assertMcpAdmin } from "../admin-guard";
 
 export default defineTool({
   name: "read_code_file",
