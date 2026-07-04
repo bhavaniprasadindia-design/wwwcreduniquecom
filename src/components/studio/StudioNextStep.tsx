@@ -5,6 +5,8 @@ export interface NextStepLink {
   to: string;
   label: string;
   hint?: string;
+  /** Optional search params carried to the destination (e.g. handoff data). */
+  search?: Record<string, unknown>;
 }
 
 /**
