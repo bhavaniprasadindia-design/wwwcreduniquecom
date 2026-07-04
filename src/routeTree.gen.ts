@@ -58,6 +58,7 @@ import { Route as Char91DotmcpChar93ListToolsRouteImport } from './routes/[.mcp]
 import { Route as LovableEmailSuppressionRouteImport } from './routes/lovable/email/suppression'
 import { Route as ApiPublicLeadsRouteImport } from './routes/api/public/leads'
 import { Route as ApiPublicCreditResolutionRouteImport } from './routes/api/public/credit-resolution'
+import { Route as ApiChatLeadRouteImport } from './routes/api/chat/lead'
 import { Route as Char91DotmcpChar93InvokeToolToolRouteImport } from './routes/[.mcp]/invoke-tool/$tool'
 import { Route as DotlovableOauthConsentRouteImport } from './routes/[.]lovable.oauth.consent'
 import { Route as LovableEmailTransactionalSendRouteImport } from './routes/lovable/email/transactional/send'
@@ -320,6 +321,11 @@ const ApiPublicCreditResolutionRoute =
     path: '/api/public/credit-resolution',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiChatLeadRoute = ApiChatLeadRouteImport.update({
+  id: '/lead',
+  path: '/lead',
+  getParentRoute: () => ApiChatRoute,
+} as any)
 const Char91DotmcpChar93InvokeToolToolRoute =
   Char91DotmcpChar93InvokeToolToolRouteImport.update({
     id: '/.mcp/invoke-tool/$tool',
@@ -386,7 +392,7 @@ export interface FileRoutesByFullPath {
   '/.mcp/list-tools': typeof Char91DotmcpChar93ListToolsRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/.well-known/oauth-protected-resource-dev': typeof Char91DotwellKnownChar93OauthProtectedResourceDevRoute
-  '/api/chat': typeof ApiChatRoute
+  '/api/chat': typeof ApiChatRouteWithChildren
   '/email/unsubscribe': typeof EmailUnsubscribeRoute
   '/lp/business-loan-hyderabad': typeof LpBusinessLoanHyderabadRoute
   '/lp/home-loan': typeof LpHomeLoanRoute
@@ -411,6 +417,7 @@ export interface FileRoutesByFullPath {
   '/studio/': typeof StudioIndexRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/.mcp/invoke-tool/$tool': typeof Char91DotmcpChar93InvokeToolToolRoute
+  '/api/chat/lead': typeof ApiChatLeadRoute
   '/api/public/credit-resolution': typeof ApiPublicCreditResolutionRoute
   '/api/public/leads': typeof ApiPublicLeadsRoute
   '/lovable/email/suppression': typeof LovableEmailSuppressionRoute
@@ -443,7 +450,7 @@ export interface FileRoutesByTo {
   '/.mcp/list-tools': typeof Char91DotmcpChar93ListToolsRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/.well-known/oauth-protected-resource-dev': typeof Char91DotwellKnownChar93OauthProtectedResourceDevRoute
-  '/api/chat': typeof ApiChatRoute
+  '/api/chat': typeof ApiChatRouteWithChildren
   '/email/unsubscribe': typeof EmailUnsubscribeRoute
   '/lp/business-loan-hyderabad': typeof LpBusinessLoanHyderabadRoute
   '/lp/home-loan': typeof LpHomeLoanRoute
@@ -468,6 +475,7 @@ export interface FileRoutesByTo {
   '/studio': typeof StudioIndexRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/.mcp/invoke-tool/$tool': typeof Char91DotmcpChar93InvokeToolToolRoute
+  '/api/chat/lead': typeof ApiChatLeadRoute
   '/api/public/credit-resolution': typeof ApiPublicCreditResolutionRoute
   '/api/public/leads': typeof ApiPublicLeadsRoute
   '/lovable/email/suppression': typeof LovableEmailSuppressionRoute
@@ -502,7 +510,7 @@ export interface FileRoutesById {
   '/.mcp/list-tools': typeof Char91DotmcpChar93ListToolsRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/.well-known/oauth-protected-resource-dev': typeof Char91DotwellKnownChar93OauthProtectedResourceDevRoute
-  '/api/chat': typeof ApiChatRoute
+  '/api/chat': typeof ApiChatRouteWithChildren
   '/email/unsubscribe': typeof EmailUnsubscribeRoute
   '/lp/business-loan-hyderabad': typeof LpBusinessLoanHyderabadRoute
   '/lp/home-loan': typeof LpHomeLoanRoute
@@ -527,6 +535,7 @@ export interface FileRoutesById {
   '/studio/': typeof StudioIndexRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/.mcp/invoke-tool/$tool': typeof Char91DotmcpChar93InvokeToolToolRoute
+  '/api/chat/lead': typeof ApiChatLeadRoute
   '/api/public/credit-resolution': typeof ApiPublicCreditResolutionRoute
   '/api/public/leads': typeof ApiPublicLeadsRoute
   '/lovable/email/suppression': typeof LovableEmailSuppressionRoute
@@ -587,6 +596,7 @@ export interface FileRouteTypes {
     | '/studio/'
     | '/.lovable/oauth/consent'
     | '/.mcp/invoke-tool/$tool'
+    | '/api/chat/lead'
     | '/api/public/credit-resolution'
     | '/api/public/leads'
     | '/lovable/email/suppression'
@@ -644,6 +654,7 @@ export interface FileRouteTypes {
     | '/studio'
     | '/.lovable/oauth/consent'
     | '/.mcp/invoke-tool/$tool'
+    | '/api/chat/lead'
     | '/api/public/credit-resolution'
     | '/api/public/leads'
     | '/lovable/email/suppression'
@@ -702,6 +713,7 @@ export interface FileRouteTypes {
     | '/studio/'
     | '/.lovable/oauth/consent'
     | '/.mcp/invoke-tool/$tool'
+    | '/api/chat/lead'
     | '/api/public/credit-resolution'
     | '/api/public/leads'
     | '/lovable/email/suppression'
@@ -736,7 +748,7 @@ export interface RootRouteChildren {
   Char91DotmcpChar93ListToolsRoute: typeof Char91DotmcpChar93ListToolsRoute
   Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   Char91DotwellKnownChar93OauthProtectedResourceDevRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceDevRoute
-  ApiChatRoute: typeof ApiChatRoute
+  ApiChatRoute: typeof ApiChatRouteWithChildren
   EmailUnsubscribeRoute: typeof EmailUnsubscribeRoute
   LpBusinessLoanHyderabadRoute: typeof LpBusinessLoanHyderabadRoute
   LpHomeLoanRoute: typeof LpHomeLoanRoute
@@ -1100,6 +1112,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicCreditResolutionRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/chat/lead': {
+      id: '/api/chat/lead'
+      path: '/lead'
+      fullPath: '/api/chat/lead'
+      preLoaderRoute: typeof ApiChatLeadRouteImport
+      parentRoute: typeof ApiChatRoute
+    }
     '/.mcp/invoke-tool/$tool': {
       id: '/.mcp/invoke-tool/$tool'
       path: '/.mcp/invoke-tool/$tool'
@@ -1193,6 +1212,17 @@ const StudioRouteChildren: StudioRouteChildren = {
 const StudioRouteWithChildren =
   StudioRoute._addFileChildren(StudioRouteChildren)
 
+interface ApiChatRouteChildren {
+  ApiChatLeadRoute: typeof ApiChatLeadRoute
+}
+
+const ApiChatRouteChildren: ApiChatRouteChildren = {
+  ApiChatLeadRoute: ApiChatLeadRoute,
+}
+
+const ApiChatRouteWithChildren =
+  ApiChatRoute._addFileChildren(ApiChatRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
@@ -1219,7 +1249,7 @@ const rootRouteChildren: RootRouteChildren = {
     Char91DotwellKnownChar93OauthProtectedResourceRoute,
   Char91DotwellKnownChar93OauthProtectedResourceDevRoute:
     Char91DotwellKnownChar93OauthProtectedResourceDevRoute,
-  ApiChatRoute: ApiChatRoute,
+  ApiChatRoute: ApiChatRouteWithChildren,
   EmailUnsubscribeRoute: EmailUnsubscribeRoute,
   LpBusinessLoanHyderabadRoute: LpBusinessLoanHyderabadRoute,
   LpHomeLoanRoute: LpHomeLoanRoute,

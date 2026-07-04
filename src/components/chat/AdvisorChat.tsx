@@ -10,8 +10,10 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
-import { MessageSquareText, X, Send, Loader2, RotateCcw } from "lucide-react";
+import { X, Send, Loader2, RotateCcw } from "lucide-react";
 import { getChatSessionId, resetChatSession, type ChatMessage } from "@/lib/chat/session";
+import { generateEventId, trackLead } from "@/lib/meta-pixel";
+import { trackGenerateLead, trackAdsConversion } from "@/lib/ga4";
 import { cn } from "@/lib/utils";
 
 interface AdvisorChatProps {
@@ -26,20 +28,128 @@ const SUGGESTIONS = [
   "How does the advisory process work?",
 ];
 
+// Hidden machine-readable lead block Meera appends once she has all four
+// fields, e.g. <<LEAD>>{"name":"..","phone":"..","email":"..","requirement":".."}<<END>>
+const LEAD_BLOCK_RE = /<<LEAD>>\s*([\s\S]*?)\s*<<END>>/;
+const LEAD_SAVED_KEY = "cu_advisor_lead_saved";
+const TEASER_SEEN_KEY = "cu_advisor_teaser_seen";
+
+interface ParsedLead {
+  name: string;
+  phone: string;
+  email: string;
+  requirement: string;
+}
+
+/** Strip the hidden lead block (complete or still streaming) from displayed text. */
+function stripLeadBlock(text: string): string {
+  return text
+    .replace(LEAD_BLOCK_RE, "")
+    .replace(/<<LEAD>>[\s\S]*$/, "")
+    .trimEnd();
+}
+
+/** Parse a complete lead block into fields, or null if absent/invalid. */
+function parseLeadBlock(text: string): ParsedLead | null {
+  const match = text.match(LEAD_BLOCK_RE);
+  if (!match) return null;
+  try {
+    const obj = JSON.parse(match[1]) as Partial<ParsedLead>;
+    if (obj && obj.name && obj.phone && obj.email) {
+      return {
+        name: String(obj.name),
+        phone: String(obj.phone),
+        email: String(obj.email),
+        requirement: obj.requirement ? String(obj.requirement) : "",
+      };
+    }
+  } catch {
+    /* ignore malformed block */
+  }
+  return null;
+}
+
 export function AdvisorChat({ surface = "public", userId = null }: AdvisorChatProps) {
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [streaming, setStreaming] = useState(false);
   const [loadedHistory, setLoadedHistory] = useState(false);
+  const [showTeaser, setShowTeaser] = useState(false);
 
   const sessionRef = useRef<string>("");
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const leadSavedRef = useRef(false);
 
-  // Ensure a session id exists once mounted (client only).
+  // Ensure a session id exists once mounted (client only), and restore the
+  // once-per-session lead guard so we never re-save on a returning visit.
   useEffect(() => {
-    sessionRef.current = getChatSessionId();
+    const session = getChatSessionId();
+    sessionRef.current = session;
+    try {
+      if (window.localStorage.getItem(LEAD_SAVED_KEY) === session) {
+        leadSavedRef.current = true;
+      }
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
+  // Proactive teaser bubble ~6s after load — public site only, never auto-opens
+  // the panel, shown once per browser.
+  useEffect(() => {
+    if (surface !== "public" || open) return;
+    let seen = false;
+    try {
+      seen = window.localStorage.getItem(TEASER_SEEN_KEY) === "1";
+    } catch {
+      /* ignore */
+    }
+    if (seen) return;
+    const t = setTimeout(() => setShowTeaser(true), 6000);
+    return () => clearTimeout(t);
+  }, [surface, open]);
+
+  const dismissTeaser = useCallback(() => {
+    setShowTeaser(false);
+    try {
+      window.localStorage.setItem(TEASER_SEEN_KEY, "1");
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
+  const saveLeadFromReply = useCallback(async (reply: string) => {
+    const lead = parseLeadBlock(reply);
+    if (!lead || leadSavedRef.current) return;
+    const session = sessionRef.current || getChatSessionId();
+    // Optimistically claim the guard so concurrent replies can't double-save.
+    leadSavedRef.current = true;
+    const eventId = generateEventId();
+    try {
+      const res = await fetch("/api/chat/lead", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...lead, meta_event_id: eventId }),
+      });
+      const data = (await res.json().catch(() => null)) as { ok?: boolean } | null;
+      if (data?.ok) {
+        try {
+          window.localStorage.setItem(LEAD_SAVED_KEY, session);
+        } catch {
+          /* ignore */
+        }
+        trackLead(eventId, { content_name: "chat_advisor_lead" });
+        trackGenerateLead({ method: "chat_advisor" });
+        trackAdsConversion("lead", { method: "chat_advisor" });
+      } else {
+        // Validation failed silently server-side — allow a later valid capture.
+        leadSavedRef.current = false;
+      }
+    } catch {
+      leadSavedRef.current = false;
+    }
   }, []);
 
   const scrollToBottom = useCallback(() => {
@@ -120,6 +230,10 @@ export function AdvisorChat({ surface = "public", userId = null }: AdvisorChatPr
           });
           scrollToBottom();
         }
+
+        // Once the full reply is in, look for the hidden lead block and, if
+        // present, save it (once per session) — never interrupts the chat.
+        void saveLeadFromReply(acc);
       } catch {
         setMessages((prev) => {
           const next = [...prev];
@@ -134,7 +248,7 @@ export function AdvisorChat({ surface = "public", userId = null }: AdvisorChatPr
         scrollToBottom();
       }
     },
-    [streaming, surface, userId, scrollToBottom],
+    [streaming, surface, userId, scrollToBottom, saveLeadFromReply],
   );
 
   const startNew = useCallback(() => {
@@ -145,17 +259,38 @@ export function AdvisorChat({ surface = "public", userId = null }: AdvisorChatPr
 
   return (
     <>
-      {/* Launcher */}
+      {/* Launcher + proactive teaser */}
       {!open && (
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          aria-label="Chat with the CredUnique Advisor"
-          className="fixed bottom-4 left-4 z-50 flex items-center gap-2 rounded-full bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground shadow-2xl shadow-black/25 ring-1 ring-black/5 transition-transform hover:-translate-y-0.5 active:translate-y-0 sm:bottom-6 sm:left-6"
-        >
-          <MessageSquareText className="h-5 w-5" />
-          <span className="hidden sm:inline">Ask our Advisor</span>
-        </button>
+        <div className="fixed bottom-4 left-4 z-50 flex flex-col items-start gap-2 sm:bottom-6 sm:left-6">
+          {showTeaser && (
+            <div className="relative max-w-[240px] rounded-2xl rounded-bl-sm border border-border bg-background px-3.5 py-2.5 pr-7 text-sm text-foreground shadow-xl shadow-black/20">
+              <button
+                type="button"
+                onClick={dismissTeaser}
+                aria-label="Dismiss"
+                className="absolute right-1.5 top-1.5 rounded p-0.5 text-muted-foreground transition-colors hover:text-foreground"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+              <p className="font-medium">Need help with a loan?</p>
+              <p className="text-muted-foreground">Ask me anything — I'm Meera.</p>
+            </div>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(true);
+              dismissTeaser();
+            }}
+            aria-label="Chat with Meera, the CredUnique Advisor"
+            className="flex items-center gap-2 rounded-full bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground shadow-2xl shadow-black/25 ring-1 ring-black/5 transition-transform hover:-translate-y-0.5 active:translate-y-0"
+          >
+            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary-foreground/15 text-xs font-bold text-primary-foreground ring-2 ring-gold">
+              M
+            </span>
+            <span className="hidden sm:inline">Ask Meera</span>
+          </button>
+        </div>
       )}
 
       {/* Panel */}
@@ -164,12 +299,12 @@ export function AdvisorChat({ surface = "public", userId = null }: AdvisorChatPr
           {/* Header */}
           <div className="flex items-center justify-between gap-2 bg-primary px-4 py-3 text-primary-foreground">
             <div className="flex items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary-foreground/15">
-                <MessageSquareText className="h-4 w-4" />
+              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary-foreground/15 text-sm font-bold text-primary-foreground ring-2 ring-gold">
+                M
               </div>
               <div className="leading-tight">
-                <p className="text-sm font-semibold">CredUnique Advisor</p>
-                <p className="text-[11px] text-primary-foreground/70">Loan & banking guidance</p>
+                <p className="text-sm font-semibold">Meera</p>
+                <p className="text-[11px] text-primary-foreground/70">Your CredUnique Advisor</p>
               </div>
             </div>
             <div className="flex items-center gap-1">
@@ -197,7 +332,7 @@ export function AdvisorChat({ surface = "public", userId = null }: AdvisorChatPr
             {messages.length === 0 && (
               <div className="space-y-4">
                 <p className="text-sm text-muted-foreground">
-                  Hi! I'm the CredUnique Advisor. Ask me about our services, loan guidance, or how we work.
+                  Hi! I'm Meera, your CredUnique Advisor. Ask me about our services, loan guidance, or how we work.
                 </p>
                 <div className="flex flex-col gap-2">
                   {SUGGESTIONS.map((s) => (
@@ -227,7 +362,7 @@ export function AdvisorChat({ surface = "public", userId = null }: AdvisorChatPr
                   <div className="max-w-[90%] text-sm text-foreground">
                     {m.content ? (
                       <div className="prose prose-sm max-w-none prose-p:my-1.5 prose-ul:my-1.5 prose-li:my-0.5 prose-headings:my-2 prose-a:text-primary">
-                        <ReactMarkdown>{m.content}</ReactMarkdown>
+                        <ReactMarkdown>{stripLeadBlock(m.content)}</ReactMarkdown>
                       </div>
                     ) : (
                       <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
