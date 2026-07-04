@@ -426,7 +426,7 @@ function CreativeStudioPage() {
       // Seed only once per package, and only when the brief is still empty.
       if (seededPostRef.current === activePostId) return;
       seededPostRef.current = activePostId;
-      const rep = (data.report ?? {}) as {
+      const rep = (data.report ?? {}) as unknown as {
         summary?: string;
         target_audience?: string[];
         seo_keywords?: string[];
