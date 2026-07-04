@@ -320,6 +320,8 @@ function CreativeStudioPage() {
   const uploadInputRef = useRef<HTMLInputElement>(null);
   const replaceInputRef = useRef<HTMLInputElement>(null);
   const replaceTarget = useRef<AssetWithUrl | null>(null);
+  const calendarInputRef = useRef<HTMLInputElement>(null);
+  const [calendarBusy, setCalendarBusy] = useState(false);
 
   const onTypeChange = (value: string) => {
     setCreativeType(value);
