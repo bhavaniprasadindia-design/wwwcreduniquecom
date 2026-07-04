@@ -11,7 +11,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import { X, Send, Loader2, RotateCcw } from "lucide-react";
-import { getChatSessionId, resetChatSession, type ChatMessage } from "@/lib/chat/session";
+import { getChatSessionId, resetChatSession, touchChatSession, type ChatMessage } from "@/lib/chat/session";
 import { trackLead } from "@/lib/meta-pixel";
 import { trackGenerateLead, trackAdsConversion } from "@/lib/ga4";
 import { cn } from "@/lib/utils";
