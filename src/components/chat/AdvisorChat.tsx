@@ -11,7 +11,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import { X, Send, Loader2, RotateCcw } from "lucide-react";
-import { getChatSessionId, resetChatSession, type ChatMessage } from "@/lib/chat/session";
+import { getChatSessionId, resetChatSession, touchChatSession, type ChatMessage } from "@/lib/chat/session";
 import { trackLead } from "@/lib/meta-pixel";
 import { trackGenerateLead, trackAdsConversion } from "@/lib/ga4";
 import { cn } from "@/lib/utils";
@@ -124,6 +124,8 @@ export function AdvisorChat({ surface = "public", userId = null }: AdvisorChatPr
       const trimmed = text.trim();
       if (!trimmed || streaming) return;
       const session = sessionRef.current || getChatSessionId();
+      // Keep this device's session alive so the 48h expiry window rolls forward.
+      touchChatSession();
 
       setInput("");
       setMessages((prev) => [...prev, { role: "user", content: trimmed }, { role: "assistant", content: "" }]);
