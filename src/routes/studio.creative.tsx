@@ -1429,10 +1429,25 @@ function CreativeStudioPage() {
             <ShieldCheck className="h-3 w-3" /> Brand Lock
           </Badge>
         </div>
+        {groundedReport ? (
+          <div className="flex items-center gap-2 rounded-md border border-primary/30 bg-primary/5 px-3 py-2">
+            <Sparkles className="h-3.5 w-3.5 shrink-0 text-primary" />
+            <span className="text-xs text-foreground">
+              Grounded in Trend Report:{" "}
+              <span className="font-medium">{groundedReport.title}</span>
+            </span>
+          </div>
+        ) : (
+          <p className="text-xs text-muted-foreground">
+            Tip: start from Trend Research to auto-fill this brief with your audience, key message
+            and SEO keywords.
+          </p>
+        )}
         <p className="text-xs text-muted-foreground">
           Talk to it like a Creative Director. Describe the campaign, audience, mood and platforms
           in your own words — no forms required.
         </p>
+
         <Textarea
           rows={4}
           value={brief}
