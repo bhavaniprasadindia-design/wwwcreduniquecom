@@ -85,13 +85,13 @@ export function PublishingPackagePanel({ pkg }: { pkg: PublishingPackage }) {
         <div className="flex flex-col gap-2 p-2 pt-0">
           {pkg.title && <Row label="Title" value={pkg.title} copyKey="title" />}
 
-          {pkg.captions && Object.keys(pkg.captions).length > 0 && (
+          {Object.keys(captions).length > 0 && (
             <div className="rounded-md border bg-muted/30 p-2">
               <span className="mb-1 block text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
                 Captions (per platform)
               </span>
               <div className="flex flex-col gap-1.5">
-                {Object.entries(pkg.captions).map(([platform, text]) => {
+                {Object.entries(captions).map(([platform, text]) => {
                   if (!text?.trim()) return null;
                   const label = HASHTAG_RULES[platform]?.label ?? platform;
                   return (
