@@ -18,6 +18,21 @@ export function PublishingPackagePanel({ pkg }: { pkg: PublishingPackage }) {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
 
+  // Prefer the new per-platform `captions` record. Fall back to the legacy
+  // single-string (or old-record) `caption` stored on pre-reshape assets so
+  // revisiting old batches never shows an empty caption block.
+  const legacy = (pkg as { caption?: string | Record<string, string> }).caption;
+  const captions: Record<string, string> =
+    pkg.captions && Object.keys(pkg.captions).length > 0
+      ? pkg.captions
+      : typeof legacy === "string"
+        ? legacy.trim()
+          ? { all: legacy }
+          : {}
+        : legacy && typeof legacy === "object"
+          ? legacy
+          : {};
+
   const copy = async (key: string, text: string) => {
     try {
       await navigator.clipboard.writeText(text);
