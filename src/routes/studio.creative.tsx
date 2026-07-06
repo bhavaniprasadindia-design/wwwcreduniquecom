@@ -887,6 +887,42 @@ function CreativeStudioPage() {
       return { ...prev, platforms };
     });
 
+  // --- Account-centric selection (the 13 accounts) ---------------------------
+  const toggleAccount = (key: string) =>
+    setSelectedAccounts((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  const setAllAccounts = (on: boolean) =>
+    setSelectedAccounts(on ? new Set(PLATFORM_ACCOUNTS.map((a) => a.key)) : new Set());
+
+  /** Accounts grouped by network for the checkbox UI. */
+  const accountsByNetwork = useMemo(() => {
+    const map = new Map<string, PlatformAccount[]>();
+    for (const a of PLATFORM_ACCOUNTS) {
+      const arr = map.get(a.platform) ?? [];
+      arr.push(a);
+      map.set(a.platform, arr);
+    }
+    return [...map.entries()];
+  }, []);
+
+  const checkedAccountList = useMemo(
+    () => PLATFORM_ACCOUNTS.filter((a) => selectedAccounts.has(a.key)),
+    [selectedAccounts],
+  );
+
+  /** Read-only preview: which concept each checked account will use. */
+  const accountConceptPreview = useMemo(() => {
+    const assigned = assignConceptsToAccounts(
+      checkedAccountList.length,
+      plan?.concepts ?? [],
+    );
+    return checkedAccountList.map((a, i) => ({ account: a, concept: assigned[i] }));
+  }, [checkedAccountList, plan?.concepts]);
+
   const conceptMediumSummary = useMemo(() => {
     const counts = { photo: 0, illustration: 0, abstract: 0 };
     for (const pc of plan?.concepts ?? []) {
