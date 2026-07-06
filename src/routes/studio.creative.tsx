@@ -1920,6 +1920,7 @@ function CreativeStudioPage() {
                   {accts.map((a) => {
                     const out = PLATFORM_OUTPUTS[a.format];
                     const active = selectedAccounts.has(a.key);
+                    const est = accountCreditMap.get(a.key);
                     return (
                       <label
                         key={a.key}
@@ -1937,12 +1938,34 @@ function CreativeStudioPage() {
                           />
                           {a.variant ?? a.accountLabel}
                         </span>
-                        {out && (
-                          <span className="opacity-70">
-                            {out.w}×{out.h}
-                          </span>
-                        )}
+                        <span className="flex items-center gap-2">
+                          {est ? (
+                            <span
+                              className={`flex items-center gap-0.5 font-medium ${
+                                est.isPremium
+                                  ? "text-destructive"
+                                  : "text-muted-foreground"
+                              }`}
+                              title={
+                                est.isPremium
+                                  ? "Gemini route — ~10x pricier"
+                                  : "Standard route"
+                              }
+                            >
+                              {est.isPremium && <Zap className="h-3 w-3" />}~
+                              {est.credits.toFixed(2)}
+                            </span>
+                          ) : (
+                            <span className="opacity-30">—</span>
+                          )}
+                          {out && (
+                            <span className="opacity-70">
+                              {out.w}×{out.h}
+                            </span>
+                          )}
+                        </span>
                       </label>
+
                     );
                   })}
                 </div>
