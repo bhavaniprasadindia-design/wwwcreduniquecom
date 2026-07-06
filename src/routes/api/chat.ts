@@ -276,13 +276,19 @@ export const Route = createFileRoute("/api/chat")({
             } catch {
               /* stream interrupted — persist what we have */
             } finally {
-              controller.close();
+              // IMPORTANT: run persistence + lead capture BEFORE closing the
+              // stream. On the edge runtime the worker can be torn down as soon
+              // as the response body completes (controller.close()), which would
+              // abandon any trailing async work — that is exactly why chat leads
+              // were silently lost. Awaiting here keeps the request alive until
+              // the assistant reply is saved and the note-taker has run.
               if (full.trim()) {
                 await saveMessage(sessionId, surface, "assistant", full, userId);
                 // Silent note-taker: extract + save any complete lead. Never
                 // blocks or breaks the chat; safe to retry next turn.
                 await captureLeadFromConversation(sessionId, apiKey);
               }
+              controller.close();
             }
           },
         });
