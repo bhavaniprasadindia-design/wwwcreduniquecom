@@ -1815,42 +1815,105 @@ function CreativeStudioPage() {
           </div>
 
           <div className="space-y-2">
-            <Label className="text-sm">
-              Platforms{" "}
-              <span className="text-muted-foreground">({plan.platforms.length} selected)</span>
-            </Label>
-            <div className="flex flex-wrap gap-2">
-              {Object.keys(PLATFORM_OUTPUTS).map((pv) => {
-                const active = plan.platforms.includes(pv);
-                const out = PLATFORM_OUTPUTS[pv];
-                return (
-                  <button
-                    key={pv}
-                    type="button"
-                    onClick={() => togglePlanPlatform(pv)}
-                    disabled={campaignRunning}
-                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
-                      active
-                        ? "border-primary bg-primary text-primary-foreground"
-                        : "border-border bg-background text-muted-foreground hover:border-primary/50 hover:text-foreground"
-                    } disabled:opacity-50`}
-                  >
-                    {platformNice(pv)}
-                    <span className="opacity-70">
-                      {out.w}×{out.h}
-                    </span>
-                  </button>
-                );
-              })}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <Label className="text-sm">
+                Accounts{" "}
+                <span className="text-muted-foreground">
+                  ({checkedAccountList.length} of {PLATFORM_ACCOUNTS.length} selected)
+                </span>
+              </Label>
+              <div className="flex items-center gap-3 text-xs">
+                <button
+                  type="button"
+                  onClick={() => setAllAccounts(true)}
+                  disabled={campaignRunning}
+                  className="text-primary hover:underline disabled:opacity-50"
+                >
+                  Select all
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAllAccounts(false)}
+                  disabled={campaignRunning}
+                  className="text-muted-foreground hover:underline disabled:opacity-50"
+                >
+                  Clear
+                </button>
+              </div>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Each checked account gets its OWN unique concept, on-image headline and
+              image at the correct pixel size — one AI image credit per account.
+            </p>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {accountsByNetwork.map(([network, accts]) => (
+                <div
+                  key={network}
+                  className="space-y-1.5 rounded-lg border border-border bg-muted/20 p-3"
+                >
+                  <div className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                    {network}
+                  </div>
+                  {accts.map((a) => {
+                    const out = PLATFORM_OUTPUTS[a.format];
+                    const active = selectedAccounts.has(a.key);
+                    return (
+                      <label
+                        key={a.key}
+                        className={`flex cursor-pointer items-center justify-between gap-2 rounded-md px-2 py-1 text-xs transition-colors ${
+                          active ? "text-foreground" : "text-muted-foreground"
+                        } ${campaignRunning ? "opacity-50" : "hover:bg-background"}`}
+                      >
+                        <span className="flex items-center gap-2">
+                          <input
+                            type="checkbox"
+                            checked={active}
+                            disabled={campaignRunning}
+                            onChange={() => toggleAccount(a.key)}
+                            className="h-3.5 w-3.5 accent-[hsl(var(--primary))]"
+                          />
+                          {a.variant ?? a.accountLabel}
+                        </span>
+                        {out && (
+                          <span className="opacity-70">
+                            {out.w}×{out.h}
+                          </span>
+                        )}
+                      </label>
+                    );
+                  })}
+                </div>
+              ))}
             </div>
           </div>
 
+          {checkedAccountList.length > 0 && (
+            <div className="space-y-1.5">
+              <Label className="text-sm text-muted-foreground">
+                Concept preview (auto-assigned, one per account)
+              </Label>
+              <div className="max-h-40 overflow-y-auto rounded-lg border border-border bg-muted/20 p-3 text-xs">
+                <ul className="space-y-1">
+                  {accountConceptPreview.map(({ account, concept }) => (
+                    <li key={account.key} className="flex items-center justify-between gap-2">
+                      <span className="text-foreground">
+                        {account.platform} {account.variant ?? account.accountLabel}
+                      </span>
+                      <span className="text-muted-foreground">{concept.label}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          )}
+
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
             <p className="text-xs text-muted-foreground">
-              {plan.concepts.length} concept{plan.concepts.length === 1 ? "" : "s"} ×{" "}
-              {plan.platforms.length} platform{plan.platforms.length === 1 ? "" : "s"} —{" "}
-              <span className="text-foreground">{plan.concepts.length} AI image credit{plan.concepts.length === 1 ? "" : "s"}</span>{" "}
-              (one photo per concept, all sizes rendered for free).
+              {checkedAccountList.length} account{checkedAccountList.length === 1 ? "" : "s"} —{" "}
+              <span className="text-foreground">
+                {checkedAccountList.length} AI image credit{checkedAccountList.length === 1 ? "" : "s"}
+              </span>{" "}
+              (one unique image per account).
               {(campaignStage || campaignProgress) && (
                 <span className="ml-1 font-medium text-foreground">
                   {campaignStage ?? "Working…"}
@@ -1865,8 +1928,7 @@ function CreativeStudioPage() {
               disabled={
                 campaignRunning ||
                 logoReady === false ||
-                plan.concepts.length === 0 ||
-                plan.platforms.length === 0
+                checkedAccountList.length === 0
               }
               className="shrink-0"
             >
