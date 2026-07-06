@@ -1,41 +1,64 @@
-# Live Per-Account Credit Readout
+# Fix: Chat replies & leads not being saved (no admin/customer emails)
 
-Add an at-a-glance credit estimate beside every account checkbox and a running batch total, so the pricey Gemini-route accounts are obvious before you hit Generate — and you can uncheck just those.
+## What's actually happening
 
-## How the estimate is derived
+Live data proves the bug:
 
-Cost is driven by the **concept assigned to each account**, not the account itself:
-- Concept medium `photo` → `openai/gpt-image-2` → **cheap** (~0.06 credits/account incl. text calls)
-- Concept medium `illustration` / `abstract` → `google/gemini-3-pro-image` → **expensive** (~0.60 credits/account, ~10× more)
+- Today's real chat sessions: **24 visitor messages saved, 0 assistant replies saved, 0 leads captured** — so no admin notification and no customer acknowledgement email.
+- The one chat lead that worked (Jul 4, "Rahul Sharma") came from a scripted/seed session where 7 replies were written within 12 seconds — not a live streamed conversation.
 
-Assignments already exist in `accountConceptPreview` (checked accounts are index-mapped to `plan.concepts`). We reuse that same mapping so the readout matches exactly what will generate. Numbers are labelled **"est."** because the Art Director can occasionally re-route a medium at generation time.
+The reply-saving and lead-capture code currently runs *inside the streaming response*, in the `finally` block right before the stream closes. On the production (Cloudflare) runtime, once the reply has finished streaming to the browser, the worker is torn down and that trailing work is abandoned — even though the code `await`s it before closing. That is why:
 
-## Changes (all in `src/routes/studio.creative.tsx`, presentation only)
+1. The assistant reply is never stored.
+2. The silent "note‑taker" that extracts the lead never runs.
+3. No emails go to the admin (`info@credunique.com`) or the customer.
 
-1. **Cost constants + helper** (near the top of the component or a small local const):
-   - `CREDIT_PER_PHOTO = 0.06`, `CREDIT_PER_GEMINI = 0.60`.
-   - `routeForMedium(medium)` → `{ label: "Gemini" | "Standard", credits, isPremium }` using `conceptMedium`.
+The visitor's own messages save fine because that happens in the normal request body, before streaming starts.
 
-2. **Per-account estimate map** (new `useMemo`, `accountCreditMap`):
-   - Build `Map<accountKey, { credits, isPremium, mediumLabel }>` from `accountConceptPreview` (so only checked accounts have an assigned concept/estimate).
+## The fix
 
-3. **Badge next to each checkbox** (in the `accts.map` block, ~line 1877):
-   - For a **checked** account: show `~0.60 ⚡` in a warning/premium color when `isPremium`, else `~0.06` in muted color, next to the existing `w×h` size.
-   - For an **unchecked** account: keep just the size (no concept assigned yet), optionally a faint dash so the column aligns.
+Move persistence and lead capture out of the fragile streaming lifecycle and into a normal follow‑up request the browser makes right after the reply finishes streaming. A plain request/response always completes on the server, so saving and email dispatch become reliable.
 
-4. **Batch total** (footer, ~line 1911):
-   - New `useMemo` `batchCreditEstimate` summing `accountCreditMap` → `{ total, premiumCount, premiumCredits }`.
-   - Replace/extend the "N account(s) — N AI image credits" line with: `~X.XX credits est. — includes N Gemini-route account(s) (~Y.YY)`, with the Gemini portion highlighted so the expensive share is visible.
+```text
+Browser                         Server
+  │  POST /api/chat  ───────────▶  save visitor msg, stream Meera's reply
+  │  ◀── streamed reply text ────
+  │  (reply finished, full text in hand)
+  │  POST /api/chat/finalize ───▶  save assistant reply
+  │                                run silent lead note-taker
+  │                                → insert lead + admin & customer emails
+  │  ◀────────── ok ─────────────
+  │  poll /api/chat/lead-status (fires ad tracking once)
+```
 
-5. **Concept preview rows** (~line 1897): append the same per-row estimate + a small "Gemini" tag on premium rows, so the preview list and the checkboxes agree.
+## Changes
 
-## Visual treatment
-- Use existing semantic tokens only (e.g. `text-muted-foreground` for standard, a warning/`text-primary`-style accent for Gemini/premium) — no hardcoded colors, dark-mode safe.
-- A tiny lightning/zap glyph (already have `lucide-react`) marks premium rows; keep it subtle.
+### 1. Shared persistence helpers — `src/lib/chat/persist.server.ts` (new)
+Move `loadHistory`, `saveMessage`, and `captureLeadFromConversation` out of `src/routes/api/chat.ts` into this server‑only module so both the chat route and the new finalize route use the exact same logic (same validators, same dedupe, same email + Google Sheet flow). No behavior change to the capture logic itself.
 
-## Explicitly unchanged
-Selection logic, concept assignment, `runCampaign`, generation/routing, packaging (zip/Excel/summary), captions, Director gate. This is a read-only cost display layered on existing state.
+### 2. New route — `src/routes/api/chat/finalize.ts` (new)
+`POST` handler accepting `{ sessionId, surface, userId, content }`:
+- Saves the assistant reply (`content`) for the session.
+- Runs `captureLeadFromConversation`, which loads the now‑complete transcript, extracts the lead, validates it, and (on success) inserts the lead and triggers the admin + customer emails and the Sheet append — identical to the existing flow.
+- Runs in a normal request, so it completes reliably on Cloudflare.
+- Best‑effort/idempotent: lead capture already skips if a lead exists for the session, so retries never duplicate.
 
-## Verify
-- Check 3 accounts (mixed mediums) → each shows its estimate, premium ones flagged, footer total = sum, Gemini subtotal correct.
-- Check all 13 → total updates live; unchecking a flagged account drops the total by ~0.60 and the standard ones by ~0.06.
+### 3. `src/routes/api/chat.ts`
+- Import the shared helpers from `persist.server.ts`.
+- Keep streaming the reply exactly as today, but drop the unreliable in‑stream `saveMessage` + `captureLeadFromConversation` from the `finally` block (it never runs in production anyway).
+
+### 4. `src/components/chat/AdvisorChat.tsx`
+- After the stream read loop finishes (the full reply text is already accumulated in `acc`), POST it to `/api/chat/finalize` with `keepalive: true` (so it still completes if the visitor navigates away).
+- Call `pollLeadStatus()` after finalize resolves, so the "lead just captured" signal (and ad‑tracking fire) reflects the freshly captured lead.
+
+## Verification
+
+1. In the live preview, open Meera and complete a conversation giving name, phone, and email.
+2. Confirm the assistant replies now appear as `role = assistant` rows for that session, and a row appears in `leads` with `source_page = chat_advisor`.
+3. Confirm `email_send_log` shows `lead-internal-notification` (to `info@credunique.com`) and `lead-customer-acknowledgement` (to the visitor) both reaching `sent`.
+4. Re-send another message in the same session and confirm no duplicate lead is created.
+
+## Notes / trade-offs
+
+- `/api/chat` is already a public, unauthenticated endpoint (visitors chat without logging in). The new `/api/chat/finalize` follows the same model; the strict contact‑detail validation and per‑session dedupe in the existing capture logic remain the safeguard. No new class of exposure is introduced.
+- This does not touch the contact‑form lead path, email templates, or the Google Sheet integration — only how chat replies and chat leads get persisted.

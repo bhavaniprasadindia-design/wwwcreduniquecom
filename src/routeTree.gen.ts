@@ -59,6 +59,7 @@ import { Route as LovableEmailSuppressionRouteImport } from './routes/lovable/em
 import { Route as ApiPublicLeadsRouteImport } from './routes/api/public/leads'
 import { Route as ApiPublicCreditResolutionRouteImport } from './routes/api/public/credit-resolution'
 import { Route as ApiChatLeadStatusRouteImport } from './routes/api/chat/lead-status'
+import { Route as ApiChatFinalizeRouteImport } from './routes/api/chat/finalize'
 import { Route as Char91DotmcpChar93InvokeToolToolRouteImport } from './routes/[.mcp]/invoke-tool/$tool'
 import { Route as DotlovableOauthConsentRouteImport } from './routes/[.]lovable.oauth.consent'
 import { Route as LovableEmailTransactionalSendRouteImport } from './routes/lovable/email/transactional/send'
@@ -326,6 +327,11 @@ const ApiChatLeadStatusRoute = ApiChatLeadStatusRouteImport.update({
   path: '/lead-status',
   getParentRoute: () => ApiChatRoute,
 } as any)
+const ApiChatFinalizeRoute = ApiChatFinalizeRouteImport.update({
+  id: '/finalize',
+  path: '/finalize',
+  getParentRoute: () => ApiChatRoute,
+} as any)
 const Char91DotmcpChar93InvokeToolToolRoute =
   Char91DotmcpChar93InvokeToolToolRouteImport.update({
     id: '/.mcp/invoke-tool/$tool',
@@ -417,6 +423,7 @@ export interface FileRoutesByFullPath {
   '/studio/': typeof StudioIndexRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/.mcp/invoke-tool/$tool': typeof Char91DotmcpChar93InvokeToolToolRoute
+  '/api/chat/finalize': typeof ApiChatFinalizeRoute
   '/api/chat/lead-status': typeof ApiChatLeadStatusRoute
   '/api/public/credit-resolution': typeof ApiPublicCreditResolutionRoute
   '/api/public/leads': typeof ApiPublicLeadsRoute
@@ -475,6 +482,7 @@ export interface FileRoutesByTo {
   '/studio': typeof StudioIndexRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/.mcp/invoke-tool/$tool': typeof Char91DotmcpChar93InvokeToolToolRoute
+  '/api/chat/finalize': typeof ApiChatFinalizeRoute
   '/api/chat/lead-status': typeof ApiChatLeadStatusRoute
   '/api/public/credit-resolution': typeof ApiPublicCreditResolutionRoute
   '/api/public/leads': typeof ApiPublicLeadsRoute
@@ -535,6 +543,7 @@ export interface FileRoutesById {
   '/studio/': typeof StudioIndexRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/.mcp/invoke-tool/$tool': typeof Char91DotmcpChar93InvokeToolToolRoute
+  '/api/chat/finalize': typeof ApiChatFinalizeRoute
   '/api/chat/lead-status': typeof ApiChatLeadStatusRoute
   '/api/public/credit-resolution': typeof ApiPublicCreditResolutionRoute
   '/api/public/leads': typeof ApiPublicLeadsRoute
@@ -596,6 +605,7 @@ export interface FileRouteTypes {
     | '/studio/'
     | '/.lovable/oauth/consent'
     | '/.mcp/invoke-tool/$tool'
+    | '/api/chat/finalize'
     | '/api/chat/lead-status'
     | '/api/public/credit-resolution'
     | '/api/public/leads'
@@ -654,6 +664,7 @@ export interface FileRouteTypes {
     | '/studio'
     | '/.lovable/oauth/consent'
     | '/.mcp/invoke-tool/$tool'
+    | '/api/chat/finalize'
     | '/api/chat/lead-status'
     | '/api/public/credit-resolution'
     | '/api/public/leads'
@@ -713,6 +724,7 @@ export interface FileRouteTypes {
     | '/studio/'
     | '/.lovable/oauth/consent'
     | '/.mcp/invoke-tool/$tool'
+    | '/api/chat/finalize'
     | '/api/chat/lead-status'
     | '/api/public/credit-resolution'
     | '/api/public/leads'
@@ -1119,6 +1131,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiChatLeadStatusRouteImport
       parentRoute: typeof ApiChatRoute
     }
+    '/api/chat/finalize': {
+      id: '/api/chat/finalize'
+      path: '/finalize'
+      fullPath: '/api/chat/finalize'
+      preLoaderRoute: typeof ApiChatFinalizeRouteImport
+      parentRoute: typeof ApiChatRoute
+    }
     '/.mcp/invoke-tool/$tool': {
       id: '/.mcp/invoke-tool/$tool'
       path: '/.mcp/invoke-tool/$tool'
@@ -1213,10 +1232,12 @@ const StudioRouteWithChildren =
   StudioRoute._addFileChildren(StudioRouteChildren)
 
 interface ApiChatRouteChildren {
+  ApiChatFinalizeRoute: typeof ApiChatFinalizeRoute
   ApiChatLeadStatusRoute: typeof ApiChatLeadStatusRoute
 }
 
 const ApiChatRouteChildren: ApiChatRouteChildren = {
+  ApiChatFinalizeRoute: ApiChatFinalizeRoute,
   ApiChatLeadStatusRoute: ApiChatLeadStatusRoute,
 }
 
