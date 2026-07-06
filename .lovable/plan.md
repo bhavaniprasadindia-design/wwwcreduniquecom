@@ -1,68 +1,41 @@
-## Goal
+# Live Per-Account Credit Readout
 
-Rebuild account selection + creative generation so every checked account gets its **own unique concept, unique on-image headline, and unique filename (now including pixel size)**, and the whole batch downloads as one organized package (images + interactive Excel + summary text). Add X as live, add YouTube and WhatsApp, for a **total capacity of 13 accounts**. Keep all existing engines (Creative Concept library, No-Repeat rule, medium→model routing, brand lock/logo compositing, compliance, Director report/audit, caption generators) exactly as-is — extend, don't rebuild.
+Add an at-a-glance credit estimate beside every account checkbox and a running batch total, so the pricey Gemini-route accounts are obvious before you hit Generate — and you can uncheck just those.
 
-## The 13 accounts
+## How the estimate is derived
 
-```text
-Facebook   Personal  |  Business        (2)
-Instagram  Personal  |  Business        (2)
-LinkedIn   Personal  |  Business        (2)
-X/Twitter  Personal  |  Business        (2)
-YouTube    Personal  |  Business        (2)
-WhatsApp   Square | Vertical | Status   (3)
-                                    total 13
-```
+Cost is driven by the **concept assigned to each account**, not the account itself:
+- Concept medium `photo` → `openai/gpt-image-2` → **cheap** (~0.06 credits/account incl. text calls)
+- Concept medium `illustration` / `abstract` → `google/gemini-3-pro-image` → **expensive** (~0.60 credits/account, ~10× more)
 
-WhatsApp is NOT Personal/Business — it is three format variants (Square, Vertical, Status), each its own selectable account.
+Assignments already exist in `accountConceptPreview` (checked accounts are index-mapped to `plan.concepts`). We reuse that same mapping so the readout matches exactly what will generate. Numbers are labelled **"est."** because the Art Director can occasionally re-route a medium at generation time.
 
-## Formats & pixel sizes (drive filename + render)
+## Changes (all in `src/routes/studio.creative.tsx`, presentation only)
 
-| Account | Format key | Pixels |
-|---|---|---|
-| Facebook P/B | facebook_post | 1200×630 |
-| Instagram P/B | instagram_post | 1080×1080 |
-| LinkedIn P/B | linkedin_post | 1200×627 |
-| X P/B | x_post (new, landscape) | 1600×900 |
-| YouTube P/B | youtube_thumbnail | 1280×720 |
-| WhatsApp Square | whatsapp_square (new) | 1080×1080 |
-| WhatsApp Vertical | whatsapp_vertical (new) | 1080×1350 |
-| WhatsApp Status | whatsapp_status (new) | 1080×1920 |
+1. **Cost constants + helper** (near the top of the component or a small local const):
+   - `CREDIT_PER_PHOTO = 0.06`, `CREDIT_PER_GEMINI = 0.60`.
+   - `routeForMedium(medium)` → `{ label: "Gemini" | "Standard", credits, isPremium }` using `conceptMedium`.
 
-(If you'd prefer different WhatsApp dimensions, edit this table before approving.)
+2. **Per-account estimate map** (new `useMemo`, `accountCreditMap`):
+   - Build `Map<accountKey, { credits, isPremium, mediumLabel }>` from `accountConceptPreview` (so only checked accounts have an assigned concept/estimate).
 
-## Changes
+3. **Badge next to each checkbox** (in the `accts.map` block, ~line 1877):
+   - For a **checked** account: show `~0.60 ⚡` in a warning/premium color when `isPremium`, else `~0.06` in muted color, next to the existing `w×h` size.
+   - For an **unchecked** account: keep just the size (no concept assigned yet), optionally a faint dash so the column aligns.
 
-**1. `src/lib/studio/creative/handles.ts` — 13 accounts**
-- Extend `PLATFORM_ACCOUNTS` to the 13 rows above. X handles seeded with editable defaults (`x.com/credunique` business, `x.com/bhavaniprasadindia` personal); YouTube seeded too. All still editable in Brand Assets.
-- WhatsApp rows use a new `variant` field ("Square"/"Vertical"/"Status") instead of Personal/Business; `accountType`/`accountLabel` adapt so downstream code (captions, CSV) keeps working. `CAPTION_PLATFORMS` still derives dynamically — WhatsApp contributes one caption platform (`whatsapp`) shared by its three variants.
-- Each account maps to its exact format key + pixel size.
+4. **Batch total** (footer, ~line 1911):
+   - New `useMemo` `batchCreditEstimate` summing `accountCreditMap` → `{ total, premiumCount, premiumCredits }`.
+   - Replace/extend the "N account(s) — N AI image credits" line with: `~X.XX credits est. — includes N Gemini-route account(s) (~Y.YY)`, with the Gemini portion highlighted so the expensive share is visible.
 
-**2. Formats/render — new sizes**
-- Add `x_post`, `whatsapp_square`, `whatsapp_vertical`, `whatsapp_status` HeroFormats with the pixels above in the formats/output config and render sizing. YouTube headline gets a format-aware bold/scale bump; all other formats untouched.
+5. **Concept preview rows** (~line 1897): append the same per-row estimate + a small "Gemini" tag on premium rows, so the preview list and the checkboxes agree.
 
-**3. Filenames — add pixel size**
-- Pattern: `{YYYYMMDD}_{network}_{accountSlug}_{conceptSlug}_{WxH}.png`
-  e.g. `20260706_whatsapp_status_diwali-loan-offer_1080x1920.png`, `20260706_x_business_festive-emi_1600x900.png`. Guaranteed unique per account.
-
-**4. Generation — one unique concept + headline per checked account**
-- Generalize concept snapping to target count N = number of checked accounts (up to 13), family-spread; overflow into same-family only when the diverse pool is exhausted (No-Repeat rule preserved).
-- `generateCreative` gains `account_key` / `network` / `variant` inputs stored in metadata; Director gate runs once per checked account. Each account gets its own AI image + headline; caption logic unchanged, paired to each account.
-- `runCampaign` iterates only the checked accounts with bounded concurrency.
-
-**5. Selection UI (`studio.creative.tsx`)**
-- 13 checkboxes grouped by network (WhatsApp group shows Square/Vertical/Status), all default-checked. Read-only concept preview maps concepts 1:1 to checked accounts. Only checked accounts generate.
-
-**6. Packaged download**
-- Single zip `CredUnique_Batch_{YYYYMMDD}.zip` containing `/images/` (one per checked account, pixel-sized filenames), `PostingGuide.xlsx` (interactive), `BatchSummary.txt`. Wired into the existing download button.
-
-**7. Interactive Excel (`xlsx.ts`)**
-- One row per checked account: Network, Account/Variant, Handle, Concept, Headline, Caption, Hashtags, Image filename, Status dropdown, Intended Date, Date Posted. Conditional formatting (green=Posted, red/orange=overdue & Not Started), frozen header, auto-filter, Summary tab. Only references generated accounts.
+## Visual treatment
+- Use existing semantic tokens only (e.g. `text-muted-foreground` for standard, a warning/`text-primary`-style accent for Gemini/premium) — no hardcoded colors, dark-mode safe.
+- A tiny lightning/zap glyph (already have `lucide-react`) marks premium rows; keep it subtle.
 
 ## Explicitly unchanged
-Creative Concept library, No-Repeat rule, medium→model routing, brand lock/logo compositing, compliance rules, Director report/audit fields, existing caption generation.
+Selection logic, concept assignment, `runCampaign`, generation/routing, packaging (zip/Excel/summary), captions, Director gate. This is a read-only cost display layered on existing state.
 
-## Test
-1. Check exactly 3 (e.g. Facebook Personal, Instagram Business, WhatsApp Status) → confirm 3 unique images/concepts/headlines/filenames; zip/Excel/summary reference only those 3.
-2. Check all 13 → confirm 13 unique images with no concept repeats (overflow only if pool exhausted).
-3. Report both runs: list filenames + headlines for cross-check.
+## Verify
+- Check 3 accounts (mixed mediums) → each shows its estimate, premium ones flagged, footer total = sum, Gemini subtotal correct.
+- Check all 13 → total updates live; unchecking a flagged account drops the total by ~0.60 and the standard ones by ~0.06.

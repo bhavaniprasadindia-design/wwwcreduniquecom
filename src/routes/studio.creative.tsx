@@ -65,7 +65,7 @@ import {
   type VisualBrief,
 } from "@/lib/studio/creative/art-director.functions";
 import { CREATIVE_CONCEPTS, CONCEPT_FAMILIES, conceptMedium, conceptByValue } from "@/lib/studio/creative/concepts";
-import { ShieldCheck, ImageOff, Layers, AlertTriangle } from "lucide-react";
+import { ShieldCheck, ImageOff, Layers, AlertTriangle, Zap } from "lucide-react";
 import { StudioPageHeader } from "@/components/studio/StudioPageHeader";
 import { StudioNextStep } from "@/components/studio/StudioNextStep";
 import { DirectorApprovalPanel } from "@/components/studio/DirectorApprovalPanel";
@@ -214,6 +214,31 @@ function accountImageFilename(asset: AssetWithUrl, iso?: string | null): string 
   const size = asset.width && asset.height ? `${asset.width}x${asset.height}` : "";
   return [date, network, accountSlug, concept, size].filter(Boolean).join("_") + ".png";
 }
+
+/**
+ * Live credit-estimate constants for the per-account readout. Derived from real
+ * AI Gateway costs: photo concepts route to gpt-image-2 (cheap), while
+ * illustration / abstract concepts route to gemini-3-pro-image (~10x pricier).
+ * Each figure includes the account's supporting text calls (brief + package).
+ * Labelled "est." in the UI because the Art Director can occasionally re-route
+ * a medium at generation time.
+ */
+const CREDIT_PER_PHOTO = 0.06;
+const CREDIT_PER_GEMINI = 0.6;
+
+function routeForMedium(medium: "photo" | "illustration" | "abstract"): {
+  label: string;
+  credits: number;
+  isPremium: boolean;
+} {
+  const isPremium = medium !== "photo";
+  return {
+    label: isPremium ? "Gemini" : "Standard",
+    credits: isPremium ? CREDIT_PER_GEMINI : CREDIT_PER_PHOTO,
+    isPremium,
+  };
+}
+
 
 /**
  * Family-spread concept assignment for the account-centric batch: one distinct
@@ -922,6 +947,44 @@ function CreativeStudioPage() {
     );
     return checkedAccountList.map((a, i) => ({ account: a, concept: assigned[i] }));
   }, [checkedAccountList, plan?.concepts]);
+
+  /**
+   * Per-account credit estimate, keyed by account.key. Only checked accounts
+   * (which have an assigned concept) get an entry, so the readout matches
+   * exactly what will generate.
+   */
+  const accountCreditMap = useMemo(() => {
+    const map = new Map<
+      string,
+      { credits: number; isPremium: boolean; routeLabel: string }
+    >();
+    for (const { account, concept } of accountConceptPreview) {
+      const medium = conceptMedium(conceptByValue(concept.value));
+      const route = routeForMedium(medium);
+      map.set(account.key, {
+        credits: route.credits,
+        isPremium: route.isPremium,
+        routeLabel: route.label,
+      });
+    }
+    return map;
+  }, [accountConceptPreview]);
+
+  /** Running batch total for the footer readout. */
+  const batchCreditEstimate = useMemo(() => {
+    let total = 0;
+    let premiumCount = 0;
+    let premiumCredits = 0;
+    for (const v of accountCreditMap.values()) {
+      total += v.credits;
+      if (v.isPremium) {
+        premiumCount++;
+        premiumCredits += v.credits;
+      }
+    }
+    return { total, premiumCount, premiumCredits };
+  }, [accountCreditMap]);
+
 
   const conceptMediumSummary = useMemo(() => {
     const counts = { photo: 0, illustration: 0, abstract: 0 };
@@ -1857,6 +1920,7 @@ function CreativeStudioPage() {
                   {accts.map((a) => {
                     const out = PLATFORM_OUTPUTS[a.format];
                     const active = selectedAccounts.has(a.key);
+                    const est = accountCreditMap.get(a.key);
                     return (
                       <label
                         key={a.key}
@@ -1874,12 +1938,34 @@ function CreativeStudioPage() {
                           />
                           {a.variant ?? a.accountLabel}
                         </span>
-                        {out && (
-                          <span className="opacity-70">
-                            {out.w}×{out.h}
-                          </span>
-                        )}
+                        <span className="flex items-center gap-2">
+                          {est ? (
+                            <span
+                              className={`flex items-center gap-0.5 font-medium ${
+                                est.isPremium
+                                  ? "text-destructive"
+                                  : "text-muted-foreground"
+                              }`}
+                              title={
+                                est.isPremium
+                                  ? "Gemini route — ~10x pricier"
+                                  : "Standard route"
+                              }
+                            >
+                              {est.isPremium && <Zap className="h-3 w-3" />}~
+                              {est.credits.toFixed(2)}
+                            </span>
+                          ) : (
+                            <span className="opacity-30">—</span>
+                          )}
+                          {out && (
+                            <span className="opacity-70">
+                              {out.w}×{out.h}
+                            </span>
+                          )}
+                        </span>
                       </label>
+
                     );
                   })}
                 </div>
@@ -1894,14 +1980,30 @@ function CreativeStudioPage() {
               </Label>
               <div className="max-h-40 overflow-y-auto rounded-lg border border-border bg-muted/20 p-3 text-xs">
                 <ul className="space-y-1">
-                  {accountConceptPreview.map(({ account, concept }) => (
-                    <li key={account.key} className="flex items-center justify-between gap-2">
-                      <span className="text-foreground">
-                        {account.platform} {account.variant ?? account.accountLabel}
-                      </span>
-                      <span className="text-muted-foreground">{concept.label}</span>
-                    </li>
-                  ))}
+                  {accountConceptPreview.map(({ account, concept }) => {
+                    const est = accountCreditMap.get(account.key);
+                    return (
+                      <li key={account.key} className="flex items-center justify-between gap-2">
+                        <span className="text-foreground">
+                          {account.platform} {account.variant ?? account.accountLabel}
+                        </span>
+                        <span className="flex items-center gap-2">
+                          <span className="text-muted-foreground">{concept.label}</span>
+                          {est && (
+                            <span
+                              className={`flex shrink-0 items-center gap-0.5 font-medium ${
+                                est.isPremium ? "text-destructive" : "text-muted-foreground"
+                              }`}
+                            >
+                              {est.isPremium && <Zap className="h-3 w-3" />}~
+                              {est.credits.toFixed(2)}
+                            </span>
+                          )}
+                        </span>
+                      </li>
+                    );
+                  })}
+
                 </ul>
               </div>
             </div>
@@ -1911,9 +2013,16 @@ function CreativeStudioPage() {
             <p className="text-xs text-muted-foreground">
               {checkedAccountList.length} account{checkedAccountList.length === 1 ? "" : "s"} —{" "}
               <span className="text-foreground">
-                {checkedAccountList.length} AI image credit{checkedAccountList.length === 1 ? "" : "s"}
-              </span>{" "}
-              (one unique image per account).
+                ~{batchCreditEstimate.total.toFixed(2)} credits est.
+              </span>
+              {batchCreditEstimate.premiumCount > 0 && (
+                <span className="ml-1 inline-flex items-center gap-0.5 font-medium text-destructive">
+                  <Zap className="h-3 w-3" />
+                  incl. {batchCreditEstimate.premiumCount} Gemini-route account
+                  {batchCreditEstimate.premiumCount === 1 ? "" : "s"} (~
+                  {batchCreditEstimate.premiumCredits.toFixed(2)})
+                </span>
+              )}
               {(campaignStage || campaignProgress) && (
                 <span className="ml-1 font-medium text-foreground">
                   {campaignStage ?? "Working…"}
@@ -1923,6 +2032,7 @@ function CreativeStudioPage() {
                 </span>
               )}
             </p>
+
             <Button
               onClick={() => void runCampaign()}
               disabled={
