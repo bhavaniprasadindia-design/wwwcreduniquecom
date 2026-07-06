@@ -167,8 +167,25 @@ export function AdvisorChat({ surface = "public", userId = null }: AdvisorChatPr
           scrollToBottom();
         }
 
-        // Reply finished — the server-side note-taker may have just saved a
-        // lead; check and fire ad tracking if so (once per session).
+        // Streaming completed. Persist the assistant reply + run the silent
+        // lead note-taker via a plain follow-up request (the streaming worker
+        // is torn down too early to do this reliably itself). keepalive lets
+        // it finish even if the visitor navigates away.
+        if (acc.trim()) {
+          try {
+            await fetch("/api/chat/finalize", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ sessionId: session, surface, userId, content: acc }),
+              keepalive: true,
+            });
+          } catch {
+            /* best-effort — retried implicitly on the next turn's finalize */
+          }
+        }
+
+        // The note-taker may have just saved a lead; check and fire ad
+        // tracking if so (once per session).
         void pollLeadStatus();
       } catch {
         setMessages((prev) => {
