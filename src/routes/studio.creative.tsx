@@ -948,6 +948,44 @@ function CreativeStudioPage() {
     return checkedAccountList.map((a, i) => ({ account: a, concept: assigned[i] }));
   }, [checkedAccountList, plan?.concepts]);
 
+  /**
+   * Per-account credit estimate, keyed by account.key. Only checked accounts
+   * (which have an assigned concept) get an entry, so the readout matches
+   * exactly what will generate.
+   */
+  const accountCreditMap = useMemo(() => {
+    const map = new Map<
+      string,
+      { credits: number; isPremium: boolean; routeLabel: string }
+    >();
+    for (const { account, concept } of accountConceptPreview) {
+      const medium = conceptMedium(conceptByValue(concept.value));
+      const route = routeForMedium(medium);
+      map.set(account.key, {
+        credits: route.credits,
+        isPremium: route.isPremium,
+        routeLabel: route.label,
+      });
+    }
+    return map;
+  }, [accountConceptPreview]);
+
+  /** Running batch total for the footer readout. */
+  const batchCreditEstimate = useMemo(() => {
+    let total = 0;
+    let premiumCount = 0;
+    let premiumCredits = 0;
+    for (const v of accountCreditMap.values()) {
+      total += v.credits;
+      if (v.isPremium) {
+        premiumCount++;
+        premiumCredits += v.credits;
+      }
+    }
+    return { total, premiumCount, premiumCredits };
+  }, [accountCreditMap]);
+
+
   const conceptMediumSummary = useMemo(() => {
     const counts = { photo: 0, illustration: 0, abstract: 0 };
     for (const pc of plan?.concepts ?? []) {
