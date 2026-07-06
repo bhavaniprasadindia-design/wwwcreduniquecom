@@ -2013,9 +2013,16 @@ function CreativeStudioPage() {
             <p className="text-xs text-muted-foreground">
               {checkedAccountList.length} account{checkedAccountList.length === 1 ? "" : "s"} —{" "}
               <span className="text-foreground">
-                {checkedAccountList.length} AI image credit{checkedAccountList.length === 1 ? "" : "s"}
-              </span>{" "}
-              (one unique image per account).
+                ~{batchCreditEstimate.total.toFixed(2)} credits est.
+              </span>
+              {batchCreditEstimate.premiumCount > 0 && (
+                <span className="ml-1 inline-flex items-center gap-0.5 font-medium text-destructive">
+                  <Zap className="h-3 w-3" />
+                  incl. {batchCreditEstimate.premiumCount} Gemini-route account
+                  {batchCreditEstimate.premiumCount === 1 ? "" : "s"} (~
+                  {batchCreditEstimate.premiumCredits.toFixed(2)})
+                </span>
+              )}
               {(campaignStage || campaignProgress) && (
                 <span className="ml-1 font-medium text-foreground">
                   {campaignStage ?? "Working…"}
@@ -2025,6 +2032,7 @@ function CreativeStudioPage() {
                 </span>
               )}
             </p>
+
             <Button
               onClick={() => void runCampaign()}
               disabled={
