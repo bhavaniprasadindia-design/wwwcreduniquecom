@@ -1,40 +1,34 @@
 /**
- * ONE Excel (.xlsx) posting guide for a WHOLE batch (client-safe).
+ * ONE interactive Excel (.xlsx) posting guide for a WHOLE batch (client-safe).
  *
- * Replaces the old per-concept `content.csv` files with a single real .xlsx at
- * the root of the campaign zip. Every concept lives in one flat sheet — one row
- * per (concept × platform × account) — so the operator can filter/sort by
- * Concept but only ever opens one file.
+ * The batch is ACCOUNT-CENTRIC: every checked account produced its own unique
+ * creative (unique concept + on-image headline + image at its own pixel size),
+ * so this sheet has exactly ONE row per generated account — not a concept ×
+ * account cross-join. Each row carries the ready-to-paste caption + hashtags and
+ * the exact image filename to attach.
  *
- * The platform/account list is NOT hardcoded: it is pulled from PLATFORM_ACCOUNTS
- * (the accounts configured in Brand Assets), so adding a platform+accounts there
- * scales the sheet automatically with no change here. Each business row uses the
- * per-platform business caption; each personal row uses the per-platform founder
- * caption — so every row is genuinely distinct, ready-to-paste text.
+ * The sheet is interactive: a Status dropdown (Not Started / Scheduled /
+ * Posted), a manual "Intended Date" and "Date Posted", conditional formatting
+ * (green once Posted; red/orange when an Intended Date has passed and the row is
+ * not Posted), a frozen header, an auto-filter and a Summary tab.
  *
- * Posting is 100% manual: the operator downloads the batch and decides when to
- * post each row. When they post a row they tick "Posted" and type the real date
- * into "Date Posted". There is NO auto-scheduling / day-of-week logic anywhere.
+ * Posting is 100% manual: the operator decides when to post each row, sets the
+ * Status and types the real date. There is NO auto-scheduling anywhere.
  */
 
 import ExcelJS from "exceljs";
-import { captionFor, personalCaptionFor, type PublishingPackage } from "./formats";
-import {
-  PLATFORM_ACCOUNTS,
-  csvHandle,
-  rawHandle,
-  HANDLE_NOT_SET,
-  type PlatformAccount,
-} from "./handles";
 
 const HEADERS = [
-  "Concept",
-  "Platform",
+  "Network",
+  "Account",
   "Account Handle",
-  "Account Type",
-  "Ready-to-Paste Content",
+  "Concept",
+  "On-Image Headline",
+  "Ready-to-Paste Caption",
+  "Hashtags",
   "Image Filename",
-  "Posted",
+  "Status",
+  "Intended Date",
   "Date Posted",
 ];
 
@@ -42,74 +36,41 @@ const HEADERS = [
 const NAVY = "FF0B1B34";
 /** Light gray used for banded (even) data rows. */
 const BAND = "FFF3F5F8";
+/** Soft green for Posted rows. */
+const GREEN = "FFE3F4E6";
+/** Soft red/orange for overdue rows. */
+const OVERDUE = "FFFCE4E1";
 
-function hashtagLine(pkg: PublishingPackage | null | undefined, key: string): string {
-  const tags = pkg?.hashtags?.[key];
-  return tags && tags.length ? tags.join(" ") : "";
-}
+export const STATUS_OPTIONS = ["Not Started", "Scheduled", "Posted"] as const;
 
-/** Business-voice block: on-image title/hook + per-platform caption + hashtags. */
-function businessBlock(
-  pkg: PublishingPackage | null | undefined,
-  acct: PlatformAccount,
-): string {
-  if (!pkg) return "";
-  const caption = captionFor(pkg, acct.hashtagKey);
-  return [pkg.title, caption, hashtagLine(pkg, acct.hashtagKey)]
-    .map((s) => (s ?? "").trim())
-    .filter(Boolean)
-    .join("\n\n");
-}
-
-/** Personal-voice block: per-platform founder caption + hashtags. */
-function personalBlock(
-  personal: Record<string, string> | string | null | undefined,
-  pkg: PublishingPackage | null | undefined,
-  acct: PlatformAccount,
-): string {
-  const body =
-    personalCaptionFor(personal, acct.hashtagKey) || captionFor(pkg, acct.hashtagKey);
-  return [body, hashtagLine(pkg, acct.hashtagKey)]
-    .map((s) => (s ?? "").trim())
-    .filter(Boolean)
-    .join("\n\n");
-}
-
-/** Pick the image filename for a row from the available platform variants. */
-function pickImage(acct: PlatformAccount, imageByPlatform: Record<string, string>): string {
-  for (const p of acct.imagePref) {
-    if (imageByPlatform[p]) return imageByPlatform[p];
-  }
-  const any = Object.values(imageByPlatform);
-  return any.length ? any[0] : "";
-}
-
-/**
- * Turn a stored handle (e.g. "facebook.com/credunique" or "@handle") into a
- * clickable https URL. Returns "" for blank handles so we never hyperlink a
- * "not set" placeholder.
- */
-function normalizeToUrl(raw: string): string {
-  const v = (raw ?? "").trim();
-  if (!v) return "";
-  if (/^https?:\/\//i.test(v)) return v;
-  return `https://${v.replace(/^\/+/, "")}`;
-}
-
-export interface BatchXlsxConcept {
-  /** Human concept name (goes in the Concept column). */
+/** One generated account = one row in the posting guide. */
+export interface BatchXlsxRow {
+  /** Network display name, e.g. "Facebook". */
+  network: string;
+  /** Account label, e.g. "Personal" / "Business" / "Square" / "Vertical" / "Status". */
+  account: string;
+  /** Short handle shown in the Handle column. */
+  handleText: string;
+  /** Clickable https URL for the handle ("" when none / not set). */
+  handleUrl: string;
+  /** Concept name assigned to this account. */
   concept: string;
-  pkg: PublishingPackage | null | undefined;
-  personalCaption: Record<string, string> | string | null | undefined;
-  /** platform-output value → rendered image filename inside this concept folder. */
-  imageByPlatform: Record<string, string>;
+  /** The on-image headline rendered for this account. */
+  headline: string;
+  /** Ready-to-paste caption (already tailored to the platform). */
+  caption: string;
+  /** Space-joined hashtag line. */
+  hashtags: string;
+  /** Exact image filename inside /images to attach for this row. */
+  imageFilename: string;
 }
 
 export interface BatchXlsxInput {
-  concepts: BatchXlsxConcept[];
-  social: Record<string, string> | null | undefined;
+  rows: BatchXlsxRow[];
   /** When this batch was generated — shown in the sheet so freshness is obvious. */
   generatedOn?: Date;
+  /** Campaign name shown on the Summary tab. */
+  campaignName?: string;
 }
 
 function formatGeneratedOn(d: Date): string {
@@ -123,10 +84,16 @@ function formatGeneratedOn(d: Date): string {
   });
 }
 
+function colLetter(oneBasedIndex: number): string {
+  // Supports single-letter columns (A–Z); this sheet has ≤ 26 columns.
+  return String.fromCharCode(64 + oneBasedIndex);
+}
+
 /**
- * Build the whole-batch posting guide as a real .xlsx Blob. One flat sheet with
- * one row per (concept × platform × account), preceded by a small info band
- * (generated-on date + live posted counter) above the frozen column headers.
+ * Build the whole-batch posting guide as a real, interactive .xlsx Blob. One
+ * flat "Posting Guide" sheet (one row per generated account) plus a "Summary"
+ * tab. Includes a Status dropdown, manual dates, conditional formatting, frozen
+ * header and auto-filter.
  */
 export async function buildBatchXlsx(input: BatchXlsxInput): Promise<Blob> {
   const wb = new ExcelJS.Workbook();
@@ -135,16 +102,19 @@ export async function buildBatchXlsx(input: BatchXlsxInput): Promise<Blob> {
   const ws = wb.addWorksheet("Posting Guide");
 
   const colCount = HEADERS.length;
-  const lastColLetter = String.fromCharCode(64 + colCount); // 8 → "H"
+  const lastColLetter = colLetter(colCount);
 
   ws.columns = [
-    { key: "concept", width: 22 },
-    { key: "platform", width: 14 },
+    { key: "network", width: 14 },
+    { key: "account", width: 12 },
     { key: "handle", width: 26 },
-    { key: "type", width: 12 },
-    { key: "content", width: 90 },
-    { key: "image", width: 34 },
-    { key: "posted", width: 10 },
+    { key: "concept", width: 22 },
+    { key: "headline", width: 30 },
+    { key: "caption", width: 70 },
+    { key: "hashtags", width: 40 },
+    { key: "image", width: 40 },
+    { key: "status", width: 14 },
+    { key: "intended", width: 16 },
     { key: "date_posted", width: 16 },
   ];
 
@@ -159,18 +129,16 @@ export async function buildBatchXlsx(input: BatchXlsxInput): Promise<Blob> {
   ws.getRow(1).height = 24;
 
   // --- Row 2: live "X of Y posted" progress counter -------------------------
-  // The Posted column is column G; data rows start at row 4. Count of rows is
-  // known now, so the "of Y" total is fixed and "X" recalculates live in Excel.
-  const totalRows = input.concepts.length * PLATFORM_ACCOUNTS.length;
+  const totalRows = input.rows.length;
   const headerRowNum = 3;
   const firstDataRow = headerRowNum + 1;
   const lastDataRow = headerRowNum + Math.max(totalRows, 0);
-  const postedColLetter = String.fromCharCode(64 + HEADERS.indexOf("Posted") + 1); // "G"
+  const statusColLetter = colLetter(HEADERS.indexOf("Status") + 1); // "I"
   ws.mergeCells(`A2:${lastColLetter}2`);
   const counterCell = ws.getCell("A2");
   counterCell.value = {
     formula: totalRows
-      ? `COUNTA(${postedColLetter}${firstDataRow}:${postedColLetter}${lastDataRow})&" of ${totalRows} posted"`
+      ? `COUNTIF(${statusColLetter}${firstDataRow}:${statusColLetter}${lastDataRow},"Posted")&" of ${totalRows} posted"`
       : `"0 of 0 posted"`,
     result: `0 of ${totalRows} posted`,
   };
@@ -192,45 +160,104 @@ export async function buildBatchXlsx(input: BatchXlsxInput): Promise<Blob> {
   ws.views = [{ state: "frozen", ySplit: headerRowNum }];
 
   // --- Data rows ------------------------------------------------------------
-  let dataIndex = 0;
-  for (const c of input.concepts) {
-    for (const acct of PLATFORM_ACCOUNTS) {
-      const content =
-        acct.accountType === "Personal"
-          ? personalBlock(c.personalCaption, c.pkg, acct)
-          : businessBlock(c.pkg, acct);
+  input.rows.forEach((r, i) => {
+    const content = [r.caption, r.hashtags].map((s) => (s ?? "").trim()).filter(Boolean).join("\n\n");
+    const row = ws.addRow({
+      network: r.network,
+      account: r.account,
+      handle: r.handleText,
+      concept: r.concept,
+      headline: r.headline,
+      caption: content,
+      hashtags: r.hashtags,
+      image: r.imageFilename,
+      status: "Not Started",
+      intended: "",
+      date_posted: "",
+    });
+    row.alignment = { vertical: "top", wrapText: true };
 
-      const handleText = csvHandle(input.social, acct);
-      const handleUrl = normalizeToUrl(rawHandle(input.social, acct));
-
-      const row = ws.addRow({
-        concept: c.concept,
-        platform: acct.platform,
-        handle: handleText,
-        type: acct.accountLabel,
-        content,
-        image: pickImage(acct, c.imageByPlatform),
-        posted: "",
-        date_posted: "",
-      });
-      row.alignment = { vertical: "top", wrapText: true };
-
-      // Clickable handle — but never hyperlink a blank / "not set" placeholder.
-      if (handleUrl && handleText !== HANDLE_NOT_SET) {
-        const cell = row.getCell("handle");
-        cell.value = { text: handleText, hyperlink: handleUrl };
-        cell.font = { color: { argb: "FF0563C1" }, underline: true };
-      }
-
-      // Light banded shading (alternating) purely for readability.
-      if (dataIndex % 2 === 1) {
-        row.eachCell({ includeEmpty: true }, (cell) => {
-          cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: BAND } };
-        });
-      }
-      dataIndex += 1;
+    // Clickable handle — but never hyperlink a blank handle.
+    if (r.handleUrl) {
+      const cell = row.getCell("handle");
+      cell.value = { text: r.handleText, hyperlink: r.handleUrl };
+      cell.font = { color: { argb: "FF0563C1" }, underline: true };
     }
+
+    // Light banded shading (alternating) purely for readability.
+    if (i % 2 === 1) {
+      row.eachCell({ includeEmpty: true }, (cell) => {
+        cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: BAND } };
+      });
+    }
+  });
+
+  if (totalRows > 0) {
+    const dataRange = `A${firstDataRow}:${lastColLetter}${lastDataRow}`;
+
+    // Auto-filter across the header row.
+    ws.autoFilter = `A${headerRowNum}:${lastColLetter}${headerRowNum}`;
+
+    // Status dropdown on every data row.
+    for (let r = firstDataRow; r <= lastDataRow; r++) {
+      ws.getCell(`${statusColLetter}${r}`).dataValidation = {
+        type: "list",
+        allowBlank: true,
+        formulae: [`"${STATUS_OPTIONS.join(",")}"`],
+      };
+    }
+
+    const intendedColLetter = colLetter(HEADERS.indexOf("Intended Date") + 1); // "J"
+
+    // Conditional formatting: Posted → green; overdue (intended date passed and
+    // not posted) → red/orange. Formulae are relative to the first data row.
+    ws.addConditionalFormatting({
+      ref: dataRange,
+      rules: [
+        {
+          type: "expression",
+          priority: 1,
+          formulae: [`$${statusColLetter}${firstDataRow}="Posted"`],
+          style: { fill: { type: "pattern", pattern: "solid", bgColor: { argb: GREEN } } },
+        },
+        {
+          type: "expression",
+          priority: 2,
+          formulae: [
+            `AND($${statusColLetter}${firstDataRow}<>"Posted",$${intendedColLetter}${firstDataRow}<>"",$${intendedColLetter}${firstDataRow}<TODAY())`,
+          ],
+          style: { fill: { type: "pattern", pattern: "solid", bgColor: { argb: OVERDUE } } },
+        },
+      ],
+    });
   }
+
+  // --- Summary tab ----------------------------------------------------------
+  const sum = wb.addWorksheet("Summary");
+  sum.columns = [
+    { key: "k", width: 26 },
+    { key: "v", width: 60 },
+  ];
+  const addKV = (k: string, v: string) => {
+    const row = sum.addRow({ k, v });
+    row.getCell("k").font = { bold: true };
+  };
+  const title = sum.addRow({ k: input.campaignName || "CredUnique Batch", v: "" });
+  sum.mergeCells(`A1:B1`);
+  title.getCell("k").font = { bold: true, size: 14, color: { argb: "FFFFFFFF" } };
+  title.getCell("k").fill = { type: "pattern", pattern: "solid", fgColor: { argb: NAVY } };
+  title.height = 26;
+  sum.addRow({});
+  addKV("Generated", formatGeneratedOn(genOn));
+  addKV("Total creatives", String(totalRows));
+  const networks = [...new Set(input.rows.map((r) => r.network))];
+  addKV("Networks", networks.join(", ") || "—");
+  addKV("Accounts", input.rows.map((r) => `${r.network} ${r.account}`).join("; ") || "—");
+  sum.addRow({});
+  addKV(
+    "How to post",
+    "Open the Posting Guide tab. Each row is one account with ready-to-paste caption + hashtags and the image filename to attach. Set the Status dropdown and type the Intended/Posted dates — rows turn green when posted and red when an intended date has passed.",
+  );
 
   const buf = await wb.xlsx.writeBuffer();
   return new Blob([buf], {

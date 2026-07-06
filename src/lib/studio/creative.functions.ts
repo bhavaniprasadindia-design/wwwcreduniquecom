@@ -124,7 +124,14 @@ export interface CreativeVariantMeta {
   campaign_name?: string | null;
   /** Creative-concept label (e.g. "Premium Corporate") for grouping & filenames. */
   concept?: string | null;
+  /** Account-centric batch: which configured account (PLATFORM_ACCOUNTS.key) this image belongs to. */
+  account_key?: string | null;
+  /** Account display label ("Personal" | "Business" | "Square" | "Vertical" | "Status"). */
+  account_label?: string | null;
+  /** Network display name ("Facebook", "WhatsApp", …) for the account. */
+  network?: string | null;
 }
+
 
 const ASSET_SELECT =
   "id, asset_type, creative_type, source, storage_path, mime_type, width, height, size_bytes, aspect, prompt, title, original_name, post_id, created_at, director_score, director_pass, director_status, director_report, director_reviewed_at, metadata";
@@ -284,6 +291,12 @@ const GenerateInput = z.object({
   concept: z.string().trim().max(60).optional(),
   /** Human concept label (e.g. "Premium Corporate") stored for grouping & filenames. */
   concept_label: z.string().trim().max(80).optional(),
+  /** Account-centric batch: the configured account this image belongs to (PLATFORM_ACCOUNTS.key). */
+  account_key: z.string().trim().max(60).optional(),
+  /** Account display label ("Personal" | "Business" | "Square" | "Vertical" | "Status"). */
+  account_label: z.string().trim().max(40).optional(),
+  /** Network display name ("Facebook", "WhatsApp", …) for the account. */
+  network: z.string().trim().max(40).optional(),
   /**
    * No-Repeat Rule: labels of the OTHER concepts in this campaign, so the AI is
    * told to make this creative look nothing like its siblings.
@@ -732,6 +745,9 @@ export const generateCreative = createServerFn({ method: "POST" })
       campaign_group: data.campaign_group ?? null,
       campaign_name: data.campaign_name ?? null,
       concept: conceptLabel,
+      account_key: data.account_key ?? null,
+      account_label: data.account_label ?? null,
+      network: data.network ?? null,
       visual_brief: finalizedBrief,
     } as unknown as Database["public"]["Tables"]["studio_assets"]["Insert"]["metadata"];
 
