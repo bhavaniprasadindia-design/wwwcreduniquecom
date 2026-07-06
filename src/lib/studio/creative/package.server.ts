@@ -79,14 +79,22 @@ function asStringArray(v: unknown): string[] {
 }
 
 /**
- * Which hashtag policies apply for this creative. Instagram/Facebook/LinkedIn/
- * Pinterest/YouTube/WhatsApp map from the selected outputs; X (twitter) is
- * always included because captions are frequently cross-posted there.
+ * Which hashtag policies apply for this creative. In the account-centric batch a
+ * single creative is generated per account, but the publishing package is shared
+ * shape across the whole batch, so we always produce a hashtag set for EVERY
+ * distinct caption platform (derived from the configured accounts) that has a
+ * rule — this guarantees each account's `hashtagKey` resolves in the exports,
+ * regardless of which single render format triggered this generation. X
+ * (twitter) is always included since captions are frequently cross-posted there.
  */
 function hashtagPlatformsFor(platforms: string[]): string[] {
   const set = new Set<string>(["twitter"]);
   for (const p of platforms) {
     if (HASHTAG_RULES[p]) set.add(p);
+  }
+  // Cover every configured account's hashtag key that has a rule.
+  for (const k of CAPTION_PLATFORM_KEYS) {
+    if (HASHTAG_RULES[k]) set.add(k);
   }
   // Instagram story shares Instagram's pool cap; ensure the feed rule exists too.
   if (set.has("instagram_story")) set.add("instagram_post");

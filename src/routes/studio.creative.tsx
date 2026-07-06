@@ -51,7 +51,14 @@ import {
   isLibraryReady,
   needsAttention,
 } from "@/lib/studio/creative/report";
-import { creativeFilename, PLATFORM_OUTPUTS } from "@/lib/studio/creative/formats";
+import { creativeFilename, PLATFORM_OUTPUTS, captionFor } from "@/lib/studio/creative/formats";
+import {
+  PLATFORM_ACCOUNTS,
+  csvHandle,
+  rawHandle,
+  HANDLE_NOT_SET,
+  type PlatformAccount,
+} from "@/lib/studio/creative/handles";
 import { planCampaign, type CampaignPlan } from "@/lib/studio/creative/brief.functions";
 import {
   directCampaignBriefs,
@@ -125,6 +132,9 @@ const FORMAT_TO_PLATFORM: Record<string, WizardPlatform | null> = {
   facebook_post: "facebook",
   linkedin_post: "linkedin",
   youtube_thumbnail: "youtube",
+  x_post: null,
+  whatsapp_square: null,
+  whatsapp_vertical: null,
   whatsapp_status: null,
 };
 
@@ -161,11 +171,99 @@ const PLATFORM_NICE: Record<string, string> = {
   facebook_post: "Facebook Post",
   linkedin_post: "LinkedIn Post",
   youtube_thumbnail: "YouTube Thumbnail",
+  x_post: "X Post",
+  whatsapp_square: "WhatsApp Square",
+  whatsapp_vertical: "WhatsApp Vertical",
   whatsapp_status: "WhatsApp Status",
   pinterest_pin: "Pinterest Pin",
 };
 function platformNice(v: string | null | undefined): string {
   return v && PLATFORM_NICE[v] ? PLATFORM_NICE[v] : v ? v : "Creative";
+}
+
+/** lower_snake slug for filenames. */
+function fileSlug(raw: string): string {
+  return (raw || "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+/** The account this asset was generated for (account-centric batch), if any. */
+function accountForAsset(asset: AssetWithUrl): PlatformAccount | undefined {
+  const key = asset.metadata?.account_key;
+  if (!key) return undefined;
+  return PLATFORM_ACCOUNTS.find((a) => a.key === key);
+}
+
+/**
+ * Account-centric image filename following the batch convention:
+ *   {YYYYMMDD}_{network}_{accountSlug}_{conceptSlug}_{WxH}.png
+ * e.g. `20260706_whatsapp_status_diwali-loan-offer_1080x1920.png`.
+ * Falls back to the generic creativeFilename when the asset has no account.
+ */
+function accountImageFilename(asset: AssetWithUrl, iso?: string | null): string {
+  const acct = accountForAsset(asset);
+  if (!acct) return creativeFilename(asset);
+  const d = iso ? new Date(iso) : asset.created_at ? new Date(asset.created_at) : new Date();
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const date = `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`;
+  const network = fileSlug(acct.platform);
+  const accountSlug = fileSlug(acct.accountLabel);
+  const concept = fileSlug(asset.metadata?.concept || "creative");
+  const size = asset.width && asset.height ? `${asset.width}x${asset.height}` : "";
+  return [date, network, accountSlug, concept, size].filter(Boolean).join("_") + ".png";
+}
+
+/**
+ * Family-spread concept assignment for the account-centric batch: one distinct
+ * concept per account. Spreads picks across concept families (No-Repeat Rule);
+ * only repeats a family once the diverse pool is exhausted. `seed` is the
+ * preferred concept pool (e.g. the AI plan's concepts) tried first.
+ */
+function assignConceptsToAccounts(
+  count: number,
+  seed: { value: string; label: string }[],
+): { value: string; label: string }[] {
+  // Ordered, family-spread master pool: round-robin across families so
+  // consecutive picks come from different families.
+  const byFamily = new Map<string, { value: string; label: string }[]>();
+  for (const c of CREATIVE_CONCEPTS) {
+    const arr = byFamily.get(c.family) ?? [];
+    arr.push({ value: c.value, label: c.label });
+    byFamily.set(c.family, arr);
+  }
+  const spread: { value: string; label: string }[] = [];
+  const families = [...byFamily.values()];
+  let idx = 0;
+  while (spread.length < CREATIVE_CONCEPTS.length) {
+    let advanced = false;
+    for (const fam of families) {
+      if (fam[idx]) {
+        spread.push(fam[idx]);
+        advanced = true;
+      }
+    }
+    if (!advanced) break;
+    idx++;
+  }
+  // Preferred seed first (deduped), then the family-spread remainder.
+  const seen = new Set<string>();
+  const ordered: { value: string; label: string }[] = [];
+  const push = (c: { value: string; label: string }) => {
+    if (c && c.value && !seen.has(c.value)) {
+      seen.add(c.value);
+      ordered.push(c);
+    }
+  };
+  for (const c of seed) push(c);
+  for (const c of spread) push(c);
+  // Assign, allowing wrap-around repeats only when count exceeds the pool.
+  const out: { value: string; label: string }[] = [];
+  for (let i = 0; i < count; i++) {
+    out.push(ordered[i % Math.max(ordered.length, 1)] ?? { value: "premium_corporate", label: "Premium Corporate" });
+  }
+  return out;
 }
 
 /** Human, self-explanatory example briefs shown under the Creative Brief box. */
@@ -276,6 +374,10 @@ function CreativeStudioPage() {
   const [campaignProgress, setCampaignProgress] = useState<{ done: number; total: number } | null>(null);
   const [campaignStage, setCampaignStage] = useState<string | null>(null);
   const [advancedOpen, setAdvancedOpen] = useState(false);
+  // Account-centric batch: which of the 13 accounts to generate for (all on by default).
+  const [selectedAccounts, setSelectedAccounts] = useState<Set<string>>(
+    () => new Set(PLATFORM_ACCOUNTS.map((a) => a.key)),
+  );
 
   const [posts, setPosts] = useState<PostOption[]>([]);
   const [activePostId, setActivePostId] = useState<string>(search.post_id ?? "");
@@ -785,6 +887,42 @@ function CreativeStudioPage() {
       return { ...prev, platforms };
     });
 
+  // --- Account-centric selection (the 13 accounts) ---------------------------
+  const toggleAccount = (key: string) =>
+    setSelectedAccounts((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  const setAllAccounts = (on: boolean) =>
+    setSelectedAccounts(on ? new Set(PLATFORM_ACCOUNTS.map((a) => a.key)) : new Set());
+
+  /** Accounts grouped by network for the checkbox UI. */
+  const accountsByNetwork = useMemo(() => {
+    const map = new Map<string, PlatformAccount[]>();
+    for (const a of PLATFORM_ACCOUNTS) {
+      const arr = map.get(a.platform) ?? [];
+      arr.push(a);
+      map.set(a.platform, arr);
+    }
+    return [...map.entries()];
+  }, []);
+
+  const checkedAccountList = useMemo(
+    () => PLATFORM_ACCOUNTS.filter((a) => selectedAccounts.has(a.key)),
+    [selectedAccounts],
+  );
+
+  /** Read-only preview: which concept each checked account will use. */
+  const accountConceptPreview = useMemo(() => {
+    const assigned = assignConceptsToAccounts(
+      checkedAccountList.length,
+      plan?.concepts ?? [],
+    );
+    return checkedAccountList.map((a, i) => ({ account: a, concept: assigned[i] }));
+  }, [checkedAccountList, plan?.concepts]);
+
   const conceptMediumSummary = useMemo(() => {
     const counts = { photo: 0, illustration: 0, abstract: 0 };
     for (const pc of plan?.concepts ?? []) {
@@ -813,12 +951,9 @@ function CreativeStudioPage() {
 
   const runCampaign = async () => {
     if (!plan) return;
-    if (plan.concepts.length === 0) {
-      toast.error("Pick at least one creative concept.");
-      return;
-    }
-    if (plan.platforms.length === 0) {
-      toast.error("Pick at least one platform.");
+    const checkedAccounts = PLATFORM_ACCOUNTS.filter((a) => selectedAccounts.has(a.key));
+    if (checkedAccounts.length === 0) {
+      toast.error("Pick at least one account to generate for.");
       return;
     }
     const campaignGroup =
@@ -826,20 +961,25 @@ function CreativeStudioPage() {
         ? crypto.randomUUID()
         : `${Date.now()}`;
     setCampaignRunning(true);
-    setCampaignProgress({ done: 0, total: plan.concepts.length });
-    setCampaignStage("Writing art-direction briefs…");
+    setCampaignProgress({ done: 0, total: checkedAccounts.length });
+    setCampaignStage("Assigning concepts & writing art-direction briefs…");
     const conceptBrief = campaignConceptBrief(plan);
 
-    // Art Director stage: write a divergence-checked shot brief per concept and
-    // resolve model routing BEFORE any image is generated. Runs silently; on
-    // failure we fall back to the engine's static concept direction.
+    // Account-centric: one UNIQUE, family-spread concept per checked account.
+    const assigned = assignConceptsToAccounts(checkedAccounts.length, plan.concepts);
+    // Distinct concepts in this batch — for art-direction briefs + No-Repeat.
+    const distinctConcepts = [...new Map(assigned.map((c) => [c.value, c])).values()];
+
+    // Art Director stage: write a divergence-checked shot brief per distinct
+    // concept and resolve model routing BEFORE any image is generated. Runs
+    // silently; on failure we fall back to the concept's authored direction.
     let briefByConcept = new Map<string, VisualBrief>();
     try {
       const briefs = await briefFn({
         data: {
           brief: conceptBrief,
           objective: plan.objective,
-          concepts: plan.concepts.map((c) => ({ value: c.value, label: c.label })),
+          concepts: distinctConcepts.map((c) => ({ value: c.value, label: c.label })),
         },
       });
       briefByConcept = new Map(briefs.map((b) => [b.concept, b]));
@@ -847,16 +987,16 @@ function CreativeStudioPage() {
       // Non-fatal — generation proceeds with the concept's authored direction.
     }
 
-    // Generate ONE concept: image + Director review happen server-side. The
-    // briefs above are already finalized, so the per-concept image calls are
-    // independent and safe to run concurrently.
-    const generateConcept = (i: number) => {
-      const c = plan.concepts[i];
-      // No-Repeat Rule: tell the engine which other concepts share this campaign
-      // so each creative is art-directed to look nothing like its siblings.
-      const siblings = plan.concepts
-        .filter((_, idx) => idx !== i)
-        .map((pc) => pc.label);
+    // Generate ONE account: its own concept → its own unique photo + headline,
+    // rendered at exactly that account's format/pixel-size (single image).
+    const generateForAccount = (i: number) => {
+      const acct = checkedAccounts[i];
+      const c = assigned[i];
+      // No-Repeat Rule: tell the engine the OTHER concepts in this batch so each
+      // creative is art-directed to look nothing like its siblings.
+      const siblings = [
+        ...new Set(assigned.filter((_, idx) => idx !== i).map((pc) => pc.label)),
+      ];
       const vb = briefByConcept.get(c.value);
       return genFn({
         data: {
@@ -864,13 +1004,16 @@ function CreativeStudioPage() {
           prompt: conceptBrief,
           aspect: "square" as never,
           objective: plan.objective,
-          platform: plan.platforms[0],
-          platforms: plan.platforms as never,
+          platform: acct.format,
+          platforms: [acct.format] as never,
           concept: c.value,
           concept_label: c.label,
           sibling_concepts: siblings,
           campaign_group: campaignGroup,
           campaign_name: plan.campaignName,
+          account_key: acct.key,
+          account_label: acct.variant ?? acct.accountLabel,
+          network: acct.platform,
           post_id: activePostId || undefined,
           visual_brief: vb
             ? {
@@ -891,37 +1034,35 @@ function CreativeStudioPage() {
 
     let ok = 0;
     let done = 0;
-    // Credit guardrail (reworked for parallel generation): instead of counting
-    // strictly consecutive holds, tally holds per failure category across the
-    // run. If a single category reaches HALT_AFTER_SAME holds, stop launching
-    // further waves — the same check keeps failing, so more generations would
-    // just burn credits. Runs are processed in bounded-concurrency waves so the
-    // guardrail is evaluated between waves.
+    // Credit guardrail: tally holds per failure category across the run. If a
+    // single category reaches HALT_AFTER_SAME holds, stop launching further
+    // waves — the same check keeps failing, so more generations just burn credits.
     const CONCURRENCY = 3;
     const HALT_AFTER_SAME = 3;
     const holdsByCategory = new Map<string, number>();
     let haltedCategory: string | null = null;
 
-    for (let start = 0; start < plan.concepts.length; start += CONCURRENCY) {
+    for (let start = 0; start < checkedAccounts.length; start += CONCURRENCY) {
       const wave = [];
-      for (let i = start; i < Math.min(start + CONCURRENCY, plan.concepts.length); i++) {
+      for (let i = start; i < Math.min(start + CONCURRENCY, checkedAccounts.length); i++) {
         wave.push(i);
       }
       setCampaignStage(
-        `Generating & reviewing concepts ${start + 1}–${start + wave.length} of ${plan.concepts.length}…`,
+        `Generating & reviewing ${start + 1}–${start + wave.length} of ${checkedAccounts.length} accounts…`,
       );
       const results = await Promise.allSettled(
         wave.map(async (i) => {
-          const asset = await generateConcept(i);
+          const asset = await generateForAccount(i);
           done += 1;
-          setCampaignProgress({ done, total: plan.concepts.length });
+          setCampaignProgress({ done, total: checkedAccounts.length });
           return asset;
         }),
       );
       for (let w = 0; w < results.length; w++) {
         const r = results[w];
+        const acct = checkedAccounts[wave[w]];
         if (r.status === "rejected") {
-          toast.error(`${plan.concepts[wave[w]].label}: ${(r.reason as Error).message}`);
+          toast.error(`${acct.platform} ${acct.accountLabel}: ${(r.reason as Error).message}`);
           continue;
         }
         const asset = r.value;
@@ -949,7 +1090,7 @@ function CreativeStudioPage() {
     }
     if (ok > 0) {
       toast.success(
-        `Generated ${ok} concept${ok === 1 ? "" : "s"} across ${plan.platforms.length} platform${plan.platforms.length === 1 ? "" : "s"} — see the library below.`,
+        `Generated ${ok} account creative${ok === 1 ? "" : "s"} — see the library below.`,
       );
     }
     await loadAssets();
@@ -1179,77 +1320,119 @@ function CreativeStudioPage() {
     }
   };
 
-  // Campaign ZIP: timestamped folders per concept holding the rendered images,
-  // plus ONE Excel posting guide at the root covering EVERY concept (one row per
-  // concept × platform × account, ready-to-paste) and a root SUMMARY.md.
-  // Filenames/folders carry the batch date so nothing gets confused across days.
+  // Campaign ZIP (account-centric): ONE organized package —
+  //   /images        one unique image per generated account (pixel-sized names)
+  //   PostingGuide.xlsx   interactive posting guide, one row per account
+  //   BatchSummary.txt    plain-text overview
+  // Filenames carry the batch date so nothing gets confused across days.
   const downloadCampaignZip = async (
     name: string,
     concepts: Map<string, AssetWithUrl[]>,
     iso?: string,
   ) => {
     setZipping(true);
-    const t = toast.loading(`Preparing "${name}" campaign…`);
+    const t = toast.loading(`Preparing "${name}" package…`);
     try {
       const { day, time } = stampParts(iso);
       const social = brandProfile?.social_links ?? {};
+      const normalizeToUrl = (raw: string): string => {
+        const v = (raw ?? "").trim();
+        if (!v) return "";
+        return /^https?:\/\//i.test(v) ? v : `https://${v.replace(/^\/+/, "")}`;
+      };
+
+      // Flatten every generated creative in this batch, most-recent first, and
+      // sort into PLATFORM_ACCOUNTS order so the package reads top-to-bottom.
+      const allRows: AssetWithUrl[] = [...concepts.values()].flat();
+      allRows.sort((a, b) => {
+        const ia = PLATFORM_ACCOUNTS.findIndex((x) => x.key === a.metadata?.account_key);
+        const ib = PLATFORM_ACCOUNTS.findIndex((x) => x.key === b.metadata?.account_key);
+        return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+      });
+
       const zip = new JSZip();
       const root = zip.folder(`${pascalCase(name)}_${day}`) ?? zip;
+      const images = root.folder("images") ?? root;
       let added = 0;
-      const xlsxConcepts: Parameters<typeof buildBatchXlsx>[0]["concepts"] = [];
-      for (const [conceptName, rows] of concepts) {
-        const folder = root.folder(`${pascalCase(conceptName)}_${day}`) ?? root;
-        const used = new Map<string, number>();
-        const imageByPlatform: Record<string, string> = {};
-        for (const asset of rows) {
-          if (!asset.url) continue;
-          try {
-            const res = await fetch(asset.url);
-            if (!res.ok) continue;
-            const blob = await res.blob();
-            let fname = zipFileName(asset);
-            if (used.has(fname)) {
-              const n = used.get(fname)! + 1;
-              used.set(fname, n);
-              const dot = fname.lastIndexOf(".");
-              fname = dot > 0 ? `${fname.slice(0, dot)}_${n}${fname.slice(dot)}` : `${fname}_${n}`;
-            } else {
-              used.set(fname, 1);
-            }
-            folder.file(fname, blob);
-            const pf = asset.metadata?.platform;
-            if (pf && !imageByPlatform[pf]) imageByPlatform[pf] = fname;
-            added += 1;
-          } catch {
-            /* skip one bad file, keep the rest */
-          }
+      const used = new Map<string, number>();
+      const xlsxRows: Parameters<typeof buildBatchXlsx>[0]["rows"] = [];
+
+      for (const asset of allRows) {
+        if (!asset.url) continue;
+        const acct = accountForAsset(asset);
+        const pkg = asset.metadata?.publishing_package;
+        const captionKey = acct?.hashtagKey ?? asset.metadata?.platform ?? "";
+        let fname = accountImageFilename(asset, iso);
+        if (used.has(fname)) {
+          const n = used.get(fname)! + 1;
+          used.set(fname, n);
+          const dot = fname.lastIndexOf(".");
+          fname = dot > 0 ? `${fname.slice(0, dot)}_${n}${fname.slice(dot)}` : `${fname}_${n}`;
+        } else {
+          used.set(fname, 1);
         }
-        const pkg = rows.find((r) => r.metadata?.publishing_package)?.metadata
-          ?.publishing_package;
-        const personalCaption = rows.find((r) => r.metadata?.personal_caption)?.metadata
-          ?.personal_caption;
-        xlsxConcepts.push({ concept: conceptName, pkg, personalCaption, imageByPlatform });
+        try {
+          const res = await fetch(asset.url);
+          if (!res.ok) continue;
+          const blob = await res.blob();
+          images.file(fname, blob);
+          added += 1;
+        } catch {
+          continue; // skip one bad file, keep the rest
+        }
+
+        const hashtags = (pkg?.hashtags?.[captionKey] ?? []).join(" ");
+        xlsxRows.push({
+          network: acct?.platform ?? platformNice(asset.metadata?.platform),
+          account: acct?.accountLabel ?? "—",
+          handleText: acct ? csvHandle(social, acct) : "",
+          handleUrl: acct ? normalizeToUrl(rawHandle(social, acct)) : "",
+          concept: asset.metadata?.concept || "Concept",
+          headline: asset.metadata?.copy?.headline || pkg?.title || "",
+          caption: captionFor(pkg, captionKey),
+          hashtags,
+          imageFilename: fname,
+        });
       }
+
       if (added === 0) {
         toast.error("Nothing to download yet.", { id: t });
         return;
       }
-      // ONE Excel posting guide for the whole batch, at the pack root.
-      const xlsxName = `PostingGuide_${pascalCase(name)}_${day}.xlsx`;
+
+      const xlsxName = "PostingGuide.xlsx";
       const xlsxBlob = await buildBatchXlsx({
-        concepts: xlsxConcepts,
-        social,
+        rows: xlsxRows,
         generatedOn: iso ? new Date(iso) : new Date(),
+        campaignName: name,
       });
       root.file(xlsxName, xlsxBlob);
-      root.file("SUMMARY.md", buildSummaryMd(name, iso, concepts, xlsxName));
+
+      // Plain-text batch summary.
+      const summaryLines = [
+        `${name}`,
+        `Generated: ${(iso ? new Date(iso) : new Date()).toLocaleString()}`,
+        `Total creatives: ${xlsxRows.length}`,
+        ``,
+        `Accounts in this pack:`,
+        ...xlsxRows.map(
+          (r, i) =>
+            `${i + 1}. ${r.network} ${r.account} — "${r.headline}" — ${r.concept} — images/${r.imageFilename}`,
+        ),
+        ``,
+        `How to post: open PostingGuide.xlsx. Each row is one account with a ready-to-paste caption + hashtags and the image filename to attach from /images. Set the Status dropdown and dates as you go.`,
+        ``,
+        `Brand: CredUnique — Strategic Loan Guidance, Business Banking & Financial Advisory.`,
+      ];
+      root.file("BatchSummary.txt", summaryLines.join("\n"));
+
       const out = await zip.generateAsync({ type: "blob" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(out);
-      a.download = `${pascalCase(name)}_${day}_${time}.zip`;
+      a.download = `CredUnique_Batch_${day}_${time}.zip`;
       a.click();
       URL.revokeObjectURL(a.href);
-      toast.success(`Downloaded "${name}" campaign (${added} files)`, { id: t });
+      toast.success(`Downloaded "${name}" package (${added} images)`, { id: t });
     } catch {
       toast.error("Campaign download failed", { id: t });
     } finally {
@@ -1632,42 +1815,105 @@ function CreativeStudioPage() {
           </div>
 
           <div className="space-y-2">
-            <Label className="text-sm">
-              Platforms{" "}
-              <span className="text-muted-foreground">({plan.platforms.length} selected)</span>
-            </Label>
-            <div className="flex flex-wrap gap-2">
-              {Object.keys(PLATFORM_OUTPUTS).map((pv) => {
-                const active = plan.platforms.includes(pv);
-                const out = PLATFORM_OUTPUTS[pv];
-                return (
-                  <button
-                    key={pv}
-                    type="button"
-                    onClick={() => togglePlanPlatform(pv)}
-                    disabled={campaignRunning}
-                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
-                      active
-                        ? "border-primary bg-primary text-primary-foreground"
-                        : "border-border bg-background text-muted-foreground hover:border-primary/50 hover:text-foreground"
-                    } disabled:opacity-50`}
-                  >
-                    {platformNice(pv)}
-                    <span className="opacity-70">
-                      {out.w}×{out.h}
-                    </span>
-                  </button>
-                );
-              })}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <Label className="text-sm">
+                Accounts{" "}
+                <span className="text-muted-foreground">
+                  ({checkedAccountList.length} of {PLATFORM_ACCOUNTS.length} selected)
+                </span>
+              </Label>
+              <div className="flex items-center gap-3 text-xs">
+                <button
+                  type="button"
+                  onClick={() => setAllAccounts(true)}
+                  disabled={campaignRunning}
+                  className="text-primary hover:underline disabled:opacity-50"
+                >
+                  Select all
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAllAccounts(false)}
+                  disabled={campaignRunning}
+                  className="text-muted-foreground hover:underline disabled:opacity-50"
+                >
+                  Clear
+                </button>
+              </div>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Each checked account gets its OWN unique concept, on-image headline and
+              image at the correct pixel size — one AI image credit per account.
+            </p>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {accountsByNetwork.map(([network, accts]) => (
+                <div
+                  key={network}
+                  className="space-y-1.5 rounded-lg border border-border bg-muted/20 p-3"
+                >
+                  <div className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                    {network}
+                  </div>
+                  {accts.map((a) => {
+                    const out = PLATFORM_OUTPUTS[a.format];
+                    const active = selectedAccounts.has(a.key);
+                    return (
+                      <label
+                        key={a.key}
+                        className={`flex cursor-pointer items-center justify-between gap-2 rounded-md px-2 py-1 text-xs transition-colors ${
+                          active ? "text-foreground" : "text-muted-foreground"
+                        } ${campaignRunning ? "opacity-50" : "hover:bg-background"}`}
+                      >
+                        <span className="flex items-center gap-2">
+                          <input
+                            type="checkbox"
+                            checked={active}
+                            disabled={campaignRunning}
+                            onChange={() => toggleAccount(a.key)}
+                            className="h-3.5 w-3.5 accent-[hsl(var(--primary))]"
+                          />
+                          {a.variant ?? a.accountLabel}
+                        </span>
+                        {out && (
+                          <span className="opacity-70">
+                            {out.w}×{out.h}
+                          </span>
+                        )}
+                      </label>
+                    );
+                  })}
+                </div>
+              ))}
             </div>
           </div>
 
+          {checkedAccountList.length > 0 && (
+            <div className="space-y-1.5">
+              <Label className="text-sm text-muted-foreground">
+                Concept preview (auto-assigned, one per account)
+              </Label>
+              <div className="max-h-40 overflow-y-auto rounded-lg border border-border bg-muted/20 p-3 text-xs">
+                <ul className="space-y-1">
+                  {accountConceptPreview.map(({ account, concept }) => (
+                    <li key={account.key} className="flex items-center justify-between gap-2">
+                      <span className="text-foreground">
+                        {account.platform} {account.variant ?? account.accountLabel}
+                      </span>
+                      <span className="text-muted-foreground">{concept.label}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          )}
+
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
             <p className="text-xs text-muted-foreground">
-              {plan.concepts.length} concept{plan.concepts.length === 1 ? "" : "s"} ×{" "}
-              {plan.platforms.length} platform{plan.platforms.length === 1 ? "" : "s"} —{" "}
-              <span className="text-foreground">{plan.concepts.length} AI image credit{plan.concepts.length === 1 ? "" : "s"}</span>{" "}
-              (one photo per concept, all sizes rendered for free).
+              {checkedAccountList.length} account{checkedAccountList.length === 1 ? "" : "s"} —{" "}
+              <span className="text-foreground">
+                {checkedAccountList.length} AI image credit{checkedAccountList.length === 1 ? "" : "s"}
+              </span>{" "}
+              (one unique image per account).
               {(campaignStage || campaignProgress) && (
                 <span className="ml-1 font-medium text-foreground">
                   {campaignStage ?? "Working…"}
@@ -1682,8 +1928,7 @@ function CreativeStudioPage() {
               disabled={
                 campaignRunning ||
                 logoReady === false ||
-                plan.concepts.length === 0 ||
-                plan.platforms.length === 0
+                checkedAccountList.length === 0
               }
               className="shrink-0"
             >

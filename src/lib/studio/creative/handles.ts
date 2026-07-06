@@ -1,13 +1,18 @@
 /**
  * Fixed platform + account list and social-handle resolution (client-safe).
  *
- * The platform list is intentionally FIXED — Facebook, Instagram, LinkedIn and
- * X (Twitter), each with a Personal and a Business account (8 rows). We do NOT
- * build an extensibility/settings system for adding platforms later.
+ * The account list is intentionally FIXED at 13 selectable accounts:
+ *   • Facebook, Instagram, LinkedIn, X (Twitter), YouTube — each Personal + Business (10)
+ *   • WhatsApp — three FORMAT variants: Square, Vertical, Status (3)
+ * We do NOT build an extensibility/settings system for adding platforms later.
+ *
+ * Each account maps to exactly ONE render `format` (a PLATFORM_OUTPUTS key), so
+ * the account-centric batch produces one unique image per checked account at the
+ * correct pixel size.
  *
  * The *handles* themselves are editable in one place — Brand Assets — and are
- * stored on `studio_brand_profile.social_links` keyed by the `key` below. The
- * two X accounts don't exist yet, so their handles start blank and every CSV
+ * stored on `studio_brand_profile.social_links` keyed by the `key` below. The X
+ * and YouTube handles are seeded with sensible editable defaults; every export
  * pulls the current value at generation time.
  */
 
@@ -20,9 +25,16 @@ export interface PlatformAccount {
   platform: string;
   /** Personal vs Business (drives which copy voice a CSV row uses). */
   accountType: AccountType;
-  /** Longer label shown in the CSV "Account Type" column. */
+  /** Longer label shown in the CSV "Account Type" column (e.g. "Personal", "Square"). */
   accountLabel: string;
-  /** Default/example handle (blank for the not-yet-created X accounts). */
+  /**
+   * WhatsApp-style format variant name ("Square" | "Vertical" | "Status"), when
+   * this account is a format variant rather than a Personal/Business account.
+   */
+  variant?: string;
+  /** The PLATFORM_OUTPUTS render-format key this account produces its image at. */
+  format: string;
+  /** Default/example handle (blank for accounts with no public handle). */
   defaultValue: string;
   /** Which publishing_package.hashtags key applies to this platform. */
   hashtagKey: string;
@@ -33,8 +45,8 @@ export interface PlatformAccount {
   imagePref: string[];
 }
 
-/** Placeholder shown (and written into a CSV cell) when an X handle is blank. */
-export const HANDLE_NOT_SET = "X handle not set — add in Brand Assets";
+/** Placeholder shown (and written into a CSV cell) when a handle is blank. */
+export const HANDLE_NOT_SET = "Handle not set — add in Brand Assets";
 
 export const PLATFORM_ACCOUNTS: PlatformAccount[] = [
   {
@@ -42,6 +54,7 @@ export const PLATFORM_ACCOUNTS: PlatformAccount[] = [
     platform: "Facebook",
     accountType: "Personal",
     accountLabel: "Personal",
+    format: "facebook_post",
     defaultValue: "facebook.com/bhavaniprasadindia",
     hashtagKey: "facebook_post",
     imagePref: ["facebook_post", "instagram_post", "linkedin_post"],
@@ -51,6 +64,7 @@ export const PLATFORM_ACCOUNTS: PlatformAccount[] = [
     platform: "Facebook",
     accountType: "Business",
     accountLabel: "Business",
+    format: "facebook_post",
     defaultValue: "facebook.com/credunique",
     hashtagKey: "facebook_post",
     imagePref: ["facebook_post", "instagram_post", "linkedin_post"],
@@ -60,6 +74,7 @@ export const PLATFORM_ACCOUNTS: PlatformAccount[] = [
     platform: "Instagram",
     accountType: "Personal",
     accountLabel: "Personal",
+    format: "instagram_post",
     defaultValue: "instagram.com/bhavaniprasadindia",
     hashtagKey: "instagram_post",
     imagePref: ["instagram_post", "instagram_story", "facebook_post"],
@@ -69,6 +84,7 @@ export const PLATFORM_ACCOUNTS: PlatformAccount[] = [
     platform: "Instagram",
     accountType: "Business",
     accountLabel: "Business",
+    format: "instagram_post",
     defaultValue: "instagram.com/credunique",
     hashtagKey: "instagram_post",
     imagePref: ["instagram_post", "instagram_story", "facebook_post"],
@@ -78,6 +94,7 @@ export const PLATFORM_ACCOUNTS: PlatformAccount[] = [
     platform: "LinkedIn",
     accountType: "Personal",
     accountLabel: "Personal",
+    format: "linkedin_post",
     defaultValue: "linkedin.com/in/bhavani-prasad-chittimalla",
     hashtagKey: "linkedin_post",
     imagePref: ["linkedin_post", "facebook_post", "instagram_post"],
@@ -87,6 +104,7 @@ export const PLATFORM_ACCOUNTS: PlatformAccount[] = [
     platform: "LinkedIn",
     accountType: "Business",
     accountLabel: "Business",
+    format: "linkedin_post",
     defaultValue: "linkedin.com/company/credunique",
     hashtagKey: "linkedin_post",
     imagePref: ["linkedin_post", "facebook_post", "instagram_post"],
@@ -96,18 +114,73 @@ export const PLATFORM_ACCOUNTS: PlatformAccount[] = [
     platform: "X",
     accountType: "Personal",
     accountLabel: "Personal",
-    defaultValue: "",
+    format: "x_post",
+    defaultValue: "x.com/bhavaniprasadindia",
     hashtagKey: "twitter",
-    imagePref: ["facebook_post", "linkedin_post", "instagram_post"],
+    imagePref: ["x_post", "facebook_post", "linkedin_post", "instagram_post"],
   },
   {
     key: "x_business",
     platform: "X",
     accountType: "Business",
-    accountLabel: "Business (CredUnique)",
-    defaultValue: "",
+    accountLabel: "Business",
+    format: "x_post",
+    defaultValue: "x.com/credunique",
     hashtagKey: "twitter",
-    imagePref: ["facebook_post", "linkedin_post", "instagram_post"],
+    imagePref: ["x_post", "facebook_post", "linkedin_post", "instagram_post"],
+  },
+  {
+    key: "youtube_personal",
+    platform: "YouTube",
+    accountType: "Personal",
+    accountLabel: "Personal",
+    format: "youtube_thumbnail",
+    defaultValue: "youtube.com/@bhavaniprasadindia",
+    hashtagKey: "youtube_thumbnail",
+    imagePref: ["youtube_thumbnail", "facebook_post", "linkedin_post"],
+  },
+  {
+    key: "youtube_business",
+    platform: "YouTube",
+    accountType: "Business",
+    accountLabel: "Business",
+    format: "youtube_thumbnail",
+    defaultValue: "youtube.com/@credunique",
+    hashtagKey: "youtube_thumbnail",
+    imagePref: ["youtube_thumbnail", "facebook_post", "linkedin_post"],
+  },
+  {
+    key: "whatsapp_square",
+    platform: "WhatsApp",
+    accountType: "Business",
+    accountLabel: "Square",
+    variant: "Square",
+    format: "whatsapp_square",
+    defaultValue: "wa.me/message/credunique",
+    hashtagKey: "whatsapp_status",
+    imagePref: ["whatsapp_square", "instagram_post", "facebook_post"],
+  },
+  {
+    key: "whatsapp_vertical",
+    platform: "WhatsApp",
+    accountType: "Business",
+    accountLabel: "Vertical",
+    variant: "Vertical",
+    format: "whatsapp_vertical",
+    defaultValue: "wa.me/message/credunique",
+    hashtagKey: "whatsapp_status",
+    imagePref: ["whatsapp_vertical", "instagram_story", "instagram_post"],
+  },
+  {
+    key: "whatsapp_status",
+    platform: "WhatsApp",
+    accountType: "Business",
+    accountLabel: "Status",
+    variant: "Status",
+    format: "whatsapp_status",
+    defaultValue: "wa.me/message/credunique",
+    hashtagKey: "whatsapp_status",
+    imagePref: ["whatsapp_status", "instagram_story", "instagram_post"],
   },
 ];
 
