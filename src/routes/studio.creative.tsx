@@ -1980,14 +1980,30 @@ function CreativeStudioPage() {
               </Label>
               <div className="max-h-40 overflow-y-auto rounded-lg border border-border bg-muted/20 p-3 text-xs">
                 <ul className="space-y-1">
-                  {accountConceptPreview.map(({ account, concept }) => (
-                    <li key={account.key} className="flex items-center justify-between gap-2">
-                      <span className="text-foreground">
-                        {account.platform} {account.variant ?? account.accountLabel}
-                      </span>
-                      <span className="text-muted-foreground">{concept.label}</span>
-                    </li>
-                  ))}
+                  {accountConceptPreview.map(({ account, concept }) => {
+                    const est = accountCreditMap.get(account.key);
+                    return (
+                      <li key={account.key} className="flex items-center justify-between gap-2">
+                        <span className="text-foreground">
+                          {account.platform} {account.variant ?? account.accountLabel}
+                        </span>
+                        <span className="flex items-center gap-2">
+                          <span className="text-muted-foreground">{concept.label}</span>
+                          {est && (
+                            <span
+                              className={`flex shrink-0 items-center gap-0.5 font-medium ${
+                                est.isPremium ? "text-destructive" : "text-muted-foreground"
+                              }`}
+                            >
+                              {est.isPremium && <Zap className="h-3 w-3" />}~
+                              {est.credits.toFixed(2)}
+                            </span>
+                          )}
+                        </span>
+                      </li>
+                    );
+                  })}
+
                 </ul>
               </div>
             </div>
