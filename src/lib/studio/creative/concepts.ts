@@ -73,7 +73,7 @@ export const CREATIVE_CONCEPTS: CreativeConcept[] = [
     label: "Premium Corporate",
     family: "corporate",
     photoStyle:
-      "polished premium corporate banking aesthetic — a confident Indian professional in tailored business attire inside a glass-walled office, navy and gold accents, aspirational and trustworthy",
+      "polished premium corporate banking aesthetic — a confident Indian professional in tailored business attire inside a glass-walled office, natural varied premium office tones, aspirational and trustworthy",
     mood: "confident, premium, trustworthy",
     camera: "eye-level medium shot, 50mm, shallow depth of field",
     lighting: "crisp cool daylight through floor-to-ceiling glass",
@@ -375,7 +375,7 @@ export const CREATIVE_CONCEPTS: CreativeConcept[] = [
     label: "Flat Illustration",
     family: "illustration",
     photoStyle:
-      "a clean modern FLAT VECTOR ILLUSTRATION (not a photograph) — simple geometric shapes, friendly characters and finance icons (house, coins, growth arrow), bold navy-and-gold palette, generous flat colour areas",
+      "a clean modern FLAT VECTOR ILLUSTRATION (not a photograph) — simple geometric shapes, friendly characters and finance icons (house, coins, growth arrow), a bright friendly multi-colour palette of coral, sky-blue and sunshine yellow, generous flat colour areas",
     mood: "friendly, clear, modern",
     camera: "flat 2D illustration, no camera perspective",
     lighting: "flat even illustrative shading",
@@ -386,7 +386,7 @@ export const CREATIVE_CONCEPTS: CreativeConcept[] = [
     label: "Isometric Banking",
     family: "illustration",
     photoStyle:
-      "a detailed ISOMETRIC ILLUSTRATION (not a photograph) — a miniature 3D isometric world of banking (buildings, coins, tiny people, growth charts) in navy, blue and gold, playful yet premium",
+      "a detailed ISOMETRIC ILLUSTRATION (not a photograph) — a miniature 3D isometric world of banking (buildings, coins, tiny people, growth charts) in vivid teal and warm amber, playful yet premium",
     mood: "smart, playful, structured",
     camera: "isometric 2.5D projection",
     lighting: "soft ambient occlusion, clean edges",
@@ -397,7 +397,7 @@ export const CREATIVE_CONCEPTS: CreativeConcept[] = [
     label: "3D Financial Render",
     family: "illustration",
     photoStyle:
-      "a glossy 3D-RENDERED illustration (not a photograph) — sculpted 3D coins, a rising bar chart, a stylised house or shield, soft-body materials, navy and gold, premium studio render",
+      "a glossy 3D-RENDERED illustration (not a photograph) — sculpted 3D coins, a rising bar chart, a stylised house or shield, soft-body materials, glossy emerald and rose-gold, premium studio render",
     mood: "premium, modern, tactile",
     camera: "3D render, gentle three-quarter angle",
     lighting: "soft studio HDRI with glossy reflections",
@@ -408,10 +408,10 @@ export const CREATIVE_CONCEPTS: CreativeConcept[] = [
     label: "Elegant Line Art",
     family: "illustration",
     photoStyle:
-      "an elegant thin-line ILLUSTRATION (not a photograph) — minimalist gold line-art of finance motifs on a deep navy field, refined and editorial, lots of empty space",
+      "an elegant thin-line ILLUSTRATION (not a photograph) — minimalist terracotta line-art of finance motifs on a soft cream field, refined and editorial, lots of empty space",
     mood: "refined, minimal, elegant",
     camera: "flat line illustration",
-    lighting: "n/a — flat gold lines on navy",
+    lighting: "n/a — flat terracotta lines on cream",
     composition: "small line motif top area, vast calm space below",
   },
 
@@ -432,7 +432,7 @@ export const CREATIVE_CONCEPTS: CreativeConcept[] = [
     label: "Growth Dashboard",
     family: "data_viz",
     photoStyle:
-      "a sleek abstract financial-growth visual — softly glowing upward-trending graph forms and geometric data shapes in navy and gold (ABSTRACT, no legible numbers or labels)",
+      "a sleek abstract financial-growth visual — softly glowing upward-trending graph forms and geometric data shapes in optimistic emerald green and warm amber (ABSTRACT, no legible numbers or labels)",
     mood: "optimistic, data-driven, upward",
     camera: "abstract graphic composition",
     lighting: "soft glowing gradients",
@@ -629,7 +629,7 @@ export const CREATIVE_CONCEPTS: CreativeConcept[] = [
     label: "AI Finance",
     family: "fintech",
     photoStyle:
-      "an abstract AI-finance concept — glowing neural network lines, particles and geometric data forms in navy and gold, futuristic and intelligent (ABSTRACT, no text)",
+      "an abstract AI-finance concept — glowing neural network lines, particles and geometric data forms in futuristic electric purple and cyan, futuristic and intelligent (ABSTRACT, no text)",
     mood: "intelligent, futuristic, premium",
     camera: "abstract 3D concept composition",
     lighting: "glowing volumetric light through particles",
@@ -640,7 +640,7 @@ export const CREATIVE_CONCEPTS: CreativeConcept[] = [
     label: "Glassmorphism Fintech",
     family: "fintech",
     photoStyle:
-      "a premium GLASSMORPHISM design visual — frosted translucent glass cards and finance icons floating over a navy-to-blue gradient with soft gold glow, sleek modern UI-inspired art (no legible text)",
+      "a premium GLASSMORPHISM design visual — frosted translucent glass cards and finance icons floating over a lavender-to-pink glass gradient with a soft blush glow, sleek modern UI-inspired art (no legible text)",
     mood: "sleek, premium, modern",
     camera: "flat layered graphic composition",
     lighting: "soft blurred backlight through frosted glass",
@@ -688,7 +688,7 @@ export const CREATIVE_CONCEPTS: CreativeConcept[] = [
     label: "Gold Premium Theme",
     family: "luxury",
     photoStyle:
-      "an opulent gold-premium abstract — flowing gold textures, silk and light on a deep navy field, rich and celebratory luxury (ABSTRACT, no people, no text)",
+      "an opulent gold-premium abstract — flowing gold-textured accents, silk and light on a deep burgundy field, rich and celebratory luxury (ABSTRACT, no people, no text)",
     mood: "opulent, celebratory, premium",
     camera: "abstract macro texture composition",
     lighting: "warm glancing light across gold texture",
@@ -736,7 +736,7 @@ export const CREATIVE_CONCEPTS: CreativeConcept[] = [
     label: "Shield & Protection",
     family: "trust",
     photoStyle:
-      "an abstract protection concept — a softly glowing shield or umbrella motif over a navy gradient with gold accents, safety and reliability (ABSTRACT, no text)",
+      "an abstract protection concept — a softly glowing shield or umbrella motif over a deep teal gradient with soft silver accents, safety and reliability (ABSTRACT, no text)",
     mood: "safe, reliable, reassuring",
     camera: "abstract 3D icon composition",
     lighting: "soft glow radiating from the motif",
