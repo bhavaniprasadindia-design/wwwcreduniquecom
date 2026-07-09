@@ -210,10 +210,25 @@ export const directCampaignBriefs = createServerFn({ method: "POST" })
       const { aiChatJson } = await import("../ai-gateway.server");
 
       const conceptLines = seeds
-        .map(
-          (s, i) =>
-            `${i + 1}. id="${s.concept}" | ${s.label} | medium=${s.medium} | seed direction: ${s.subject}${s.composition ? ` | composition seed: ${s.composition}` : ""}`,
-        )
+        .map((s, i) => {
+          // Detect hard constraints already baked into the seed's photoStyle so
+          // the Art Director can never silently drop them (e.g. turning an
+          // object-only still-life into a two-person meeting scene).
+          const seedText = `${s.subject} ${s.composition}`;
+          const noPeople = /\bno people\b/i.test(seedText);
+          const objectOnly =
+            /single-?object|object-only|still[- ]?life|one (meaningful )?(finance )?object/i.test(
+              seedText,
+            );
+          const constraints: string[] = [];
+          if (noPeople) constraints.push("NO PEOPLE");
+          if (objectOnly) constraints.push("OBJECT-ONLY STILL LIFE");
+          const hard =
+            constraints.length > 0
+              ? ` | HARD CONSTRAINT (non-negotiable, must be preserved): ${constraints.join(" — ")}`
+              : "";
+          return `${i + 1}. id="${s.concept}" | ${s.label} | medium=${s.medium} | seed direction: ${s.subject}${s.composition ? ` | composition seed: ${s.composition}` : ""}${hard}`;
+        })
         .join("\n");
 
       const system = [
