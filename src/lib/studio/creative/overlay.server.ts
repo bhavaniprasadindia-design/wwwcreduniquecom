@@ -1,11 +1,20 @@
 /**
- * Brand-lock logo overlay.
+ * Adaptive, box-free brand logo overlay.
  *
  * After the AI generates a creative, this composites the OFFICIAL CredUnique
- * logo (a pre-rendered white badge containing the real logo artwork — never an
- * AI-drawn mark) into the top-left corner. This is the server-side guarantee
- * behind the "always use the official logo" brand rule: the prompt tells the AI
- * to leave the corner clear, and this step places the real, untouched logo.
+ * logo (a real, transparent-PNG mark uploaded in Brand Assets — never an
+ * AI-drawn mark) onto the photo. Unlike the old fixed top-left white badge,
+ * this step:
+ *
+ *   1. Loads BOTH marks from Brand Assets — logo_path (navy mark) and
+ *      logo_white_path (white mark), each a transparent PNG.
+ *   2. Samples the generated photo in two candidate corners (top-left and
+ *      top-right) for luminance + busyness (variance) and places the logo in
+ *      the flatter, less busy corner.
+ *   3. Picks the navy or white mark based on that corner's brightness so the
+ *      logo always contrasts with the background.
+ *   4. Composites the transparent mark directly (NO white box / fill) with a
+ *      soft drop shadow so it stays legible on any background.
  *
  * Implemented with a pure-JS PNG codec (upng-js) so it runs identically in the
  * Node dev SSR runtime and on the Cloudflare edge — no native/WASM dependency.
@@ -15,19 +24,35 @@ import UPNG from "upng-js";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 
 const STORAGE_BUCKET = "studio-assets";
-const BADGE_PATH = "brand/logo-badge.png";
 
-/** Overlay sizing relative to the base image width. */
+/** Overlay sizing relative to the base image width (unchanged from before). */
 const BADGE_WIDTH_RATIO = 0.16;
 const BADGE_MARGIN_RATIO = 0.045;
 const BADGE_MIN_WIDTH = 150;
 const BADGE_MAX_WIDTH = 300;
+
+/** Corner sampling region: top 20% height × 22% width. */
+const REGION_W_RATIO = 0.22;
+const REGION_H_RATIO = 0.2;
+/** Coarse sample grid per region (GRID×GRID points). */
+const SAMPLE_GRID = 14;
+/** If corner variances are within this, prefer top-left (stable default). */
+const VARIANCE_TIE = 220;
+/** Below this average luminance (0–255) a corner is "dark" → use the white mark. */
+const DARK_LUMA_THRESHOLD = 130;
+
+/** Soft drop-shadow tuning (relative to the placed mark width). */
+const SHADOW_BLUR_RATIO = 0.035;
+const SHADOW_OFFSET_RATIO = 0.02;
+const SHADOW_ALPHA = 0.42;
 
 interface RGBA {
   w: number;
   h: number;
   data: Uint8Array;
 }
+
+type Corner = "top-left" | "top-right";
 
 function decodeRGBA(buf: Uint8Array): RGBA {
   const img = UPNG.decode(buf);
@@ -94,40 +119,202 @@ function over(base: RGBA, ov: RGBA, ox: number, oy: number): void {
   }
 }
 
-// Module-level cache so the badge is downloaded at most once per isolate.
-let badgeCache: RGBA | null = null;
-
-async function loadBadge(): Promise<RGBA | null> {
-  if (badgeCache) return badgeCache;
-  const { data, error } = await supabaseAdmin.storage.from(STORAGE_BUCKET).download(BADGE_PATH);
-  if (error || !data) {
-    console.error("[overlay] failed to download brand logo badge:", error?.message);
-    return null;
-  }
-  const buf = new Uint8Array(await data.arrayBuffer());
-  badgeCache = decodeRGBA(buf);
-  return badgeCache;
+/** Perceptual luminance of an RGB triplet (0–255). */
+function luma(r: number, g: number, b: number): number {
+  return 0.299 * r + 0.587 * g + 0.114 * b;
 }
 
 /**
- * Composite the official CredUnique logo into the top-left of a generated PNG.
- * On any failure the original bytes are returned unchanged so generation never
- * hard-fails on the overlay step.
+ * Sample a rectangular region of the photo on a coarse grid and return the
+ * average luminance and luminance variance (a cheap busyness/flatness measure).
+ */
+function sampleRegion(img: RGBA, x0: number, y0: number, rw: number, rh: number) {
+  const lumas: number[] = [];
+  let sum = 0;
+  for (let gy = 0; gy < SAMPLE_GRID; gy++) {
+    for (let gx = 0; gx < SAMPLE_GRID; gx++) {
+      const px = Math.min(img.w - 1, Math.round(x0 + ((gx + 0.5) / SAMPLE_GRID) * rw));
+      const py = Math.min(img.h - 1, Math.round(y0 + ((gy + 0.5) / SAMPLE_GRID) * rh));
+      const i = (py * img.w + px) * 4;
+      const l = luma(img.data[i], img.data[i + 1], img.data[i + 2]);
+      lumas.push(l);
+      sum += l;
+    }
+  }
+  const mean = sum / lumas.length;
+  let varAcc = 0;
+  for (const l of lumas) varAcc += (l - mean) * (l - mean);
+  const variance = varAcc / lumas.length;
+  return { mean, variance };
+}
+
+/**
+ * Build a blurred, semi-transparent dark drop shadow from a mark's alpha.
+ * Returns a padded RGBA (black pixels, blurred alpha) plus the padding so the
+ * caller can align it back under the mark.
+ */
+function makeShadow(mark: RGBA, blur: number, alphaScale: number): { shadow: RGBA; pad: number } {
+  const pad = Math.max(1, Math.ceil(blur) + 1);
+  const w = mark.w + pad * 2;
+  const h = mark.h + pad * 2;
+
+  // Seed alpha buffer from the mark's alpha channel.
+  const a0 = new Float32Array(w * h);
+  for (let y = 0; y < mark.h; y++) {
+    for (let x = 0; x < mark.w; x++) {
+      a0[(y + pad) * w + (x + pad)] = mark.data[(y * mark.w + x) * 4 + 3];
+    }
+  }
+
+  const r = Math.max(1, Math.round(blur));
+  const a1 = boxBlur1D(a0, w, h, r, true);
+  const a2 = boxBlur1D(a1, w, h, r, false);
+
+  const data = new Uint8Array(w * h * 4);
+  for (let i = 0; i < w * h; i++) {
+    // rgb stays black (0); alpha = blurred alpha * shadow strength.
+    data[i * 4 + 3] = Math.min(255, Math.round(a2[i] * alphaScale));
+  }
+  return { shadow: { w, h, data }, pad };
+}
+
+/** Separable box blur over a single-channel float buffer. */
+function boxBlur1D(src: Float32Array, w: number, h: number, r: number, horizontal: boolean): Float32Array {
+  const out = new Float32Array(w * h);
+  const win = r * 2 + 1;
+  if (horizontal) {
+    for (let y = 0; y < h; y++) {
+      let acc = 0;
+      const row = y * w;
+      for (let x = -r; x <= r; x++) acc += src[row + Math.min(w - 1, Math.max(0, x))];
+      for (let x = 0; x < w; x++) {
+        out[row + x] = acc / win;
+        const add = Math.min(w - 1, x + r + 1);
+        const sub = Math.max(0, x - r);
+        acc += src[row + add] - src[row + sub];
+      }
+    }
+  } else {
+    for (let x = 0; x < w; x++) {
+      let acc = 0;
+      for (let y = -r; y <= r; y++) acc += src[Math.min(h - 1, Math.max(0, y)) * w + x];
+      for (let y = 0; y < h; y++) {
+        out[y * w + x] = acc / win;
+        const add = Math.min(h - 1, y + r + 1);
+        const sub = Math.max(0, y - r);
+        acc += src[add * w + x] - src[sub * w + x];
+      }
+    }
+  }
+  return out;
+}
+
+// Module-level cache so each mark is downloaded/decoded at most once per isolate.
+const markCache = new Map<string, RGBA | null>();
+
+async function downloadMark(path: string): Promise<RGBA | null> {
+  if (markCache.has(path)) return markCache.get(path) ?? null;
+  try {
+    const { data, error } = await supabaseAdmin.storage.from(STORAGE_BUCKET).download(path);
+    if (error || !data) {
+      console.error("[overlay] failed to download logo mark:", path, error?.message);
+      markCache.set(path, null);
+      return null;
+    }
+    const buf = new Uint8Array(await data.arrayBuffer());
+    const rgba = decodeRGBA(buf);
+    markCache.set(path, rgba);
+    return rgba;
+  } catch (e) {
+    console.error("[overlay] logo mark decode failed:", path, (e as Error).message);
+    markCache.set(path, null);
+    return null;
+  }
+}
+
+/** Load both brand marks (navy + white) from the singleton brand profile. */
+async function loadMarks(): Promise<{ navy: RGBA | null; white: RGBA | null }> {
+  const { data, error } = await supabaseAdmin
+    .from("studio_brand_profile")
+    .select("logo_path, logo_white_path")
+    .limit(1)
+    .maybeSingle();
+  if (error || !data) {
+    if (error) console.error("[overlay] failed to load brand profile:", error.message);
+    return { navy: null, white: null };
+  }
+  const navyPath = (data as { logo_path: string | null }).logo_path;
+  const whitePath = (data as { logo_white_path: string | null }).logo_white_path;
+  const [navy, white] = await Promise.all([
+    navyPath ? downloadMark(navyPath) : Promise.resolve(null),
+    whitePath ? downloadMark(whitePath) : Promise.resolve(null),
+  ]);
+  return { navy, white };
+}
+
+/**
+ * Composite the official CredUnique logo onto a generated PNG, choosing the
+ * flatter corner and the contrasting mark colour. On any failure the original
+ * bytes are returned unchanged so generation never hard-fails on this step.
  */
 export async function applyBrandLogo(baseBytes: Uint8Array): Promise<Uint8Array> {
   try {
-    const badge = await loadBadge();
-    if (!badge) return baseBytes;
+    const { navy, white } = await loadMarks();
+    if (!navy && !white) return baseBytes; // nothing to place — leave photo as-is.
 
     const base = decodeRGBA(baseBytes);
+
+    // --- Choose corner (flatter/less busy) and read its brightness. ---
+    let corner: Corner = "top-left";
+    let cornerLuma = 128;
+    try {
+      const rw = Math.round(base.w * REGION_W_RATIO);
+      const rh = Math.round(base.h * REGION_H_RATIO);
+      const left = sampleRegion(base, 0, 0, rw, rh);
+      const right = sampleRegion(base, base.w - rw, 0, rw, rh);
+      // Lower variance = flatter = better. Ties default to top-left.
+      if (right.variance + VARIANCE_TIE < left.variance) {
+        corner = "top-right";
+        cornerLuma = right.mean;
+      } else {
+        corner = "top-left";
+        cornerLuma = left.mean;
+      }
+    } catch (e) {
+      console.error("[overlay] corner sampling failed, defaulting top-left:", (e as Error).message);
+      corner = "top-left";
+      cornerLuma = 128;
+    }
+
+    // --- Pick the mark. If both exist, contrast against the corner brightness;
+    //     otherwise use whichever single asset is available. ---
+    let mark: RGBA;
+    if (navy && white) {
+      mark = cornerLuma < DARK_LUMA_THRESHOLD ? white : navy;
+    } else {
+      mark = (navy ?? white) as RGBA;
+    }
+
+    // --- Sizing (unchanged): width ratio + clamps, proportional height. ---
     const targetW = Math.max(
       BADGE_MIN_WIDTH,
       Math.min(BADGE_MAX_WIDTH, Math.round(base.w * BADGE_WIDTH_RATIO)),
     );
-    const targetH = Math.round((targetW * badge.h) / badge.w);
-    const scaled = downscale(badge, targetW, targetH);
+    const targetH = Math.round((targetW * mark.h) / mark.w);
+    const scaled = downscale(mark, targetW, targetH);
     const margin = Math.round(base.w * BADGE_MARGIN_RATIO);
-    over(base, scaled, margin, margin);
+
+    const ox = corner === "top-right" ? base.w - margin - targetW : margin;
+    const oy = margin;
+
+    // --- Soft drop shadow behind the mark (no solid box). ---
+    const blur = Math.max(1.5, targetW * SHADOW_BLUR_RATIO);
+    const shadowOffset = Math.max(1, Math.round(targetW * SHADOW_OFFSET_RATIO));
+    const { shadow, pad } = makeShadow(scaled, blur, SHADOW_ALPHA);
+    over(base, shadow, ox - pad + shadowOffset, oy - pad + shadowOffset);
+
+    // --- The transparent mark itself, directly on the photo. ---
+    over(base, scaled, ox, oy);
 
     const encoded = UPNG.encode([base.data.buffer as ArrayBuffer], base.w, base.h, 0);
     return new Uint8Array(encoded);
