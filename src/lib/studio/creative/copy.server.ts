@@ -58,36 +58,96 @@ function clamp(text: unknown, max: number, fallback: string): string {
   return text.trim().replace(/\s+/g, " ").slice(0, max);
 }
 
-/**
- * Generate on-image Hero copy. `footer` and `disclaimer` are always the locked
- * brand values; only eyebrow / headline / support / cta come from the model.
- */
-export async function generateHeroCopy(
-  profile: BrandProfile,
-  ctx: CopyContext,
-): Promise<HeroCopy> {
-  const footerContact = [profile.website, (profile.phone || "").trim()]
+/** Locked, brand-derived footer + disclaimer (never AI-written). */
+function lockedFooter(profile: BrandProfile): { footer: string; disclaimer: string } {
+  const footer = [profile.website, (profile.phone || "").trim()]
     .filter(Boolean)
     .join("   ·   ");
-  const disclaimer = profile.disclaimer || FIXED_DISCLAIMER;
-  const objective: BusinessObjective = objectiveByValue(ctx.objective);
-  // CTA library is objective-aware: prefer the objective's CTAs, then any
-  // custom brand CTAs, then the built-in library.
-  const ctaLib = [
+  return { footer, disclaimer: profile.disclaimer || FIXED_DISCLAIMER };
+}
+
+/**
+ * Objective-aware CTA library: prefer the objective's CTAs, then any custom
+ * brand CTAs, then the built-in library (de-duplicated, order preserved).
+ */
+function ctaLibrary(profile: BrandProfile, objective: BusinessObjective): string[] {
+  return [
     ...objective.ctas,
     ...(profile.cta_library?.length ? profile.cta_library : CTA_LIBRARY),
   ].filter((v, i, a) => a.indexOf(v) === i);
+}
 
-  // Safe, brand-derived fallback used if the model fails or returns junk.
-  const fallback: HeroCopy = {
+/** Safe, brand-derived fallback copy for one creative. */
+function fallbackCopy(
+  profile: BrandProfile,
+  ctx: CopyContext,
+  objective: BusinessObjective,
+  ctaLib: string[],
+): HeroCopy {
+  const { footer, disclaimer } = lockedFooter(profile);
+  return {
     eyebrow: objective.eyebrow || COMPLIANCE_POSITIONING[0],
     headline: clamp(ctx.brief, 60, "Strategic guidance for your next stage of growth"),
     support:
       "Structured loan guidance, business banking and financial advisory for Indian businesses.",
     cta: ctaLib[0],
-    footer: footerContact,
+    footer,
     disclaimer,
   };
+}
+
+/**
+ * Compose a final HeroCopy from model-suggested (or pre-generated) fields.
+ * Footer + disclaimer are always the locked brand values; eyebrow / headline /
+ * support are clamped and the CTA is snapped to the approved library.
+ */
+export function composeHeroCopy(
+  profile: BrandProfile,
+  ctx: CopyContext,
+  fields: {
+    eyebrow?: unknown;
+    headline?: unknown;
+    support?: unknown;
+    cta?: unknown;
+  },
+): HeroCopy {
+  const objective = objectiveByValue(ctx.objective);
+  const ctaLib = ctaLibrary(profile, objective);
+  const fb = fallbackCopy(profile, ctx, objective, ctaLib);
+  return {
+    eyebrow: clamp(fields.eyebrow, 40, fb.eyebrow),
+    headline: clamp(fields.headline, 60, fb.headline),
+    support: clamp(fields.support, 120, fb.support),
+    cta: snapCta(typeof fields.cta === "string" ? fields.cta : undefined, ctaLib),
+    footer: fb.footer,
+    disclaimer: fb.disclaimer,
+  };
+}
+
+/** Shared compliance/quality rules injected into both single and batch prompts. */
+function copyRules(ctaLib: string[]): string[] {
+  return [
+    "- eyebrow: 2–4 words, a positioning label (Title Case).",
+    "- headline: ONE punchy line, MAX ~60 characters, no ending period. Benefit-led and on-objective.",
+    "- support: ONE sentence, MAX ~120 characters.",
+    `- cta: choose the single best option from this exact list: ${ctaLib.join(" | ")}.`,
+    `- COMPLIANCE: never imply ${COMPLIANCE_FORBIDDEN.slice(0, 5).join(", ")} or any guaranteed outcome. Position as ${COMPLIANCE_POSITIONING.slice(0, 4).join(", ")}.`,
+    "- Correct spelling and grammar. No emojis. No hashtags. No quotes around values.",
+  ];
+}
+
+/**
+ * Generate on-image Hero copy for ONE creative. `footer` and `disclaimer` are
+ * always the locked brand values; only eyebrow / headline / support / cta come
+ * from the model. On any AI failure it returns safe, brand-derived copy.
+ */
+export async function generateHeroCopy(
+  profile: BrandProfile,
+  ctx: CopyContext,
+): Promise<HeroCopy> {
+  const objective: BusinessObjective = objectiveByValue(ctx.objective);
+  const ctaLib = ctaLibrary(profile, objective);
+  const fallback = fallbackCopy(profile, ctx, objective, ctaLib);
 
   const apiKey = process.env.LOVABLE_API_KEY;
   if (!apiKey) return fallback;
@@ -99,12 +159,8 @@ export async function generateHeroCopy(
     "Return STRICT JSON only:",
     '{"eyebrow": string, "headline": string, "support": string, "cta": string}',
     "Rules:",
-    `- eyebrow: 2–4 words, a positioning label (Title Case). Prefer something aligned with "${objective.eyebrow}".`,
-    "- headline: ONE punchy line, MAX ~60 characters, no ending period. Benefit-led and on-objective.",
-    "- support: ONE sentence, MAX ~120 characters.",
-    `- cta: choose the single best option from this exact list: ${ctaLib.join(" | ")}.`,
-    `- COMPLIANCE: never imply ${COMPLIANCE_FORBIDDEN.slice(0, 5).join(", ")} or any guaranteed outcome. Position as ${COMPLIANCE_POSITIONING.slice(0, 4).join(", ")}.`,
-    "- Correct spelling and grammar. No emojis. No hashtags. No quotes around values.",
+    `- eyebrow prefers something aligned with "${objective.eyebrow}".`,
+    ...copyRules(ctaLib),
   ].join("\n");
 
   const user = [
@@ -120,7 +176,6 @@ export async function generateHeroCopy(
     .filter(Boolean)
     .join("\n");
 
-
   try {
     const raw = (await aiChatJson({
       apiKey,
@@ -132,16 +187,126 @@ export async function generateHeroCopy(
       timeoutMs: COPY_TIMEOUT_MS,
     })) as Record<string, unknown>;
 
-    return {
-      eyebrow: clamp(raw.eyebrow, 40, fallback.eyebrow),
-      headline: clamp(raw.headline, 60, fallback.headline),
-      support: clamp(raw.support, 120, fallback.support),
-      cta: snapCta(typeof raw.cta === "string" ? raw.cta : undefined, ctaLib),
-      footer: footerContact,
-      disclaimer,
-    };
+    return composeHeroCopy(profile, ctx, raw);
   } catch (e) {
     logStudioFailure("creative", "heroCopy", e);
     return fallback;
+  }
+}
+
+/**
+ * Generate on-image Hero copy for a WHOLE batch of creatives in ONE AI call, so
+ * every headline sees its siblings and is forced to diverge. This fixes the
+ * near-duplicate-headline bug that happened when each creative was written
+ * independently from the same brief/objective (e.g. two headlines both opening
+ * "Fuel Your Scale With Precision…").
+ *
+ * Order is preserved: result[i] corresponds to contexts[i]. On a full AI
+ * failure it falls back to independent `generateHeroCopy` calls; on a
+ * per-item gap (missing/blank entry) that single item falls back too, so
+ * generation never hard-fails.
+ */
+export async function generateHeroCopyBatch(
+  profile: BrandProfile,
+  contexts: CopyContext[],
+): Promise<HeroCopy[]> {
+  if (contexts.length === 0) return [];
+  // A single item has no siblings to diverge from — use the single-item path.
+  if (contexts.length === 1) return [await generateHeroCopy(profile, contexts[0])];
+
+  const fallbackAll = () =>
+    Promise.all(contexts.map((ctx) => generateHeroCopy(profile, ctx)));
+
+  const apiKey = process.env.LOVABLE_API_KEY;
+  if (!apiKey) return fallbackAll();
+
+  // The batch shares one objective (first item's) for the campaign-level angle,
+  // but each item keeps its own concept mood / platform for divergence.
+  const objective: BusinessObjective = objectiveByValue(contexts[0].objective);
+  const ctaLib = ctaLibrary(profile, objective);
+
+  const system = [
+    "You are a senior financial-brand copywriter for CredUnique, a premium India-first financial advisory brand (Strategic Loan Guidance, Business Banking Solutions & Financial Advisory). CredUnique is NOT a lender.",
+    "Write short, premium, agency-grade ad copy for a BATCH of marketing creatives that all belong to the SAME campaign. Calm, confident, advisory — never pushy or hypey.",
+    `CAMPAIGN OBJECTIVE: ${objective.label}. ${objective.copyAngle}`,
+    `You will receive ${contexts.length} creatives. Return STRICT JSON only — an ARRAY with exactly ${contexts.length} objects, one per input item, IN THE SAME ORDER:`,
+    '[{"index": number, "eyebrow": string, "headline": string, "support": string, "cta": string}]',
+    "CRITICAL DIVERGENCE RULE: Every headline in this batch MUST take a genuinely different angle and different opening words — no two headlines may share the same first 3+ words or the same core phrase, even if they share the same brief/objective. Vary the angle: one might lead with a benefit, another with a question, another with urgency-free reassurance, another with a number or timeframe. Eyebrows and support lines should also avoid repeating the same phrasing across the batch.",
+    "Rules (apply to EVERY item):",
+    `- eyebrow prefers something aligned with "${objective.eyebrow}".`,
+    ...copyRules(ctaLib),
+  ].join("\n");
+
+  const sharedBrief = contexts[0].brief;
+  const items = contexts
+    .map((ctx, i) =>
+      [
+        `#${i}:`,
+        ctx.brief && ctx.brief !== sharedBrief ? `  BRIEF: ${ctx.brief}` : "",
+        ctx.creativeTypeLabel ? `  CREATIVE TYPE: ${ctx.creativeTypeLabel}` : "",
+        ctx.loanTopic ? `  TOPIC: ${ctx.loanTopic}` : "",
+        ctx.platform ? `  PLATFORM: ${ctx.platform}` : "",
+        ctx.conceptMood ? `  CREATIVE MOOD: ${ctx.conceptMood}` : "",
+      ]
+        .filter(Boolean)
+        .join("\n"),
+    )
+    .join("\n");
+
+  const user = [
+    `SHARED BRIEF: ${sharedBrief}`,
+    `OBJECTIVE: ${objective.label}`,
+    contexts[0].audience ? `AUDIENCE: ${contexts[0].audience}` : "",
+    contexts[0].brandVoice ? `BRAND VOICE: ${contexts[0].brandVoice}` : "",
+    "",
+    `CREATIVES (${contexts.length}) — write one genuinely distinct set of copy for each:`,
+    items,
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+  try {
+    const raw = (await aiChatJson({
+      apiKey,
+      model: COPY_MODEL,
+      system,
+      user,
+      module: "creative",
+      operation: "heroCopyBatch",
+      timeoutMs: COPY_TIMEOUT_MS,
+    })) as unknown;
+
+    // Accept either a bare array or an object wrapping the array.
+    const arr: unknown[] = Array.isArray(raw)
+      ? raw
+      : Array.isArray((raw as { items?: unknown[] })?.items)
+        ? (raw as { items: unknown[] }).items
+        : Array.isArray((raw as { results?: unknown[] })?.results)
+          ? (raw as { results: unknown[] }).results
+          : [];
+
+    // Map each returned object to its input index (respect an explicit `index`
+    // when present, else positional).
+    const byIndex = new Map<number, Record<string, unknown>>();
+    arr.forEach((entry, pos) => {
+      if (!entry || typeof entry !== "object") return;
+      const obj = entry as Record<string, unknown>;
+      const idx =
+        typeof obj.index === "number" && Number.isInteger(obj.index) ? obj.index : pos;
+      if (idx >= 0 && idx < contexts.length && !byIndex.has(idx)) byIndex.set(idx, obj);
+    });
+
+    // Compose each item; any missing item falls back to an independent call so
+    // the batch never leaves a creative without copy.
+    return Promise.all(
+      contexts.map(async (ctx, i) => {
+        const obj = byIndex.get(i);
+        if (obj) return composeHeroCopy(profile, ctx, obj);
+        return generateHeroCopy(profile, ctx);
+      }),
+    );
+  } catch (e) {
+    logStudioFailure("creative", "heroCopyBatch", e);
+    return fallbackAll();
   }
 }
