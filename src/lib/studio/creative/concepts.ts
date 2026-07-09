@@ -211,8 +211,9 @@ export const CREATIVE_CONCEPTS: CreativeConcept[] = [
       "a premium real-estate aesthetic — a modern upscale Indian home or apartment exterior with elegant architecture, clean lines, manicured surroundings, aspirational property (NO people)",
     mood: "premium, aspirational, elegant",
     camera: "architectural three-quarter exterior, 24mm",
-    lighting: "blue-hour with warm interior glow in windows",
+    lighting: "varied — bright daytime, warm golden-hour, or blue-hour with interior glow (do not default to blue-hour)",
     composition: "building offset, sky negative space above",
+    scrimAccent: [214, 158, 74], // warm gold (golden-hour)
   },
   {
     value: "luxury_apartment_interior",
