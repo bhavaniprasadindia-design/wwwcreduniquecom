@@ -234,8 +234,9 @@ export const CREATIVE_CONCEPTS: CreativeConcept[] = [
       "a cinematic modern Indian city skyline — gleaming towers and business district, sense of scale and ambition (NO people, NO text on buildings)",
     mood: "ambitious, expansive, modern",
     camera: "elevated wide vista, 35mm",
-    lighting: "dramatic dusk with city lights igniting",
+    lighting: "varied time of day — warm golden-hour, bright clear daytime, or dramatic dusk with city lights (do not default to dusk)",
     composition: "skyline across upper frame, calm sky/water below",
+    scrimAccent: [222, 160, 66], // warm gold (golden-hour)
   },
 
   // ── Lifestyle & Aspiration ──────────────────────────────────────────
