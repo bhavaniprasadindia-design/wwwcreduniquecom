@@ -436,7 +436,30 @@ const HERO_CONFIG = {
 } as const;
 
 // ---------- Hero template: editorial full-bleed ----------
-function renderHero(fmt: HeroFormat, photo: RGBA, copy: HeroCopy, fonts: BrandFonts): RGBA {
+/**
+ * Blend a light accent tint into the navy scrim base. Navy stays dominant —
+ * `strength` is intentionally low (≈0.2) so the scrim reads as "navy with a
+ * touch of <accent>", never a full colour swap. Returns pure navy when no
+ * accent is supplied.
+ */
+const SCRIM_ACCENT_STRENGTH = 0.2;
+function scrimColor(navy: readonly number[], accent?: readonly number[]): number[] {
+  if (!accent) return [navy[0], navy[1], navy[2]];
+  const t = SCRIM_ACCENT_STRENGTH;
+  return [
+    Math.round(navy[0] * (1 - t) + accent[0] * t),
+    Math.round(navy[1] * (1 - t) + accent[1] * t),
+    Math.round(navy[2] * (1 - t) + accent[2] * t),
+  ];
+}
+
+function renderHero(
+  fmt: HeroFormat,
+  photo: RGBA,
+  copy: HeroCopy,
+  fonts: BrandFonts,
+  scrimAccent?: readonly number[],
+): RGBA {
   const { poppinsBold, poppinsSemi, montMedium } = fonts;
   const cfg = HERO_CONFIG;
   const { w, h } = fmt;
@@ -445,6 +468,8 @@ function renderHero(fmt: HeroFormat, photo: RGBA, copy: HeroCopy, fonts: BrandFo
   const M = Math.round(Math.min(w, h) * (land ? cfg.margins.sideRatio.landscape : cfg.margins.sideRatio.portrait));
   const bottomSafe = Math.round(h * cfg.margins.bottomSafeInsetRatio);
   const contentW = w - M * 2;
+  // Navy-based scrim tone, tinted lightly toward the concept accent (if any).
+  const scrim = scrimColor(cfg.colors.navy, scrimAccent);
   const c = canvas(w, h, [...cfg.colors.navy, 255]);
 
   // 1) Full-bleed photo
