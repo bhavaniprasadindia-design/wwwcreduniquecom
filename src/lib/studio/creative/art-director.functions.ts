@@ -236,6 +236,7 @@ export const directCampaignBriefs = createServerFn({ method: "POST" })
         "You turn creative concepts into concrete, filmable shot briefs. Every brief in a campaign MUST be visibly different from its siblings — different subject, setting, composition, camera and lighting. Never default two concepts to the same trope (e.g. a suited person by an office window). Keep the medium of each concept exactly as given.",
         "You may make each concept's setting, composition, camera and lighting more specific and concrete than its seed direction — but you must NEVER change what KIND of scene it fundamentally is. If the seed direction says 'NO people' or describes a single-object still-life, your rewritten brief must also have no people and remain a single-object still-life. If the seed describes an abstract/illustrated scene, keep it abstract/illustrated. Divergence between concepts must come from setting, composition, camera angle, and lighting — never by silently swapping a concept's fundamental subject type for a different one just to make it look more different from its siblings.",
         "Any concept line marked 'HARD CONSTRAINT' carries a non-negotiable rule (e.g. NO PEOPLE, OBJECT-ONLY STILL LIFE). You MUST honour it exactly in that concept's brief — never violate it for the sake of divergence.",
+        "",
         "REGION DEFAULT (inherit into EVERY brief unless a concept explicitly overrides it, exactly like the brand palette):",
         `- region_context: ${DEFAULT_REGION_CONTEXT}`,
         `- attire: ${DEFAULT_ATTIRE}`,
