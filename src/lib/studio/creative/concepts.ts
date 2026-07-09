@@ -38,6 +38,13 @@ export interface CreativeConcept {
   lighting?: string;
   /** Composition / visual-hierarchy idea (respecting the calm text zone). */
   composition?: string;
+  /**
+   * Optional accent RGB the deterministic renderer blends LIGHTLY into the navy
+   * scrim/footer (≈20%) so the legibility scrim shifts subtly toward this
+   * concept's colour story while staying unmistakably navy. Concepts without it
+   * keep pure navy. Never a full colour swap — navy stays dominant.
+   */
+  scrimAccent?: readonly [number, number, number];
 }
 
 /**
@@ -380,6 +387,7 @@ export const CREATIVE_CONCEPTS: CreativeConcept[] = [
     camera: "flat 2D illustration, no camera perspective",
     lighting: "flat even illustrative shading",
     composition: "central motif with wide flat colour base for text",
+    scrimAccent: [255, 112, 92], // coral
   },
   {
     value: "isometric_banking",
@@ -391,6 +399,7 @@ export const CREATIVE_CONCEPTS: CreativeConcept[] = [
     camera: "isometric 2.5D projection",
     lighting: "soft ambient occlusion, clean edges",
     composition: "isometric scene floating on a plain field",
+    scrimAccent: [18, 158, 158], // teal
   },
   {
     value: "3d_financial_render",
@@ -402,6 +411,7 @@ export const CREATIVE_CONCEPTS: CreativeConcept[] = [
     camera: "3D render, gentle three-quarter angle",
     lighting: "soft studio HDRI with glossy reflections",
     composition: "hero 3D objects clustered, clean base for text",
+    scrimAccent: [22, 178, 120], // glossy emerald
   },
   {
     value: "line_art_finance",
@@ -413,6 +423,7 @@ export const CREATIVE_CONCEPTS: CreativeConcept[] = [
     camera: "flat line illustration",
     lighting: "n/a — flat terracotta lines on cream",
     composition: "small line motif top area, vast calm space below",
+    scrimAccent: [198, 96, 58], // terracotta
   },
 
   // ── Data & Infographic ──────────────────────────────────────────────
@@ -437,6 +448,7 @@ export const CREATIVE_CONCEPTS: CreativeConcept[] = [
     camera: "abstract graphic composition",
     lighting: "soft glowing gradients",
     composition: "rising motif upper-right, calm dark base",
+    scrimAccent: [232, 168, 48], // warm amber
   },
   {
     value: "financial_growth",
@@ -634,6 +646,7 @@ export const CREATIVE_CONCEPTS: CreativeConcept[] = [
     camera: "abstract 3D concept composition",
     lighting: "glowing volumetric light through particles",
     composition: "energy converging off-centre, calm dark base",
+    scrimAccent: [150, 84, 255], // electric purple
   },
   {
     value: "glassmorphism_fintech",
@@ -645,6 +658,7 @@ export const CREATIVE_CONCEPTS: CreativeConcept[] = [
     camera: "flat layered graphic composition",
     lighting: "soft blurred backlight through frosted glass",
     composition: "floating glass panels upper area, clean base",
+    scrimAccent: [206, 132, 224], // lavender-pink glass
   },
 
   // ── Minimal & Studio ────────────────────────────────────────────────
@@ -693,6 +707,7 @@ export const CREATIVE_CONCEPTS: CreativeConcept[] = [
     camera: "abstract macro texture composition",
     lighting: "warm glancing light across gold texture",
     composition: "gold sweeps through upper frame, calm below",
+    scrimAccent: [150, 42, 66], // deep burgundy
   },
 
   // ── Celebration & Festive ───────────────────────────────────────────
@@ -741,6 +756,7 @@ export const CREATIVE_CONCEPTS: CreativeConcept[] = [
     camera: "abstract 3D icon composition",
     lighting: "soft glow radiating from the motif",
     composition: "shield motif upper-centre, calm base for text",
+    scrimAccent: [80, 148, 168], // deep teal-silver
   },
 ];
 

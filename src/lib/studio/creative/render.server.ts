@@ -436,7 +436,30 @@ const HERO_CONFIG = {
 } as const;
 
 // ---------- Hero template: editorial full-bleed ----------
-function renderHero(fmt: HeroFormat, photo: RGBA, copy: HeroCopy, fonts: BrandFonts): RGBA {
+/**
+ * Blend a light accent tint into the navy scrim base. Navy stays dominant —
+ * `strength` is intentionally low (≈0.2) so the scrim reads as "navy with a
+ * touch of <accent>", never a full colour swap. Returns pure navy when no
+ * accent is supplied.
+ */
+const SCRIM_ACCENT_STRENGTH = 0.2;
+function scrimColor(navy: readonly number[], accent?: readonly number[]): number[] {
+  if (!accent) return [navy[0], navy[1], navy[2]];
+  const t = SCRIM_ACCENT_STRENGTH;
+  return [
+    Math.round(navy[0] * (1 - t) + accent[0] * t),
+    Math.round(navy[1] * (1 - t) + accent[1] * t),
+    Math.round(navy[2] * (1 - t) + accent[2] * t),
+  ];
+}
+
+function renderHero(
+  fmt: HeroFormat,
+  photo: RGBA,
+  copy: HeroCopy,
+  fonts: BrandFonts,
+  scrimAccent?: readonly number[],
+): RGBA {
   const { poppinsBold, poppinsSemi, montMedium } = fonts;
   const cfg = HERO_CONFIG;
   const { w, h } = fmt;
@@ -445,26 +468,28 @@ function renderHero(fmt: HeroFormat, photo: RGBA, copy: HeroCopy, fonts: BrandFo
   const M = Math.round(Math.min(w, h) * (land ? cfg.margins.sideRatio.landscape : cfg.margins.sideRatio.portrait));
   const bottomSafe = Math.round(h * cfg.margins.bottomSafeInsetRatio);
   const contentW = w - M * 2;
+  // Navy-based scrim tone, tinted lightly toward the concept accent (if any).
+  const scrim = scrimColor(cfg.colors.navy, scrimAccent);
   const c = canvas(w, h, [...cfg.colors.navy, 255]);
 
   // 1) Full-bleed photo
   drawImageCover(c, photo, 0, 0, w, h);
 
   // 2) Cinematic scrims: subtle top (logo safe zone) + rich bottom (copy)
-  scrimTop(c, 0, 0, w, Math.round(h * cfg.overlay.top.heightRatio), cfg.colors.navy, cfg.overlay.top.maxA, cfg.overlay.top.exp);
+  scrimTop(c, 0, 0, w, Math.round(h * cfg.overlay.top.heightRatio), scrim, cfg.overlay.top.maxA, cfg.overlay.top.exp);
   scrimBottom(
     c,
     0,
     Math.round(h * cfg.overlay.bottom.startRatio),
     w,
     Math.round(h * (1 - cfg.overlay.bottom.startRatio)),
-    cfg.colors.navy,
+    scrim,
     cfg.overlay.bottom.maxA,
     cfg.overlay.bottom.exp,
   );
   // solid foot to seat the footer/disclaimer
   const footH = Math.round(h * cfg.overlay.foot.heightRatio);
-  fillRect(c, 0, h - footH, w, footH, [...cfg.colors.navy, cfg.overlay.foot.alpha]);
+  fillRect(c, 0, h - footH, w, footH, [...scrim, cfg.overlay.foot.alpha]);
 
   // NOTE: the official CredUnique logo is composited into the top-left AFTER
   // this render step (overlay.server). The top scrim keeps that corner clean.
@@ -548,7 +573,7 @@ function renderHero(fmt: HeroFormat, photo: RGBA, copy: HeroCopy, fonts: BrandFo
 
   // 3b) Content-zone gradient — guarantees legibility over any photo
   const zoneTop = top - Math.round(base * cfg.overlay.content.riseRatio);
-  scrimBottom(c, 0, zoneTop, w, h - zoneTop, cfg.colors.navy, cfg.overlay.content.maxA, cfg.overlay.content.exp);
+  scrimBottom(c, 0, zoneTop, w, h - zoneTop, scrim, cfg.overlay.content.maxA, cfg.overlay.content.exp);
 
   // 4) Headline (eyebrow intentionally removed — logo + headline carry brand)
   for (const line of hlLines) {
@@ -600,8 +625,10 @@ export function renderHeroCreative(opts: {
   photoBytes: Uint8Array;
   copy: HeroCopy;
   fonts: BrandFonts;
+  /** Optional concept accent tint blended lightly into the navy scrim. */
+  scrimAccent?: readonly number[];
 }): Uint8Array {
   const photo = decodePng(opts.photoBytes);
-  const c = renderHero(opts.format, photo, opts.copy, opts.fonts);
+  const c = renderHero(opts.format, photo, opts.copy, opts.fonts, opts.scrimAccent);
   return encode(c);
 }

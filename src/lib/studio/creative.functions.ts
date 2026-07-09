@@ -568,6 +568,7 @@ export const generateCreative = createServerFn({ method: "POST" })
           photoBytes,
           copy: heroCopy,
           fonts,
+          scrimAccent: concept?.scrimAccent,
         });
         // Brand lock: composite the OFFICIAL CredUnique logo into the top-left.
         return { finished: await applyBrandLogo(rendered), photo: photoBytes };
@@ -833,6 +834,7 @@ export const generateCreative = createServerFn({ method: "POST" })
             photoBytes: photoForVariants,
             copy: heroCopy,
             fonts,
+            scrimAccent: concept?.scrimAccent,
           });
           const withLogo = await applyBrandLogo(rendered);
           const vpath = `creatives/${userId}/${crypto.randomUUID()}.png`;
