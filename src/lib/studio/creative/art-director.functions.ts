@@ -291,7 +291,7 @@ export const directCampaignBriefs = createServerFn({ method: "POST" })
       const user = [
         `CAMPAIGN BRIEF: ${data.brief}`,
         data.objective ? `OBJECTIVE: ${data.objective}` : "",
-        `BRAND: CredUnique — navy blue, royal blue, white and gold. Premium, modern, trustworthy. Indian financial-services brand.`,
+        `BRAND (applies to logo/CTA/footer only, composited separately — NOT to this artwork's own palette): navy blue, royal blue, white and gold. Each concept's own artwork should use ITS OWN distinct colour palette as described in its seed direction — do not pull every concept back toward navy/gold. Premium, modern, trustworthy. Indian financial-services brand.`,
         ``,
         `CONCEPTS (write one shot brief per id, keeping the medium):`,
         conceptLines,
