@@ -39,6 +39,12 @@ import {
 } from "@/lib/studio/assets";
 
 export const Route = createFileRoute("/studio/research")({
+  validateSearch: (search: Record<string, unknown>) => ({
+    city: typeof search.city === "string" ? search.city : undefined,
+    loanProduct: typeof search.loanProduct === "string" ? search.loanProduct : undefined,
+    offer: typeof search.offer === "string" ? search.offer : undefined,
+    customTopic: typeof search.customTopic === "string" ? search.customTopic : undefined,
+  }),
   component: TrendResearchPage,
 });
 
