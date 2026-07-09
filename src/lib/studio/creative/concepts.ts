@@ -38,6 +38,13 @@ export interface CreativeConcept {
   lighting?: string;
   /** Composition / visual-hierarchy idea (respecting the calm text zone). */
   composition?: string;
+  /**
+   * Optional accent RGB the deterministic renderer blends LIGHTLY into the navy
+   * scrim/footer (≈20%) so the legibility scrim shifts subtly toward this
+   * concept's colour story while staying unmistakably navy. Concepts without it
+   * keep pure navy. Never a full colour swap — navy stays dominant.
+   */
+  scrimAccent?: readonly [number, number, number];
 }
 
 /**
