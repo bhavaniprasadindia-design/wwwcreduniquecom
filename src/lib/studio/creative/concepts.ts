@@ -91,11 +91,12 @@ export const CREATIVE_CONCEPTS: CreativeConcept[] = [
     label: "Modern Banking Office",
     family: "corporate",
     photoStyle:
-      "a sleek modern banking / advisory office interior — clean architecture, subtle brand-navy tones, contemporary furniture, bright and professional (interior focus, people optional and small)",
+      "a sleek modern banking / advisory office interior — clean architecture, natural varied interior tones (warm wood, soft daylight, neutral greys), contemporary furniture, bright and professional (interior focus, people optional and small)",
     mood: "professional, calm, modern",
     camera: "wide architectural shot, 24mm, straight-on",
-    lighting: "even bright ambient interior light",
+    lighting: "even bright ambient interior light with warm wood and neutral tones",
     composition: "leading lines of desks and glass drawing the eye inward",
+    scrimAccent: [178, 128, 82], // warm wood / amber
   },
   {
     value: "neo_corporate_blue",
@@ -210,8 +211,9 @@ export const CREATIVE_CONCEPTS: CreativeConcept[] = [
       "a premium real-estate aesthetic — a modern upscale Indian home or apartment exterior with elegant architecture, clean lines, manicured surroundings, aspirational property (NO people)",
     mood: "premium, aspirational, elegant",
     camera: "architectural three-quarter exterior, 24mm",
-    lighting: "blue-hour with warm interior glow in windows",
+    lighting: "varied — bright daytime, warm golden-hour, or blue-hour with interior glow (do not default to blue-hour)",
     composition: "building offset, sky negative space above",
+    scrimAccent: [214, 158, 74], // warm gold (golden-hour)
   },
   {
     value: "luxury_apartment_interior",
@@ -232,8 +234,9 @@ export const CREATIVE_CONCEPTS: CreativeConcept[] = [
       "a cinematic modern Indian city skyline — gleaming towers and business district, sense of scale and ambition (NO people, NO text on buildings)",
     mood: "ambitious, expansive, modern",
     camera: "elevated wide vista, 35mm",
-    lighting: "dramatic dusk with city lights igniting",
+    lighting: "varied time of day — warm golden-hour, bright clear daytime, or dramatic dusk with city lights (do not default to dusk)",
     composition: "skyline across upper frame, calm sky/water below",
+    scrimAccent: [222, 160, 66], // warm gold (golden-hour)
   },
 
   // ── Lifestyle & Aspiration ──────────────────────────────────────────
