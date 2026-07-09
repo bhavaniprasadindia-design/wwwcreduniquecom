@@ -387,6 +387,7 @@ export const CREATIVE_CONCEPTS: CreativeConcept[] = [
     camera: "flat 2D illustration, no camera perspective",
     lighting: "flat even illustrative shading",
     composition: "central motif with wide flat colour base for text",
+    scrimAccent: [255, 112, 92], // coral
   },
   {
     value: "isometric_banking",
@@ -422,6 +423,7 @@ export const CREATIVE_CONCEPTS: CreativeConcept[] = [
     camera: "flat line illustration",
     lighting: "n/a — flat terracotta lines on cream",
     composition: "small line motif top area, vast calm space below",
+    scrimAccent: [198, 96, 58], // terracotta
   },
 
   // ── Data & Infographic ──────────────────────────────────────────────
@@ -446,6 +448,7 @@ export const CREATIVE_CONCEPTS: CreativeConcept[] = [
     camera: "abstract graphic composition",
     lighting: "soft glowing gradients",
     composition: "rising motif upper-right, calm dark base",
+    scrimAccent: [232, 168, 48], // warm amber
   },
   {
     value: "financial_growth",
