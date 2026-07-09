@@ -139,9 +139,9 @@ export function buildPhotoBrief(
     noRepeatLine,
 
     `PHOTOGRAPHY STYLE: ${humanStyle}`,
-    `Use authentic Indian business settings and people (MSME owners, traders, manufacturers, retailers, professionals, offices, warehouses) as relevant. Natural skin tones, genuine expressions, real hands, soft professional lighting, shallow depth of field, cinematic and aspirational but believable. Commit fully to THIS concept's specific camera angle, lighting and environment above — do not default to a generic businessman in a generic office.`,
+    `Use authentic Indian business settings and people (MSME owners, traders, manufacturers, retailers, professionals, offices, warehouses) as relevant. Natural skin tones, genuine expressions, real hands, soft professional lighting, shallow depth of field, aspirational but believable, matching the brightness and mood specified in this concept's own lighting direction above — do not default to dark, moody or low-key lighting unless the concept explicitly calls for it. Commit fully to THIS concept's specific camera angle, lighting and environment above — do not default to a generic businessman in a generic office.`,
     ``,
-    `COMPOSITION: honour this concept's composition idea, but always leave the lower portion calmer and less busy so headline text can sit over it comfortably. Cohesive, understated colour palette that pairs with a deep navy overlay.`,
+    `COMPOSITION: honour this concept's composition idea, but always leave the lower portion calmer and less busy so headline text can sit over it comfortably. Cohesive colour palette suited to this specific concept's lighting and mood as described above.`,
     ``,
     `STRICT RULES: absolutely NO text, letters, numbers, words, captions, watermarks, logos, brand marks, UI, charts with legible labels, posters or signage in the image. No collage, no split screens, no borders or frames. No fake or distorted faces or hands. Photograph only — clean, single scene.`,
     opts.photoFeedback
