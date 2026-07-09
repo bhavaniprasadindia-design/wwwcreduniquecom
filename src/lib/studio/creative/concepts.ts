@@ -91,11 +91,12 @@ export const CREATIVE_CONCEPTS: CreativeConcept[] = [
     label: "Modern Banking Office",
     family: "corporate",
     photoStyle:
-      "a sleek modern banking / advisory office interior — clean architecture, subtle brand-navy tones, contemporary furniture, bright and professional (interior focus, people optional and small)",
+      "a sleek modern banking / advisory office interior — clean architecture, natural varied interior tones (warm wood, soft daylight, neutral greys), contemporary furniture, bright and professional (interior focus, people optional and small)",
     mood: "professional, calm, modern",
     camera: "wide architectural shot, 24mm, straight-on",
-    lighting: "even bright ambient interior light",
+    lighting: "even bright ambient interior light with warm wood and neutral tones",
     composition: "leading lines of desks and glass drawing the eye inward",
+    scrimAccent: [178, 128, 82], // warm wood / amber
   },
   {
     value: "neo_corporate_blue",
