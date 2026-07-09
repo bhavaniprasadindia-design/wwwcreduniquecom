@@ -1113,6 +1113,8 @@ function CreativeStudioPage() {
           account_label: acct.variant ?? acct.accountLabel,
           network: acct.platform,
           post_id: activePostId || undefined,
+          // Batch-diverged copy (guaranteed distinct headlines across siblings).
+          hero_copy: copyByIndex.get(i),
           visual_brief: vb
             ? {
                 subject: vb.subject,
