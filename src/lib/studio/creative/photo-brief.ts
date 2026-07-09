@@ -114,7 +114,7 @@ export function buildPhotoBrief(
         : ``,
       shotBrief,
       noRepeatLine,
-      `Stay on-brand: CredUnique navy blue, royal blue, white and gold. Premium, modern and clean.`,
+      `Use the specific colour palette described in the CREATIVE CONCEPT / ART DIRECTION above as this artwork's dominant colour story — do NOT default to navy blue and gold unless that direction explicitly specifies it. Navy/gold branding is applied separately afterward via the logo, CTA button and footer bar — this artwork itself should commit fully to its own concept's colours.`,
       `COMPOSITION: keep the lower portion calmer / emptier so headline text can sit over it comfortably.`,
       ``,
       `STRICT RULES: absolutely NO text, letters, numbers, words, captions, watermarks, logos, brand marks, legible UI or chart labels, posters or signage. No collage, no split screens, no borders or frames. Single cohesive artwork.`,
