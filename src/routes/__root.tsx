@@ -144,6 +144,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       // so it never blocks first paint; openCalendly falls back to a new tab if
       // this hasn't finished loading yet.
       { src: "https://assets.calendly.com/assets/external/widget.js", async: true },
+      // Zoho Marketing Automation (PageSense) — site-wide visitor tracking for Zoho CRM/Marketing Automation.
+      { src: "https://cdn-in.pagesense.io/js/60077369991/57f6aff992a74692b68d798ccba1a370.js", async: true },
     ],
   }),
   shellComponent: RootShell,
