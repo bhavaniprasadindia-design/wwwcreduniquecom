@@ -130,6 +130,45 @@ export const DEFAULT_SETTING_CUES =
 export const DEFAULT_RESTRICTIONS =
   "No readable text, letters, numbers, logos, brand marks or signage anywhere in the scene (image models hallucinate fake brand names like 'Aureus Capital' onto buildings and props — do not allow it). This applies to SMALL surfaces too, not just large signage: product packaging, boxes, shelf labels, price tags, and any phone/tablet/computer screen must stay clean and blank (no printed labels, no pseudo-logos, no illegible micro-text — screens are switched off or show a plain solid colour). Any CredUnique branding is composited afterwards, never rendered by the model.";
 
+/**
+ * Colour terms scanned for in a concept's own art direction. Multi-word terms
+ * come first so a specific match ("royal blue") suppresses its generic
+ * substring ("blue").
+ */
+const COLOUR_TERMS = [
+  "electric purple", "electric blue", "royal blue", "navy blue", "sky blue",
+  "deep blue", "warm amber", "warm wood", "rose gold", "burnt orange",
+  "forest green", "emerald green", "midnight blue", "soft daylight",
+  "navy", "teal", "amber", "purple", "cyan", "magenta", "violet", "indigo",
+  "turquoise", "emerald", "green", "gold", "bronze", "copper", "silver",
+  "charcoal", "slate", "grey", "gray", "cream", "beige", "ivory", "terracotta",
+  "mustard", "coral", "peach", "lavender", "mint", "sage", "rust", "burgundy",
+  "maroon", "crimson", "scarlet", "orange", "yellow", "pink", "blue", "white",
+];
+
+/**
+ * Derive a concept's own colour story from its authored art-direction text
+ * (photoStyle + lighting). NEVER defaults to navy/gold — falls back to a
+ * neutral "use this concept's own style" instruction when no colours are named.
+ */
+function derivePalette(c: ReturnType<typeof conceptByValue>): string {
+  const text = [c?.photoStyle, c?.lighting, c?.composition]
+    .filter(Boolean)
+    .join(" ")
+    .toLowerCase();
+  const found: string[] = [];
+  for (const term of COLOUR_TERMS) {
+    if (!text.includes(term)) continue;
+    // Skip a generic single word already covered by a matched multi-word term.
+    if (found.some((f) => f.includes(term) && f !== term)) continue;
+    found.push(term);
+  }
+  if (found.length) {
+    return `${found.join(", ")} — the dominant colour story from this concept's own style direction`;
+  }
+  return "varied palette matching this concept's own style direction";
+}
+
 /** Seed a brief straight from the concept's authored art direction. */
 function seedBrief(value: string, label: string): VisualBrief {
   const c = conceptByValue(value);
@@ -145,7 +184,7 @@ function seedBrief(value: string, label: string): VisualBrief {
     composition,
     camera,
     lighting: c?.lighting ?? "",
-    palette: "CredUnique navy blue, royal blue, white and gold",
+    palette: derivePalette(c),
     region_context: DEFAULT_REGION_CONTEXT,
     attire: DEFAULT_ATTIRE,
     setting_cues: DEFAULT_SETTING_CUES,
@@ -252,12 +291,13 @@ export const directCampaignBriefs = createServerFn({ method: "POST" })
       const user = [
         `CAMPAIGN BRIEF: ${data.brief}`,
         data.objective ? `OBJECTIVE: ${data.objective}` : "",
-        `BRAND: CredUnique — navy blue, royal blue, white and gold. Premium, modern, trustworthy. Indian financial-services brand.`,
+        `BRAND (applies to logo/CTA/footer only, composited separately — NOT to this artwork's own palette): navy blue, royal blue, white and gold. Each concept's own artwork should use ITS OWN distinct colour palette as described in its seed direction — do not pull every concept back toward navy/gold. Premium, modern, trustworthy. Indian financial-services brand.`,
         ``,
         `CONCEPTS (write one shot brief per id, keeping the medium):`,
         conceptLines,
         ``,
-        `For EACH concept output: subject (specific — not "a businessman", and reading as authentically Indian per the region default), setting (specific Indian place), composition (shot type/framing), camera (angle + lens), lighting (specific), palette (2-3 tones tied to the brand), region_context, attire, setting_cues (all three grounded in the India default above — restate them concretely for THIS scene), and restrictions (default: no readable text/logos/signage unless this concept specifically needs branded elements).`,
+        `For EACH concept output: subject (specific — not "a businessman", and reading as authentically Indian per the region default), setting (specific Indian place), composition (shot type/framing), camera (angle + lens), lighting (specific), palette, region_context, attire, setting_cues (all three grounded in the India default above — restate them concretely for THIS scene), and restrictions (default: no readable text/logos/signage unless this concept specifically needs branded elements).`,
+        `When writing the palette field for each concept, use that concept's own colour story from its seed direction. Only use navy/royal-blue/gold as the palette if the concept's seed direction itself is navy/blue-themed (e.g. neo_corporate_blue, dark_luxury) — never as a generic default.`,
         `Make each concept's subject + composition + setting clearly different from all the others. Aim for under 30% visual similarity between any two.`,
         `Respond as JSON: {"briefs":[{"concept":"<id>","subject":"","setting":"","composition":"","camera":"","lighting":"","palette":"","region_context":"","attire":"","setting_cues":"","restrictions":""}]}`,
       ]
