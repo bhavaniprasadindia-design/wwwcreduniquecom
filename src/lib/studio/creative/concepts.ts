@@ -398,6 +398,7 @@ export const CREATIVE_CONCEPTS: CreativeConcept[] = [
     camera: "isometric 2.5D projection",
     lighting: "soft ambient occlusion, clean edges",
     composition: "isometric scene floating on a plain field",
+    scrimAccent: [18, 158, 158], // teal
   },
   {
     value: "3d_financial_render",
@@ -409,6 +410,7 @@ export const CREATIVE_CONCEPTS: CreativeConcept[] = [
     camera: "3D render, gentle three-quarter angle",
     lighting: "soft studio HDRI with glossy reflections",
     composition: "hero 3D objects clustered, clean base for text",
+    scrimAccent: [22, 178, 120], // glossy emerald
   },
   {
     value: "line_art_finance",
