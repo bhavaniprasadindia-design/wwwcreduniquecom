@@ -299,10 +299,12 @@ export async function applyBrandLogo(baseBytes: Uint8Array): Promise<Uint8Array>
       mark = (navy ?? white) as RGBA;
     }
 
-    // --- Sizing (unchanged): width ratio + clamps, proportional height. ---
+    // --- Sizing: scale off the SHORTER side so the mark is proportionate on
+    //     square, portrait AND landscape formats, then clamp for extremes. ---
+    const shortSide = Math.min(base.w, base.h);
     const targetW = Math.max(
       BADGE_MIN_WIDTH,
-      Math.min(BADGE_MAX_WIDTH, Math.round(base.w * BADGE_WIDTH_RATIO)),
+      Math.min(BADGE_MAX_WIDTH, Math.round(shortSide * BADGE_WIDTH_RATIO)),
     );
     const targetH = Math.round((targetW * mark.h) / mark.w);
     const scaled = downscale(mark, targetW, targetH);
