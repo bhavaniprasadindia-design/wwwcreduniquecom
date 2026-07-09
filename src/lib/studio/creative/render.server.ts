@@ -573,7 +573,7 @@ function renderHero(
 
   // 3b) Content-zone gradient — guarantees legibility over any photo
   const zoneTop = top - Math.round(base * cfg.overlay.content.riseRatio);
-  scrimBottom(c, 0, zoneTop, w, h - zoneTop, cfg.colors.navy, cfg.overlay.content.maxA, cfg.overlay.content.exp);
+  scrimBottom(c, 0, zoneTop, w, h - zoneTop, scrim, cfg.overlay.content.maxA, cfg.overlay.content.exp);
 
   // 4) Headline (eyebrow intentionally removed — logo + headline carry brand)
   for (const line of hlLines) {
