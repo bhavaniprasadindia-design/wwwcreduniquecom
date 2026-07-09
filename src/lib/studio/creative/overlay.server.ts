@@ -26,10 +26,10 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 const STORAGE_BUCKET = "studio-assets";
 
 /** Overlay sizing relative to the base image width (unchanged from before). */
-const BADGE_WIDTH_RATIO = 0.2;
+const BADGE_WIDTH_RATIO = 0.23;
 const BADGE_MARGIN_RATIO = 0.045;
-const BADGE_MIN_WIDTH = 150;
-const BADGE_MAX_WIDTH = 360;
+const BADGE_MIN_WIDTH = 170;
+const BADGE_MAX_WIDTH = 420;
 
 /** Corner sampling region: top 20% height × 22% width. */
 const REGION_W_RATIO = 0.22;
