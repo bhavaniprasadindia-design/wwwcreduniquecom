@@ -625,8 +625,10 @@ export function renderHeroCreative(opts: {
   photoBytes: Uint8Array;
   copy: HeroCopy;
   fonts: BrandFonts;
+  /** Optional concept accent tint blended lightly into the navy scrim. */
+  scrimAccent?: readonly number[];
 }): Uint8Array {
   const photo = decodePng(opts.photoBytes);
-  const c = renderHero(opts.format, photo, opts.copy, opts.fonts);
+  const c = renderHero(opts.format, photo, opts.copy, opts.fonts, opts.scrimAccent);
   return encode(c);
 }
