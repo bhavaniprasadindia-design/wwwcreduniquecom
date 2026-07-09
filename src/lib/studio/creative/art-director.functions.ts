@@ -210,15 +210,32 @@ export const directCampaignBriefs = createServerFn({ method: "POST" })
       const { aiChatJson } = await import("../ai-gateway.server");
 
       const conceptLines = seeds
-        .map(
-          (s, i) =>
-            `${i + 1}. id="${s.concept}" | ${s.label} | medium=${s.medium} | seed direction: ${s.subject}${s.composition ? ` | composition seed: ${s.composition}` : ""}`,
-        )
+        .map((s, i) => {
+          // Detect hard constraints already baked into the seed's photoStyle so
+          // the Art Director can never silently drop them (e.g. turning an
+          // object-only still-life into a two-person meeting scene).
+          const seedText = `${s.subject} ${s.composition}`;
+          const noPeople = /\bno people\b/i.test(seedText);
+          const objectOnly =
+            /single-?object|object-only|still[- ]?life|one (meaningful )?(finance )?object/i.test(
+              seedText,
+            );
+          const constraints: string[] = [];
+          if (noPeople) constraints.push("NO PEOPLE");
+          if (objectOnly) constraints.push("OBJECT-ONLY STILL LIFE");
+          const hard =
+            constraints.length > 0
+              ? ` | HARD CONSTRAINT (non-negotiable, must be preserved): ${constraints.join(" — ")}`
+              : "";
+          return `${i + 1}. id="${s.concept}" | ${s.label} | medium=${s.medium} | seed direction: ${s.subject}${s.composition ? ` | composition seed: ${s.composition}` : ""}${hard}`;
+        })
         .join("\n");
 
       const system = [
         "You are the Art Director at a top advertising agency working on CredUnique, an Indian financial-services brand.",
         "You turn creative concepts into concrete, filmable shot briefs. Every brief in a campaign MUST be visibly different from its siblings — different subject, setting, composition, camera and lighting. Never default two concepts to the same trope (e.g. a suited person by an office window). Keep the medium of each concept exactly as given.",
+        "You may make each concept's setting, composition, camera and lighting more specific and concrete than its seed direction — but you must NEVER change what KIND of scene it fundamentally is. If the seed direction says 'NO people' or describes a single-object still-life, your rewritten brief must also have no people and remain a single-object still-life. If the seed describes an abstract/illustrated scene, keep it abstract/illustrated. Divergence between concepts must come from setting, composition, camera angle, and lighting — never by silently swapping a concept's fundamental subject type for a different one just to make it look more different from its siblings.",
+        "Any concept line marked 'HARD CONSTRAINT' carries a non-negotiable rule (e.g. NO PEOPLE, OBJECT-ONLY STILL LIFE). You MUST honour it exactly in that concept's brief — never violate it for the sake of divergence.",
         "",
         "REGION DEFAULT (inherit into EVERY brief unless a concept explicitly overrides it, exactly like the brand palette):",
         `- region_context: ${DEFAULT_REGION_CONTEXT}`,
