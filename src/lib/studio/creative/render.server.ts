@@ -476,20 +476,20 @@ function renderHero(
   drawImageCover(c, photo, 0, 0, w, h);
 
   // 2) Cinematic scrims: subtle top (logo safe zone) + rich bottom (copy)
-  scrimTop(c, 0, 0, w, Math.round(h * cfg.overlay.top.heightRatio), cfg.colors.navy, cfg.overlay.top.maxA, cfg.overlay.top.exp);
+  scrimTop(c, 0, 0, w, Math.round(h * cfg.overlay.top.heightRatio), scrim, cfg.overlay.top.maxA, cfg.overlay.top.exp);
   scrimBottom(
     c,
     0,
     Math.round(h * cfg.overlay.bottom.startRatio),
     w,
     Math.round(h * (1 - cfg.overlay.bottom.startRatio)),
-    cfg.colors.navy,
+    scrim,
     cfg.overlay.bottom.maxA,
     cfg.overlay.bottom.exp,
   );
   // solid foot to seat the footer/disclaimer
   const footH = Math.round(h * cfg.overlay.foot.heightRatio);
-  fillRect(c, 0, h - footH, w, footH, [...cfg.colors.navy, cfg.overlay.foot.alpha]);
+  fillRect(c, 0, h - footH, w, footH, [...scrim, cfg.overlay.foot.alpha]);
 
   // NOTE: the official CredUnique logo is composited into the top-left AFTER
   // this render step (overlay.server). The top scrim keeps that corner clean.
