@@ -291,6 +291,20 @@ const GenerateInput = z.object({
   concept: z.string().trim().max(60).optional(),
   /** Human concept label (e.g. "Premium Corporate") stored for grouping & filenames. */
   concept_label: z.string().trim().max(80).optional(),
+  /**
+   * Pre-generated, batch-diverged on-image copy. When present it replaces the
+   * per-creative `generateHeroCopy` call so headlines are guaranteed distinct
+   * across a campaign batch (see copy.functions.ts). Only the four text fields
+   * are accepted; footer/disclaimer/CTA are re-locked server-side.
+   */
+  hero_copy: z
+    .object({
+      eyebrow: z.string().trim().max(80).optional(),
+      headline: z.string().trim().max(120).optional(),
+      support: z.string().trim().max(200).optional(),
+      cta: z.string().trim().max(80).optional(),
+    })
+    .optional(),
   /** Account-centric batch: the configured account this image belongs to (PLATFORM_ACCOUNTS.key). */
   account_key: z.string().trim().max(60).optional(),
   /** Account display label ("Personal" | "Business" | "Square" | "Vertical" | "Status"). */
@@ -418,7 +432,7 @@ export const generateCreative = createServerFn({ method: "POST" })
     const { loadBrandFonts } = await import("./creative/fonts.server");
     const { renderHeroCreative } = await import("./creative/render.server");
     const { buildPhotoBrief } = await import("./creative/photo-brief");
-    const { generateHeroCopy } = await import("./creative/copy.server");
+    const { generateHeroCopy, composeHeroCopy } = await import("./creative/copy.server");
     const { generatePublishingPackage, generatePersonalCaption } = await import("./creative/package.server");
 
     // Hybrid engine: the AI generates ONLY the hero photograph; crisp branding,
@@ -448,19 +462,25 @@ export const generateCreative = createServerFn({ method: "POST" })
     const masterPlatform: string | null = targets[0]?.platform ?? null;
 
     // Hero copy is generated once and reused for every render attempt — only the
-    // photo changes on a Director-triggered retry.
-    const heroCopy = useHybrid
-      ? await generateHeroCopy(brand, {
-          brief: data.prompt,
-          creativeTypeLabel: TYPE_LABEL[data.creative_type],
-          loanTopic: campaignCtx.loanProduct || data.loan_topic,
-          audience: campaignCtx.audience,
-          platform: platform?.label ?? data.platform,
-          brandVoice: brandVoice || brand.brand_voice,
-          objective: objectiveValue,
-          conceptMood: concept?.mood,
-        })
-      : null;
+    // photo changes on a Director-triggered retry. In a campaign batch the copy
+    // is pre-generated together (copy.functions.ts) so every headline is
+    // guaranteed distinct across siblings; here we just re-lock it against this
+    // brand's footer/disclaimer/CTA. Single generations still write their own.
+    const copyCtx = {
+      brief: data.prompt,
+      creativeTypeLabel: TYPE_LABEL[data.creative_type],
+      loanTopic: campaignCtx.loanProduct || data.loan_topic,
+      audience: campaignCtx.audience,
+      platform: platform?.label ?? data.platform,
+      brandVoice: brandVoice || brand.brand_voice,
+      objective: objectiveValue,
+      conceptMood: concept?.mood,
+    };
+    const heroCopy = !useHybrid
+      ? null
+      : data.hero_copy
+        ? composeHeroCopy(brand, copyCtx, data.hero_copy)
+        : await generateHeroCopy(brand, copyCtx);
 
     // One-click publishing package — generated ONCE per creative (cheap text
     // call, no image). Provides title, caption, per-platform hashtags, SEO

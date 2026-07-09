@@ -65,6 +65,7 @@ import {
   type VisualBrief,
 } from "@/lib/studio/creative/art-director.functions";
 import { CREATIVE_CONCEPTS, CONCEPT_FAMILIES, conceptMedium, conceptByValue } from "@/lib/studio/creative/concepts";
+import { generateHeroCopyBatchFn } from "@/lib/studio/creative/copy.functions";
 import { ShieldCheck, ImageOff, Layers, AlertTriangle, Zap } from "lucide-react";
 import { StudioPageHeader } from "@/components/studio/StudioPageHeader";
 import { StudioNextStep } from "@/components/studio/StudioNextStep";
@@ -389,6 +390,7 @@ function CreativeStudioPage() {
   const connFn = useServerFn(listPlatformConnections);
   const planFn = useServerFn(planCampaign);
   const briefFn = useServerFn(directCampaignBriefs);
+  const copyBatchFn = useServerFn(generateHeroCopyBatchFn);
 
   // Creative-Director campaign flow: natural-language brief → editable AI plan
   // → multi-concept campaign generation.
@@ -1048,6 +1050,39 @@ function CreativeStudioPage() {
       briefByConcept = new Map(briefs.map((b) => [b.concept, b]));
     } catch {
       // Non-fatal — generation proceeds with the concept's authored direction.
+    }
+
+    // Copy stage: write ALL on-image headlines in ONE call so each is forced to
+    // diverge from its siblings (no near-duplicate "Fuel Your Scale With…"
+    // repeats when concepts share the same brief/objective). Keyed by account
+    // index. On failure each creative silently falls back to its own copy call.
+    const copyByIndex = new Map<number, { eyebrow: string; headline: string; support: string; cta: string }>();
+    try {
+      const copies = await copyBatchFn({
+        data: {
+          brief: conceptBrief,
+          objective: plan.objective,
+          audience: plan.audience || undefined,
+          items: checkedAccounts.map((acct, i) => ({
+            key: String(i),
+            platform: acct.format,
+            conceptMood: conceptByValue(assigned[i].value)?.mood,
+          })),
+        },
+      });
+      for (const c of copies) {
+        const idx = Number(c.key);
+        if (Number.isInteger(idx)) {
+          copyByIndex.set(idx, {
+            eyebrow: c.eyebrow,
+            headline: c.headline,
+            support: c.support,
+            cta: c.cta,
+          });
+        }
+      }
+    } catch {
+      // Non-fatal — each creative writes its own copy independently as before.
     }
 
     // Generate ONE account: its own concept → its own unique photo + headline,
