@@ -25,11 +25,15 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 
 const STORAGE_BUCKET = "studio-assets";
 
-/** Overlay sizing relative to the base image width (unchanged from before). */
-const BADGE_WIDTH_RATIO = 0.23;
+/**
+ * Overlay sizing is relative to the image's SHORTER side (not just its width),
+ * so the mark stays proportionate on every aspect ratio — a wide/landscape
+ * creative no longer gets an oversized logo scaled off its long edge.
+ */
+const BADGE_WIDTH_RATIO = 0.2;
 const BADGE_MARGIN_RATIO = 0.045;
-const BADGE_MIN_WIDTH = 170;
-const BADGE_MAX_WIDTH = 420;
+const BADGE_MIN_WIDTH = 150;
+const BADGE_MAX_WIDTH = 380;
 
 /** Corner sampling region: top 20% height × 22% width. */
 const REGION_W_RATIO = 0.22;
