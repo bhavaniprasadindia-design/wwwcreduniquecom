@@ -203,9 +203,17 @@ function MarketingDirectorPage() {
   const sendToResearch = async (c: CampaignRow) => {
     await onStage(c.id, "research", "in_progress");
     toast.message("Research stage opened", {
-      description: "Pick the matching assets and run research for this campaign.",
+      description: "Selections pre-filled — review and run research for this campaign.",
     });
-    void navigate({ to: "/studio/research" });
+    void navigate({
+      to: "/studio/research",
+      search: {
+        city: c.inputs.city || undefined,
+        loanProduct: c.inputs.loanProduct || undefined,
+        offer: c.inputs.offer || undefined,
+        customTopic: c.brief?.big_idea || c.brief?.objective_restated || undefined,
+      },
+    });
   };
 
   const sendToContent = async (c: CampaignRow) => {

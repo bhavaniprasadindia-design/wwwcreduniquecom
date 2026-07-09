@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import {
@@ -39,6 +39,12 @@ import {
 } from "@/lib/studio/assets";
 
 export const Route = createFileRoute("/studio/research")({
+  validateSearch: (search: Record<string, unknown>) => ({
+    city: typeof search.city === "string" ? search.city : undefined,
+    loanProduct: typeof search.loanProduct === "string" ? search.loanProduct : undefined,
+    offer: typeof search.offer === "string" ? search.offer : undefined,
+    customTopic: typeof search.customTopic === "string" ? search.customTopic : undefined,
+  }),
   component: TrendResearchPage,
 });
 
@@ -118,6 +124,7 @@ function paramsToSelection(p: ResearchParams): Record<ResearchCat, string[]> {
 
 function TrendResearchPage() {
   const navigate = useNavigate();
+  const search = Route.useSearch();
   const run = useServerFn(runTrendResearch);
 
   const [assets, setAssets] = useState<StudioAsset[]>([]);
@@ -171,6 +178,34 @@ function TrendResearchPage() {
     void loadAssets();
     void load();
   }, []);
+
+  // Pre-fill the builder from Marketing Director handoff search params — once,
+  // after assets have loaded so names can be matched against the asset library.
+  // Mirrors onLoadIntoBuilder: it only pre-fills; it never auto-runs research.
+  const prefilledRef = useRef(false);
+  useEffect(() => {
+    if (prefilledRef.current) return;
+    if (assets.length === 0) return;
+    const { city, loanProduct, offer, customTopic: ct } = search;
+    if (!city && !loanProduct && !offer && !ct) return;
+    prefilledRef.current = true;
+
+    const nameIn = (cat: ResearchCat, name?: string) =>
+      name && (grouped[cat] ?? []).some((a) => a.name === name) ? name : undefined;
+
+    setSelection((s) => {
+      const next = { ...s };
+      const cityMatch = nameIn("city", city);
+      const loanMatch = nameIn("loan", loanProduct);
+      const offerMatch = nameIn("offer", offer);
+      if (cityMatch) next.city = [cityMatch];
+      if (loanMatch) next.loan = [loanMatch];
+      if (offerMatch) next.offer = [offerMatch];
+      return next;
+    });
+    if (ct) setCustomTopic(ct);
+  }, [assets, grouped, search]);
+
 
   const toggle = (cat: ResearchCat, name: string) =>
     setSelection((s) => {
