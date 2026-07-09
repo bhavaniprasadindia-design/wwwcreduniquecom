@@ -646,6 +646,7 @@ export const CREATIVE_CONCEPTS: CreativeConcept[] = [
     camera: "abstract 3D concept composition",
     lighting: "glowing volumetric light through particles",
     composition: "energy converging off-centre, calm dark base",
+    scrimAccent: [150, 84, 255], // electric purple
   },
   {
     value: "glassmorphism_fintech",
@@ -657,6 +658,7 @@ export const CREATIVE_CONCEPTS: CreativeConcept[] = [
     camera: "flat layered graphic composition",
     lighting: "soft blurred backlight through frosted glass",
     composition: "floating glass panels upper area, clean base",
+    scrimAccent: [206, 132, 224], // lavender-pink glass
   },
 
   // ── Minimal & Studio ────────────────────────────────────────────────
@@ -705,6 +707,7 @@ export const CREATIVE_CONCEPTS: CreativeConcept[] = [
     camera: "abstract macro texture composition",
     lighting: "warm glancing light across gold texture",
     composition: "gold sweeps through upper frame, calm below",
+    scrimAccent: [150, 42, 66], // deep burgundy
   },
 
   // ── Celebration & Festive ───────────────────────────────────────────
@@ -753,6 +756,7 @@ export const CREATIVE_CONCEPTS: CreativeConcept[] = [
     camera: "abstract 3D icon composition",
     lighting: "soft glow radiating from the motif",
     composition: "shield motif upper-centre, calm base for text",
+    scrimAccent: [80, 148, 168], // deep teal-silver
   },
 ];
 
