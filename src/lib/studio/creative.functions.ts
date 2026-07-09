@@ -301,7 +301,7 @@ const GenerateInput = z.object({
    * No-Repeat Rule: labels of the OTHER concepts in this campaign, so the AI is
    * told to make this creative look nothing like its siblings.
    */
-  sibling_concepts: z.array(z.string().trim().max(80)).max(8).optional(),
+  sibling_concepts: z.array(z.string().trim().max(80)).max(32).optional(),
   /** Campaign grouping id (shared across all concepts of one campaign). */
   campaign_group: z.string().uuid().optional(),
   /** Human campaign name stored for grouping & filenames. */
