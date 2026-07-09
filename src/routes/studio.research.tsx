@@ -124,6 +124,7 @@ function paramsToSelection(p: ResearchParams): Record<ResearchCat, string[]> {
 
 function TrendResearchPage() {
   const navigate = useNavigate();
+  const search = Route.useSearch();
   const run = useServerFn(runTrendResearch);
 
   const [assets, setAssets] = useState<StudioAsset[]>([]);
