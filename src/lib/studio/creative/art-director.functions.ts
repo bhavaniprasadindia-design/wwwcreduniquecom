@@ -193,7 +193,7 @@ const DirectBriefsInput = z.object({
       }),
     )
     .min(1)
-    .max(8),
+    .max(32),
 });
 
 export const directCampaignBriefs = createServerFn({ method: "POST" })
