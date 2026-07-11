@@ -188,6 +188,18 @@ function TrendResearchPage() {
     void load();
   }, []);
 
+  // Lazily fetch the memory archive the first time the panel is expanded.
+  const toggleMemory = (open: boolean) => {
+    setMemoryOpen(open);
+    if (open && !memory && !memoryLoading) {
+      setMemoryLoading(true);
+      loadMemory({ data: { days: 60 } })
+        .then((m) => setMemory(m))
+        .catch((e) => toast.error(e instanceof Error ? e.message : "Could not load memory"))
+        .finally(() => setMemoryLoading(false));
+    }
+  };
+
   // Pre-fill the builder from Marketing Director handoff search params — once,
   // after assets have loaded so names can be matched against the asset library.
   // Mirrors onLoadIntoBuilder: it only pre-fills; it never auto-runs research.
