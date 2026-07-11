@@ -304,6 +304,9 @@ export const directCampaignBriefs = createServerFn({ method: "POST" })
         `For EACH concept output: subject (specific — not "a businessman", and reading as authentically Indian per the region default), setting (specific Indian place), composition (shot type/framing), camera (angle + lens), lighting (specific), palette, region_context, attire, setting_cues (all three grounded in the India default above — restate them concretely for THIS scene), and restrictions (default: no readable text/logos/signage unless this concept specifically needs branded elements).`,
         `When writing the palette field for each concept, use that concept's own colour story from its seed direction. Only use navy/royal-blue/gold as the palette if the concept's seed direction itself is navy/blue-themed (e.g. neo_corporate_blue, dark_luxury) — never as a generic default.`,
         `Make each concept's subject + composition + setting clearly different from all the others. Aim for under 30% visual similarity between any two.`,
+        memoryBlock
+          ? `${memoryBlock}\nApply this to the shot briefs: steer subjects, compositions and palettes away from the recently-used concepts and headlines above.`
+          : "",
         `Respond as JSON: {"briefs":[{"concept":"<id>","subject":"","setting":"","composition":"","camera":"","lighting":"","palette":"","region_context":"","attire":"","setting_cues":"","restrictions":""}]}`,
       ]
         .filter(Boolean)
