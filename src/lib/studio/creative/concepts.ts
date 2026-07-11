@@ -379,6 +379,41 @@ export const CREATIVE_CONCEPTS: CreativeConcept[] = [
     composition: "subject centred-left, glowing stage behind",
   },
 
+  // ── Real-life moments (natural, unposed, believable) ────────────────
+  {
+    value: "loan_approved_relief",
+    label: "Loan Approved Relief",
+    family: "success",
+    photoStyle:
+      "the authentic moment an Indian person hears genuinely good news about their loan — real relief and quiet happiness on their face (a hand over the heart, eyes softening, a spontaneous natural smile), NOT staring at a laptop or phone screen, everyday home or small-office setting, deeply human, unposed and believable",
+    mood: "relief, quiet joy, human",
+    camera: "candid close-medium shot on the face and hands, 50mm, shallow depth of field",
+    lighting: "soft natural window light, warm and gentle",
+    composition: "subject off-centre, uncluttered calm background, quiet lower third",
+  },
+  {
+    value: "family_new_home_keys",
+    label: "Family New Home Keys",
+    family: "family_home",
+    photoStyle:
+      "a warm, natural moment of an Indian family holding the keys to their new home together — genuine unposed delight, everyday clothes, a real doorway or lived-in living room, candid and believable, NOT a glossy staged real-estate-ad look and NO agents in suits",
+    mood: "warm, natural, milestone",
+    camera: "relaxed candid mid shot, 35mm",
+    lighting: "believable soft daylight from the doorway",
+    composition: "family grouped naturally, keys visible but not forced, calm base for text",
+  },
+  {
+    value: "documents_sorted_confidence",
+    label: "Documents Sorted, Confident",
+    family: "consultation",
+    photoStyle:
+      "a calm, confident moment of an Indian business owner and their advisor reviewing neatly organized paperwork together at a desk — relaxed posture, small nods of understanding, everything clearly in order, reassuring and in-control (NOT stressed, NOT anxious, NOT a cluttered messy desk)",
+    mood: "calm, confident, in-control",
+    camera: "over-the-shoulder medium shot toward the owner, 50mm",
+    lighting: "even soft office daylight",
+    composition: "organized documents in the foreground, engaged faces behind, quiet lower area",
+  },
+
   // ── Illustration & 3D ───────────────────────────────────────────────
   {
     value: "flat_illustration",
