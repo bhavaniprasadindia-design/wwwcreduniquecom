@@ -154,6 +154,9 @@ export const generateContent = createServerFn({ method: "POST" })
       "Stay strictly grounded in the provided Knowledge Base. Respect brand voice and compliance rules; never promise guaranteed approval.",
       "Telugu variants must be written in natural Telugu script (not transliteration), keeping financial terms clear.",
       "Match each channel's native style and length (LinkedIn = professional, Instagram = punchy + emojis, X = concise, WhatsApp Status = very short, YouTube Shorts script = spoken hook + scenes + CTA, Educational Article = structured with short paragraphs).",
+      "Every piece of content must follow this structure: (1) name a real, specific problem the client actually has, plainly and calmly — never dramatized; (2) show CredUnique's specific fix for that exact problem, grounded in the Knowledge Base; (3) end with a clear, low-pressure next step.",
+      "Write in plain, simple Indian English — short sentences, everyday words, no jargon. A reader should understand the point within the first line.",
+      "For Facebook, Instagram, and LinkedIn specifically: (1) hook line naming the real problem; (2) one plain-English definition if needed; (3) a 'this depends on' checklist (✅ bullets, 4-6 factors); (4) a concrete numbers section (📌) using only the real ranges from the Knowledge Base; (5) one line on CredUnique's fix; (6) CTA (📞 call/WhatsApp + 🌐 website); (7) engagement ask; (8) 12-15 hashtags.",
       "Return ONLY valid JSON.",
     ].join(" ");
 
