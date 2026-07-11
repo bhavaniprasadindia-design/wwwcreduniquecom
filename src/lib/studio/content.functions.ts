@@ -163,7 +163,12 @@ export const generateContent = createServerFn({ method: "POST" })
       "Write in plain, simple Indian English — short sentences, everyday words, no jargon. A reader should understand the point within the first line.",
       "For Facebook, Instagram, and LinkedIn specifically: (1) hook line naming the real problem; (2) one plain-English definition if needed; (3) a 'this depends on' checklist (✅ bullets, 4-6 factors); (4) a concrete numbers section (📌) using only the real ranges from the Knowledge Base; (5) one line on CredUnique's fix; (6) CTA (📞 call/WhatsApp + 🌐 website); (7) engagement ask; (8) 12-15 hashtags.",
       "Return ONLY valid JSON.",
-    ].join(" ");
+      memoryBlock
+        ? "Freshness matters: an internal memory of recently-used topics, concepts and headlines is provided below — do not repeat them; choose a genuinely different angle and fresh wording."
+        : "",
+    ]
+      .filter(Boolean)
+      .join(" ");
 
     const userPrompt = `Topic / brief: ${data.topic}
 ${data.notes ? `Extra notes: ${data.notes}` : ""}
