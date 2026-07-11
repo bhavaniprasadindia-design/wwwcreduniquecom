@@ -25,8 +25,7 @@ import type {
   StructuredResearchReport,
   ResearchParams,
 } from "@/lib/studio/research.functions";
-import { getContentMemory } from "@/lib/studio/memory.functions";
-import type { ContentMemory } from "@/lib/studio/memory.server";
+import { getContentMemory, type ContentMemory } from "@/lib/studio/memory.functions";
 import { StudioPageHeader } from "@/components/studio/StudioPageHeader";
 import { StudioNextStep } from "@/components/studio/StudioNextStep";
 import { Button } from "@/components/ui/button";
