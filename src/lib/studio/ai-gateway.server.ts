@@ -135,18 +135,30 @@ export async function aiChatJson(opts: {
   operation: string;
   timeoutMs?: number;
   signal?: AbortSignal;
+  /**
+   * When true, attach the gateway's web-search plugin so the model grounds its
+   * answer in live Google Search results (returns real source citations).
+   * Confirmed supported for `google/*` models via `plugins: [{ id: "web" }]`.
+   * Default off so every other caller is unchanged.
+   */
+  webSearch?: boolean;
 }): Promise<unknown> {
+  const body: Record<string, unknown> = {
+    model: opts.model,
+    messages: [
+      { role: "system", content: opts.system },
+      { role: "user", content: opts.user },
+    ],
+    response_format: { type: "json_object" },
+  };
+  if (opts.webSearch) {
+    body.plugins = [{ id: "web" }];
+  }
+
   const res = await gatewayFetch(
     "/chat/completions",
     opts.apiKey,
-    {
-      model: opts.model,
-      messages: [
-        { role: "system", content: opts.system },
-        { role: "user", content: opts.user },
-      ],
-      response_format: { type: "json_object" },
-    },
+    body,
     opts.module,
     opts.operation,
     opts.timeoutMs ?? DEFAULT_TIMEOUT_MS,
