@@ -1,7 +1,18 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import type { ContentMemory } from "./memory.server";
+
+/** Shared shape of the content-memory read (client-safe declaration). */
+export interface ContentMemory {
+  /** Recent post/campaign titles (topics we've already covered). */
+  topics: string[];
+  /** Recent creative concepts already used. */
+  concepts: string[];
+  /** Recent on-image / post headlines already used. */
+  headlines: string[];
+  /** Recent Trend Research report titles. */
+  trends: string[];
+}
 
 /**
  * Admin-gated wrapper around the server-only content-memory reader, for the
