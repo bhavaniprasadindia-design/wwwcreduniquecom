@@ -147,6 +147,11 @@ export const generateContent = createServerFn({ method: "POST" })
     const channelLabels = data.channels.map((c) => CHANNEL_LABEL[c]).join(", ");
     const languageLabels = data.languages.map((l) => LANGUAGE_LABEL[l]).join(", ");
 
+    // Content memory: a plain DB read (no AI call) of what we've made recently,
+    // so this generation deliberately avoids repeating recent topics/headlines.
+    const { getRecentMemory, memoryPromptBlock } = await import("./memory.server");
+    const memoryBlock = memoryPromptBlock(await getRecentMemory(30));
+
     const system = [
       "You are CredUnique's India-first marketing copywriter.",
       "CredUnique is an advisory platform: Strategic Loan Guidance, Business Banking Solutions & Financial Advisory.",
