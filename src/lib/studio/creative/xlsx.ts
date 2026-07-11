@@ -71,7 +71,54 @@ export interface BatchXlsxInput {
   generatedOn?: Date;
   /** Campaign name shown on the Summary tab. */
   campaignName?: string;
+  /**
+   * Google Business Profile posting URL (manual-posting reference only). When
+   * set, one extra "Google Business Profile" reference row is appended to the
+   * Posting Guide, reusing an existing account's square image + a short caption.
+   * No new image is generated and no API is called.
+   */
+  googleBusinessProfileUrl?: string;
 }
+
+/** Trim a social caption down to GBP's shorter format (~250 chars, whole words). */
+function shortenForGbp(caption: string, max = 250): string {
+  const clean = (caption ?? "").replace(/\s+/g, " ").trim();
+  if (clean.length <= max) return clean;
+  const cut = clean.slice(0, max);
+  const lastSpace = cut.lastIndexOf(" ");
+  return `${(lastSpace > 40 ? cut.slice(0, lastSpace) : cut).trim()}…`;
+}
+
+/**
+ * Append a Google Business Profile reference row derived from an existing
+ * generated creative — preferring the Instagram Business (square) row — so the
+ * operator can post the same image + a short caption manually to GBP. Returns
+ * the original rows unchanged when no URL is supplied or there is nothing to reuse.
+ */
+function withGoogleBusinessRow(input: BatchXlsxInput): BatchXlsxRow[] {
+  const rows = [...input.rows];
+  const url = input.googleBusinessProfileUrl?.trim();
+  if (!url || rows.length === 0) return rows;
+
+  const source =
+    rows.find((r) => r.network === "Instagram" && r.account === "Business") ??
+    rows.find((r) => r.network === "Instagram") ??
+    rows[0];
+
+  rows.push({
+    network: "Google Business Profile",
+    account: "Reference",
+    handleText: url,
+    handleUrl: url,
+    concept: source.concept,
+    headline: source.headline,
+    caption: shortenForGbp(source.caption),
+    hashtags: "",
+    imageFilename: source.imageFilename,
+  });
+  return rows;
+}
+
 
 function formatGeneratedOn(d: Date): string {
   return d.toLocaleString("en-IN", {
@@ -101,6 +148,9 @@ export async function buildBatchXlsx(input: BatchXlsxInput): Promise<Blob> {
   wb.created = new Date();
   const ws = wb.addWorksheet("Posting Guide");
 
+  // Append the Google Business Profile reference row (if a URL was supplied).
+  const rows = withGoogleBusinessRow(input);
+
   const colCount = HEADERS.length;
   const lastColLetter = colLetter(colCount);
 
@@ -129,7 +179,7 @@ export async function buildBatchXlsx(input: BatchXlsxInput): Promise<Blob> {
   ws.getRow(1).height = 24;
 
   // --- Row 2: live "X of Y posted" progress counter -------------------------
-  const totalRows = input.rows.length;
+  const totalRows = rows.length;
   const headerRowNum = 3;
   const firstDataRow = headerRowNum + 1;
   const lastDataRow = headerRowNum + Math.max(totalRows, 0);
@@ -160,7 +210,7 @@ export async function buildBatchXlsx(input: BatchXlsxInput): Promise<Blob> {
   ws.views = [{ state: "frozen", ySplit: headerRowNum }];
 
   // --- Data rows ------------------------------------------------------------
-  input.rows.forEach((r, i) => {
+  rows.forEach((r, i) => {
     const content = [r.caption, r.hashtags].map((s) => (s ?? "").trim()).filter(Boolean).join("\n\n");
     const row = ws.addRow({
       network: r.network,
@@ -250,9 +300,9 @@ export async function buildBatchXlsx(input: BatchXlsxInput): Promise<Blob> {
   sum.addRow({});
   addKV("Generated", formatGeneratedOn(genOn));
   addKV("Total creatives", String(totalRows));
-  const networks = [...new Set(input.rows.map((r) => r.network))];
+  const networks = [...new Set(rows.map((r) => r.network))];
   addKV("Networks", networks.join(", ") || "—");
-  addKV("Accounts", input.rows.map((r) => `${r.network} ${r.account}`).join("; ") || "—");
+  addKV("Accounts", rows.map((r) => `${r.network} ${r.account}`).join("; ") || "—");
   sum.addRow({});
   addKV(
     "How to post",

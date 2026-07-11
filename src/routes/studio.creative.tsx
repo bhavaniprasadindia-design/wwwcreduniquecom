@@ -1506,6 +1506,7 @@ function CreativeStudioPage() {
         rows: xlsxRows,
         generatedOn: iso ? new Date(iso) : new Date(),
         campaignName: name,
+        googleBusinessProfileUrl: normalizeToUrl(social.google_business_profile),
       });
       root.file(xlsxName, xlsxBlob);
 
