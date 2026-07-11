@@ -129,6 +129,7 @@ function copyRules(ctaLib: string[]): string[] {
   return [
     "- eyebrow: 2–4 words, a positioning label (Title Case).",
     "- headline: ONE punchy line, MAX ~60 characters, no ending period. Benefit-led and on-objective.",
+    "- Write headlines in plain, simple Indian English — everyday words a normal person understands immediately, not abstract business language like 'optimize,' 'structure,' 'precision,' 'leverage,' or 'engineering.' A reader should understand exactly what the offer is about within the first 3-4 words. Prefer a direct, human phrasing over a clever or corporate-sounding one.",
     "- support: ONE sentence, MAX ~120 characters.",
     `- cta: choose the single best option from this exact list: ${ctaLib.join(" | ")}.`,
     `- COMPLIANCE: never imply ${COMPLIANCE_FORBIDDEN.slice(0, 5).join(", ")} or any guaranteed outcome. Position as ${COMPLIANCE_POSITIONING.slice(0, 4).join(", ")}.`,
