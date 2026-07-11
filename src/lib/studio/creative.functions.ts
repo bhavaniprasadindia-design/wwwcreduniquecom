@@ -29,6 +29,7 @@ const ALLOWED_IMAGE_MODELS = new Set<string>([
   "openai/gpt-image-2",
   "openai/gpt-image-1-mini",
   "google/gemini-3-pro-image",
+  "google/gemini-3.1-flash-lite-image",
   "google/gemini-3.1-flash-image",
   "google/gemini-2.5-flash-image",
 ]);
