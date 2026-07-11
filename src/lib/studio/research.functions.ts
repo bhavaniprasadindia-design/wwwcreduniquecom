@@ -400,7 +400,7 @@ Return ONLY minified JSON with EXACTLY these four keys, each an array of 4-6 sho
         params: data as unknown as Json,
         raw_signals: {
           grounded_entries: entries.length,
-          note: "Combined structured research via Lovable AI (Gemini Flash).",
+          note: "Combined structured research via Lovable AI (Gemini Flash). Current-affairs fields grounded in live web search.",
         } as unknown as Json,
         created_by: userId,
       })
