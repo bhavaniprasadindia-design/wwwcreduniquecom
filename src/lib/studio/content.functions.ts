@@ -190,6 +190,7 @@ Compliance rules:
 ${compliance}
 ${faqs ? `\nFAQs:\n${faqs}` : ""}
 ${topPosts ? `\nTop past posts (style reference):\n${topPosts}` : ""}
+${memoryBlock ? `\n${memoryBlock}` : ""}
 
 Channel keys to use exactly: ${data.channels.join(", ")}
 Language keys to use exactly: ${data.languages.join(", ")}
