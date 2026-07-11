@@ -115,7 +115,7 @@ export const DEFAULT_BRAND_PROFILE: Omit<BrandProfile, "id"> = {
     // Google Business Profile — manual-posting reference only (no API). Used as
     // a reference row in the Posting Guide; reuses an existing creative image.
     google_business_profile:
-      "https://www.google.com/search?q=CredUnique&sca_esv=37ff785e71d96777&sxsrf=APpeQnsMzAqrdw6uY7FgJ_6f4V8JiCHVKQ%3A1783797752339&source=hp#ebo=0",
+      "https://www.google.com/search?q=CredUnique&sca_esv=37ff785e71d96777&sxsrf=APpeQnsMzAqrdw6uY7FgJ_6f4V8JiCHVKQ%3A1783797752339&source=hp#ebo=0&mpd=~17919494271515139834/promote/updates",
   },
   icon_style: DEFAULT_ICON_STYLE,
   human_image_style: DEFAULT_HUMAN_IMAGE_STYLE,
