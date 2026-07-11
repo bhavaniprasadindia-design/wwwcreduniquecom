@@ -248,6 +248,11 @@ export const directCampaignBriefs = createServerFn({ method: "POST" })
     try {
       const { aiChatJson } = await import("../ai-gateway.server");
 
+      // Content memory: a plain DB read (no AI/image credit) of concepts and
+      // headlines used in the last ~30 days, so this campaign diverges from them.
+      const { getRecentMemory, memoryPromptBlock } = await import("../memory.server");
+      const memoryBlock = memoryPromptBlock(await getRecentMemory(30));
+
       const conceptLines = seeds
         .map((s, i) => {
           // Detect hard constraints already baked into the seed's photoStyle so
