@@ -275,6 +275,55 @@ export async function aiGenerateImageBytesGemini(opts: {
 }
 
 /**
+ * Set of Gemini image models the gateway serves through `/images/generations`
+ * using the Vertex `generateContent` request body (NOT the OpenAI `prompt`
+ * shape and NOT the chat/completions modalities shape). Nano Banana 2 Lite
+ * (gemini-3.1-flash-lite-image) 400s on both of those, so it must go here.
+ */
+const GENERATE_CONTENT_IMAGE_MODELS = new Set<string>([
+  "google/gemini-3.1-flash-lite-image",
+]);
+
+/**
+ * Generate an image with a Gemini image model that expects the Vertex
+ * `generateContent` body on the `/images/generations` endpoint. The gateway
+ * returns the usual `{ data: [{ b64_json }] }` shape.
+ */
+export async function aiGenerateImageBytesGeminiGenerateContent(opts: {
+  apiKey: string;
+  model: string;
+  prompt: string;
+  module: string;
+  operation: string;
+  timeoutMs?: number;
+  signal?: AbortSignal;
+}): Promise<Uint8Array> {
+  const res = await gatewayFetch(
+    "/images/generations",
+    opts.apiKey,
+    {
+      model: opts.model,
+      contents: [{ role: "user", parts: [{ text: opts.prompt }] }],
+    },
+    opts.module,
+    opts.operation,
+    opts.timeoutMs ?? DEFAULT_TIMEOUT_MS,
+    opts.signal,
+  );
+
+  const payload = (await res.json()) as {
+    data?: { b64_json?: string }[];
+  };
+  const raw = payload.data?.[0]?.b64_json;
+  if (!raw) {
+    const err = new AiGatewayError("The AI did not return an image. Try a clearer brief.");
+    logStudioFailure(opts.module, opts.operation, err);
+    throw err;
+  }
+  return decodeBase64Image(raw);
+}
+
+/**
  * Route an image request to the correct endpoint for its model family:
  *   • `openai/*` (e.g. gpt-image-2) → `/images/generations`
  *   • everything else (Gemini image models) → chat/completions image output
