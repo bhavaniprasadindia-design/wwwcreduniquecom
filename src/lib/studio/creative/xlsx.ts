@@ -179,7 +179,7 @@ export async function buildBatchXlsx(input: BatchXlsxInput): Promise<Blob> {
   ws.getRow(1).height = 24;
 
   // --- Row 2: live "X of Y posted" progress counter -------------------------
-  const totalRows = input.rows.length;
+  const totalRows = rows.length;
   const headerRowNum = 3;
   const firstDataRow = headerRowNum + 1;
   const lastDataRow = headerRowNum + Math.max(totalRows, 0);
@@ -210,7 +210,7 @@ export async function buildBatchXlsx(input: BatchXlsxInput): Promise<Blob> {
   ws.views = [{ state: "frozen", ySplit: headerRowNum }];
 
   // --- Data rows ------------------------------------------------------------
-  input.rows.forEach((r, i) => {
+  rows.forEach((r, i) => {
     const content = [r.caption, r.hashtags].map((s) => (s ?? "").trim()).filter(Boolean).join("\n\n");
     const row = ws.addRow({
       network: r.network,
@@ -300,9 +300,9 @@ export async function buildBatchXlsx(input: BatchXlsxInput): Promise<Blob> {
   sum.addRow({});
   addKV("Generated", formatGeneratedOn(genOn));
   addKV("Total creatives", String(totalRows));
-  const networks = [...new Set(input.rows.map((r) => r.network))];
+  const networks = [...new Set(rows.map((r) => r.network))];
   addKV("Networks", networks.join(", ") || "—");
-  addKV("Accounts", input.rows.map((r) => `${r.network} ${r.account}`).join("; ") || "—");
+  addKV("Accounts", rows.map((r) => `${r.network} ${r.account}`).join("; ") || "—");
   sum.addRow({});
   addKV(
     "How to post",
