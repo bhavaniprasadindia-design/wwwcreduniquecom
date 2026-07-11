@@ -14,6 +14,7 @@ import { Route as TermsRouteImport } from './routes/terms'
 import { Route as StudioRouteImport } from './routes/studio'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as ServicesRouteImport } from './routes/services'
+import { Route as ReviewRouteImport } from './routes/review'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as PartnersRouteImport } from './routes/partners'
 import { Route as McpDevRouteImport } from './routes/mcp-dev'
@@ -92,6 +93,11 @@ const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
 const ServicesRoute = ServicesRouteImport.update({
   id: '/services',
   path: '/services',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReviewRoute = ReviewRouteImport.update({
+  id: '/review',
+  path: '/review',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrivacyRoute = PrivacyRouteImport.update({
@@ -390,6 +396,7 @@ export interface FileRoutesByFullPath {
   '/mcp-dev': typeof McpDevRoute
   '/partners': typeof PartnersRoute
   '/privacy': typeof PrivacyRoute
+  '/review': typeof ReviewRoute
   '/services': typeof ServicesRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/studio': typeof StudioRouteWithChildren
@@ -450,6 +457,7 @@ export interface FileRoutesByTo {
   '/mcp-dev': typeof McpDevRoute
   '/partners': typeof PartnersRoute
   '/privacy': typeof PrivacyRoute
+  '/review': typeof ReviewRoute
   '/services': typeof ServicesRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
@@ -510,6 +518,7 @@ export interface FileRoutesById {
   '/mcp-dev': typeof McpDevRoute
   '/partners': typeof PartnersRoute
   '/privacy': typeof PrivacyRoute
+  '/review': typeof ReviewRoute
   '/services': typeof ServicesRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/studio': typeof StudioRouteWithChildren
@@ -572,6 +581,7 @@ export interface FileRouteTypes {
     | '/mcp-dev'
     | '/partners'
     | '/privacy'
+    | '/review'
     | '/services'
     | '/sitemap.xml'
     | '/studio'
@@ -632,6 +642,7 @@ export interface FileRouteTypes {
     | '/mcp-dev'
     | '/partners'
     | '/privacy'
+    | '/review'
     | '/services'
     | '/sitemap.xml'
     | '/terms'
@@ -691,6 +702,7 @@ export interface FileRouteTypes {
     | '/mcp-dev'
     | '/partners'
     | '/privacy'
+    | '/review'
     | '/services'
     | '/sitemap.xml'
     | '/studio'
@@ -752,6 +764,7 @@ export interface RootRouteChildren {
   McpDevRoute: typeof McpDevRoute
   PartnersRoute: typeof PartnersRoute
   PrivacyRoute: typeof PrivacyRoute
+  ReviewRoute: typeof ReviewRoute
   ServicesRoute: typeof ServicesRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   StudioRoute: typeof StudioRouteWithChildren
@@ -814,6 +827,13 @@ declare module '@tanstack/react-router' {
       path: '/services'
       fullPath: '/services'
       preLoaderRoute: typeof ServicesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/review': {
+      id: '/review'
+      path: '/review'
+      fullPath: '/review'
+      preLoaderRoute: typeof ReviewRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/privacy': {
@@ -1260,6 +1280,7 @@ const rootRouteChildren: RootRouteChildren = {
   McpDevRoute: McpDevRoute,
   PartnersRoute: PartnersRoute,
   PrivacyRoute: PrivacyRoute,
+  ReviewRoute: ReviewRoute,
   ServicesRoute: ServicesRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   StudioRoute: StudioRouteWithChildren,
