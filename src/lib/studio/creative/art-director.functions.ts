@@ -67,8 +67,8 @@ export interface VisualBrief {
  */
 export const MEDIUM_MODEL_ROUTES: Record<ConceptMedium, string> = {
   photo: "openai/gpt-image-2",
-  illustration: "google/gemini-3-pro-image",
-  abstract: "google/gemini-3-pro-image",
+  illustration: "google/gemini-3.1-flash-lite-image",
+  abstract: "google/gemini-3.1-flash-lite-image",
 };
 
 export function modelForMedium(medium: ConceptMedium): string {
