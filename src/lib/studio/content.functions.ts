@@ -147,6 +147,11 @@ export const generateContent = createServerFn({ method: "POST" })
     const channelLabels = data.channels.map((c) => CHANNEL_LABEL[c]).join(", ");
     const languageLabels = data.languages.map((l) => LANGUAGE_LABEL[l]).join(", ");
 
+    // Content memory: a plain DB read (no AI call) of what we've made recently,
+    // so this generation deliberately avoids repeating recent topics/headlines.
+    const { getRecentMemory, memoryPromptBlock } = await import("./memory.server");
+    const memoryBlock = memoryPromptBlock(await getRecentMemory(30));
+
     const system = [
       "You are CredUnique's India-first marketing copywriter.",
       "CredUnique is an advisory platform: Strategic Loan Guidance, Business Banking Solutions & Financial Advisory.",
@@ -158,7 +163,12 @@ export const generateContent = createServerFn({ method: "POST" })
       "Write in plain, simple Indian English — short sentences, everyday words, no jargon. A reader should understand the point within the first line.",
       "For Facebook, Instagram, and LinkedIn specifically: (1) hook line naming the real problem; (2) one plain-English definition if needed; (3) a 'this depends on' checklist (✅ bullets, 4-6 factors); (4) a concrete numbers section (📌) using only the real ranges from the Knowledge Base; (5) one line on CredUnique's fix; (6) CTA (📞 call/WhatsApp + 🌐 website); (7) engagement ask; (8) 12-15 hashtags.",
       "Return ONLY valid JSON.",
-    ].join(" ");
+      memoryBlock
+        ? "Freshness matters: an internal memory of recently-used topics, concepts and headlines is provided below — do not repeat them; choose a genuinely different angle and fresh wording."
+        : "",
+    ]
+      .filter(Boolean)
+      .join(" ");
 
     const userPrompt = `Topic / brief: ${data.topic}
 ${data.notes ? `Extra notes: ${data.notes}` : ""}
@@ -180,6 +190,7 @@ Compliance rules:
 ${compliance}
 ${faqs ? `\nFAQs:\n${faqs}` : ""}
 ${topPosts ? `\nTop past posts (style reference):\n${topPosts}` : ""}
+${memoryBlock ? `\n${memoryBlock}` : ""}
 
 Channel keys to use exactly: ${data.channels.join(", ")}
 Language keys to use exactly: ${data.languages.join(", ")}
