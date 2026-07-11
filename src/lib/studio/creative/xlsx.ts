@@ -148,6 +148,9 @@ export async function buildBatchXlsx(input: BatchXlsxInput): Promise<Blob> {
   wb.created = new Date();
   const ws = wb.addWorksheet("Posting Guide");
 
+  // Append the Google Business Profile reference row (if a URL was supplied).
+  const rows = withGoogleBusinessRow(input);
+
   const colCount = HEADERS.length;
   const lastColLetter = colLetter(colCount);
 
