@@ -234,6 +234,11 @@ export async function generateHeroCopyBatch(
   const objective: BusinessObjective = objectiveByValue(contexts[0].objective);
   const ctaLib = ctaLibrary(profile, objective);
 
+  // Content memory: plain DB read (no AI call) of recently-used headlines so the
+  // whole batch avoids repeating them, not just each other.
+  const { getRecentMemory, memoryPromptBlock } = await import("../memory.server");
+  const memoryBlock = memoryPromptBlock(await getRecentMemory(30));
+
   const system = [
     "You are a senior financial-brand copywriter for CredUnique, a premium India-first financial advisory brand (Strategic Loan Guidance, Business Banking Solutions & Financial Advisory). CredUnique is NOT a lender.",
     "Write short, premium, agency-grade ad copy for a BATCH of marketing creatives that all belong to the SAME campaign. Calm, confident, advisory — never pushy or hypey.",
@@ -244,7 +249,10 @@ export async function generateHeroCopyBatch(
     "Rules (apply to EVERY item):",
     `- eyebrow prefers something aligned with "${objective.eyebrow}".`,
     ...copyRules(ctaLib),
-  ].join("\n");
+    memoryBlock,
+  ]
+    .filter(Boolean)
+    .join("\n");
 
   const sharedBrief = contexts[0].brief;
   const items = contexts
