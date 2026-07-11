@@ -19,16 +19,9 @@
  * callers directly; callers gate access themselves.
  */
 
-export interface ContentMemory {
-  /** Recent post/campaign titles (topics we've already covered). */
-  topics: string[];
-  /** Recent creative concepts already used. */
-  concepts: string[];
-  /** Recent on-image / post headlines already used. */
-  headlines: string[];
-  /** Recent Trend Research report titles. */
-  trends: string[];
-}
+import type { ContentMemory } from "./memory.functions";
+
+export type { ContentMemory };
 
 /** De-duplicate case-insensitively, keep first casing, trim, drop empties. */
 function uniqStrings(values: unknown[], limit: number): string[] {
