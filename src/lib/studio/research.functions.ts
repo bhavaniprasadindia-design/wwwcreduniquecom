@@ -317,7 +317,7 @@ Return JSON with EXACTLY this shape (fill every field; arrays of short strings u
  "next_action": "the single recommended next step"
 }`;
 
-    const { aiChatJson } = await import("./ai-gateway.server");
+    const { aiChatJson, logStudioFailure } = await import("./ai-gateway.server");
     const parsed = await aiChatJson({
       apiKey,
       model: "google/gemini-3-flash-preview",
@@ -328,6 +328,56 @@ Return JSON with EXACTLY this shape (fill every field; arrays of short strings u
     });
 
     const report = normalizeReport(parsed);
+
+    // Ground the four time-sensitive current-affairs fields in LIVE web search
+    // instead of the model's training memory. This runs one extra grounded call
+    // (web-search plugin) and overwrites only those four fields. If it fails or
+    // returns nothing, the memory-based values from the main call are kept so
+    // research never breaks.
+    const focus = [
+      ...data.loans,
+      ...data.industries,
+      ...data.campaignTypes,
+      data.customTopic,
+    ]
+      .filter(Boolean)
+      .join(", ");
+    const where = data.cities.length ? data.cities.join(", ") : "Telangana & pan-India";
+    try {
+      const groundedPrompt = `Using CURRENT, up-to-date information from live web search for India${
+        focus ? ` (focus: ${focus})` : ""
+      }, region: ${where}.
+Return ONLY minified JSON with EXACTLY these four keys, each an array of 4-6 short, factual, dated strings drawn from real current sources (not memory). Prefer the most recent items and include the month/year where relevant:
+{
+ "banking_regulatory_updates": ["recent RBI / banking / scheme changes relevant to loans & MSMEs"],
+ "seasonal_opportunities": ["current festivals, financial-year, tax-season or seasonal hooks happening now / next"],
+ "search_trends": ["what people in India are actually searching about loans & finance right now"],
+ "competitor_observations": ["what loan advisors / fintechs / banks are currently doing in marketing"]
+}`;
+      const groundedRaw = await aiChatJson({
+        apiKey,
+        model: "google/gemini-3-flash-preview",
+        system:
+          "You are a financial-services current-affairs researcher for India. Use live web results. Return ONLY valid minified JSON, no markdown, no commentary.",
+        user: groundedPrompt,
+        module: "research",
+        operation: "runTrendResearch:grounded",
+        webSearch: true,
+      });
+      const g = (groundedRaw ?? {}) as Record<string, unknown>;
+      const bru = asStringArray(g.banking_regulatory_updates);
+      const seo = asStringArray(g.seasonal_opportunities);
+      const st = asStringArray(g.search_trends);
+      const co = asStringArray(g.competitor_observations);
+      if (bru.length) report.banking_regulatory_updates = bru;
+      if (seo.length) report.seasonal_opportunities = seo;
+      if (st.length) report.search_trends = st;
+      if (co.length) report.competitor_observations = co;
+    } catch (e) {
+      // Non-fatal: keep the main call's values if grounding fails.
+      logStudioFailure("research", "runTrendResearch:grounded", e);
+    }
+
     const recommendations = report.content_ideas;
     if (
       recommendations.length === 0 &&
@@ -350,7 +400,7 @@ Return JSON with EXACTLY this shape (fill every field; arrays of short strings u
         params: data as unknown as Json,
         raw_signals: {
           grounded_entries: entries.length,
-          note: "Combined structured research via Lovable AI (Gemini Flash).",
+          note: "Combined structured research via Lovable AI (Gemini Flash). Current-affairs fields grounded in live web search.",
         } as unknown as Json,
         created_by: userId,
       })

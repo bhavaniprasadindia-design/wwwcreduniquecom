@@ -139,6 +139,7 @@ export function buildPhotoBrief(
     noRepeatLine,
 
     `PHOTOGRAPHY STYLE: ${humanStyle}`,
+    `The photo must feel like a real, natural moment happening — authentic Indian setting, genuine unposed expression, believable lighting. Avoid anything that reads as generic stock photography or obviously staged. Premium and real at the same time.`,
     `Use authentic Indian business settings and people (MSME owners, traders, manufacturers, retailers, professionals, offices, warehouses) as relevant. Natural skin tones, genuine expressions, real hands, soft professional lighting, shallow depth of field, aspirational but believable, matching the brightness and mood specified in this concept's own lighting direction above — do not default to dark, moody or low-key lighting unless the concept explicitly calls for it. Commit fully to THIS concept's specific camera angle, lighting and environment above — do not default to a generic businessman in a generic office.`,
     ``,
     `COMPOSITION: honour this concept's composition idea, but always leave the lower portion calmer and less busy so headline text can sit over it comfortably. Cohesive colour palette suited to this specific concept's lighting and mood as described above.`,

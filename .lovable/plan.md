@@ -1,64 +1,44 @@
-# Fix: Chat replies & leads not being saved (no admin/customer emails)
+Four changes, in order. Nothing else in the pipeline is touched.
 
-## What's actually happening
+## 1) Content Studio — Pain → Fix structure + plain English
 
-Live data proves the bug:
+In `src/lib/studio/content.functions.ts`, `generateContent`'s `system` array (lines 150–158): keep every existing line, insert these three new strings before `"Return ONLY valid JSON."`:
+- The Pain→Fix→next-step structure line.
+- The plain, simple Indian English line.
+- The Facebook/Instagram/LinkedIn 8-part structure line (hook → definition → ✅ checklist → 📌 numbers → fix → 📞/🌐 CTA → engagement ask → 12–15 hashtags).
 
-- Today's real chat sessions: **24 visitor messages saved, 0 assistant replies saved, 0 leads captured** — so no admin notification and no customer acknowledgement email.
-- The one chat lead that worked (Jul 4, "Rahul Sharma") came from a scripted/seed session where 7 replies were written within 12 seconds — not a live streamed conversation.
+No schema/validator/normalizer changes.
 
-The reply-saving and lead-capture code currently runs *inside the streaming response*, in the `finally` block right before the stream closes. On the production (Cloudflare) runtime, once the reply has finished streaming to the browser, the worker is torn down and that trailing work is abandoned — even though the code `await`s it before closing. That is why:
+## 2) Creative Studio — natural "real life happening" feel
 
-1. The assistant reply is never stored.
-2. The silent "note‑taker" that extracts the lead never runs.
-3. No emails go to the admin (`info@credunique.com`) or the customer.
+**a.** `src/lib/studio/creative/photo-brief.ts`, the photo branch (the final `return`, lines 129–152): add the "must feel like a real, natural moment happening — authentic Indian setting, genuine unposed expression, believable lighting… premium and real at the same time" line into the PHOTOGRAPHY STYLE block. Illustration/abstract branch untouched.
 
-The visitor's own messages save fine because that happens in the normal request body, before streaming starts.
+**b.** `src/lib/studio/creative/concepts.ts`: add 3 new concepts to `CREATIVE_CONCEPTS`, each with distinct family/photoStyle/mood/camera/lighting/composition per the existing No-Repeat Rule:
+- `loan_approved_relief` (family `success`) — the moment someone hears genuinely good news: real relief/happiness, hand-to-heart or spontaneous smile, NOT staring at a laptop.
+- `family_new_home_keys` (family `family_home`) — family holding new-home keys, warm, unposed, everyday, NOT a glossy staged real-estate ad.
+- `documents_sorted_confidence` (family `consultation`) — owner + advisor reviewing neatly organized paperwork, calm and in-control, NOT stressed/cluttered.
 
-## The fix
+## 3) Trend Research — live search grounding  ✅ CONFIRMED AVAILABLE, will wire in
 
-Move persistence and lead capture out of the fragile streaming lifecycle and into a normal follow‑up request the browser makes right after the reply finishes streaming. A plain request/response always completes on the server, so saving and email dispatch become reliable.
+I tested the Lovable AI Gateway directly with your key. Findings:
+- Adding `plugins: [{ id: "web" }]` to a `google/gemini-3-flash-preview` chat request triggers **real Google Search grounding**. Responses come back with `annotations[].url_citation` pointing at live `vertexaisearch.cloud.google.com/grounding-api-redirect/...` sources (thehindu.com, economictimes.com, rbi.org.in, bankingfinance.in, etc.), and it correctly returned today's date and fresh RBI items.
+- The native `google_search` tool and OpenAI-style `web_search` tool shapes are **silently ignored** (HTTP 200, no citations, inconsistent/hallucinated answers) — so only the `plugins:[{id:"web"}]` shape actually grounds.
+- Grounding works alongside `response_format:{type:"json_object"}`; the model appends citation text after the JSON, which the existing `safeJsonParse` fallback already recovers.
 
-```text
-Browser                         Server
-  │  POST /api/chat  ───────────▶  save visitor msg, stream Meera's reply
-  │  ◀── streamed reply text ────
-  │  (reply finished, full text in hand)
-  │  POST /api/chat/finalize ───▶  save assistant reply
-  │                                run silent lead note-taker
-  │                                → insert lead + admin & customer emails
-  │  ◀────────── ok ─────────────
-  │  poll /api/chat/lead-status (fires ad tracking once)
-```
+Implementation:
+- `src/lib/studio/ai-gateway.server.ts`: add an optional `webSearch?: boolean` to `aiChatJson`; when true, include `plugins: [{ id: "web" }]` in the request body. Default off, so every other caller is unchanged.
+- `src/lib/studio/research.functions.ts`: after the existing combined call, make one **additional grounded** `aiChatJson` call (`webSearch:true`) that returns ONLY `banking_regulatory_updates`, `seasonal_opportunities`, `search_trends`, `competitor_observations` from live results, then overwrite just those four fields in the normalized report. If the grounded call fails or returns empty, keep the original memory-based values so Research never breaks. This adds one on-demand grounded call per run (a small extra AI cost, admin-triggered only).
 
-## Changes
+## 4) Marketing Intelligence — reactivate  ✅ nav move; report on real capability
 
-### 1. Shared persistence helpers — `src/lib/chat/persist.server.ts` (new)
-Move `loadHistory`, `saveMessage`, and `captureLeadFromConversation` out of `src/routes/api/chat.ts` into this server‑only module so both the chat route and the new finalize route use the exact same logic (same validators, same dedupe, same email + Google Sheet flow). No behavior change to the capture logic itself.
+- `src/lib/studio/nav.ts`: move the "Marketing Intelligence" item from `group: "archived"` to `group: "primary"`.
+- No new feedback-injection mechanism is built.
 
-### 2. New route — `src/routes/api/chat/finalize.ts` (new)
-`POST` handler accepting `{ sessionId, surface, userId, content }`:
-- Saves the assistant reply (`content`) for the session.
-- Runs `captureLeadFromConversation`, which loads the now‑complete transcript, extracts the lead, validates it, and (on success) inserts the lead and triggers the admin + customer emails and the Sheet append — identical to the existing flow.
-- Runs in a normal request, so it completes reliably on Cloudflare.
-- Best‑effort/idempotent: lead capture already skips if a lead exists for the session, so retries never duplicate.
+**Capability report (from reading `learning.ts` + querying live data):**
+- What it tracks: it's pure deterministic aggregation over `studio_posts` + `studio_post_metrics` (no AI, no cost). It ranks leads and engagement **by topic** (post theme/title), **by platform**, **by format**, **by CTA label**, **by weekday**, **by hour bucket**, and lists **top posts** — i.e. it already answers "which topics / CTAs / formats / platforms / times correlate with actual leads." It keys "topic" off `theme`/`title` and "CTA" off `cta_label`; it does not track the specific creative-concept value or exact headline text unless those live in those fields.
+- Whether it has signal **today: no.** Live DB shows 24 draft posts but **0 published/scheduled, 0 recorded metric rows, 0 recorded leads, 0 themes, 0 CTA labels**. The code is correct and ready, but it will render an empty state until real usage data accumulates — posts must actually be published and their results (reach/engagement/leads) recorded via the Record Results flow. So reactivation is safe and correct, but meaningful output needs real metrics to be logged first.
 
-### 3. `src/routes/api/chat.ts`
-- Import the shared helpers from `persist.server.ts`.
-- Keep streaming the reply exactly as today, but drop the unreliable in‑stream `saveMessage` + `captureLeadFromConversation` from the `finally` block (it never runs in production anyway).
-
-### 4. `src/components/chat/AdvisorChat.tsx`
-- After the stream read loop finishes (the full reply text is already accumulated in `acc`), POST it to `/api/chat/finalize` with `keepalive: true` (so it still completes if the visitor navigates away).
-- Call `pollLeadStatus()` after finalize resolves, so the "lead just captured" signal (and ad‑tracking fire) reflects the freshly captured lead.
-
-## Verification
-
-1. In the live preview, open Meera and complete a conversation giving name, phone, and email.
-2. Confirm the assistant replies now appear as `role = assistant` rows for that session, and a row appears in `leads` with `source_page = chat_advisor`.
-3. Confirm `email_send_log` shows `lead-internal-notification` (to `info@credunique.com`) and `lead-customer-acknowledgement` (to the visitor) both reaching `sent`.
-4. Re-send another message in the same session and confirm no duplicate lead is created.
-
-## Notes / trade-offs
-
-- `/api/chat` is already a public, unauthenticated endpoint (visitors chat without logging in). The new `/api/chat/finalize` follows the same model; the strict contact‑detail validation and per‑session dedupe in the existing capture logic remain the safeguard. No new class of exposure is introduced.
-- This does not touch the contact‑form lead path, email templates, or the Google Sheet integration — only how chat replies and chat leads get persisted.
+## Testing
+- #1 & #2: generate one batch, confirm Pain→Fix + plain English in copy and at least one new concept's natural feel.
+- #3: run one Trend Research and confirm the four fields now carry grounded/current items (I'll report exactly what came back + that citations were present).
+- #4: confirm the item appears in the primary sidebar and report the empty-state reality above.
