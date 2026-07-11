@@ -386,6 +386,68 @@ function TrendResearchPage() {
         description="Pick from your Business Assets — no typing required — and get one combined, structured research report built for lead generation. Every report is saved, favoritable and re-runnable, and flows straight into the Campaign builder."
       />
 
+      {/* Recent memory — hidden by default, internal reference only. */}
+      <Collapsible
+        open={memoryOpen}
+        onOpenChange={toggleMemory}
+        className="rounded-md border border-border bg-background"
+      >
+        <CollapsibleTrigger className="flex w-full items-center gap-2 p-3 text-left">
+          {memoryOpen ? (
+            <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
+          ) : (
+            <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+          )}
+          <Archive className="h-4 w-4 shrink-0 text-muted-foreground" />
+          <div>
+            <p className="text-sm font-medium">Recent memory (for reference only)</p>
+            <p className="text-[11px] text-muted-foreground">
+              What we've already made in the last ~60 days — the generator checks this
+              automatically to avoid repeating itself.
+            </p>
+          </div>
+        </CollapsibleTrigger>
+        <CollapsibleContent>
+          <div className="space-y-3 border-t border-border p-3">
+            {memoryLoading && (
+              <p className="flex items-center gap-2 text-xs text-muted-foreground">
+                <Loader2 className="h-3.5 w-3.5 animate-spin" /> Loading memory…
+              </p>
+            )}
+            {!memoryLoading && memory && (
+              <>
+                {(
+                  [
+                    ["Topics / titles", memory.topics],
+                    ["Concepts used", memory.concepts],
+                    ["Headlines used", memory.headlines],
+                    ["Trend reports", memory.trends],
+                  ] as const
+                ).map(([label, items]) => (
+                  <div key={label}>
+                    <p className="mb-1 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+                      {label} ({items.length})
+                    </p>
+                    {items.length ? (
+                      <div className="flex flex-wrap gap-1.5">
+                        {items.slice(0, 30).map((it, i) => (
+                          <Badge key={`${label}-${i}`} variant="secondary" className="text-[11px] font-normal">
+                            {it}
+                          </Badge>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-[11px] text-muted-foreground">Nothing recorded yet.</p>
+                    )}
+                  </div>
+                ))}
+              </>
+            )}
+          </div>
+        </CollapsibleContent>
+      </Collapsible>
+
+
       {/* One-click templates */}
       {loanTemplates.length > 0 && (
         <Card className="p-4 sm:p-5">
