@@ -150,7 +150,7 @@ export const STUDIO_NAV: StudioNavItem[] = [
     to: "/studio/learning",
     icon: "Brain",
     status: "active",
-    group: "archived",
+    group: "primary",
     description: "Learn from your own results — top topics, platforms, CTAs, formats and posting times that generate enquiries.",
   },
 ];
