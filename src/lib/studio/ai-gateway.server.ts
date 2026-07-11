@@ -344,6 +344,17 @@ export async function aiGenerateImageBytesRouted(opts: {
   if (opts.model.startsWith("openai/")) {
     return aiGenerateImageBytes(opts);
   }
+  if (GENERATE_CONTENT_IMAGE_MODELS.has(opts.model)) {
+    return aiGenerateImageBytesGeminiGenerateContent({
+      apiKey: opts.apiKey,
+      model: opts.model,
+      prompt: opts.prompt,
+      module: opts.module,
+      operation: opts.operation,
+      timeoutMs: opts.timeoutMs,
+      signal: opts.signal,
+    });
+  }
   return aiGenerateImageBytesGemini({
     apiKey: opts.apiKey,
     model: opts.model,
