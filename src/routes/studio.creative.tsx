@@ -219,13 +219,14 @@ function accountImageFilename(asset: AssetWithUrl, iso?: string | null): string 
 /**
  * Live credit-estimate constants for the per-account readout. Derived from real
  * AI Gateway costs: photo concepts route to gpt-image-2 (cheap), while
- * illustration / abstract concepts route to gemini-3-pro-image (~10x pricier).
- * Each figure includes the account's supporting text calls (brief + package).
- * Labelled "est." in the UI because the Art Director can occasionally re-route
- * a medium at generation time.
+ * illustration / abstract concepts route to gemini-3.1-flash-lite-image
+ * (Nano Banana 2 Lite — ~$0.0336 per 1K image, roughly 4x cheaper than the old
+ * gemini-3-pro-image at ~$0.134). Each figure includes the account's supporting
+ * text calls (brief + package). Labelled "est." in the UI because the Art
+ * Director can occasionally re-route a medium at generation time.
  */
 const CREDIT_PER_PHOTO = 0.06;
-const CREDIT_PER_GEMINI = 0.6;
+const CREDIT_PER_GEMINI = 0.15;
 
 function routeForMedium(medium: "photo" | "illustration" | "abstract"): {
   label: string;
