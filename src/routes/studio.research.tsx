@@ -129,6 +129,12 @@ function TrendResearchPage() {
   const navigate = useNavigate();
   const search = Route.useSearch();
   const run = useServerFn(runTrendResearch);
+  const loadMemory = useServerFn(getContentMemory);
+
+  // Content memory (archive) — collapsed by default; only read when expanded.
+  const [memory, setMemory] = useState<ContentMemory | null>(null);
+  const [memoryOpen, setMemoryOpen] = useState(false);
+  const [memoryLoading, setMemoryLoading] = useState(false);
 
   const [assets, setAssets] = useState<StudioAsset[]>([]);
   const [selection, setSelection] = useState<Record<ResearchCat, string[]>>(
