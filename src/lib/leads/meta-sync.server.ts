@@ -25,19 +25,43 @@ const SHEETS: SheetConfig[] = [
   },
 ];
 
-// Column order (row 1 header):
-// id | created_time | ad_id | ad_name | adset_id | adset_name | campaign_id
-// | campaign_name | form_id | form_name | is_organic | platform | full_name
-// | phone_number | email | lead_status
-const COL = {
-  id: 0,
-  ad_name: 3,
-  adset_name: 5,
-  campaign_name: 7,
-  full_name: 12,
-  phone_number: 13,
-  email: 14,
-} as const;
+// Column indices are resolved from the header row on every sync — the MSME
+// and Personal Loan sheets have `email` and `phone_number` in DIFFERENT
+// orders, and Meta may reorder columns at any time.
+type ColKey =
+  | "id"
+  | "full_name"
+  | "phone_number"
+  | "email"
+  | "campaign_name"
+  | "adset_name";
+
+type ColMap = Record<ColKey, number>;
+
+function buildColumnMap(header: string[]): ColMap {
+  const idx: Partial<Record<string, number>> = {};
+  header.forEach((h, i) => {
+    const key = (h ?? "").toString().trim().toLowerCase();
+    if (key && idx[key] === undefined) idx[key] = i;
+  });
+  const need: ColKey[] = [
+    "id",
+    "full_name",
+    "phone_number",
+    "email",
+    "campaign_name",
+    "adset_name",
+  ];
+  const map: Partial<ColMap> = {};
+  for (const k of need) {
+    const i = idx[k];
+    if (i === undefined) {
+      throw new Error(`missing required column '${k}' in sheet header`);
+    }
+    map[k] = i;
+  }
+  return map as ColMap;
+}
 
 function stripPhonePrefix(raw: string): string {
   const trimmed = (raw ?? "").trim();
