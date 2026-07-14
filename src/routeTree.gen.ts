@@ -66,6 +66,7 @@ import { Route as DotlovableOauthConsentRouteImport } from './routes/[.]lovable.
 import { Route as LovableEmailTransactionalSendRouteImport } from './routes/lovable/email/transactional/send'
 import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
 import { Route as LovableEmailQueueProcessRouteImport } from './routes/lovable/email/queue/process'
+import { Route as ApiPublicHooksResendLeadAckRouteImport } from './routes/api/public/hooks/resend-lead-ack'
 import { Route as ApiPublicHooksRefreshTokensRouteImport } from './routes/api/public/hooks/refresh-tokens'
 import { Route as ApiPublicHooksPublishDueRouteImport } from './routes/api/public/hooks/publish-due'
 import { Route as ApiPublicHooksMetaLeadSyncRouteImport } from './routes/api/public/hooks/meta-lead-sync'
@@ -368,6 +369,12 @@ const LovableEmailQueueProcessRoute =
     path: '/lovable/email/queue/process',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicHooksResendLeadAckRoute =
+  ApiPublicHooksResendLeadAckRouteImport.update({
+    id: '/api/public/hooks/resend-lead-ack',
+    path: '/api/public/hooks/resend-lead-ack',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicHooksRefreshTokensRoute =
   ApiPublicHooksRefreshTokensRouteImport.update({
     id: '/api/public/hooks/refresh-tokens',
@@ -445,6 +452,7 @@ export interface FileRoutesByFullPath {
   '/api/public/hooks/meta-lead-sync': typeof ApiPublicHooksMetaLeadSyncRoute
   '/api/public/hooks/publish-due': typeof ApiPublicHooksPublishDueRoute
   '/api/public/hooks/refresh-tokens': typeof ApiPublicHooksRefreshTokensRoute
+  '/api/public/hooks/resend-lead-ack': typeof ApiPublicHooksResendLeadAckRoute
   '/lovable/email/queue/process': typeof LovableEmailQueueProcessRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/lovable/email/transactional/send': typeof LovableEmailTransactionalSendRoute
@@ -506,6 +514,7 @@ export interface FileRoutesByTo {
   '/api/public/hooks/meta-lead-sync': typeof ApiPublicHooksMetaLeadSyncRoute
   '/api/public/hooks/publish-due': typeof ApiPublicHooksPublishDueRoute
   '/api/public/hooks/refresh-tokens': typeof ApiPublicHooksRefreshTokensRoute
+  '/api/public/hooks/resend-lead-ack': typeof ApiPublicHooksResendLeadAckRoute
   '/lovable/email/queue/process': typeof LovableEmailQueueProcessRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/lovable/email/transactional/send': typeof LovableEmailTransactionalSendRoute
@@ -569,6 +578,7 @@ export interface FileRoutesById {
   '/api/public/hooks/meta-lead-sync': typeof ApiPublicHooksMetaLeadSyncRoute
   '/api/public/hooks/publish-due': typeof ApiPublicHooksPublishDueRoute
   '/api/public/hooks/refresh-tokens': typeof ApiPublicHooksRefreshTokensRoute
+  '/api/public/hooks/resend-lead-ack': typeof ApiPublicHooksResendLeadAckRoute
   '/lovable/email/queue/process': typeof LovableEmailQueueProcessRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/lovable/email/transactional/send': typeof LovableEmailTransactionalSendRoute
@@ -633,6 +643,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/meta-lead-sync'
     | '/api/public/hooks/publish-due'
     | '/api/public/hooks/refresh-tokens'
+    | '/api/public/hooks/resend-lead-ack'
     | '/lovable/email/queue/process'
     | '/lovable/email/transactional/preview'
     | '/lovable/email/transactional/send'
@@ -694,6 +705,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/meta-lead-sync'
     | '/api/public/hooks/publish-due'
     | '/api/public/hooks/refresh-tokens'
+    | '/api/public/hooks/resend-lead-ack'
     | '/lovable/email/queue/process'
     | '/lovable/email/transactional/preview'
     | '/lovable/email/transactional/send'
@@ -756,6 +768,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/meta-lead-sync'
     | '/api/public/hooks/publish-due'
     | '/api/public/hooks/refresh-tokens'
+    | '/api/public/hooks/resend-lead-ack'
     | '/lovable/email/queue/process'
     | '/lovable/email/transactional/preview'
     | '/lovable/email/transactional/send'
@@ -801,6 +814,7 @@ export interface RootRouteChildren {
   ApiPublicHooksMetaLeadSyncRoute: typeof ApiPublicHooksMetaLeadSyncRoute
   ApiPublicHooksPublishDueRoute: typeof ApiPublicHooksPublishDueRoute
   ApiPublicHooksRefreshTokensRoute: typeof ApiPublicHooksRefreshTokensRoute
+  ApiPublicHooksResendLeadAckRoute: typeof ApiPublicHooksResendLeadAckRoute
   LovableEmailQueueProcessRoute: typeof LovableEmailQueueProcessRoute
   LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
   LovableEmailTransactionalSendRoute: typeof LovableEmailTransactionalSendRoute
@@ -1207,6 +1221,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LovableEmailQueueProcessRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/hooks/resend-lead-ack': {
+      id: '/api/public/hooks/resend-lead-ack'
+      path: '/api/public/hooks/resend-lead-ack'
+      fullPath: '/api/public/hooks/resend-lead-ack'
+      preLoaderRoute: typeof ApiPublicHooksResendLeadAckRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/hooks/refresh-tokens': {
       id: '/api/public/hooks/refresh-tokens'
       path: '/api/public/hooks/refresh-tokens'
@@ -1327,6 +1348,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicHooksMetaLeadSyncRoute: ApiPublicHooksMetaLeadSyncRoute,
   ApiPublicHooksPublishDueRoute: ApiPublicHooksPublishDueRoute,
   ApiPublicHooksRefreshTokensRoute: ApiPublicHooksRefreshTokensRoute,
+  ApiPublicHooksResendLeadAckRoute: ApiPublicHooksResendLeadAckRoute,
   LovableEmailQueueProcessRoute: LovableEmailQueueProcessRoute,
   LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,
   LovableEmailTransactionalSendRoute: LovableEmailTransactionalSendRoute,
