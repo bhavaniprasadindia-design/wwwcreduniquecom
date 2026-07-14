@@ -215,9 +215,14 @@ const LeadCustomerAcknowledgement = ({ fullName, productLabel }: Props) => {
 
 export const template = {
   component: LeadCustomerAcknowledgement,
-  subject: 'We have received your enquiry — CredUnique',
+  subject: (d: Record<string, any>) => {
+    const label = d?.productLabel && d.productLabel !== 'General Enquiry'
+      ? `${d.productLabel} enquiry`
+      : 'enquiry'
+    return `We have received your ${label} — CredUnique`
+  },
   displayName: 'Lead — customer acknowledgement',
-  previewData: { fullName: 'Jane Doe' },
+  previewData: { fullName: 'Jane Doe', productLabel: 'Personal Loan' },
 } satisfies TemplateEntry
 
 const FONT_STACK =
