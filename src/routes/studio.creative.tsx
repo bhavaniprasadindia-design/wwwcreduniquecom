@@ -1075,7 +1075,6 @@ function CreativeStudioPage() {
         const idx = Number(c.key);
         if (Number.isInteger(idx)) {
           copyByIndex.set(idx, {
-            eyebrow: undefined,
             headline: c.headline,
             support: c.subline,
             cta: c.cta,
