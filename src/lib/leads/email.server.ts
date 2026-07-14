@@ -137,6 +137,8 @@ export async function sendLeadEmails(lead: LeadRow) {
     timeStyle: "short",
   });
 
+  const productLabel = resolveProductLabel(lead);
+
   const internal = renderAndEnqueue({
     templateName: "lead-internal-notification",
     recipientEmail: INTERNAL_NOTIFY_EMAIL,
@@ -150,6 +152,7 @@ export async function sendLeadEmails(lead: LeadRow) {
       notes: lead.notes ?? "",
       submittedAt,
       leadId: lead.id,
+      productLabel,
     },
   })
     .then(() =>
