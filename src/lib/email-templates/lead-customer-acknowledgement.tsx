@@ -4,6 +4,7 @@ import type { TemplateEntry } from './registry'
 
 interface Props {
   fullName?: string
+  productLabel?: string
 }
 
 const PHONE_DISPLAY = '+91 63014 62001'
@@ -13,8 +14,10 @@ const WHATSAPP_URL =
 const SUPPORT_EMAIL = 'support@credunique.com'
 const WEBSITE_URL = 'https://www.credunique.com'
 
-const LeadCustomerAcknowledgement = ({ fullName }: Props) => {
+const LeadCustomerAcknowledgement = ({ fullName, productLabel }: Props) => {
   const greetingName = fullName?.trim() ? fullName.trim().split(/\s+/)[0] : null
+  const product = productLabel?.trim() || 'enquiry'
+  const isGeneric = !productLabel || productLabel === 'General Enquiry'
 
   return (
     <Html lang="en" dir="ltr">
@@ -22,7 +25,7 @@ const LeadCustomerAcknowledgement = ({ fullName }: Props) => {
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
       </Head>
-      <Preview>We have received your enquiry — CredUnique</Preview>
+      <Preview>We have received your {isGeneric ? 'enquiry' : `${product} enquiry`} — CredUnique</Preview>
       <Body style={body}>
         <table
           role="presentation"
@@ -62,10 +65,11 @@ const LeadCustomerAcknowledgement = ({ fullName }: Props) => {
                         </p>
 
                         <p style={paragraph}>
-                          Thank you for contacting CredUnique. We have
-                          successfully received your enquiry, and a member of
-                          our team will connect with you shortly during working
-                          hours.
+                          Thank you for reaching out about{' '}
+                          <strong>{isGeneric ? 'your enquiry' : `a ${product}`}</strong>.
+                          We have successfully received your enquiry, and a
+                          member of our team will connect with you shortly
+                          during working hours.
                         </p>
 
                         <p style={paragraph}>
@@ -211,9 +215,14 @@ const LeadCustomerAcknowledgement = ({ fullName }: Props) => {
 
 export const template = {
   component: LeadCustomerAcknowledgement,
-  subject: 'We have received your enquiry — CredUnique',
+  subject: (d: Record<string, any>) => {
+    const label = d?.productLabel && d.productLabel !== 'General Enquiry'
+      ? `${d.productLabel} enquiry`
+      : 'enquiry'
+    return `We have received your ${label} — CredUnique`
+  },
   displayName: 'Lead — customer acknowledgement',
-  previewData: { fullName: 'Jane Doe' },
+  previewData: { fullName: 'Jane Doe', productLabel: 'Personal Loan' },
 } satisfies TemplateEntry
 
 const FONT_STACK =

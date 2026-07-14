@@ -6,6 +6,7 @@ import * as React from "react";
 import { render } from "@react-email/components";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { TEMPLATES } from "@/lib/email-templates/registry";
+import { resolveProductLabel } from "@/lib/leads/product-label";
 
 export const INTERNAL_NOTIFY_EMAIL = "info@credunique.com";
 
@@ -136,6 +137,8 @@ export async function sendLeadEmails(lead: LeadRow) {
     timeStyle: "short",
   });
 
+  const productLabel = resolveProductLabel(lead);
+
   const internal = renderAndEnqueue({
     templateName: "lead-internal-notification",
     recipientEmail: INTERNAL_NOTIFY_EMAIL,
@@ -149,6 +152,7 @@ export async function sendLeadEmails(lead: LeadRow) {
       notes: lead.notes ?? "",
       submittedAt,
       leadId: lead.id,
+      productLabel,
     },
   })
     .then(() =>
@@ -166,7 +170,7 @@ export async function sendLeadEmails(lead: LeadRow) {
     recipientEmail: lead.email_address,
     fromAddress: `CredUnique Support <${LEAD_FROM_EMAIL}>`,
     idempotencyKey: `lead-ack-${lead.id}`,
-    templateData: { fullName: lead.full_name },
+    templateData: { fullName: lead.full_name, productLabel },
   })
     .then(() =>
       supabaseAdmin
