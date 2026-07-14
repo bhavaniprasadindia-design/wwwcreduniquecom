@@ -305,6 +305,16 @@ const wordmark: React.CSSProperties = {
   color: NAVY,
 }
 
+const logoImg: React.CSSProperties = {
+  display: 'block',
+  height: '36px',
+  width: 'auto',
+  maxWidth: '200px',
+  border: 0,
+  outline: 'none',
+  textDecoration: 'none',
+}
+
 const tagline: React.CSSProperties = {
   margin: '6px 0 0',
   fontSize: '11px',
