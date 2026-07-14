@@ -388,20 +388,18 @@ const HERO_CONFIG = {
   sideInsetRatio: 0.055,
   /** Bottom inset from the frame edge to the bottom of the CTA bar. */
   bottomInsetRatio: 0.055,
-  /** Top inset where the floating headline starts (below the logo zone). */
-  topInsetRatio: 0.22,
   /** Rounded-rectangle corner radius for the CTA bar. */
   cornerRadiusRatio: 0.028,
   barAlpha: 245,
 
   headline: {
-    sizeRatio: 0.068,
+    sizeRatio: 0.058,
     lineH: 1.1,
     minFactor: 0.6,
   },
   subline: {
     sizeRatio: 0.028,
-    gapAbove: 0.022, // gap between headline block and subline
+    gapAbove: 0.018, // gap between headline block and subline
     minFactor: 0.75,
   },
 
@@ -410,7 +408,9 @@ const HERO_CONFIG = {
     sizeRatio: 0.026,
     /** Vertical gap between rows in the stack. */
     rowGap: 0.008,
-    /** Gap between the stack (bottom row baseline) and the top of the CTA bar. */
+    /** Gap between the subline and the first contact row. */
+    gapAboveContact: 0.02,
+    /** Gap between the contact stack (bottom row) and the top of the CTA bar. */
     gapToBar: 0.022,
     minFactor: 0.7,
   },
