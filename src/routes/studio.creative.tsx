@@ -2771,7 +2771,7 @@ function CreativeStudioPage() {
                     variant="outline"
                     size="sm"
                     className="h-8 gap-1.5 text-xs"
-                    disabled={zipping || bulkBusy}
+                    disabled={zipping || bulkBusy || regeneratingHeld}
                     onClick={() => void downloadSelectedHeld()}
                     title="Download the selected held creatives as a zip"
                   >
