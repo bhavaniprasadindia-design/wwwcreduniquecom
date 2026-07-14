@@ -170,7 +170,7 @@ export async function sendLeadEmails(lead: LeadRow) {
     recipientEmail: lead.email_address,
     fromAddress: `CredUnique Support <${LEAD_FROM_EMAIL}>`,
     idempotencyKey: `lead-ack-${lead.id}`,
-    templateData: { fullName: lead.full_name },
+    templateData: { fullName: lead.full_name, productLabel },
   })
     .then(() =>
       supabaseAdmin
