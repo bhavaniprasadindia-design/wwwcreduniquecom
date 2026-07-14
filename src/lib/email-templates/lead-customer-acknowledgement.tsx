@@ -54,8 +54,13 @@ const LeadCustomerAcknowledgement = ({ fullName, productLabel }: Props) => {
 
                     <tr>
                       <td style={headerCell}>
-                        <p style={wordmark}>CredUnique</p>
-                        <p style={tagline}>Strategic Loan Guidance</p>
+                        <img
+                          src={LOGO_URL}
+                          alt="CredUnique"
+                          width="144"
+                          height="36"
+                          style={logoImg}
+                        />
                       </td>
                     </tr>
 
