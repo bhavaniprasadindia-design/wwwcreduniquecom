@@ -112,6 +112,14 @@ async function syncSheet(cfg: SheetConfig): Promise<SyncResult> {
     return result;
   }
 
+  let COL: ColMap;
+  try {
+    COL = buildColumnMap(rows[0] ?? []);
+  } catch (err) {
+    console.error(`[meta-sync] ${cfg.source}: header map failed`, err);
+    throw err;
+  }
+
   // Collect meta lead ids from rows (skip header at index 0).
   const dataRows = rows.slice(1);
   const metaIds = dataRows
