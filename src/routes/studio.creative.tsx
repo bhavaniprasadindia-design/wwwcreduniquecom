@@ -1075,9 +1075,9 @@ function CreativeStudioPage() {
         const idx = Number(c.key);
         if (Number.isInteger(idx)) {
           copyByIndex.set(idx, {
-            eyebrow: c.eyebrow,
+            eyebrow: undefined,
             headline: c.headline,
-            support: c.support,
+            support: c.subline,
             cta: c.cta,
           });
         }

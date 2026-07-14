@@ -493,7 +493,7 @@ export const generateCreative = createServerFn({ method: "POST" })
     const packageCtx = {
       brief: data.prompt,
       headline: heroCopy?.headline,
-      support: heroCopy?.support,
+      support: heroCopy?.subline,
       creativeTypeLabel: TYPE_LABEL[data.creative_type],
       loanTopic: campaignCtx.loanProduct || data.loan_topic,
       audience: campaignCtx.audience,
