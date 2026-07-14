@@ -6,6 +6,7 @@ import * as React from "react";
 import { render } from "@react-email/components";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { TEMPLATES } from "@/lib/email-templates/registry";
+import { resolveProductLabel } from "@/lib/leads/product-label";
 
 export const INTERNAL_NOTIFY_EMAIL = "info@credunique.com";
 
