@@ -14,8 +14,10 @@ const WHATSAPP_URL =
 const SUPPORT_EMAIL = 'support@credunique.com'
 const WEBSITE_URL = 'https://www.credunique.com'
 
-const LeadCustomerAcknowledgement = ({ fullName }: Props) => {
+const LeadCustomerAcknowledgement = ({ fullName, productLabel }: Props) => {
   const greetingName = fullName?.trim() ? fullName.trim().split(/\s+/)[0] : null
+  const product = productLabel?.trim() || 'enquiry'
+  const isGeneric = !productLabel || productLabel === 'General Enquiry'
 
   return (
     <Html lang="en" dir="ltr">
@@ -23,7 +25,7 @@ const LeadCustomerAcknowledgement = ({ fullName }: Props) => {
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
       </Head>
-      <Preview>We have received your enquiry — CredUnique</Preview>
+      <Preview>We have received your {isGeneric ? 'enquiry' : `${product} enquiry`} — CredUnique</Preview>
       <Body style={body}>
         <table
           role="presentation"
