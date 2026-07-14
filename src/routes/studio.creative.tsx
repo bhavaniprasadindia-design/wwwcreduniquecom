@@ -2783,20 +2783,36 @@ function CreativeStudioPage() {
                     Download selected ({selectedHeldAssets.length})
                   </Button>
                   <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-8 gap-1.5 text-xs"
+                    disabled={bulkBusy || zipping || regeneratingHeld}
+                    onClick={() => void regenerateSelectedHeld()}
+                    title="Regenerate the selected held creatives with the AI"
+                  >
+                    {regeneratingHeld ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <RefreshCw className="h-3.5 w-3.5" />
+                    )}
+                    Regenerate selected ({selectedHeldAssets.length})
+                  </Button>
+                  <Button
                     variant="destructive"
                     size="sm"
                     className="h-8 gap-1.5 text-xs"
-                    disabled={bulkBusy || zipping}
+                    disabled={bulkBusy || zipping || regeneratingHeld}
                     onClick={() => void deleteSelectedHeld()}
                     title="Delete the selected held creatives"
                   >
-                    {bulkBusy ? (
+                    {bulkBusy && !regeneratingHeld ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
                     ) : (
                       <Trash2 className="h-3.5 w-3.5" />
                     )}
                     Delete selected ({selectedHeldAssets.length})
                   </Button>
+
                 </>
               )}
             </div>
