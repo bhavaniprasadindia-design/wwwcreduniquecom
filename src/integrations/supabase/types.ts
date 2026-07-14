@@ -299,6 +299,35 @@ export type Database = {
         }
         Relationships: []
       }
+      meta_lead_sync_state: {
+        Row: {
+          lead_id: string | null
+          meta_lead_id: string
+          source_sheet: string
+          synced_at: string
+        }
+        Insert: {
+          lead_id?: string | null
+          meta_lead_id: string
+          source_sheet: string
+          synced_at?: string
+        }
+        Update: {
+          lead_id?: string | null
+          meta_lead_id?: string
+          source_sheet?: string
+          synced_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "meta_lead_sync_state_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       studio_assets: {
         Row: {
           aspect: string | null
