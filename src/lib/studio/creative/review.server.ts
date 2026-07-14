@@ -176,7 +176,7 @@ export async function reviewCreative(
     "- layout: strong grid, sensible safe margins, nothing clipped at edges.",
     "- composition: balanced, intentional, no large dead/empty zones, no awkward gaps.",
     "- typography: clean professional sans-serif, clear hierarchy, legible at platform size.",
-    "- logo_placement: the top-left logo must NOT overlap/touch the headline or any text/important subject; set logoOverlap=true if it does (this is an automatic fail).",
+    "- logo_placement: the composited logo (in a top corner) must NOT overlap/touch the headline or any text/important subject; set logoOverlap=true if it does (this is an automatic fail). Note headline/subline/contact copy is stacked at the BOTTOM of the frame — overlap with the top-corner logo should be rare and only occurs when text or a critical subject extends into that corner.",
     "- whitespace: used intentionally, never an empty white band with a lonely logo.",
     "- cta_visibility: a single, clearly visible call-to-action.",
     "- visual_hierarchy: the eye is led headline → key message → CTA.",
