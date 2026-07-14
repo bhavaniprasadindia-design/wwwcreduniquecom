@@ -89,53 +89,69 @@ export const Route = createFileRoute("/api/public/hooks/resend-lead-ack")({
             ? tpl.subject(templateData)
             : tpl.subject;
 
-        const messageId = crypto.randomUUID();
-        const idempotencyKey = `lead-ack-${lead.id}-resend-${Date.now()}`;
         const SENDER_DOMAIN = "notify.www.credunique.com";
         const fromAddress = `CredUnique Support <noreply@${SENDER_DOMAIN}>`;
+        const resendStamp = Date.now();
 
-        // Suppression check
-        const { data: suppressed } = await supabaseAdmin
-          .from("suppressed_emails")
-          .select("id")
-          .eq("email", lead.email_address.toLowerCase())
-          .maybeSingle();
-        if (suppressed) {
-          return new Response(
-            JSON.stringify({ ok: false, reason: "suppressed" }),
-            { headers: { "Content-Type": "application/json" } },
+        async function enqueueOne(recipient: string, idempotencyKey: string) {
+          const { data: suppressed } = await supabaseAdmin
+            .from("suppressed_emails")
+            .select("id")
+            .eq("email", recipient.toLowerCase())
+            .maybeSingle();
+          if (suppressed) {
+            return { recipient, status: "suppressed" as const };
+          }
+
+          const messageId = crypto.randomUUID();
+          await supabaseAdmin.from("email_send_log").insert({
+            message_id: messageId,
+            template_name: "lead-customer-acknowledgement",
+            recipient_email: recipient,
+            status: "pending",
+          });
+
+          const { error: enqErr } = await supabaseAdmin.rpc(
+            "enqueue_email" as never,
+            {
+              queue_name: "transactional_emails",
+              payload: {
+                message_id: messageId,
+                to: recipient,
+                from: fromAddress,
+                sender_domain: SENDER_DOMAIN,
+                subject,
+                html,
+                text,
+                purpose: "transactional",
+                label: "lead-customer-acknowledgement",
+                idempotency_key: idempotencyKey,
+                queued_at: new Date().toISOString(),
+              },
+            } as never,
           );
+          if (enqErr) {
+            return {
+              recipient,
+              status: "error" as const,
+              error: enqErr.message,
+            };
+          }
+          return {
+            recipient,
+            status: "queued" as const,
+            message_id: messageId,
+            idempotency_key: idempotencyKey,
+          };
         }
 
-        await supabaseAdmin.from("email_send_log").insert({
-          message_id: messageId,
-          template_name: "lead-customer-acknowledgement",
-          recipient_email: lead.email_address,
-          status: "pending",
-        });
-
-        const { error: enqErr } = await supabaseAdmin.rpc(
-          "enqueue_email" as never,
-          {
-            queue_name: "transactional_emails",
-            payload: {
-              message_id: messageId,
-              to: lead.email_address,
-              from: fromAddress,
-              sender_domain: SENDER_DOMAIN,
-              subject,
-              html,
-              text,
-              purpose: "transactional",
-              label: "lead-customer-acknowledgement",
-              idempotency_key: idempotencyKey,
-              queued_at: new Date().toISOString(),
-            },
-          } as never,
+        const primary = await enqueueOne(
+          lead.email_address,
+          `lead-ack-${lead.id}-resend-${resendStamp}`,
         );
-        if (enqErr) {
+        if (primary.status === "error") {
           return new Response(
-            JSON.stringify({ error: `enqueue failed: ${enqErr.message}` }),
+            JSON.stringify({ error: `enqueue failed: ${primary.error}` }),
             {
               status: 500,
               headers: { "Content-Type": "application/json" },
@@ -143,18 +159,31 @@ export const Route = createFileRoute("/api/public/hooks/resend-lead-ack")({
           );
         }
 
-        await supabaseAdmin
-          .from("leads")
-          .update({ ack_sent_at: new Date().toISOString() })
-          .eq("id", lead.id);
+        const bcc = await Promise.all([
+          enqueueOne(
+            "info@credunique.com",
+            `lead-ack-${lead.id}-cc-info-resend-${resendStamp}`,
+          ),
+          enqueueOne(
+            "bhavaniprasadindia@gmail.com",
+            `lead-ack-${lead.id}-cc-bhavani-resend-${resendStamp}`,
+          ),
+        ]);
+
+        if (primary.status === "queued") {
+          await supabaseAdmin
+            .from("leads")
+            .update({ ack_sent_at: new Date().toISOString() })
+            .eq("id", lead.id);
+        }
 
         return new Response(
           JSON.stringify({
             ok: true,
             lead_id: lead.id,
-            recipient: lead.email_address,
             product_label: productLabel,
-            idempotency_key: idempotencyKey,
+            primary,
+            bcc,
           }),
           { headers: { "Content-Type": "application/json" } },
         );
