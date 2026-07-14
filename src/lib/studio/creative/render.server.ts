@@ -4,10 +4,13 @@
  * Locked layout (latest spec):
  *   1. AI photo fills the entire frame at full brightness — NO scrims, NO
  *      gradient washes, NO tint over the photograph.
- *   2. Headline (2-line split) + subline float directly on the photo in the
- *      upper area (below the logo-safe zone). No background rectangle.
- *   3. Website, email and address stack as a small floating text block
- *      directly above the CTA bar. No background rectangle.
+ *   2. The entire top ~70-80% of the photo is intentionally left free of
+ *      text so subjects' faces (which briefs frequently place in the upper
+ *      third) are never overlapped by copy.
+ *   3. All floating text is stacked directly above the CTA bar at the
+ *      bottom of the frame, in this order top-to-bottom: headline (up to
+ *      2 lines) → subline → website → email → address → CTA bar. No
+ *      background rectangle behind any floating row.
  *   4. A SINGLE solid-navy rounded-rectangle bar sits at the bottom with the
  *      large CTA + arrow on the left and the phone number right-aligned on
  *      the right, on one line.
@@ -385,20 +388,18 @@ const HERO_CONFIG = {
   sideInsetRatio: 0.055,
   /** Bottom inset from the frame edge to the bottom of the CTA bar. */
   bottomInsetRatio: 0.055,
-  /** Top inset where the floating headline starts (below the logo zone). */
-  topInsetRatio: 0.22,
   /** Rounded-rectangle corner radius for the CTA bar. */
   cornerRadiusRatio: 0.028,
   barAlpha: 245,
 
   headline: {
-    sizeRatio: 0.068,
+    sizeRatio: 0.058,
     lineH: 1.1,
     minFactor: 0.6,
   },
   subline: {
     sizeRatio: 0.028,
-    gapAbove: 0.022, // gap between headline block and subline
+    gapAbove: 0.018, // gap between headline block and subline
     minFactor: 0.75,
   },
 
@@ -407,7 +408,9 @@ const HERO_CONFIG = {
     sizeRatio: 0.026,
     /** Vertical gap between rows in the stack. */
     rowGap: 0.008,
-    /** Gap between the stack (bottom row baseline) and the top of the CTA bar. */
+    /** Gap between the subline and the first contact row. */
+    gapAboveContact: 0.02,
+    /** Gap between the contact stack (bottom row) and the top of the CTA bar. */
     gapToBar: 0.022,
     minFactor: 0.7,
   },
@@ -468,25 +471,11 @@ function renderHero(fmt: HeroFormat, photo: RGBA, copy: HeroCopy, fonts: BrandFo
   const barH = barPadY * 2 + Math.max(ctaSize, rightRowSize);
   const barY = h - bottomInset - barH;
 
-  // ---------- Floating contact stack (website / email / address) above bar ----------
-  const csCfg = cfg.contactStack;
-  const csIdeal = Math.round(base * csCfg.sizeRatio);
-  const csFloor = Math.round(csIdeal * csCfg.minFactor);
-  const rowGap = Math.round(base * csCfg.rowGap);
-  const gapToBar = Math.round(base * csCfg.gapToBar);
+  // ---------- Bottom stack (headline + subline + contact rows above bar) ----------
+  // Everything floats DIRECTLY above the CTA bar so the top ~70-80% of the
+  // photo stays clear of text (which is where subjects' faces usually sit).
 
-  const rows: string[] = [copy.website, copy.email, copy.address].filter((r) => r && r.trim());
-  // Fit every row on one line (never wraps).
-  let csSize = csIdeal;
-  for (const r of rows) {
-    const s = fitOneLine(montMedium, r, csSize, innerW, csFloor);
-    if (s < csSize) csSize = s;
-  }
-  const csBlockH = rows.length ? rows.length * csSize + (rows.length - 1) * rowGap : 0;
-  const csBlockBottom = barY - gapToBar;
-  const csBlockTop = csBlockBottom - csBlockH;
-
-  // ---------- Floating headline + subline (upper area) ----------
+  // Headline sizing
   const hlCfg = cfg.headline;
   const hlLines = splitHeadline(copy.headline);
   const hlIdeal = Math.round(base * hlCfg.sizeRatio);
@@ -497,38 +486,58 @@ function renderHero(fmt: HeroFormat, photo: RGBA, copy: HeroCopy, fonts: BrandFo
     if (s < hlSize) hlSize = s;
   }
   const hlLineH = Math.round(hlSize * hlCfg.lineH);
+  const hlBlockH = hlLines.length * hlLineH;
 
+  // Subline
   const subCfg = cfg.subline;
   const subIdeal = Math.round(base * subCfg.sizeRatio);
   const subFloor = Math.round(subIdeal * subCfg.minFactor);
   const subSize = copy.subline
     ? fitOneLine(montMedium, copy.subline, subIdeal, innerW, subFloor)
     : 0;
-  const gapHlSub = Math.round(base * subCfg.gapAbove);
+  const gapHlSub = copy.subline ? Math.round(base * subCfg.gapAbove) : 0;
 
-  const hlTop = Math.round(h * cfg.topInsetRatio);
-  const hlBlockH =
-    hlLines.length * hlLineH + (copy.subline ? gapHlSub + subSize : 0);
+  // Contact rows
+  const csCfg = cfg.contactStack;
+  const csIdeal = Math.round(base * csCfg.sizeRatio);
+  const csFloor = Math.round(csIdeal * csCfg.minFactor);
+  const rowGap = Math.round(base * csCfg.rowGap);
+  const gapAboveContact = Math.round(base * csCfg.gapAboveContact);
+  const gapToBar = Math.round(base * csCfg.gapToBar);
 
-  // ---------- Draw floating headline + subline ----------
-  // Independent luminance sample for the headline+subline region.
-  const hlColor = pickTextColor(c, inset, hlTop, innerW, hlBlockH);
-  let ty = hlTop;
+  const rows: string[] = [copy.website, copy.email, copy.address].filter((r) => r && r.trim());
+  let csSize = csIdeal;
+  for (const r of rows) {
+    const s = fitOneLine(montMedium, r, csSize, innerW, csFloor);
+    if (s < csSize) csSize = s;
+  }
+  const csBlockH = rows.length ? rows.length * csSize + (rows.length - 1) * rowGap : 0;
+
+  // Full floating stack height (headline + optional subline + optional contact rows)
+  const stackBottom = barY - gapToBar;
+  const contactBlockBottom = stackBottom;
+  const contactBlockTop = contactBlockBottom - csBlockH;
+  const sublineBottom = rows.length ? contactBlockTop - gapAboveContact : stackBottom;
+  const sublineTop = sublineBottom - subSize;
+  const headlineBottom = copy.subline ? sublineTop - gapHlSub : sublineBottom;
+  const headlineTop = headlineBottom - hlBlockH;
+
+  // ---------- Draw floating headline ----------
+  const hlColor = pickTextColor(c, inset, headlineTop, innerW, hlBlockH);
+  let ty = headlineTop;
   for (const line of hlLines) {
     drawText(c, poppinsBold, line, inset, ty + hlSize * 0.82, hlSize, hlColor);
     ty += hlLineH;
   }
+
+  // ---------- Draw floating subline ----------
   if (copy.subline) {
-    ty += gapHlSub - (hlLineH - hlSize);
-    // Sub-line gets its own sample so a photo with a bright band beneath a
-    // dark headline still reads.
-    const subColor = pickTextColor(c, inset, ty, innerW, subSize);
-    drawText(c, montMedium, copy.subline, inset, ty + subSize * 0.82, subSize, subColor);
+    const subColor = pickTextColor(c, inset, sublineTop, innerW, subSize);
+    drawText(c, montMedium, copy.subline, inset, sublineTop + subSize * 0.82, subSize, subColor);
   }
 
   // ---------- Draw floating contact stack ----------
-  // Each row is sampled independently for legibility per the locked spec.
-  let rowY = csBlockTop;
+  let rowY = contactBlockTop;
   for (const row of rows) {
     const color = pickTextColor(c, inset, rowY, innerW, csSize);
     drawText(c, montMedium, row, inset, rowY + csSize * 0.82, csSize, color);

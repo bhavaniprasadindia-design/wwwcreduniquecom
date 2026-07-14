@@ -119,6 +119,33 @@ export const Route = createFileRoute("/studio/creative")({
 });
 
 const BUCKET = "studio-assets";
+
+/**
+ * Safely extract a human-readable message from any rejection shape (Error
+ * instance, string, plain object with a message-like field, etc.) so no toast
+ * in Creative Studio can ever surface a bare "undefined". Falls back to a
+ * clear generic message.
+ */
+function errorMessage(err: unknown, fallback = "Generation failed — see console for details"): string {
+  if (!err) return fallback;
+  if (err instanceof Error) return err.message || fallback;
+  if (typeof err === "string") return err || fallback;
+  if (typeof err === "object") {
+    const rec = err as Record<string, unknown>;
+    const candidates = [rec.message, rec.error, rec.detail, rec.description, rec.reason, rec.statusText];
+    for (const c of candidates) {
+      if (typeof c === "string" && c.trim()) return c;
+    }
+    try {
+      const s = JSON.stringify(err);
+      if (s && s !== "{}") return s.slice(0, 300);
+    } catch {
+      /* ignore */
+    }
+  }
+  return fallback;
+}
+
 const TYPE_LABEL: Record<string, string> = Object.fromEntries(
   CREATIVE_TYPES.map((c) => [c.value, c.label]),
 );
@@ -759,7 +786,7 @@ function CreativeStudioPage() {
       setPrompt("");
       await loadAssets();
     } catch (e) {
-      toast.error((e as Error).message);
+      toast.error(errorMessage(e));
     } finally {
       setGenerating(false);
     }
@@ -808,7 +835,7 @@ function CreativeStudioPage() {
       }
       setPrompt("");
     } catch (e) {
-      toast.error((e as Error).message);
+      toast.error(errorMessage(e));
     } finally {
       setBatchProgress(null);
       setGenerating(false);
@@ -829,7 +856,7 @@ function CreativeStudioPage() {
       setPlan(p);
       toast.success("Campaign plan ready — edit anything, then generate.");
     } catch (e) {
-      toast.error((e as Error).message);
+      toast.error(errorMessage(e));
     } finally {
       setPlanning(false);
     }
@@ -1162,7 +1189,7 @@ function CreativeStudioPage() {
         const r = results[w];
         const acct = checkedAccounts[wave[w]];
         if (r.status === "rejected") {
-          toast.error(`${acct.platform} ${acct.accountLabel}: ${(r.reason as Error).message}`);
+          toast.error(`${acct.platform} ${acct.accountLabel}: ${errorMessage(r.reason)}`);
           continue;
         }
         const asset = r.value;
@@ -1237,7 +1264,7 @@ function CreativeStudioPage() {
       toast.success(`${files.length} asset${files.length === 1 ? "" : "s"} uploaded`);
       await loadAssets();
     } catch (e) {
-      toast.error((e as Error).message);
+      toast.error(errorMessage(e));
     } finally {
       setUploading(false);
       if (uploadInputRef.current) uploadInputRef.current.value = "";
@@ -1263,7 +1290,7 @@ function CreativeStudioPage() {
       toast.success("Asset replaced");
       await loadAssets();
     } catch (e) {
-      toast.error((e as Error).message);
+      toast.error(errorMessage(e));
     } finally {
       setBusyId(null);
       replaceTarget.current = null;
@@ -1289,7 +1316,7 @@ function CreativeStudioPage() {
       toast.success("Creative regenerated");
       await loadAssets();
     } catch (e) {
-      toast.error((e as Error).message);
+      toast.error(errorMessage(e));
     } finally {
       setBusyId(null);
     }
@@ -1303,7 +1330,7 @@ function CreativeStudioPage() {
       toast.success("Asset deleted");
       await loadAssets();
     } catch (e) {
-      toast.error((e as Error).message);
+      toast.error(errorMessage(e));
     } finally {
       setBusyId(null);
     }
@@ -1315,7 +1342,7 @@ function CreativeStudioPage() {
       await linkFn({ data: { asset_id: asset.id, post_id: value || null } });
       await loadAssets();
     } catch (e) {
-      toast.error((e as Error).message);
+      toast.error(errorMessage(e));
     } finally {
       setBusyId(null);
     }
