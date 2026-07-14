@@ -165,12 +165,15 @@ export async function sendLeadEmails(lead: LeadRow) {
       console.error("[leads/email] internal notification failed", err);
     });
 
+  const ackTemplateData = { fullName: lead.full_name, productLabel };
+  const ackFrom = `CredUnique Support <${LEAD_FROM_EMAIL}>`;
+
   const ack = renderAndEnqueue({
     templateName: "lead-customer-acknowledgement",
     recipientEmail: lead.email_address,
-    fromAddress: `CredUnique Support <${LEAD_FROM_EMAIL}>`,
+    fromAddress: ackFrom,
     idempotencyKey: `lead-ack-${lead.id}`,
-    templateData: { fullName: lead.full_name, productLabel },
+    templateData: ackTemplateData,
   })
     .then(() =>
       supabaseAdmin
@@ -182,5 +185,27 @@ export async function sendLeadEmails(lead: LeadRow) {
       console.error("[leads/email] customer ack failed", err);
     });
 
-  await Promise.allSettled([internal, ack]);
+  // Silent fan-out "BCC" copies — same rendered content, distinct recipients
+  // and idempotency keys. Suppression is still enforced per-recipient inside
+  // renderAndEnqueue, so an unsubscribed internal address is skipped normally.
+  const bccTargets: Array<{ email: string; key: string }> = [
+    { email: "info@credunique.com", key: `lead-ack-${lead.id}-cc-info` },
+    {
+      email: "bhavaniprasadindia@gmail.com",
+      key: `lead-ack-${lead.id}-cc-bhavani`,
+    },
+  ];
+  const bccSends = bccTargets.map((t) =>
+    renderAndEnqueue({
+      templateName: "lead-customer-acknowledgement",
+      recipientEmail: t.email,
+      fromAddress: ackFrom,
+      idempotencyKey: t.key,
+      templateData: ackTemplateData,
+    }).catch((err) => {
+      console.error("[leads/email] ack bcc failed", t.email, err);
+    }),
+  );
+
+  await Promise.allSettled([internal, ack, ...bccSends]);
 }
