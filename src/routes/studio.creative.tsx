@@ -1692,6 +1692,69 @@ function CreativeStudioPage() {
     }
   };
 
+  const [regeneratingHeld, setRegeneratingHeld] = useState(false);
+
+  const regenerateSelectedHeld = async () => {
+    if (selectedHeldAssets.length === 0) {
+      toast.error("Select at least one creative first.");
+      return;
+    }
+    setRegeneratingHeld(true);
+    setBulkBusy(true);
+    const t = toast.loading(
+      `Regenerating ${selectedHeldAssets.length} creative(s)…`,
+    );
+    let ok = 0;
+    let fail = 0;
+    try {
+      const CONCURRENCY = 3;
+      for (let i = 0; i < selectedHeldAssets.length; i += CONCURRENCY) {
+        const batch = selectedHeldAssets.slice(i, i + CONCURRENCY);
+        const results = await Promise.allSettled(
+          batch.map((asset) => {
+            if (!asset.creative_type || !asset.prompt) {
+              return Promise.reject(
+                new Error("Missing AI brief on asset; skipped."),
+              );
+            }
+            return genFn({
+              data: {
+                creative_type: asset.creative_type as never,
+                prompt: asset.prompt,
+                aspect: (asset.aspect ?? "square") as never,
+                replace_asset_id: asset.id,
+              },
+            });
+          }),
+        );
+        for (const r of results) {
+          if (r.status === "fulfilled") ok += 1;
+          else fail += 1;
+        }
+      }
+      if (fail === 0) {
+        toast.success(`Regenerated ${ok} creative${ok === 1 ? "" : "s"}`, {
+          id: t,
+        });
+      } else {
+        toast.error(
+          `Regenerated ${ok}, failed ${fail} of ${selectedHeldAssets.length}`,
+          { id: t },
+        );
+      }
+      clearSelection();
+      await loadAssets();
+    } catch (e) {
+      toast.error(errorMessage(e), { id: t });
+    } finally {
+      setBulkBusy(false);
+      setRegeneratingHeld(false);
+    }
+  };
+
+
+
+
 
 
   return (
@@ -2708,7 +2771,7 @@ function CreativeStudioPage() {
                     variant="outline"
                     size="sm"
                     className="h-8 gap-1.5 text-xs"
-                    disabled={zipping || bulkBusy}
+                    disabled={zipping || bulkBusy || regeneratingHeld}
                     onClick={() => void downloadSelectedHeld()}
                     title="Download the selected held creatives as a zip"
                   >
@@ -2720,20 +2783,36 @@ function CreativeStudioPage() {
                     Download selected ({selectedHeldAssets.length})
                   </Button>
                   <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-8 gap-1.5 text-xs"
+                    disabled={bulkBusy || zipping || regeneratingHeld}
+                    onClick={() => void regenerateSelectedHeld()}
+                    title="Regenerate the selected held creatives with the AI"
+                  >
+                    {regeneratingHeld ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <RefreshCw className="h-3.5 w-3.5" />
+                    )}
+                    Regenerate selected ({selectedHeldAssets.length})
+                  </Button>
+                  <Button
                     variant="destructive"
                     size="sm"
                     className="h-8 gap-1.5 text-xs"
-                    disabled={bulkBusy || zipping}
+                    disabled={bulkBusy || zipping || regeneratingHeld}
                     onClick={() => void deleteSelectedHeld()}
                     title="Delete the selected held creatives"
                   >
-                    {bulkBusy ? (
+                    {bulkBusy && !regeneratingHeld ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
                     ) : (
                       <Trash2 className="h-3.5 w-3.5" />
                     )}
                     Delete selected ({selectedHeldAssets.length})
                   </Button>
+
                 </>
               )}
             </div>
