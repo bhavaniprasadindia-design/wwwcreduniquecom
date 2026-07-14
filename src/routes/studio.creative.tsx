@@ -786,7 +786,7 @@ function CreativeStudioPage() {
       setPrompt("");
       await loadAssets();
     } catch (e) {
-      toast.error((e as Error).message);
+      toast.error(errorMessage(e));
     } finally {
       setGenerating(false);
     }
@@ -835,7 +835,7 @@ function CreativeStudioPage() {
       }
       setPrompt("");
     } catch (e) {
-      toast.error((e as Error).message);
+      toast.error(errorMessage(e));
     } finally {
       setBatchProgress(null);
       setGenerating(false);
@@ -856,7 +856,7 @@ function CreativeStudioPage() {
       setPlan(p);
       toast.success("Campaign plan ready — edit anything, then generate.");
     } catch (e) {
-      toast.error((e as Error).message);
+      toast.error(errorMessage(e));
     } finally {
       setPlanning(false);
     }
@@ -1189,7 +1189,7 @@ function CreativeStudioPage() {
         const r = results[w];
         const acct = checkedAccounts[wave[w]];
         if (r.status === "rejected") {
-          toast.error(`${acct.platform} ${acct.accountLabel}: ${(r.reason as Error).message}`);
+          toast.error(`${acct.platform} ${acct.accountLabel}: ${errorMessage(r.reason)}`);
           continue;
         }
         const asset = r.value;
@@ -1264,7 +1264,7 @@ function CreativeStudioPage() {
       toast.success(`${files.length} asset${files.length === 1 ? "" : "s"} uploaded`);
       await loadAssets();
     } catch (e) {
-      toast.error((e as Error).message);
+      toast.error(errorMessage(e));
     } finally {
       setUploading(false);
       if (uploadInputRef.current) uploadInputRef.current.value = "";
@@ -1290,7 +1290,7 @@ function CreativeStudioPage() {
       toast.success("Asset replaced");
       await loadAssets();
     } catch (e) {
-      toast.error((e as Error).message);
+      toast.error(errorMessage(e));
     } finally {
       setBusyId(null);
       replaceTarget.current = null;
@@ -1316,7 +1316,7 @@ function CreativeStudioPage() {
       toast.success("Creative regenerated");
       await loadAssets();
     } catch (e) {
-      toast.error((e as Error).message);
+      toast.error(errorMessage(e));
     } finally {
       setBusyId(null);
     }
@@ -1330,7 +1330,7 @@ function CreativeStudioPage() {
       toast.success("Asset deleted");
       await loadAssets();
     } catch (e) {
-      toast.error((e as Error).message);
+      toast.error(errorMessage(e));
     } finally {
       setBusyId(null);
     }
@@ -1342,7 +1342,7 @@ function CreativeStudioPage() {
       await linkFn({ data: { asset_id: asset.id, post_id: value || null } });
       await loadAssets();
     } catch (e) {
-      toast.error((e as Error).message);
+      toast.error(errorMessage(e));
     } finally {
       setBusyId(null);
     }
