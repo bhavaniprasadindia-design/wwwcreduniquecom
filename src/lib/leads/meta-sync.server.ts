@@ -101,7 +101,7 @@ async function syncSheet(cfg: SheetConfig): Promise<SyncResult> {
 
   // Fetch already-processed ids in one query.
   const { data: existing, error: existErr } = await supabaseAdmin
-    .from("meta_lead_sync_state" as never)
+    .from("meta_lead_sync_state" as any)
     .select("meta_lead_id")
     .in("meta_lead_id", metaIds);
   if (existErr) {
@@ -139,7 +139,7 @@ async function syncSheet(cfg: SheetConfig): Promise<SyncResult> {
       result.skipped += 1;
       // Record as processed to avoid infinite retry of a permanently broken row.
       await supabaseAdmin
-        .from("meta_lead_sync_state" as never)
+        .from("meta_lead_sync_state" as any)
         .upsert(
           { meta_lead_id: metaId, source_sheet: cfg.source, lead_id: null },
           { onConflict: "meta_lead_id" },
@@ -175,7 +175,7 @@ async function syncSheet(cfg: SheetConfig): Promise<SyncResult> {
     }
 
     const { error: stateErr } = await supabaseAdmin
-      .from("meta_lead_sync_state" as never)
+      .from("meta_lead_sync_state" as any)
       .insert({
         meta_lead_id: metaId,
         source_sheet: cfg.source,
