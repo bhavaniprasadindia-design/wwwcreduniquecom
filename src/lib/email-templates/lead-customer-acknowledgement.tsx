@@ -4,6 +4,7 @@ import type { TemplateEntry } from './registry'
 
 interface Props {
   fullName?: string
+  productLabel?: string
 }
 
 const PHONE_DISPLAY = '+91 63014 62001'
