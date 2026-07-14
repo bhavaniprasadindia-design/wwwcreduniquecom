@@ -4,10 +4,13 @@
  * Locked layout (latest spec):
  *   1. AI photo fills the entire frame at full brightness — NO scrims, NO
  *      gradient washes, NO tint over the photograph.
- *   2. Headline (2-line split) + subline float directly on the photo in the
- *      upper area (below the logo-safe zone). No background rectangle.
- *   3. Website, email and address stack as a small floating text block
- *      directly above the CTA bar. No background rectangle.
+ *   2. The entire top ~70-80% of the photo is intentionally left free of
+ *      text so subjects' faces (which briefs frequently place in the upper
+ *      third) are never overlapped by copy.
+ *   3. All floating text is stacked directly above the CTA bar at the
+ *      bottom of the frame, in this order top-to-bottom: headline (up to
+ *      2 lines) → subline → website → email → address → CTA bar. No
+ *      background rectangle behind any floating row.
  *   4. A SINGLE solid-navy rounded-rectangle bar sits at the bottom with the
  *      large CTA + arrow on the left and the phone number right-aligned on
  *      the right, on one line.
