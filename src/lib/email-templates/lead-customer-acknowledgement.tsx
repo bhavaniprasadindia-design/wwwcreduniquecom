@@ -13,6 +13,7 @@ const WHATSAPP_URL =
   'https://wa.me/919949462001?text=Hello%20CredUnique%2C%20I%20would%20like%20to%20discuss%20my%20enquiry.'
 const SUPPORT_EMAIL = 'support@credunique.com'
 const WEBSITE_URL = 'https://www.credunique.com'
+const LOGO_URL = 'https://www.credunique.com/brand/credunique-logo-navy.jpg'
 
 const LeadCustomerAcknowledgement = ({ fullName, productLabel }: Props) => {
   const greetingName = fullName?.trim() ? fullName.trim().split(/\s+/)[0] : null
@@ -53,8 +54,13 @@ const LeadCustomerAcknowledgement = ({ fullName, productLabel }: Props) => {
 
                     <tr>
                       <td style={headerCell}>
-                        <p style={wordmark}>CredUnique</p>
-                        <p style={tagline}>Strategic Loan Guidance</p>
+                        <img
+                          src={LOGO_URL}
+                          alt="CredUnique"
+                          width="144"
+                          height="36"
+                          style={logoImg}
+                        />
                       </td>
                     </tr>
 
@@ -297,6 +303,16 @@ const wordmark: React.CSSProperties = {
   lineHeight: '24px',
   fontWeight: 700,
   color: NAVY,
+}
+
+const logoImg: React.CSSProperties = {
+  display: 'block',
+  height: '36px',
+  width: 'auto',
+  maxWidth: '200px',
+  border: 0,
+  outline: 'none',
+  textDecoration: 'none',
 }
 
 const tagline: React.CSSProperties = {
