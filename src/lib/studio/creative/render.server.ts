@@ -1,20 +1,21 @@
 /**
  * Deterministic Hero-template renderer (server-only).
  *
- * New layout (locked spec):
+ * Locked layout (latest spec):
  *   1. AI photo fills the entire frame at full brightness — NO scrims, NO
- *      gradient washes, NO navy tint over the photograph.
- *   2. Three separate solid-navy rounded-rectangle bars stacked near the
- *      bottom, all sharing the same width and left/right inset with a visible
- *      gap between them:
- *        - Bar 1 (headline): 2-line bold white headline + smaller gold/light
- *          sub-line beneath.
- *        - Bar 2 (CTA): large "<cta> →" on the left; phone + email stacked on
- *          the right (right-aligned, smaller white/light text).
- *        - Bar 3 (contact): website on the left, address on the right, small
- *          light-grey text.
- *   3. The official CredUnique logo is composited AFTER this step
- *      (overlay.server), so the top area is left completely untouched.
+ *      gradient washes, NO tint over the photograph.
+ *   2. Headline (2-line split) + subline float directly on the photo in the
+ *      upper area (below the logo-safe zone). No background rectangle.
+ *   3. Website, email and address stack as a small floating text block
+ *      directly above the CTA bar. No background rectangle.
+ *   4. A SINGLE solid-navy rounded-rectangle bar sits at the bottom with the
+ *      large CTA + arrow on the left and the phone number right-aligned on
+ *      the right, on one line.
+ *   5. For each floating text block, luminance of the underlying photo
+ *      region is sampled and the text is drawn in white on dark regions or
+ *      navy on light regions so it stays legible per-block.
+ *   6. The official CredUnique logo is composited AFTER this step
+ *      (overlay.server), so the top corners are left untouched.
  *
  * Pure-JS: opentype.js (glyph outlines) + a scanline AA rasterizer + upng-js
  * (PNG encode). Edge-safe — no native modules, no WASM.
@@ -33,17 +34,17 @@ export interface HeroCopy {
    * break; otherwise the renderer auto-wraps onto (up to) two lines.
    */
   headline: string;
-  /** Small lighter/gold sub-line rendered under the headline (Bar 1). */
+  /** Small lighter sub-line rendered under the headline. */
   subline: string;
-  /** Primary CTA label rendered large on the left of Bar 2 (with an arrow). */
+  /** Primary CTA label rendered large on the left of the bottom bar. */
   cta: string;
-  /** Right-column contact — Bar 2 top row. */
+  /** Phone — right side of the bottom bar (single line). */
   phone: string;
-  /** Right-column contact — Bar 2 bottom row. */
+  /** Email — part of the floating contact stack above the bar. */
   email: string;
-  /** Left side of Bar 3. */
+  /** Website — part of the floating contact stack above the bar. */
   website: string;
-  /** Right side of Bar 3. */
+  /** Address — part of the floating contact stack above the bar. */
   address: string;
 }
 
@@ -132,7 +133,7 @@ function fillRoundRect(
 }
 
 // Vector arrow: shaft + filled triangle head. Reused from the previous
-// renderer — this is the only glyph-drawn ornament in the new layout.
+// renderer.
 function drawArrow(dst: RGBA, x: number, cy: number, len: number, color: number[]) {
   const th = Math.max(2, Math.round(len * 0.12));
   const head = Math.round(len * 0.42);
@@ -310,35 +311,9 @@ function wrap(font: Font, text: string, size: number, maxW: number): string[] {
   return lines;
 }
 
-/** Fit text into up to `maxLines` at `maxW`, stepping the size down as needed. */
-function fitText(
-  font: Font,
-  text: string,
-  startSize: number,
-  maxW: number,
-  maxLines: number,
-  minSize: number,
-): { size: number; lines: string[] } {
-  const step = Math.max(1, Math.round(startSize * 0.03));
-  for (let size = startSize; size >= minSize; size -= step) {
-    const lines = wrap(font, text, size, maxW);
-    if (lines.length <= maxLines) return { size, lines };
-  }
-  const lines = wrap(font, text, minSize, maxW);
-  if (lines.length <= maxLines) return { size: minSize, lines };
-  const clamped = lines.slice(0, maxLines);
-  let last = clamped[maxLines - 1];
-  while (last.includes(" ") && measure(font, last + "…", minSize) > maxW) {
-    last = last.slice(0, last.lastIndexOf(" "));
-  }
-  clamped[maxLines - 1] = last + "…";
-  return { size: minSize, lines: clamped };
-}
-
 /**
  * Fit a single line of text to `maxW` by only stepping the font size down —
- * never wraps. Used for the right-column contact rows where wrapping would
- * disrupt the two-row stack.
+ * never wraps.
  */
 function fitOneLine(font: Font, text: string, startSize: number, maxW: number, minSize: number): number {
   let size = startSize;
@@ -347,9 +322,8 @@ function fitOneLine(font: Font, text: string, startSize: number, maxW: number, m
 }
 
 /**
- * Split a headline into up to two lines. Honours an explicit break marker
- * ("\n" or " / "); otherwise auto-splits near the middle on a word boundary
- * so the two lines read as a balanced couplet rather than a long ribbon.
+ * Split a headline into up to two lines. Honours explicit break markers
+ * ("\n" or " / "); otherwise auto-splits near the middle on a word boundary.
  */
 function splitHeadline(text: string): string[] {
   const t = text.replace(/\s+/g, " ").trim();
@@ -358,7 +332,6 @@ function splitHeadline(text: string): string[] {
   if (explicit.length >= 2) return explicit.slice(0, 2);
   const words = t.split(" ");
   if (words.length < 4) return [t];
-  // Find the split point closest to the middle by word count.
   const mid = Math.round(words.length / 2);
   const a = words.slice(0, mid).join(" ");
   const b = words.slice(mid).join(" ");
@@ -368,235 +341,223 @@ function splitHeadline(text: string): string[] {
 // ---------- Brand tokens ----------
 const NAVY = [11, 27, 52]; // #0B1B34 — brand navy
 const WHITE = [255, 255, 255];
-const GOLD = [200, 169, 107]; // #C8A96B — brand gold
-const LIGHT_GREY = [214, 222, 236];
 const SOFT_WHITE = [235, 240, 250];
 
 /**
- * Single source of truth for Hero-template tuning. All ratios are relative to
- * `base = min(w, h)` unless suffixed `LineH` (multiplier of the type size).
+ * Sample average luminance of an axis-aligned rectangular region of the
+ * canvas (clamped to bounds). Mirrors overlay.server's approach so the
+ * legibility decision behaves consistently with logo corner detection.
+ */
+function regionLuma(img: RGBA, x0: number, y0: number, w: number, h: number): number {
+  const GRID = 12;
+  const xa = Math.max(0, Math.floor(x0));
+  const ya = Math.max(0, Math.floor(y0));
+  const xb = Math.min(img.w - 1, Math.floor(x0 + w));
+  const yb = Math.min(img.h - 1, Math.floor(y0 + h));
+  if (xb <= xa || yb <= ya) return 128;
+  let sum = 0;
+  let n = 0;
+  for (let gy = 0; gy < GRID; gy++) {
+    for (let gx = 0; gx < GRID; gx++) {
+      const px = Math.min(xb, xa + Math.round(((gx + 0.5) / GRID) * (xb - xa)));
+      const py = Math.min(yb, ya + Math.round(((gy + 0.5) / GRID) * (yb - ya)));
+      const i = (py * img.w + px) * 4;
+      sum += 0.299 * img.data[i] + 0.587 * img.data[i + 1] + 0.114 * img.data[i + 2];
+      n++;
+    }
+  }
+  return n ? sum / n : 128;
+}
+
+/** Below this luma the region is "dark" → use white text; otherwise navy. */
+const DARK_LUMA_THRESHOLD = 140;
+
+function pickTextColor(img: RGBA, x: number, y: number, w: number, h: number): number[] {
+  return regionLuma(img, x, y, w, h) < DARK_LUMA_THRESHOLD ? WHITE : NAVY;
+}
+
+/**
+ * Single source of truth for Hero-template tuning. All ratios are relative
+ * to `base = min(w, h)`.
  */
 const HERO_CONFIG = {
-  /** Left/right inset from the frame edges — same for all three bars. */
+  /** Horizontal inset from the frame edges for all text and the bottom bar. */
   sideInsetRatio: 0.055,
-  /** Bottom inset from the frame edge to the bottom of the last bar. */
+  /** Bottom inset from the frame edge to the bottom of the CTA bar. */
   bottomInsetRatio: 0.055,
-  /** Vertical gap between the three bars. */
-  gapBetweenBarsRatio: 0.025,
-  /** Rounded-rectangle corner radius (applied to every bar). */
+  /** Top inset where the floating headline starts (below the logo zone). */
+  topInsetRatio: 0.22,
+  /** Rounded-rectangle corner radius for the CTA bar. */
   cornerRadiusRatio: 0.028,
-  /** Bar background — solid brand navy. */
   barAlpha: 245,
-  bar1: {
+
+  headline: {
+    sizeRatio: 0.068,
+    lineH: 1.1,
+    minFactor: 0.6,
+  },
+  subline: {
+    sizeRatio: 0.028,
+    gapAbove: 0.022, // gap between headline block and subline
+    minFactor: 0.75,
+  },
+
+  contactStack: {
+    /** Font size for website/email/address rows above the CTA bar. */
+    sizeRatio: 0.026,
+    /** Vertical gap between rows in the stack. */
+    rowGap: 0.008,
+    /** Gap between the stack (bottom row baseline) and the top of the CTA bar. */
+    gapToBar: 0.022,
+    minFactor: 0.7,
+  },
+
+  bar: {
     padXRatio: 0.038,
     padYRatio: 0.032,
-    headlineRatio: 0.062,
-    headlineLineH: 1.1,
-    sublineRatio: 0.026,
-    gapHeadlineToSubRatio: 0.02,
-    /** Auto-fit floors. */
-    headlineMinFactor: 0.6,
-    sublineMinFactor: 0.75,
-  },
-  bar2: {
-    padXRatio: 0.038,
-    padYRatio: 0.03,
-    ctaRatio: 0.052,
+    ctaRatio: 0.058,
     arrowGapRatio: 0.55, // × cta size
     arrowLenRatio: 0.95, // × cta size
-    rightRowRatio: 0.024,
-    rightGapRatio: 0.006,
-    /** Column split — left CTA column gets ~60% of inner width, right stack ~40%. */
+    rightRowRatio: 0.028,
     leftColShareMin: 0.55,
     ctaMinFactor: 0.6,
   },
-  bar3: {
-    padXRatio: 0.038,
-    padYRatio: 0.026,
-    textRatio: 0.023,
-    textMinFactor: 0.7,
-  },
 } as const;
 
-// ---------- Hero template: photo + three navy bars ----------
+// ---------- Hero template: photo + floating text + one CTA bar ----------
 function renderHero(fmt: HeroFormat, photo: RGBA, copy: HeroCopy, fonts: BrandFonts): RGBA {
-  const { poppinsBold, poppinsSemi, montMedium } = fonts;
+  const { poppinsBold, montMedium } = fonts;
   const cfg = HERO_CONFIG;
   const { w, h } = fmt;
   const base = Math.min(w, h);
 
   const inset = Math.round(base * cfg.sideInsetRatio);
   const bottomInset = Math.round(base * cfg.bottomInsetRatio);
-  const gap = Math.round(base * cfg.gapBetweenBarsRatio);
   const radius = Math.round(base * cfg.cornerRadiusRatio);
   const barW = w - inset * 2;
   const barX = inset;
+  const innerW = barW; // floating text uses the same inset for alignment
 
   const c = canvas(w, h, [...NAVY, 255]);
 
-  // 1) Full-bleed photo — no scrims, no gradients, no tints.
+  // 1) Full-bleed photo — no scrims.
   drawImageCover(c, photo, 0, 0, w, h);
 
-  // ---------- Pre-compute bar heights (bottom-up stack) ----------
+  // ---------- Bottom CTA bar geometry ----------
+  const barCfg = cfg.bar;
+  const barPadX = Math.round(base * barCfg.padXRatio);
+  const barPadY = Math.round(base * barCfg.padYRatio);
+  const barInnerW = barW - barPadX * 2;
 
-  // Bar 1: headline (2 lines) + subline
-  const b1 = cfg.bar1;
-  const b1PadX = Math.round(base * b1.padXRatio);
-  const b1PadY = Math.round(base * b1.padYRatio);
-  const b1InnerW = barW - b1PadX * 2;
+  const rightRowSize = Math.round(base * barCfg.rightRowRatio);
+  const rightW = measure(montMedium, copy.phone, rightRowSize);
 
-  const hlLines = splitHeadline(copy.headline);
-  const hlIdeal = Math.round(base * b1.headlineRatio);
-  // Fit each headline line independently so the smaller size wins — keeps both
-  // lines the same size and inside the bar.
-  let hlSize = hlIdeal;
-  const hlFloor = Math.round(hlIdeal * b1.headlineMinFactor);
-  for (const line of hlLines) {
-    const s = fitOneLine(poppinsBold, line, hlSize, b1InnerW, hlFloor);
-    if (s < hlSize) hlSize = s;
-  }
-  const hlLineH = Math.round(hlSize * b1.headlineLineH);
-
-  const sublineIdeal = Math.round(base * b1.sublineRatio);
-  const sublineSize = copy.subline
-    ? fitOneLine(
-        montMedium,
-        copy.subline,
-        sublineIdeal,
-        b1InnerW,
-        Math.round(sublineIdeal * b1.sublineMinFactor),
-      )
-    : sublineIdeal;
-  const gapHlSub = Math.round(base * b1.gapHeadlineToSubRatio);
-
-  const b1H =
-    b1PadY * 2 +
-    hlLines.length * hlLineH +
-    (copy.subline ? gapHlSub + sublineSize : 0);
-
-  // Bar 2: CTA on left, phone/email stacked on right
-  const b2 = cfg.bar2;
-  const b2PadX = Math.round(base * b2.padXRatio);
-  const b2PadY = Math.round(base * b2.padYRatio);
-  const b2InnerW = barW - b2PadX * 2;
-
-  const rightRowSize = Math.round(base * b2.rightRowRatio);
-  const rightGap = Math.round(base * b2.rightGapRatio);
-  // Right column: width = max of the two right rows.
-  const rightW = Math.max(
-    measure(montMedium, copy.phone, rightRowSize),
-    measure(montMedium, copy.email, rightRowSize),
-  );
-  // Column split: left gets at least leftColShareMin of inner width.
-  const leftColMin = Math.round(b2InnerW * b2.leftColShareMin);
+  const leftColMin = Math.round(barInnerW * barCfg.leftColShareMin);
   const columnGap = Math.round(base * 0.02);
-  const leftColW = Math.max(leftColMin, b2InnerW - Math.round(rightW) - columnGap);
+  const leftColW = Math.max(leftColMin, barInnerW - Math.round(rightW) - columnGap);
 
-  // Fit the CTA (label + gap + arrow) into leftColW.
-  const ctaIdeal = Math.round(base * b2.ctaRatio);
-  const ctaFloor = Math.round(ctaIdeal * b2.ctaMinFactor);
+  const ctaIdeal = Math.round(base * barCfg.ctaRatio);
+  const ctaFloor = Math.round(ctaIdeal * barCfg.ctaMinFactor);
   let ctaSize = ctaIdeal;
   const measureCtaTotal = (s: number) =>
     measure(poppinsBold, copy.cta, s) +
-    Math.round(s * b2.arrowGapRatio) +
-    Math.round(s * b2.arrowLenRatio);
+    Math.round(s * barCfg.arrowGapRatio) +
+    Math.round(s * barCfg.arrowLenRatio);
   while (ctaSize > ctaFloor && measureCtaTotal(ctaSize) > leftColW) ctaSize -= 1;
 
-  const rightStackH = rightRowSize * 2 + rightGap;
-  const b2H = b2PadY * 2 + Math.max(ctaSize, rightStackH);
+  const barH = barPadY * 2 + Math.max(ctaSize, rightRowSize);
+  const barY = h - bottomInset - barH;
 
-  // Bar 3: website left, address right
-  const b3 = cfg.bar3;
-  const b3PadX = Math.round(base * b3.padXRatio);
-  const b3PadY = Math.round(base * b3.padYRatio);
-  const b3InnerW = barW - b3PadX * 2;
-  const b3Ideal = Math.round(base * b3.textRatio);
-  const b3Floor = Math.round(b3Ideal * b3.textMinFactor);
-  // Fit website and address on one row combined with a small gap.
-  let b3Size = b3Ideal;
-  const b3Gap = Math.round(base * 0.02);
-  const b3Fit = (s: number) =>
-    measure(montMedium, copy.website, s) + b3Gap + measure(montMedium, copy.address, s);
-  while (b3Size > b3Floor && b3Fit(b3Size) > b3InnerW) b3Size -= 1;
-  // If still overflowing, truncate the address with ellipsis (keeps website intact).
-  let addressText = copy.address;
-  while (
-    addressText.includes(" ") &&
-    measure(montMedium, copy.website, b3Size) +
-      b3Gap +
-      measure(montMedium, addressText + "…", b3Size) >
-      b3InnerW
-  ) {
-    addressText = addressText.slice(0, addressText.lastIndexOf(" "));
+  // ---------- Floating contact stack (website / email / address) above bar ----------
+  const csCfg = cfg.contactStack;
+  const csIdeal = Math.round(base * csCfg.sizeRatio);
+  const csFloor = Math.round(csIdeal * csCfg.minFactor);
+  const rowGap = Math.round(base * csCfg.rowGap);
+  const gapToBar = Math.round(base * csCfg.gapToBar);
+
+  const rows: string[] = [copy.website, copy.email, copy.address].filter((r) => r && r.trim());
+  // Fit every row on one line (never wraps).
+  let csSize = csIdeal;
+  for (const r of rows) {
+    const s = fitOneLine(montMedium, r, csSize, innerW, csFloor);
+    if (s < csSize) csSize = s;
   }
-  if (addressText !== copy.address) addressText = addressText + "…";
-  const b3H = b3PadY * 2 + b3Size;
+  const csBlockH = rows.length ? rows.length * csSize + (rows.length - 1) * rowGap : 0;
+  const csBlockBottom = barY - gapToBar;
+  const csBlockTop = csBlockBottom - csBlockH;
 
-  // ---------- Draw bars bottom-up ----------
-  const b3Y = h - bottomInset - b3H;
-  const b2Y = b3Y - gap - b2H;
-  const b1Y = b2Y - gap - b1H;
-
-  const NAVY_RGBA = [...NAVY, cfg.barAlpha];
-
-  // Bar 1
-  fillRoundRect(c, barX, b1Y, barW, b1H, radius, NAVY_RGBA);
-  let ty = b1Y + b1PadY;
+  // ---------- Floating headline + subline (upper area) ----------
+  const hlCfg = cfg.headline;
+  const hlLines = splitHeadline(copy.headline);
+  const hlIdeal = Math.round(base * hlCfg.sizeRatio);
+  const hlFloor = Math.round(hlIdeal * hlCfg.minFactor);
+  let hlSize = hlIdeal;
   for (const line of hlLines) {
-    drawText(c, poppinsBold, line, barX + b1PadX, ty + hlSize * 0.82, hlSize, WHITE);
+    const s = fitOneLine(poppinsBold, line, hlSize, innerW, hlFloor);
+    if (s < hlSize) hlSize = s;
+  }
+  const hlLineH = Math.round(hlSize * hlCfg.lineH);
+
+  const subCfg = cfg.subline;
+  const subIdeal = Math.round(base * subCfg.sizeRatio);
+  const subFloor = Math.round(subIdeal * subCfg.minFactor);
+  const subSize = copy.subline
+    ? fitOneLine(montMedium, copy.subline, subIdeal, innerW, subFloor)
+    : 0;
+  const gapHlSub = Math.round(base * subCfg.gapAbove);
+
+  const hlTop = Math.round(h * cfg.topInsetRatio);
+  const hlBlockH =
+    hlLines.length * hlLineH + (copy.subline ? gapHlSub + subSize : 0);
+
+  // ---------- Draw floating headline + subline ----------
+  // Independent luminance sample for the headline+subline region.
+  const hlColor = pickTextColor(c, inset, hlTop, innerW, hlBlockH);
+  let ty = hlTop;
+  for (const line of hlLines) {
+    drawText(c, poppinsBold, line, inset, ty + hlSize * 0.82, hlSize, hlColor);
     ty += hlLineH;
   }
   if (copy.subline) {
-    ty += gapHlSub - (hlLineH - hlSize); // baseline gap between the last headline baseline and subline
-    drawText(c, montMedium, copy.subline, barX + b1PadX, ty + sublineSize * 0.82, sublineSize, GOLD);
+    ty += gapHlSub - (hlLineH - hlSize);
+    // Sub-line gets its own sample so a photo with a bright band beneath a
+    // dark headline still reads.
+    const subColor = pickTextColor(c, inset, ty, innerW, subSize);
+    drawText(c, montMedium, copy.subline, inset, ty + subSize * 0.82, subSize, subColor);
   }
 
-  // Bar 2
-  fillRoundRect(c, barX, b2Y, barW, b2H, radius, NAVY_RGBA);
-  // Left column: CTA + arrow, vertically centered.
-  const b2Mid = b2Y + b2H / 2;
-  const ctaBaseline = b2Mid + ctaSize * 0.34;
+  // ---------- Draw floating contact stack ----------
+  // Each row is sampled independently for legibility per the locked spec.
+  let rowY = csBlockTop;
+  for (const row of rows) {
+    const color = pickTextColor(c, inset, rowY, innerW, csSize);
+    drawText(c, montMedium, row, inset, rowY + csSize * 0.82, csSize, color);
+    rowY += csSize + rowGap;
+  }
+
+  // ---------- Draw bottom CTA bar ----------
+  const NAVY_RGBA = [...NAVY, cfg.barAlpha];
+  fillRoundRect(c, barX, barY, barW, barH, radius, NAVY_RGBA);
+
+  const barMid = barY + barH / 2;
+  const ctaBaseline = barMid + ctaSize * 0.34;
   const ctaLabelW = measure(poppinsBold, copy.cta, ctaSize);
-  drawText(c, poppinsBold, copy.cta, barX + b2PadX, ctaBaseline, ctaSize, WHITE);
-  const arrowX = barX + b2PadX + Math.round(ctaLabelW) + Math.round(ctaSize * b2.arrowGapRatio);
-  drawArrow(c, arrowX, Math.round(b2Mid), Math.round(ctaSize * b2.arrowLenRatio), WHITE);
-  // Right column: phone above email, right-aligned.
-  const rightEdge = barX + barW - b2PadX;
-  const stackTopY = b2Mid - rightStackH / 2;
+  drawText(c, poppinsBold, copy.cta, barX + barPadX, ctaBaseline, ctaSize, WHITE);
+  const arrowX = barX + barPadX + Math.round(ctaLabelW) + Math.round(ctaSize * barCfg.arrowGapRatio);
+  drawArrow(c, arrowX, Math.round(barMid), Math.round(ctaSize * barCfg.arrowLenRatio), WHITE);
+
+  // Right: phone single-line, right-aligned, vertically centered.
+  const rightEdge = barX + barW - barPadX;
   const phoneW = measure(montMedium, copy.phone, rightRowSize);
-  const emailW = measure(montMedium, copy.email, rightRowSize);
+  const phoneBaseline = barMid + rightRowSize * 0.34;
   drawText(
     c,
     montMedium,
     copy.phone,
     rightEdge - Math.round(phoneW),
-    stackTopY + rightRowSize * 0.82,
+    phoneBaseline,
     rightRowSize,
     SOFT_WHITE,
-  );
-  drawText(
-    c,
-    montMedium,
-    copy.email,
-    rightEdge - Math.round(emailW),
-    stackTopY + rightRowSize + rightGap + rightRowSize * 0.82,
-    rightRowSize,
-    SOFT_WHITE,
-  );
-
-  // Bar 3
-  fillRoundRect(c, barX, b3Y, barW, b3H, radius, NAVY_RGBA);
-  const b3Baseline = b3Y + b3PadY + b3Size * 0.82;
-  drawText(c, montMedium, copy.website, barX + b3PadX, b3Baseline, b3Size, LIGHT_GREY);
-  const addrW = measure(montMedium, addressText, b3Size);
-  drawText(
-    c,
-    montMedium,
-    addressText,
-    barX + barW - b3PadX - Math.round(addrW),
-    b3Baseline,
-    b3Size,
-    LIGHT_GREY,
   );
 
   return c;
@@ -616,10 +577,7 @@ export function renderHeroCreative(opts: {
   photoBytes: Uint8Array;
   copy: HeroCopy;
   fonts: BrandFonts;
-  /**
-   * Deprecated. The new layout renders the photo untouched — this option is
-   * accepted only to keep existing call sites compiling and is ignored.
-   */
+  /** Deprecated. Accepted for back-compat only — ignored. */
   scrimAccent?: readonly number[];
 }): Uint8Array {
   const photo = decodePng(opts.photoBytes);
