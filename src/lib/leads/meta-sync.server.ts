@@ -108,7 +108,7 @@ async function syncSheet(cfg: SheetConfig): Promise<SyncResult> {
     throw new Error(`sync-state lookup failed: ${existErr.message}`);
   }
   const processed = new Set(
-    ((existing ?? []) as { meta_lead_id: string }[]).map((r) => r.meta_lead_id),
+    ((existing ?? []) as unknown as { meta_lead_id: string }[]).map((r) => r.meta_lead_id),
   );
 
   const newRows = dataRows.filter((r) => {
