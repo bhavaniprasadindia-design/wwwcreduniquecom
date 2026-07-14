@@ -68,6 +68,7 @@ import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/l
 import { Route as LovableEmailQueueProcessRouteImport } from './routes/lovable/email/queue/process'
 import { Route as ApiPublicHooksRefreshTokensRouteImport } from './routes/api/public/hooks/refresh-tokens'
 import { Route as ApiPublicHooksPublishDueRouteImport } from './routes/api/public/hooks/publish-due'
+import { Route as ApiPublicHooksMetaLeadSyncRouteImport } from './routes/api/public/hooks/meta-lead-sync'
 
 const WorkingCapitalFundingHyderabadRoute =
   WorkingCapitalFundingHyderabadRouteImport.update({
@@ -379,6 +380,12 @@ const ApiPublicHooksPublishDueRoute =
     path: '/api/public/hooks/publish-due',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicHooksMetaLeadSyncRoute =
+  ApiPublicHooksMetaLeadSyncRouteImport.update({
+    id: '/api/public/hooks/meta-lead-sync',
+    path: '/api/public/hooks/meta-lead-sync',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -435,6 +442,7 @@ export interface FileRoutesByFullPath {
   '/api/public/credit-resolution': typeof ApiPublicCreditResolutionRoute
   '/api/public/leads': typeof ApiPublicLeadsRoute
   '/lovable/email/suppression': typeof LovableEmailSuppressionRoute
+  '/api/public/hooks/meta-lead-sync': typeof ApiPublicHooksMetaLeadSyncRoute
   '/api/public/hooks/publish-due': typeof ApiPublicHooksPublishDueRoute
   '/api/public/hooks/refresh-tokens': typeof ApiPublicHooksRefreshTokensRoute
   '/lovable/email/queue/process': typeof LovableEmailQueueProcessRoute
@@ -495,6 +503,7 @@ export interface FileRoutesByTo {
   '/api/public/credit-resolution': typeof ApiPublicCreditResolutionRoute
   '/api/public/leads': typeof ApiPublicLeadsRoute
   '/lovable/email/suppression': typeof LovableEmailSuppressionRoute
+  '/api/public/hooks/meta-lead-sync': typeof ApiPublicHooksMetaLeadSyncRoute
   '/api/public/hooks/publish-due': typeof ApiPublicHooksPublishDueRoute
   '/api/public/hooks/refresh-tokens': typeof ApiPublicHooksRefreshTokensRoute
   '/lovable/email/queue/process': typeof LovableEmailQueueProcessRoute
@@ -557,6 +566,7 @@ export interface FileRoutesById {
   '/api/public/credit-resolution': typeof ApiPublicCreditResolutionRoute
   '/api/public/leads': typeof ApiPublicLeadsRoute
   '/lovable/email/suppression': typeof LovableEmailSuppressionRoute
+  '/api/public/hooks/meta-lead-sync': typeof ApiPublicHooksMetaLeadSyncRoute
   '/api/public/hooks/publish-due': typeof ApiPublicHooksPublishDueRoute
   '/api/public/hooks/refresh-tokens': typeof ApiPublicHooksRefreshTokensRoute
   '/lovable/email/queue/process': typeof LovableEmailQueueProcessRoute
@@ -620,6 +630,7 @@ export interface FileRouteTypes {
     | '/api/public/credit-resolution'
     | '/api/public/leads'
     | '/lovable/email/suppression'
+    | '/api/public/hooks/meta-lead-sync'
     | '/api/public/hooks/publish-due'
     | '/api/public/hooks/refresh-tokens'
     | '/lovable/email/queue/process'
@@ -680,6 +691,7 @@ export interface FileRouteTypes {
     | '/api/public/credit-resolution'
     | '/api/public/leads'
     | '/lovable/email/suppression'
+    | '/api/public/hooks/meta-lead-sync'
     | '/api/public/hooks/publish-due'
     | '/api/public/hooks/refresh-tokens'
     | '/lovable/email/queue/process'
@@ -741,6 +753,7 @@ export interface FileRouteTypes {
     | '/api/public/credit-resolution'
     | '/api/public/leads'
     | '/lovable/email/suppression'
+    | '/api/public/hooks/meta-lead-sync'
     | '/api/public/hooks/publish-due'
     | '/api/public/hooks/refresh-tokens'
     | '/lovable/email/queue/process'
@@ -785,6 +798,7 @@ export interface RootRouteChildren {
   ApiPublicCreditResolutionRoute: typeof ApiPublicCreditResolutionRoute
   ApiPublicLeadsRoute: typeof ApiPublicLeadsRoute
   LovableEmailSuppressionRoute: typeof LovableEmailSuppressionRoute
+  ApiPublicHooksMetaLeadSyncRoute: typeof ApiPublicHooksMetaLeadSyncRoute
   ApiPublicHooksPublishDueRoute: typeof ApiPublicHooksPublishDueRoute
   ApiPublicHooksRefreshTokensRoute: typeof ApiPublicHooksRefreshTokensRoute
   LovableEmailQueueProcessRoute: typeof LovableEmailQueueProcessRoute
@@ -1207,6 +1221,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicHooksPublishDueRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/hooks/meta-lead-sync': {
+      id: '/api/public/hooks/meta-lead-sync'
+      path: '/api/public/hooks/meta-lead-sync'
+      fullPath: '/api/public/hooks/meta-lead-sync'
+      preLoaderRoute: typeof ApiPublicHooksMetaLeadSyncRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -1303,6 +1324,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicCreditResolutionRoute: ApiPublicCreditResolutionRoute,
   ApiPublicLeadsRoute: ApiPublicLeadsRoute,
   LovableEmailSuppressionRoute: LovableEmailSuppressionRoute,
+  ApiPublicHooksMetaLeadSyncRoute: ApiPublicHooksMetaLeadSyncRoute,
   ApiPublicHooksPublishDueRoute: ApiPublicHooksPublishDueRoute,
   ApiPublicHooksRefreshTokensRoute: ApiPublicHooksRefreshTokensRoute,
   LovableEmailQueueProcessRoute: LovableEmailQueueProcessRoute,
