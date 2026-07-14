@@ -12,6 +12,7 @@ interface Props {
   notes?: string
   submittedAt?: string
   leadId?: string
+  productLabel?: string
 }
 
 const LeadInternalNotification = ({
@@ -22,16 +23,18 @@ const LeadInternalNotification = ({
   notes = '',
   submittedAt = '',
   leadId = '',
+  productLabel = 'General Enquiry',
 }: Props) => (
   <Html lang="en" dir="ltr">
     <Head />
-    <Preview>New CredUnique enquiry from {fullName}</Preview>
+    <Preview>New CredUnique {productLabel} enquiry from {fullName}</Preview>
     <Body style={main}>
       <Container style={container}>
-        <Heading style={h1}>New lead enquiry</Heading>
+        <Heading style={h1}>New {productLabel} enquiry</Heading>
         <Text style={subtle}>A new enquiry has been submitted via the CredUnique website.</Text>
 
         <Section style={card}>
+          <Row label="Product" value={productLabel} />
           <Row label="Name" value={fullName} />
           <Row label="Phone" value={contactNumber} />
           <Row label="Email" value={emailAddress} />
