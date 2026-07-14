@@ -60,7 +60,7 @@ const Row = ({ label, value }: { label: string; value: string }) => (
 export const template = {
   component: LeadInternalNotification,
   subject: (d: Record<string, any>) =>
-    `New enquiry — ${d?.fullName ?? 'CredUnique website'}`,
+    `New ${d?.productLabel ?? 'enquiry'} — ${d?.fullName ?? 'CredUnique website'}`,
   displayName: 'Lead — internal notification',
   previewData: {
     fullName: 'Jane Doe',
@@ -69,6 +69,7 @@ export const template = {
     sourcePage: 'contact',
     submittedAt: '19 May 2026, 7:45 pm',
     leadId: 'sample-id-0001',
+    productLabel: 'Personal Loan',
   },
 } satisfies TemplateEntry
 
