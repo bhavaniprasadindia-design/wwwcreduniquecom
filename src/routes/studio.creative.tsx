@@ -1057,7 +1057,7 @@ function CreativeStudioPage() {
     // diverge from its siblings (no near-duplicate "Fuel Your Scale With…"
     // repeats when concepts share the same brief/objective). Keyed by account
     // index. On failure each creative silently falls back to its own copy call.
-    const copyByIndex = new Map<number, { eyebrow: string; headline: string; support: string; cta: string }>();
+    const copyByIndex = new Map<number, { eyebrow?: string; headline: string; support: string; cta: string }>();
     try {
       const copies = await copyBatchFn({
         data: {
