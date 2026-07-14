@@ -119,6 +119,33 @@ export const Route = createFileRoute("/studio/creative")({
 });
 
 const BUCKET = "studio-assets";
+
+/**
+ * Safely extract a human-readable message from any rejection shape (Error
+ * instance, string, plain object with a message-like field, etc.) so no toast
+ * in Creative Studio can ever surface a bare "undefined". Falls back to a
+ * clear generic message.
+ */
+function errorMessage(err: unknown, fallback = "Generation failed — see console for details"): string {
+  if (!err) return fallback;
+  if (err instanceof Error) return err.message || fallback;
+  if (typeof err === "string") return err || fallback;
+  if (typeof err === "object") {
+    const rec = err as Record<string, unknown>;
+    const candidates = [rec.message, rec.error, rec.detail, rec.description, rec.reason, rec.statusText];
+    for (const c of candidates) {
+      if (typeof c === "string" && c.trim()) return c;
+    }
+    try {
+      const s = JSON.stringify(err);
+      if (s && s !== "{}") return s.slice(0, 300);
+    } catch {
+      /* ignore */
+    }
+  }
+  return fallback;
+}
+
 const TYPE_LABEL: Record<string, string> = Object.fromEntries(
   CREATIVE_TYPES.map((c) => [c.value, c.label]),
 );
