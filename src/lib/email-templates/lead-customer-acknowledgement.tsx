@@ -65,10 +65,11 @@ const LeadCustomerAcknowledgement = ({ fullName, productLabel }: Props) => {
                         </p>
 
                         <p style={paragraph}>
-                          Thank you for contacting CredUnique. We have
-                          successfully received your enquiry, and a member of
-                          our team will connect with you shortly during working
-                          hours.
+                          Thank you for reaching out about{' '}
+                          <strong>{isGeneric ? 'your enquiry' : `a ${product}`}</strong>.
+                          We have successfully received your enquiry, and a
+                          member of our team will connect with you shortly
+                          during working hours.
                         </p>
 
                         <p style={paragraph}>
