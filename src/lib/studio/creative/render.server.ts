@@ -1,17 +1,23 @@
 /**
  * Deterministic Hero-template renderer (server-only).
  *
- * The hybrid engine's core: the AI produces ONE editorial photograph, and this
- * module lays crisp, vector-quality branding on top of it — logo-safe corner,
- * tracked gold eyebrow, tight Poppins headline, Montserrat support line, a
- * prominent royal-blue CTA pill with a vector arrow, and a tidy footer +
- * disclaimer. No AI-rendered text ever, so typography is always sharp.
+ * New layout (locked spec):
+ *   1. AI photo fills the entire frame at full brightness — NO scrims, NO
+ *      gradient washes, NO navy tint over the photograph.
+ *   2. Three separate solid-navy rounded-rectangle bars stacked near the
+ *      bottom, all sharing the same width and left/right inset with a visible
+ *      gap between them:
+ *        - Bar 1 (headline): 2-line bold white headline + smaller gold/light
+ *          sub-line beneath.
+ *        - Bar 2 (CTA): large "<cta> →" on the left; phone + email stacked on
+ *          the right (right-aligned, smaller white/light text).
+ *        - Bar 3 (contact): website on the left, address on the right, small
+ *          light-grey text.
+ *   3. The official CredUnique logo is composited AFTER this step
+ *      (overlay.server), so the top area is left completely untouched.
  *
  * Pure-JS: opentype.js (glyph outlines) + a scanline AA rasterizer + upng-js
  * (PNG encode). Edge-safe — no native modules, no WASM.
- *
- * The official CredUnique logo is composited AFTER this step (overlay.server),
- * so the top-left branding corner is intentionally left clear here.
  */
 
 import UPNG from "upng-js";
@@ -22,12 +28,23 @@ import type { HeroFormat } from "./formats";
 type Font = opentype.Font;
 
 export interface HeroCopy {
-  eyebrow: string;
+  /**
+   * Headline text. May contain a literal "\n" or " / " to force a manual line
+   * break; otherwise the renderer auto-wraps onto (up to) two lines.
+   */
   headline: string;
-  support: string;
+  /** Small lighter/gold sub-line rendered under the headline (Bar 1). */
+  subline: string;
+  /** Primary CTA label rendered large on the left of Bar 2 (with an arrow). */
   cta: string;
-  footer: string;
-  disclaimer: string;
+  /** Right-column contact — Bar 2 top row. */
+  phone: string;
+  /** Right-column contact — Bar 2 bottom row. */
+  email: string;
+  /** Left side of Bar 3. */
+  website: string;
+  /** Right side of Bar 3. */
+  address: string;
 }
 
 interface RGBA {
@@ -53,7 +70,6 @@ function decodePng(buf: Uint8Array): RGBA {
   return { w: img.width, h: img.height, data: new Uint8Array(UPNG.toRGBA8(img)[0]) };
 }
 
-// cover-fit source into dest rect (cx,cy,cw,ch)
 function drawImageCover(dst: RGBA, src: RGBA, cx: number, cy: number, cw: number, ch: number) {
   const scale = Math.max(cw / src.w, ch / src.h);
   const sw = cw / scale,
@@ -115,42 +131,8 @@ function fillRoundRect(
   }
 }
 
-// vertical gradient scrims (navy → transparent), tunable falloff exponent
-function scrimBottom(
-  dst: RGBA,
-  x0: number,
-  y0: number,
-  w: number,
-  h: number,
-  [r, g, b]: number[],
-  maxA: number,
-  exp = 2,
-) {
-  for (let y = 0; y < h; y++) {
-    const t = y / h;
-    const a = Math.round(maxA * Math.pow(t, exp));
-    for (let x = 0; x < w; x++) blendPx(dst, x0 + x, y0 + y, r, g, b, a);
-  }
-}
-
-function scrimTop(
-  dst: RGBA,
-  x0: number,
-  y0: number,
-  w: number,
-  h: number,
-  [r, g, b]: number[],
-  maxA: number,
-  exp = 2,
-) {
-  for (let y = 0; y < h; y++) {
-    const t = 1 - y / h;
-    const a = Math.round(maxA * Math.pow(t, exp));
-    for (let x = 0; x < w; x++) blendPx(dst, x0 + x, y0 + y, r, g, b, a);
-  }
-}
-
-// arrow glyph drawn as vector (shaft + filled triangle head)
+// Vector arrow: shaft + filled triangle head. Reused from the previous
+// renderer — this is the only glyph-drawn ornament in the new layout.
 function drawArrow(dst: RGBA, x: number, cy: number, len: number, color: number[]) {
   const th = Math.max(2, Math.round(len * 0.12));
   const head = Math.round(len * 0.42);
@@ -313,9 +295,6 @@ function drawText(
   fillContours(dst, flattenPath(path), color, alpha);
 }
 
-
-
-
 function wrap(font: Font, text: string, size: number, maxW: number): string[] {
   const words = text.split(/\s+/);
   const lines: string[] = [];
@@ -331,12 +310,7 @@ function wrap(font: Font, text: string, size: number, maxW: number): string[] {
   return lines;
 }
 
-/**
- * Auto-fit text: step the font size down until the wrapped text fits within
- * `maxLines` at `maxW`. Guarantees no silent clipping — if the copy still can't
- * fit at the floor size (should never happen given the copy-length limits), the
- * last allowed line gets a graceful ellipsis instead of vanishing mid-word.
- */
+/** Fit text into up to `maxLines` at `maxW`, stepping the size down as needed. */
 function fitText(
   font: Font,
   text: string,
@@ -350,7 +324,6 @@ function fitText(
     const lines = wrap(font, text, size, maxW);
     if (lines.length <= maxLines) return { size, lines };
   }
-  // Floor reached: wrap at minSize and clamp with an ellipsis on the last line.
   const lines = wrap(font, text, minSize, maxW);
   if (lines.length <= maxLines) return { size: minSize, lines };
   const clamped = lines.slice(0, maxLines);
@@ -362,251 +335,269 @@ function fitText(
   return { size: minSize, lines: clamped };
 }
 
-// ---------- Brand tokens ----------
-const NAVY_DEEP = [7, 17, 36];
-const ROYAL = [37, 99, 235]; // #2563EB — approved CTA royal blue
-
-const WHITE = [255, 255, 255];
-const SUPPORT_GREY = [206, 216, 232];
-const FOOTER_GREY = [214, 222, 236];
-const DISCLAIMER_GREY = [150, 162, 182];
+/**
+ * Fit a single line of text to `maxW` by only stepping the font size down —
+ * never wraps. Used for the right-column contact rows where wrapping would
+ * disrupt the two-row stack.
+ */
+function fitOneLine(font: Font, text: string, startSize: number, maxW: number, minSize: number): number {
+  let size = startSize;
+  while (size > minSize && measure(font, text, size) > maxW) size -= 1;
+  return size;
+}
 
 /**
- * Single source of truth for Hero-template tuning. All layout math in
- * `renderHero` reads exclusively from here — no inline magic numbers — so
- * future tuning (overlay strength, safe margins, type sizes, CTA, gaps) is a
- * one-line config change, never a rewrite of rendering logic.
- *
- * Size/spacing values are ratios of `base` (the shorter-axis reference), unless
- * suffixed `LineH` (multiplier of the type size) or `MaxA`/`Exp`/`Alpha`
- * (absolute overlay knobs).
+ * Split a headline into up to two lines. Honours an explicit break marker
+ * ("\n" or " / "); otherwise auto-splits near the middle on a word boundary
+ * so the two lines read as a balanced couplet rather than a long ribbon.
+ */
+function splitHeadline(text: string): string[] {
+  const t = text.replace(/\s+/g, " ").trim();
+  if (!t) return [""];
+  const explicit = t.split(/\s*(?:\n|\s\/\s)\s*/).filter(Boolean);
+  if (explicit.length >= 2) return explicit.slice(0, 2);
+  const words = t.split(" ");
+  if (words.length < 4) return [t];
+  // Find the split point closest to the middle by word count.
+  const mid = Math.round(words.length / 2);
+  const a = words.slice(0, mid).join(" ");
+  const b = words.slice(mid).join(" ");
+  return [a, b];
+}
+
+// ---------- Brand tokens ----------
+const NAVY = [11, 27, 52]; // #0B1B34 — brand navy
+const WHITE = [255, 255, 255];
+const GOLD = [200, 169, 107]; // #C8A96B — brand gold
+const LIGHT_GREY = [214, 222, 236];
+const SOFT_WHITE = [235, 240, 250];
+
+/**
+ * Single source of truth for Hero-template tuning. All ratios are relative to
+ * `base = min(w, h)` unless suffixed `LineH` (multiplier of the type size).
  */
 const HERO_CONFIG = {
-  margins: {
-    /** Side margin ratio, keyed by orientation. */
-    sideRatio: { landscape: 0.085, portrait: 0.078 },
-    /** Extra bottom inset (ratio of height) keeping copy inside the zone that
-     *  Instagram / Facebook / LinkedIn / WhatsApp feed UI never overlaps. */
-    bottomSafeInsetRatio: 0.05,
+  /** Left/right inset from the frame edges — same for all three bars. */
+  sideInsetRatio: 0.055,
+  /** Bottom inset from the frame edge to the bottom of the last bar. */
+  bottomInsetRatio: 0.055,
+  /** Vertical gap between the three bars. */
+  gapBetweenBarsRatio: 0.025,
+  /** Rounded-rectangle corner radius (applied to every bar). */
+  cornerRadiusRatio: 0.028,
+  /** Bar background — solid brand navy. */
+  barAlpha: 245,
+  bar1: {
+    padXRatio: 0.038,
+    padYRatio: 0.032,
+    headlineRatio: 0.062,
+    headlineLineH: 1.1,
+    sublineRatio: 0.026,
+    gapHeadlineToSubRatio: 0.02,
+    /** Auto-fit floors. */
+    headlineMinFactor: 0.6,
+    sublineMinFactor: 0.75,
   },
-  overlay: {
-    top: { maxA: 165, exp: 1.6, heightRatio: 0.32 },
-    bottom: { maxA: 250, exp: 1.5, startRatio: 0.18 },
-    /** Content-zone scrim behind the white copy — darker + steeper for crisp
-     *  legibility over busy photography. */
-    content: { maxA: 248, exp: 0.7, riseRatio: 0.11 },
-    foot: { heightRatio: 0.055, alpha: 235 },
-  },
-  type: {
-    headlineRatio: { landscape: 0.066, portrait: 0.078 },
-    headlineLineH: 1.08,
-    headlineMaxLines: 3,
-    supportRatio: 0.031,
-    supportLineH: 1.34,
-    supportMaxLines: 2,
-    ctaRatio: 0.028,
-    footerRatio: 0.021,
-    disclaimerRatio: 0.0145,
-    disclaimerLineH: 1.32,
-    disclaimerMaxLines: 2,
-    /** Auto-fit floors — smallest fraction of the ideal size each block may
-     *  shrink to before ellipsis is used. */
-    minFontFactor: { headline: 0.6, support: 0.72, disclaimer: 0.82, cta: 0.7 },
-  },
-  cta: {
-    padXRatio: 0.042,
-    padYRatio: 0.024,
-    gapArrowRatio: 0.55, // × cta size
+  bar2: {
+    padXRatio: 0.038,
+    padYRatio: 0.03,
+    ctaRatio: 0.052,
+    arrowGapRatio: 0.55, // × cta size
     arrowLenRatio: 0.95, // × cta size
+    rightRowRatio: 0.024,
+    rightGapRatio: 0.006,
+    /** Column split — left CTA column gets ~60% of inner width, right stack ~40%. */
+    leftColShareMin: 0.55,
+    ctaMinFactor: 0.6,
   },
-  gaps: {
-    head: 0.022,
-    sup: 0.045,
-    cta: 0.038,
-    foot: 0.016,
-  },
-  colors: {
-    navy: NAVY_DEEP,
-    royal: ROYAL,
-    white: WHITE,
-    support: SUPPORT_GREY,
-    footer: FOOTER_GREY,
-    disclaimer: DISCLAIMER_GREY,
+  bar3: {
+    padXRatio: 0.038,
+    padYRatio: 0.026,
+    textRatio: 0.023,
+    textMinFactor: 0.7,
   },
 } as const;
 
-// ---------- Hero template: editorial full-bleed ----------
-/**
- * Blend a light accent tint into the navy scrim base. Navy stays dominant —
- * `strength` is intentionally low (≈0.2) so the scrim reads as "navy with a
- * touch of <accent>", never a full colour swap. Returns pure navy when no
- * accent is supplied.
- */
-const SCRIM_ACCENT_STRENGTH = 0.2;
-function scrimColor(navy: readonly number[], accent?: readonly number[]): number[] {
-  if (!accent) return [navy[0], navy[1], navy[2]];
-  const t = SCRIM_ACCENT_STRENGTH;
-  return [
-    Math.round(navy[0] * (1 - t) + accent[0] * t),
-    Math.round(navy[1] * (1 - t) + accent[1] * t),
-    Math.round(navy[2] * (1 - t) + accent[2] * t),
-  ];
-}
-
-function renderHero(
-  fmt: HeroFormat,
-  photo: RGBA,
-  copy: HeroCopy,
-  fonts: BrandFonts,
-  scrimAccent?: readonly number[],
-): RGBA {
+// ---------- Hero template: photo + three navy bars ----------
+function renderHero(fmt: HeroFormat, photo: RGBA, copy: HeroCopy, fonts: BrandFonts): RGBA {
   const { poppinsBold, poppinsSemi, montMedium } = fonts;
   const cfg = HERO_CONFIG;
   const { w, h } = fmt;
-  const land = fmt.w > fmt.h;
-  const base = land ? h : w;
-  const M = Math.round(Math.min(w, h) * (land ? cfg.margins.sideRatio.landscape : cfg.margins.sideRatio.portrait));
-  const bottomSafe = Math.round(h * cfg.margins.bottomSafeInsetRatio);
-  const contentW = w - M * 2;
-  // Navy-based scrim tone, tinted lightly toward the concept accent (if any).
-  const scrim = scrimColor(cfg.colors.navy, scrimAccent);
-  const c = canvas(w, h, [...cfg.colors.navy, 255]);
+  const base = Math.min(w, h);
 
-  // 1) Full-bleed photo
+  const inset = Math.round(base * cfg.sideInsetRatio);
+  const bottomInset = Math.round(base * cfg.bottomInsetRatio);
+  const gap = Math.round(base * cfg.gapBetweenBarsRatio);
+  const radius = Math.round(base * cfg.cornerRadiusRatio);
+  const barW = w - inset * 2;
+  const barX = inset;
+
+  const c = canvas(w, h, [...NAVY, 255]);
+
+  // 1) Full-bleed photo — no scrims, no gradients, no tints.
   drawImageCover(c, photo, 0, 0, w, h);
 
-  // 2) Cinematic scrims: subtle top (logo safe zone) + rich bottom (copy)
-  scrimTop(c, 0, 0, w, Math.round(h * cfg.overlay.top.heightRatio), scrim, cfg.overlay.top.maxA, cfg.overlay.top.exp);
-  scrimBottom(
-    c,
-    0,
-    Math.round(h * cfg.overlay.bottom.startRatio),
-    w,
-    Math.round(h * (1 - cfg.overlay.bottom.startRatio)),
-    scrim,
-    cfg.overlay.bottom.maxA,
-    cfg.overlay.bottom.exp,
-  );
-  // solid foot to seat the footer/disclaimer
-  const footH = Math.round(h * cfg.overlay.foot.heightRatio);
-  fillRect(c, 0, h - footH, w, footH, [...scrim, cfg.overlay.foot.alpha]);
+  // ---------- Pre-compute bar heights (bottom-up stack) ----------
 
-  // NOTE: the official CredUnique logo is composited into the top-left AFTER
-  // this render step (overlay.server). The top scrim keeps that corner clean.
+  // Bar 1: headline (2 lines) + subline
+  const b1 = cfg.bar1;
+  const b1PadX = Math.round(base * b1.padXRatio);
+  const b1PadY = Math.round(base * b1.padYRatio);
+  const b1InnerW = barW - b1PadX * 2;
 
-  // 3) Pre-compute the bottom-anchored content block (auto-fit — never clips)
-  const hlIdeal = Math.round(base * (land ? cfg.type.headlineRatio.landscape : cfg.type.headlineRatio.portrait));
-  const hlFit = fitText(
-    poppinsBold,
-    copy.headline,
-    hlIdeal,
-    contentW,
-    cfg.type.headlineMaxLines,
-    Math.round(hlIdeal * cfg.type.minFontFactor.headline),
-  );
-  const hlSize = hlFit.size;
-  const hlLineH = Math.round(hlSize * cfg.type.headlineLineH);
-  const hlLines = hlFit.lines;
-
-  const supIdeal = Math.round(base * cfg.type.supportRatio);
-  const supFit = fitText(
-    montMedium,
-    copy.support,
-    supIdeal,
-    contentW,
-    cfg.type.supportMaxLines,
-    Math.round(supIdeal * cfg.type.minFontFactor.support),
-  );
-  const supSize = supFit.size;
-  const supLineH = Math.round(supSize * cfg.type.supportLineH);
-  const supLines = supFit.lines;
-
-  const dcIdeal = Math.round(base * cfg.type.disclaimerRatio);
-  const dcFit = fitText(
-    montMedium,
-    copy.disclaimer,
-    dcIdeal,
-    contentW,
-    cfg.type.disclaimerMaxLines,
-    Math.round(dcIdeal * cfg.type.minFontFactor.disclaimer),
-  );
-  const dcSize = dcFit.size;
-  const dcLineH = Math.round(dcSize * cfg.type.disclaimerLineH);
-  const dcLines = dcFit.lines;
-
-  // CTA: shrink the label until the whole pill fits within contentW
-  const label = copy.cta;
-  const ctaIdeal = Math.round(base * cfg.type.ctaRatio);
-  const ctaMin = Math.round(ctaIdeal * cfg.type.minFontFactor.cta);
-  let ctaSize = ctaIdeal;
-  const ctaPadX = Math.round(base * cfg.cta.padXRatio);
-  const measureCtaW = (s: number) =>
-    Math.round(measure(poppinsSemi, label, s)) +
-    Math.round(s * cfg.cta.gapArrowRatio) +
-    Math.round(s * cfg.cta.arrowLenRatio) +
-    ctaPadX * 2;
-  while (ctaSize > ctaMin && measureCtaW(ctaSize) > contentW) ctaSize -= 1;
-  const ctaPadY = Math.round(base * cfg.cta.padYRatio);
-  const ctaH = ctaSize + ctaPadY * 2;
-  const gapArrow = Math.round(ctaSize * cfg.cta.gapArrowRatio);
-  const arrowLen = Math.round(ctaSize * cfg.cta.arrowLenRatio);
-
-  const ftSize = Math.round(base * cfg.type.footerRatio);
-
-  const gHead = Math.round(base * cfg.gaps.head);
-  const gSup = Math.round(base * cfg.gaps.sup);
-  const gCta = Math.round(base * cfg.gaps.cta);
-  const gFoot = Math.round(base * cfg.gaps.foot);
-
-  const blockH =
-    hlLines.length * hlLineH +
-    gHead +
-    supLines.length * supLineH +
-    gSup +
-    ctaH +
-    gCta +
-    ftSize +
-    gFoot +
-    dcLines.length * dcLineH;
-
-  let top = h - M - bottomSafe - blockH;
-
-  // 3b) Content-zone gradient — guarantees legibility over any photo
-  const zoneTop = top - Math.round(base * cfg.overlay.content.riseRatio);
-  scrimBottom(c, 0, zoneTop, w, h - zoneTop, scrim, cfg.overlay.content.maxA, cfg.overlay.content.exp);
-
-  // 4) Headline (eyebrow intentionally removed — logo + headline carry brand)
+  const hlLines = splitHeadline(copy.headline);
+  const hlIdeal = Math.round(base * b1.headlineRatio);
+  // Fit each headline line independently so the smaller size wins — keeps both
+  // lines the same size and inside the bar.
+  let hlSize = hlIdeal;
+  const hlFloor = Math.round(hlIdeal * b1.headlineMinFactor);
   for (const line of hlLines) {
-    drawText(c, poppinsBold, line, M, top + hlSize * 0.82, hlSize, cfg.colors.white);
-    top += hlLineH;
+    const s = fitOneLine(poppinsBold, line, hlSize, b1InnerW, hlFloor);
+    if (s < hlSize) hlSize = s;
   }
-  top += gHead;
+  const hlLineH = Math.round(hlSize * b1.headlineLineH);
 
-  // 5) Support
-  for (const line of supLines) {
-    drawText(c, montMedium, line, M, top + supSize * 0.82, supSize, cfg.colors.support);
-    top += supLineH;
+  const sublineIdeal = Math.round(base * b1.sublineRatio);
+  const sublineSize = copy.subline
+    ? fitOneLine(
+        montMedium,
+        copy.subline,
+        sublineIdeal,
+        b1InnerW,
+        Math.round(sublineIdeal * b1.sublineMinFactor),
+      )
+    : sublineIdeal;
+  const gapHlSub = Math.round(base * b1.gapHeadlineToSubRatio);
+
+  const b1H =
+    b1PadY * 2 +
+    hlLines.length * hlLineH +
+    (copy.subline ? gapHlSub + sublineSize : 0);
+
+  // Bar 2: CTA on left, phone/email stacked on right
+  const b2 = cfg.bar2;
+  const b2PadX = Math.round(base * b2.padXRatio);
+  const b2PadY = Math.round(base * b2.padYRatio);
+  const b2InnerW = barW - b2PadX * 2;
+
+  const rightRowSize = Math.round(base * b2.rightRowRatio);
+  const rightGap = Math.round(base * b2.rightGapRatio);
+  // Right column: width = max of the two right rows.
+  const rightW = Math.max(
+    measure(montMedium, copy.phone, rightRowSize),
+    measure(montMedium, copy.email, rightRowSize),
+  );
+  // Column split: left gets at least leftColShareMin of inner width.
+  const leftColMin = Math.round(b2InnerW * b2.leftColShareMin);
+  const columnGap = Math.round(base * 0.02);
+  const leftColW = Math.max(leftColMin, b2InnerW - Math.round(rightW) - columnGap);
+
+  // Fit the CTA (label + gap + arrow) into leftColW.
+  const ctaIdeal = Math.round(base * b2.ctaRatio);
+  const ctaFloor = Math.round(ctaIdeal * b2.ctaMinFactor);
+  let ctaSize = ctaIdeal;
+  const measureCtaTotal = (s: number) =>
+    measure(poppinsBold, copy.cta, s) +
+    Math.round(s * b2.arrowGapRatio) +
+    Math.round(s * b2.arrowLenRatio);
+  while (ctaSize > ctaFloor && measureCtaTotal(ctaSize) > leftColW) ctaSize -= 1;
+
+  const rightStackH = rightRowSize * 2 + rightGap;
+  const b2H = b2PadY * 2 + Math.max(ctaSize, rightStackH);
+
+  // Bar 3: website left, address right
+  const b3 = cfg.bar3;
+  const b3PadX = Math.round(base * b3.padXRatio);
+  const b3PadY = Math.round(base * b3.padYRatio);
+  const b3InnerW = barW - b3PadX * 2;
+  const b3Ideal = Math.round(base * b3.textRatio);
+  const b3Floor = Math.round(b3Ideal * b3.textMinFactor);
+  // Fit website and address on one row combined with a small gap.
+  let b3Size = b3Ideal;
+  const b3Gap = Math.round(base * 0.02);
+  const b3Fit = (s: number) =>
+    measure(montMedium, copy.website, s) + b3Gap + measure(montMedium, copy.address, s);
+  while (b3Size > b3Floor && b3Fit(b3Size) > b3InnerW) b3Size -= 1;
+  // If still overflowing, truncate the address with ellipsis (keeps website intact).
+  let addressText = copy.address;
+  while (
+    addressText.includes(" ") &&
+    measure(montMedium, copy.website, b3Size) +
+      b3Gap +
+      measure(montMedium, addressText + "…", b3Size) >
+      b3InnerW
+  ) {
+    addressText = addressText.slice(0, addressText.lastIndexOf(" "));
   }
-  top += gSup;
+  if (addressText !== copy.address) addressText = addressText + "…";
+  const b3H = b3PadY * 2 + b3Size;
 
-  // 6) CTA pill (royal blue) with a vector arrow
-  const labelW = measure(poppinsSemi, label, ctaSize);
-  const ctaW = Math.round(labelW) + gapArrow + arrowLen + ctaPadX * 2;
-  fillRoundRect(c, M, top, ctaW, ctaH, Math.round(ctaH / 2), [...cfg.colors.royal, 255]);
-  const ctaBase = top + ctaPadY + ctaSize * 0.8;
-  drawText(c, poppinsSemi, label, M + ctaPadX, ctaBase, ctaSize, cfg.colors.white);
-  drawArrow(c, M + ctaPadX + Math.round(labelW) + gapArrow, top + ctaH / 2, arrowLen, cfg.colors.white);
-  top += ctaH + gCta;
+  // ---------- Draw bars bottom-up ----------
+  const b3Y = h - bottomInset - b3H;
+  const b2Y = b3Y - gap - b2H;
+  const b1Y = b2Y - gap - b1H;
 
-  // 7) Footer contact
-  drawText(c, montMedium, copy.footer, M, top + ftSize * 0.82, ftSize, cfg.colors.footer);
-  top += ftSize + gFoot;
+  const NAVY_RGBA = [...NAVY, cfg.barAlpha];
 
-  // 8) Disclaimer
-  for (const line of dcLines) {
-    drawText(c, montMedium, line, M, top + dcSize * 0.82, dcSize, cfg.colors.disclaimer);
-    top += dcLineH;
+  // Bar 1
+  fillRoundRect(c, barX, b1Y, barW, b1H, radius, NAVY_RGBA);
+  let ty = b1Y + b1PadY;
+  for (const line of hlLines) {
+    drawText(c, poppinsBold, line, barX + b1PadX, ty + hlSize * 0.82, hlSize, WHITE);
+    ty += hlLineH;
   }
+  if (copy.subline) {
+    ty += gapHlSub - (hlLineH - hlSize); // baseline gap between the last headline baseline and subline
+    drawText(c, montMedium, copy.subline, barX + b1PadX, ty + sublineSize * 0.82, sublineSize, GOLD);
+  }
+
+  // Bar 2
+  fillRoundRect(c, barX, b2Y, barW, b2H, radius, NAVY_RGBA);
+  // Left column: CTA + arrow, vertically centered.
+  const b2Mid = b2Y + b2H / 2;
+  const ctaBaseline = b2Mid + ctaSize * 0.34;
+  const ctaLabelW = measure(poppinsBold, copy.cta, ctaSize);
+  drawText(c, poppinsBold, copy.cta, barX + b2PadX, ctaBaseline, ctaSize, WHITE);
+  const arrowX = barX + b2PadX + Math.round(ctaLabelW) + Math.round(ctaSize * b2.arrowGapRatio);
+  drawArrow(c, arrowX, Math.round(b2Mid), Math.round(ctaSize * b2.arrowLenRatio), WHITE);
+  // Right column: phone above email, right-aligned.
+  const rightEdge = barX + barW - b2PadX;
+  const stackTopY = b2Mid - rightStackH / 2;
+  const phoneW = measure(montMedium, copy.phone, rightRowSize);
+  const emailW = measure(montMedium, copy.email, rightRowSize);
+  drawText(
+    c,
+    montMedium,
+    copy.phone,
+    rightEdge - Math.round(phoneW),
+    stackTopY + rightRowSize * 0.82,
+    rightRowSize,
+    SOFT_WHITE,
+  );
+  drawText(
+    c,
+    montMedium,
+    copy.email,
+    rightEdge - Math.round(emailW),
+    stackTopY + rightRowSize + rightGap + rightRowSize * 0.82,
+    rightRowSize,
+    SOFT_WHITE,
+  );
+
+  // Bar 3
+  fillRoundRect(c, barX, b3Y, barW, b3H, radius, NAVY_RGBA);
+  const b3Baseline = b3Y + b3PadY + b3Size * 0.82;
+  drawText(c, montMedium, copy.website, barX + b3PadX, b3Baseline, b3Size, LIGHT_GREY);
+  const addrW = measure(montMedium, addressText, b3Size);
+  drawText(
+    c,
+    montMedium,
+    addressText,
+    barX + barW - b3PadX - Math.round(addrW),
+    b3Baseline,
+    b3Size,
+    LIGHT_GREY,
+  );
 
   return c;
 }
@@ -625,10 +616,13 @@ export function renderHeroCreative(opts: {
   photoBytes: Uint8Array;
   copy: HeroCopy;
   fonts: BrandFonts;
-  /** Optional concept accent tint blended lightly into the navy scrim. */
+  /**
+   * Deprecated. The new layout renders the photo untouched — this option is
+   * accepted only to keep existing call sites compiling and is ignored.
+   */
   scrimAccent?: readonly number[];
 }): Uint8Array {
   const photo = decodePng(opts.photoBytes);
-  const c = renderHero(opts.format, photo, opts.copy, opts.fonts, opts.scrimAccent);
+  const c = renderHero(opts.format, photo, opts.copy, opts.fonts);
   return encode(c);
 }

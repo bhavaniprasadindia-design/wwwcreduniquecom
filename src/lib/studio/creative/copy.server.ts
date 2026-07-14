@@ -58,14 +58,6 @@ function clamp(text: unknown, max: number, fallback: string): string {
   return text.trim().replace(/\s+/g, " ").slice(0, max);
 }
 
-/** Locked, brand-derived footer + disclaimer (never AI-written). */
-function lockedFooter(profile: BrandProfile): { footer: string; disclaimer: string } {
-  const footer = [profile.website, (profile.phone || "").trim()]
-    .filter(Boolean)
-    .join("   ·   ");
-  return { footer, disclaimer: profile.disclaimer || FIXED_DISCLAIMER };
-}
-
 /**
  * Objective-aware CTA library: prefer the objective's CTAs, then any custom
  * brand CTAs, then the built-in library (de-duplicated, order preserved).
@@ -77,29 +69,41 @@ function ctaLibrary(profile: BrandProfile, objective: BusinessObjective): string
   ].filter((v, i, a) => a.indexOf(v) === i);
 }
 
+/** Short address for the Hero bar 3 (right side). Derived from `contact.ts`. */
+function shortAddress(): string {
+  return "Ameerpet, Hyderabad – 500073";
+}
+
+/** Website label rendered on the Hero bar 3 (left side). */
+function websiteLabel(profile: BrandProfile): string {
+  const raw = (profile.website || "www.credunique.com").trim();
+  return raw.replace(/^https?:\/\//i, "").replace(/\/$/, "");
+}
+
 /** Safe, brand-derived fallback copy for one creative. */
 function fallbackCopy(
   profile: BrandProfile,
   ctx: CopyContext,
-  objective: BusinessObjective,
+  _objective: BusinessObjective,
   ctaLib: string[],
 ): HeroCopy {
-  const { footer, disclaimer } = lockedFooter(profile);
   return {
-    eyebrow: objective.eyebrow || COMPLIANCE_POSITIONING[0],
-    headline: clamp(ctx.brief, 60, "Strategic guidance for your next stage of growth"),
-    support:
-      "Structured loan guidance, business banking and financial advisory for Indian businesses.",
+    headline: clamp(ctx.brief, 70, "Your dream home,\nour trusted loan solutions"),
+    subline: "Simple Process • Quick Approval • Trusted Guidance",
     cta: ctaLib[0],
-    footer,
-    disclaimer,
+    phone: profile.phone || "",
+    email: profile.email || "",
+    website: websiteLabel(profile),
+    address: shortAddress(),
   };
 }
 
 /**
  * Compose a final HeroCopy from model-suggested (or pre-generated) fields.
- * Footer + disclaimer are always the locked brand values; eyebrow / headline /
- * support are clamped and the CTA is snapped to the approved library.
+ * The renderer's contact fields (phone/email/website/address) are always the
+ * locked brand values; headline / subline are clamped and the CTA is snapped
+ * to the approved library. The model may still return `support` — we accept
+ * it as the subline, which keeps the existing AI prompt schema unchanged.
  */
 export function composeHeroCopy(
   profile: BrandProfile,
@@ -115,12 +119,13 @@ export function composeHeroCopy(
   const ctaLib = ctaLibrary(profile, objective);
   const fb = fallbackCopy(profile, ctx, objective, ctaLib);
   return {
-    eyebrow: clamp(fields.eyebrow, 40, fb.eyebrow),
-    headline: clamp(fields.headline, 60, fb.headline),
-    support: clamp(fields.support, 120, fb.support),
+    headline: clamp(fields.headline, 70, fb.headline),
+    subline: clamp(fields.support, 90, fb.subline),
     cta: snapCta(typeof fields.cta === "string" ? fields.cta : undefined, ctaLib),
-    footer: fb.footer,
-    disclaimer: fb.disclaimer,
+    phone: fb.phone,
+    email: fb.email,
+    website: fb.website,
+    address: fb.address,
   };
 }
 
