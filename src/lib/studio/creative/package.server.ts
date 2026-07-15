@@ -548,7 +548,8 @@ export async function generatePersonalCaption(
       : {}) as Record<string, unknown>;
     const out: Record<string, string> = {};
     CAPTION_PLATFORM_KEYS.forEach((key) => {
-      out[key] = clampMultiline(rawCaptions[key], 1200, fallback[key]);
+      const raw = clampMultiline(rawCaptions[key], 1200, fallback[key]);
+      out[key] = sanitizeProse(raw, fallback[key], 20);
     });
     return out;
   } catch (e) {
