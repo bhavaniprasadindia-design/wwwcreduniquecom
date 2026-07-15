@@ -3,7 +3,7 @@
 // The base pixel is initialised in src/routes/__root.tsx; this module
 // provides typed, SSR-safe helpers for PageView and Lead events.
 
-export const META_PIXEL_ID = "460472185262633";
+export const META_PIXEL_ID = "1538090254454846";
 
 // Standard Meta Pixel base snippet. Initialises the pixel WITHOUT firing the
 // first PageView — PageView is fired by the route-change tracker so that SPA
