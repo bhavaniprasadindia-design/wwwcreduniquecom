@@ -1,5 +1,8 @@
-// Meta (Facebook) Pixel — frontend only.
-// No Conversions API, no access tokens, no server-side integration here.
+// Meta (Facebook) Pixel — client-side helpers. Server-side Conversions API
+// events are mirrored via /api/public/meta-capi (Contact / CompleteRegistration
+// / SubmitApplication) and directly from lead endpoints (Lead). The access
+// token lives ONLY in server env (META_CONVERSIONS_API_TOKEN) and is never
+// referenced by this file.
 // The base pixel is initialised in src/routes/__root.tsx; this module
 // provides typed, SSR-safe helpers for PageView and Lead events.
 
