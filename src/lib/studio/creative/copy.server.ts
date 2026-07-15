@@ -88,6 +88,75 @@ function sanitizeLabelLeak(text: unknown): string | undefined {
 }
 
 /**
+ * Strip any Hyderabad-area place names that leaked into the headline/support.
+ * Copy must be pain-point + solution only — fully location-agnostic. The
+ * locked address field in the contact stack is unaffected (rendered
+ * separately, not via this sanitizer).
+ *
+ * If removing a matched place name leaves the sentence broken/incomplete
+ * (too short, or ends with a dangling preposition/connector), return
+ * undefined so the caller falls back to the brand-derived safe copy.
+ */
+const PLACE_NAMES = [
+  "Hyderabad",
+  "Secunderabad",
+  "Jubilee Hills",
+  "Banjara Hills",
+  "HITEC City",
+  "Hitech City",
+  "Gachibowli",
+  "Madhapur",
+  "Kondapur",
+  "Ameerpet",
+  "Kukatpally",
+  "Begumpet",
+  "Somajiguda",
+  "Punjagutta",
+  "Himayatnagar",
+  "Abids",
+  "Charminar",
+  "Uppal",
+  "LB Nagar",
+  "Miyapur",
+  "Financial District",
+  "Nanakramguda",
+  "Kokapet",
+  "Manikonda",
+  "Nizampet",
+  "Dilsukhnagar",
+  "Malakpet",
+  "Tolichowki",
+  "Shamshabad",
+];
+const PLACE_RE = new RegExp(
+  `\\b(?:${PLACE_NAMES.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})\\b`,
+  "gi",
+);
+const DANGLING_TAIL_RE =
+  /\b(?:in|at|for|from|near|around|of|to|the|our|your|serving)\s*[,–—-]?\s*$/i;
+function sanitizePlaceLeak(text: unknown): string | undefined {
+  if (typeof text !== "string") return undefined;
+  if (!PLACE_RE.test(text)) {
+    // Reset lastIndex — PLACE_RE is a /g regex reused across calls.
+    PLACE_RE.lastIndex = 0;
+    return text;
+  }
+  PLACE_RE.lastIndex = 0;
+  const stripped = text
+    .replace(PLACE_RE, "")
+    // Collapse stray commas / dashes left behind by the removal.
+    .replace(/\s*,\s*,+/g, ", ")
+    .replace(/\s+[,–—-]\s*(?=[,.!?]|$)/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/^[,\s–—-]+|[,\s–—-]+$/g, "")
+    .trim();
+  if (stripped.length < 8) return undefined;
+  if (DANGLING_TAIL_RE.test(stripped)) return undefined;
+  return stripped;
+}
+
+/**
  * Objective-aware CTA library: prefer the objective's CTAs, then any custom
  * brand CTAs, then the built-in library (de-duplicated, order preserved).
  */
