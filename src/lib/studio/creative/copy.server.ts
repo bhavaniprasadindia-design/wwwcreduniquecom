@@ -218,8 +218,8 @@ export function composeHeroCopy(
   const fb = fallbackCopy(profile, ctx, objective, ctaLib);
   // Guard: strip internal brief labels ("TOPIC:", "AUDIENCE:", …) that the
   // model has been observed to echo from the prompt into on-image copy.
-  const safeHeadline = sanitizeLabelLeak(fields.headline);
-  const safeSupport = sanitizeLabelLeak(fields.support);
+  const safeHeadline = sanitizePlaceLeak(sanitizeLabelLeak(fields.headline));
+  const safeSupport = sanitizePlaceLeak(sanitizeLabelLeak(fields.support));
   return {
     headline: clamp(safeHeadline, 70, fb.headline),
     subline: clamp(safeSupport, 90, fb.subline),
