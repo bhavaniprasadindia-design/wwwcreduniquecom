@@ -454,7 +454,8 @@ const FOUNDER_NAME = "Bhavani Prasad";
 
 /** Safe, brand-derived per-platform personal captions if the model fails. */
 function fallbackPersonalCaptions(ctx: PackageContext): Record<string, string> {
-  const topic = ctx.loanTopic || ctx.creativeTypeLabel || "business finance";
+  const topicRaw = ctx.loanTopic || ctx.creativeTypeLabel || "business finance";
+  const topic = stripPlaceNames(topicRaw, { minLen: 2 }) || "business finance";
   const site = websiteDisplay(ctx.website);
   const story = `Over the years, I've sat across the table from so many business owners who felt stuck — not because their business wasn't good, but because the funding side felt confusing and overwhelming. What I've learned is that the right guidance at the right time changes everything, especially around ${topic}. That's exactly why we built CredUnique — to guide, not to pressure.`;
   const out: Record<string, string> = {};
