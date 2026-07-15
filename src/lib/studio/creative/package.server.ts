@@ -36,6 +36,34 @@ import {
   type CaptionPlatform,
 } from "./handles";
 import { objectiveByValue, type BusinessObjective } from "./objectives";
+import { containsPlaceSubstring, stripPlaceNames } from "./place-names";
+
+/**
+ * Location-agnostic policy rule injected into every marketing prompt in this
+ * module. No city, neighborhood, locality, district, state, landmark, or
+ * geographic area may appear in generated copy or tags — captions, titles,
+ * alt text, hashtags, SEO keywords, Pinterest fields, personal-voice
+ * captions. The single locked exception is the address in the contact
+ * stack, which is rendered separately (not via any AI copy).
+ */
+const NO_LOCATION_RULE =
+  'LOCATION POLICY: NEVER mention any city, neighborhood, locality, district, state, region, landmark, or geographic area (e.g. "Hyderabad", "Secunderabad", "Jubilee Hills", "Banjara Hills", "HITEC City", "Gachibowli", "Madhapur", "Kondapur", "Ameerpet", "Telangana", "Andhra Pradesh", or any other place name) in ANY caption, title, alt text, SEO keyword, Pinterest field or hashtag. Keep everything fully location-agnostic. Audience context (e.g. "tech professionals", "business owners") should inform tone, never surface as a place name. Do NOT emit hashtags that embed place names such as #Hyderabad, #JubileeHills, #Madhapur, #HitechCity, #HyderabadRealEstate or #TelanganaBusiness.';
+
+/** Sanitize a prose field; falls back to `fb` when result is broken/empty. */
+function sanitizeProse(text: string, fb: string, minLen = 8): string {
+  const stripped = stripPlaceNames(text, { minLen });
+  return stripped && stripped.length >= minLen ? stripped : fb;
+}
+
+/** Drop any hashtag whose text contains a place-name substring. */
+function filterPlaceHashtags(tags: string[]): string[] {
+  return tags.filter((t) => !containsPlaceSubstring(t));
+}
+
+/** Drop any SEO keyword phrase containing a place-name substring. */
+function filterPlaceKeywords(keywords: string[]): string[] {
+  return keywords.filter((k) => !containsPlaceSubstring(k));
+}
 
 const PKG_MODEL = "google/gemini-3-flash-preview";
 const PKG_TIMEOUT_MS = 30_000;
@@ -101,10 +129,12 @@ function hashtagPlatformsFor(platforms: string[]): string[] {
   return [...set];
 }
 
-/** Approved hashtag pool for an objective (brand tag always first). */
+/** Approved hashtag pool for an objective (brand tag always first, location tags filtered). */
 function objectiveHashtagPool(objective: BusinessObjective): string[] {
-  return [BRAND_HASHTAG, ...objective.hashtags].filter(
-    (v, i, a) => a.indexOf(v) === i,
+  return filterPlaceHashtags(
+    [BRAND_HASHTAG, ...objective.hashtags].filter(
+      (v, i, a) => a.indexOf(v) === i,
+    ),
   );
 }
 
@@ -194,13 +224,18 @@ function fallbackPackage(
     ...objective.ctas,
     ...(profile.cta_library?.length ? profile.cta_library : CTA_LIBRARY),
   ].filter((v, i, a) => a.indexOf(v) === i);
-  const topic = ctx.loanTopic || ctx.creativeTypeLabel || objective.label;
+  const topicRaw = ctx.loanTopic || ctx.creativeTypeLabel || objective.label;
+  const topic = stripPlaceNames(topicRaw, { minLen: 2 }) || objective.label;
   const conceptBit = ctx.conceptLabel ? ` — ${ctx.conceptLabel}` : "";
-  const title = clampStr(ctx.headline || ctx.brief, 80, `CredUnique — ${topic}`);
-  const base = clampStr(
-    ctx.support || ctx.brief,
-    240,
-    `Strategic loan guidance, business banking solutions and financial advisory for Indian businesses${conceptBit}.`,
+  const titleDefault = `CredUnique — ${topic}`;
+  const title = sanitizeProse(
+    clampStr(ctx.headline || ctx.brief, 80, titleDefault),
+    titleDefault,
+  );
+  const baseDefault = `Strategic loan guidance, business banking solutions and financial advisory for Indian businesses${conceptBit}.`;
+  const base = sanitizeProse(
+    clampStr(ctx.support || ctx.brief, 240, baseDefault),
+    baseDefault,
   );
   const cta = ctx.cta || ctaLib[0];
 
@@ -213,20 +248,27 @@ function fallbackPackage(
   for (const p of hashtagPlatformsFor(ctx.platforms)) {
     hashtags[p] = capHashtags(pool, p);
   }
+  const altDefault = `CredUnique branded creative about ${topic}`;
   return {
     title,
     captions,
     hashtags,
-    seo_keywords: objective.seoKeywords,
-    alt_text: clampStr(
-      ctx.headline || ctx.brief,
-      120,
-      `CredUnique branded creative about ${topic}`,
+    seo_keywords: filterPlaceKeywords(objective.seoKeywords),
+    alt_text: sanitizeProse(
+      clampStr(ctx.headline || ctx.brief, 120, altDefault),
+      altDefault,
     ),
     cta,
     suggested_publish_time: "Tue–Thu, 11:00 AM or 7:00 PM IST",
-    youtube_thumbnail_title: clampStr(ctx.headline || topic, 40, "CredUnique Guidance"),
-    pinterest_title: clampStr(ctx.headline || `CredUnique — ${topic}`, 100, "CredUnique Financial Guidance"),
+    youtube_thumbnail_title: sanitizeProse(
+      clampStr(ctx.headline || topic, 40, "CredUnique Guidance"),
+      "CredUnique Guidance",
+      4,
+    ),
+    pinterest_title: sanitizeProse(
+      clampStr(ctx.headline || `CredUnique — ${topic}`, 100, "CredUnique Financial Guidance"),
+      "CredUnique Financial Guidance",
+    ),
     pinterest_description: base,
   };
 }
@@ -288,7 +330,8 @@ export async function generatePublishingPackage(
     `Always include ${BRAND_HASHTAG} in every non-empty hashtag set.`,
     `CAMPAIGN OBJECTIVE: ${objective.label}. ${objective.copyAngle}`,
     `Choose ONLY relevant hashtags from or closely aligned to this approved pool: ${pool.join(" ")}.`,
-    "Mix broad industry + niche service + (when applicable) local/India hashtags. NO spam, NO random trending tags, NO duplicates, NO misleading tags.",
+    "Mix broad industry + niche service hashtags. NO spam, NO random trending tags, NO duplicates, NO misleading tags.",
+    NO_LOCATION_RULE,
     "Field rules:",
     "- title: MAX ~80 chars, benefit-led, no ending period.",
     "- each caption: MAX ~600 chars (X far shorter). Line breaks allowed inside the string.",
@@ -333,7 +376,10 @@ export async function generatePublishingPackage(
       : {}) as Record<string, unknown>;
     const captions: Record<string, string> = {};
     CAPTION_PLATFORM_KEYS.forEach((key) => {
-      captions[key] = clampMultiline(rawCaptions[key], 600, fallback.captions[key]);
+      const raw = clampMultiline(rawCaptions[key], 600, fallback.captions[key]);
+      // Strip any place-name leaks; fall back to safe brand-derived caption
+      // if the sanitizer breaks the sentence.
+      captions[key] = sanitizeProse(raw, fallback.captions[key], 12);
     });
 
     // Rebuild hashtags safely: only approved-style tags, brand tag first, capped.
@@ -345,36 +391,48 @@ export async function generatePublishingPackage(
       const suggested = asStringArray(rawHashtags[p])
         .map(cleanHashtag)
         .filter((t): t is string => t !== null);
-      // Backfill from the objective pool so we always meet the platform minimum.
-      const platformPool = suggested.length ? [...suggested, ...pool] : pool;
+      // Drop any hashtag containing a place-name substring (substring match
+      // because compound tags like "#HyderabadRealEstate" have no word
+      // boundary between the place and the trailing keyword). Backfill from
+      // the (already location-filtered) objective pool so the platform
+      // minimum is still met.
+      const cleanSuggested = filterPlaceHashtags(suggested);
+      const platformPool = cleanSuggested.length ? [...cleanSuggested, ...pool] : pool;
       hashtags[p] = capHashtags(platformPool, p);
     }
 
-    const seo = asStringArray(raw.seo_keywords)
-      .map((s) => s.trim().toLowerCase())
-      .slice(0, 8);
+    const seo = filterPlaceKeywords(
+      asStringArray(raw.seo_keywords)
+        .map((s) => s.trim().toLowerCase())
+        .slice(0, 8),
+    );
 
     return {
-      title: clampStr(raw.title, 80, fallback.title),
+      title: sanitizeProse(clampStr(raw.title, 80, fallback.title), fallback.title),
       captions,
       hashtags,
       seo_keywords: seo.length ? seo : fallback.seo_keywords,
-      alt_text: clampStr(raw.alt_text, 120, fallback.alt_text),
+      alt_text: sanitizeProse(
+        clampStr(raw.alt_text, 120, fallback.alt_text),
+        fallback.alt_text,
+      ),
       cta: clampStr(raw.cta, 60, fallback.cta),
       suggested_publish_time: clampStr(
         raw.suggested_publish_time,
         60,
         fallback.suggested_publish_time,
       ),
-      youtube_thumbnail_title: clampStr(
-        raw.youtube_thumbnail_title,
-        40,
+      youtube_thumbnail_title: sanitizeProse(
+        clampStr(raw.youtube_thumbnail_title, 40, fallback.youtube_thumbnail_title),
         fallback.youtube_thumbnail_title,
+        4,
       ),
-      pinterest_title: clampStr(raw.pinterest_title, 100, fallback.pinterest_title),
-      pinterest_description: clampStr(
-        raw.pinterest_description,
-        300,
+      pinterest_title: sanitizeProse(
+        clampStr(raw.pinterest_title, 100, fallback.pinterest_title),
+        fallback.pinterest_title,
+      ),
+      pinterest_description: sanitizeProse(
+        clampStr(raw.pinterest_description, 300, fallback.pinterest_description),
         fallback.pinterest_description,
       ),
     };
@@ -396,7 +454,8 @@ const FOUNDER_NAME = "Bhavani Prasad";
 
 /** Safe, brand-derived per-platform personal captions if the model fails. */
 function fallbackPersonalCaptions(ctx: PackageContext): Record<string, string> {
-  const topic = ctx.loanTopic || ctx.creativeTypeLabel || "business finance";
+  const topicRaw = ctx.loanTopic || ctx.creativeTypeLabel || "business finance";
+  const topic = stripPlaceNames(topicRaw, { minLen: 2 }) || "business finance";
   const site = websiteDisplay(ctx.website);
   const story = `Over the years, I've sat across the table from so many business owners who felt stuck — not because their business wasn't good, but because the funding side felt confusing and overwhelming. What I've learned is that the right guidance at the right time changes everything, especially around ${topic}. That's exactly why we built CredUnique — to guide, not to pressure.`;
   const out: Record<string, string> = {};
@@ -459,6 +518,7 @@ export async function generatePersonalCaption(
     captionRules,
     "LENGTH: roughly 3–5 short sentences / small paragraphs each (X shorter). No headings, no bullet points.",
     "COMPLIANCE: never imply guaranteed loans, guaranteed approval or guaranteed outcomes. Position as guidance, clarity and support.",
+    NO_LOCATION_RULE,
     'Return STRICT JSON only: {"captions": { "<platform>": string }}. Each caption is plain text (line breaks allowed inside the string).',
   ].join("\n");
 
@@ -489,7 +549,8 @@ export async function generatePersonalCaption(
       : {}) as Record<string, unknown>;
     const out: Record<string, string> = {};
     CAPTION_PLATFORM_KEYS.forEach((key) => {
-      out[key] = clampMultiline(rawCaptions[key], 1200, fallback[key]);
+      const raw = clampMultiline(rawCaptions[key], 1200, fallback[key]);
+      out[key] = sanitizeProse(raw, fallback[key], 20);
     });
     return out;
   } catch (e) {
