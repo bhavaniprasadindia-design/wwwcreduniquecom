@@ -18,9 +18,7 @@ import {
   GOOGLE_ADS_CONFIG_SNIPPET,
   trackPageView as trackGa4PageView,
 } from "@/lib/ga4";
-// AdvisorChat (Meera) is kept in the codebase but no longer mounted globally —
-// its floating widget is removed from public pages and Studio. Re-import from
-// "@/components/chat/AdvisorChat" to re-enable.
+import { AdvisorChat } from "@/components/chat/AdvisorChat";
 import { FloatingContactBar } from "@/components/layout/FloatingContactBar";
 
 function NotFoundComponent() {
@@ -187,19 +185,17 @@ function RootComponent() {
   // auth screens — it's a public-site conversion tool only.
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const hideContactBar = pathname.startsWith("/studio") || pathname.startsWith("/login");
+  const hideMeera =
+    pathname.startsWith("/lp") ||
+    pathname.startsWith("/studio") ||
+    pathname.startsWith("/login");
 
   return (
     <QueryClientProvider client={queryClient}>
       <AnalyticsPageView />
       <Outlet />
       {!hideContactBar && <FloatingContactBar />}
-      {/*
-        Meera advisor chat widget is intentionally NOT rendered here.
-        The feature and its code (AdvisorChat, /api/chat, lead extraction)
-        remain intact — only the floating UI widget is removed from the
-        public landing pages and the Marketing Studio admin screens.
-        To re-enable, restore: <AdvisorChat surface={...} />
-      */}
+      {!hideMeera && <AdvisorChat surface="public" />}
     </QueryClientProvider>
   );
 }
