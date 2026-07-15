@@ -517,6 +517,7 @@ export async function generatePersonalCaption(
     captionRules,
     "LENGTH: roughly 3–5 short sentences / small paragraphs each (X shorter). No headings, no bullet points.",
     "COMPLIANCE: never imply guaranteed loans, guaranteed approval or guaranteed outcomes. Position as guidance, clarity and support.",
+    NO_LOCATION_RULE,
     'Return STRICT JSON only: {"captions": { "<platform>": string }}. Each caption is plain text (line breaks allowed inside the string).',
   ].join("\n");
 
