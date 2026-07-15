@@ -185,19 +185,17 @@ function RootComponent() {
   // auth screens — it's a public-site conversion tool only.
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const hideContactBar = pathname.startsWith("/studio") || pathname.startsWith("/login");
+  const hideMeera =
+    pathname.startsWith("/lp") ||
+    pathname.startsWith("/studio") ||
+    pathname.startsWith("/login");
 
   return (
     <QueryClientProvider client={queryClient}>
       <AnalyticsPageView />
       <Outlet />
       {!hideContactBar && <FloatingContactBar />}
-      {/*
-        Meera advisor chat widget is intentionally NOT rendered here.
-        The feature and its code (AdvisorChat, /api/chat, lead extraction)
-        remain intact — only the floating UI widget is removed from the
-        public landing pages and the Marketing Studio admin screens.
-        To re-enable, restore: <AdvisorChat surface={...} />
-      */}
+      {!hideMeera && <AdvisorChat surface="public" />}
     </QueryClientProvider>
   );
 }
