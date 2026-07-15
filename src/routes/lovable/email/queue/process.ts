@@ -233,7 +233,15 @@ export const Route = createFileRoute("/lovable/email/queue/process")({
                   text: payload.text,
                   purpose: payload.purpose,
                   label: payload.label,
-                  idempotency_key: payload.idempotency_key,
+                  // Rotate idempotency key per attempt: the Lovable email API
+                  // returns a permanent 409 ("Send again with a new idempotency
+                  // key") if the same key is reused after a failed run, so a
+                  // first-attempt failure would otherwise poison all retries.
+                  // msg.read_ct is 1 on first delivery, 2+ on retries.
+                  idempotency_key:
+                    msg.read_ct && msg.read_ct > 1
+                      ? `${payload.idempotency_key}:r${msg.read_ct}`
+                      : payload.idempotency_key,
                   unsubscribe_token: payload.unsubscribe_token,
                   message_id: payload.message_id,
                 },
