@@ -129,10 +129,12 @@ function hashtagPlatformsFor(platforms: string[]): string[] {
   return [...set];
 }
 
-/** Approved hashtag pool for an objective (brand tag always first). */
+/** Approved hashtag pool for an objective (brand tag always first, location tags filtered). */
 function objectiveHashtagPool(objective: BusinessObjective): string[] {
-  return [BRAND_HASHTAG, ...objective.hashtags].filter(
-    (v, i, a) => a.indexOf(v) === i,
+  return filterPlaceHashtags(
+    [BRAND_HASHTAG, ...objective.hashtags].filter(
+      (v, i, a) => a.indexOf(v) === i,
+    ),
   );
 }
 
