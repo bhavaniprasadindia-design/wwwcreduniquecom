@@ -88,6 +88,75 @@ function sanitizeLabelLeak(text: unknown): string | undefined {
 }
 
 /**
+ * Strip any Hyderabad-area place names that leaked into the headline/support.
+ * Copy must be pain-point + solution only — fully location-agnostic. The
+ * locked address field in the contact stack is unaffected (rendered
+ * separately, not via this sanitizer).
+ *
+ * If removing a matched place name leaves the sentence broken/incomplete
+ * (too short, or ends with a dangling preposition/connector), return
+ * undefined so the caller falls back to the brand-derived safe copy.
+ */
+const PLACE_NAMES = [
+  "Hyderabad",
+  "Secunderabad",
+  "Jubilee Hills",
+  "Banjara Hills",
+  "HITEC City",
+  "Hitech City",
+  "Gachibowli",
+  "Madhapur",
+  "Kondapur",
+  "Ameerpet",
+  "Kukatpally",
+  "Begumpet",
+  "Somajiguda",
+  "Punjagutta",
+  "Himayatnagar",
+  "Abids",
+  "Charminar",
+  "Uppal",
+  "LB Nagar",
+  "Miyapur",
+  "Financial District",
+  "Nanakramguda",
+  "Kokapet",
+  "Manikonda",
+  "Nizampet",
+  "Dilsukhnagar",
+  "Malakpet",
+  "Tolichowki",
+  "Shamshabad",
+];
+const PLACE_RE = new RegExp(
+  `\\b(?:${PLACE_NAMES.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})\\b`,
+  "gi",
+);
+const DANGLING_TAIL_RE =
+  /\b(?:in|at|for|from|near|around|of|to|the|our|your|serving)\s*[,–—-]?\s*$/i;
+function sanitizePlaceLeak(text: unknown): string | undefined {
+  if (typeof text !== "string") return undefined;
+  if (!PLACE_RE.test(text)) {
+    // Reset lastIndex — PLACE_RE is a /g regex reused across calls.
+    PLACE_RE.lastIndex = 0;
+    return text;
+  }
+  PLACE_RE.lastIndex = 0;
+  const stripped = text
+    .replace(PLACE_RE, "")
+    // Collapse stray commas / dashes left behind by the removal.
+    .replace(/\s*,\s*,+/g, ", ")
+    .replace(/\s+[,–—-]\s*(?=[,.!?]|$)/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/^[,\s–—-]+|[,\s–—-]+$/g, "")
+    .trim();
+  if (stripped.length < 8) return undefined;
+  if (DANGLING_TAIL_RE.test(stripped)) return undefined;
+  return stripped;
+}
+
+/**
  * Objective-aware CTA library: prefer the objective's CTAs, then any custom
  * brand CTAs, then the built-in library (de-duplicated, order preserved).
  */
@@ -149,8 +218,8 @@ export function composeHeroCopy(
   const fb = fallbackCopy(profile, ctx, objective, ctaLib);
   // Guard: strip internal brief labels ("TOPIC:", "AUDIENCE:", …) that the
   // model has been observed to echo from the prompt into on-image copy.
-  const safeHeadline = sanitizeLabelLeak(fields.headline);
-  const safeSupport = sanitizeLabelLeak(fields.support);
+  const safeHeadline = sanitizePlaceLeak(sanitizeLabelLeak(fields.headline));
+  const safeSupport = sanitizePlaceLeak(sanitizeLabelLeak(fields.support));
   return {
     headline: clamp(safeHeadline, 70, fb.headline),
     subline: clamp(safeSupport, 90, fb.subline),
@@ -169,6 +238,7 @@ function copyRules(ctaLib: string[]): string[] {
     "- headline: ONE punchy line, MAX ~60 characters, no ending period. Benefit-led and on-objective.",
     "- Write headlines in plain, simple Indian English — everyday words a normal person understands immediately, not abstract business language like 'optimize,' 'structure,' 'precision,' 'leverage,' or 'engineering.' A reader should understand exactly what the offer is about within the first 3-4 words. Prefer a direct, human phrasing over a clever or corporate-sounding one.",
     "- support: ONE sentence, MAX ~120 characters.",
+    "- NEVER mention any city, neighborhood, locality, landmark, or geographic area (e.g. Jubilee Hills, Banjara Hills, HITEC City, Gachibowli, Madhapur, Kondapur, Ameerpet, Secunderabad, Hyderabad, or any other place name) in the headline or support line. Keep copy fully location-agnostic — pain point and solution only. Audience context (e.g. \"tech professionals,\" \"business owners\") should inform tone, never surface as a place name.",
     `- cta: choose the single best option from this exact list: ${ctaLib.join(" | ")}.`,
     `- COMPLIANCE: never imply ${COMPLIANCE_FORBIDDEN.slice(0, 5).join(", ")} or any guaranteed outcome. Position as ${COMPLIANCE_POSITIONING.slice(0, 4).join(", ")}.`,
     "- Correct spelling and grammar. No emojis. No hashtags. No quotes around values.",
