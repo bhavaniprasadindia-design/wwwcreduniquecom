@@ -376,7 +376,10 @@ export async function generatePublishingPackage(
       : {}) as Record<string, unknown>;
     const captions: Record<string, string> = {};
     CAPTION_PLATFORM_KEYS.forEach((key) => {
-      captions[key] = clampMultiline(rawCaptions[key], 600, fallback.captions[key]);
+      const raw = clampMultiline(rawCaptions[key], 600, fallback.captions[key]);
+      // Strip any place-name leaks; fall back to safe brand-derived caption
+      // if the sanitizer breaks the sentence.
+      captions[key] = sanitizeProse(raw, fallback.captions[key], 12);
     });
 
     // Rebuild hashtags safely: only approved-style tags, brand tag first, capped.
@@ -388,36 +391,48 @@ export async function generatePublishingPackage(
       const suggested = asStringArray(rawHashtags[p])
         .map(cleanHashtag)
         .filter((t): t is string => t !== null);
-      // Backfill from the objective pool so we always meet the platform minimum.
-      const platformPool = suggested.length ? [...suggested, ...pool] : pool;
+      // Drop any hashtag containing a place-name substring (substring match
+      // because compound tags like "#HyderabadRealEstate" have no word
+      // boundary between the place and the trailing keyword). Backfill from
+      // the (already location-filtered) objective pool so the platform
+      // minimum is still met.
+      const cleanSuggested = filterPlaceHashtags(suggested);
+      const platformPool = cleanSuggested.length ? [...cleanSuggested, ...pool] : pool;
       hashtags[p] = capHashtags(platformPool, p);
     }
 
-    const seo = asStringArray(raw.seo_keywords)
-      .map((s) => s.trim().toLowerCase())
-      .slice(0, 8);
+    const seo = filterPlaceKeywords(
+      asStringArray(raw.seo_keywords)
+        .map((s) => s.trim().toLowerCase())
+        .slice(0, 8),
+    );
 
     return {
-      title: clampStr(raw.title, 80, fallback.title),
+      title: sanitizeProse(clampStr(raw.title, 80, fallback.title), fallback.title),
       captions,
       hashtags,
       seo_keywords: seo.length ? seo : fallback.seo_keywords,
-      alt_text: clampStr(raw.alt_text, 120, fallback.alt_text),
+      alt_text: sanitizeProse(
+        clampStr(raw.alt_text, 120, fallback.alt_text),
+        fallback.alt_text,
+      ),
       cta: clampStr(raw.cta, 60, fallback.cta),
       suggested_publish_time: clampStr(
         raw.suggested_publish_time,
         60,
         fallback.suggested_publish_time,
       ),
-      youtube_thumbnail_title: clampStr(
-        raw.youtube_thumbnail_title,
-        40,
+      youtube_thumbnail_title: sanitizeProse(
+        clampStr(raw.youtube_thumbnail_title, 40, fallback.youtube_thumbnail_title),
         fallback.youtube_thumbnail_title,
+        4,
       ),
-      pinterest_title: clampStr(raw.pinterest_title, 100, fallback.pinterest_title),
-      pinterest_description: clampStr(
-        raw.pinterest_description,
-        300,
+      pinterest_title: sanitizeProse(
+        clampStr(raw.pinterest_title, 100, fallback.pinterest_title),
+        fallback.pinterest_title,
+      ),
+      pinterest_description: sanitizeProse(
+        clampStr(raw.pinterest_description, 300, fallback.pinterest_description),
         fallback.pinterest_description,
       ),
     };
