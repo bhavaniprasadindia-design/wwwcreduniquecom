@@ -59,6 +59,35 @@ function clamp(text: unknown, max: number, fallback: string): string {
 }
 
 /**
+ * Strip internal brief-label leaks (e.g. "TOPIC:", "AUDIENCE:", "BRIEF:") that
+ * the model occasionally echoes from the prompt into the generated headline /
+ * support text. Removes any line whose leading token is a known label followed
+ * by a colon, and removes inline "LABEL: value" fragments anywhere in the
+ * string. Returns undefined when nothing usable remains, so callers fall back
+ * to the safe brand-derived copy.
+ */
+const LABEL_TOKENS =
+  "BRIEF|TOPIC|AUDIENCE|PLATFORM|CREATIVE\\s*TYPE|CREATIVE\\s*MOOD|OBJECTIVE|BRAND\\s*VOICE|SHARED\\s*BRIEF";
+const LEADING_LABEL_RE = new RegExp(`^\\s*(?:${LABEL_TOKENS})\\s*:\\s*`, "i");
+const INLINE_LABEL_RE = new RegExp(`\\b(?:${LABEL_TOKENS})\\s*:\\s*`, "gi");
+function sanitizeLabelLeak(text: unknown): string | undefined {
+  if (typeof text !== "string") return undefined;
+  const cleanedLines = text
+    .split(/\r?\n/)
+    .map((line) => {
+      // Drop lines that are purely a label prefix ("TOPIC: business loan").
+      if (LEADING_LABEL_RE.test(line)) return "";
+      // Strip inline "LABEL:" occurrences but keep the surrounding text.
+      return line.replace(INLINE_LABEL_RE, "").trim();
+    })
+    .filter((line) => line.length > 0);
+  const cleaned = cleanedLines.join(" ").replace(/\s+/g, " ").trim();
+  // Guard against too-short / malformed leftovers.
+  if (cleaned.length < 4) return undefined;
+  return cleaned;
+}
+
+/**
  * Objective-aware CTA library: prefer the objective's CTAs, then any custom
  * brand CTAs, then the built-in library (de-duplicated, order preserved).
  */
