@@ -147,9 +147,13 @@ export function composeHeroCopy(
   const objective = objectiveByValue(ctx.objective);
   const ctaLib = ctaLibrary(profile, objective);
   const fb = fallbackCopy(profile, ctx, objective, ctaLib);
+  // Guard: strip internal brief labels ("TOPIC:", "AUDIENCE:", …) that the
+  // model has been observed to echo from the prompt into on-image copy.
+  const safeHeadline = sanitizeLabelLeak(fields.headline);
+  const safeSupport = sanitizeLabelLeak(fields.support);
   return {
-    headline: clamp(fields.headline, 70, fb.headline),
-    subline: clamp(fields.support, 90, fb.subline),
+    headline: clamp(safeHeadline, 70, fb.headline),
+    subline: clamp(safeSupport, 90, fb.subline),
     cta: snapCta(typeof fields.cta === "string" ? fields.cta : undefined, ctaLib),
     phone: fb.phone,
     email: fb.email,
