@@ -238,6 +238,7 @@ function copyRules(ctaLib: string[]): string[] {
     "- headline: ONE punchy line, MAX ~60 characters, no ending period. Benefit-led and on-objective.",
     "- Write headlines in plain, simple Indian English — everyday words a normal person understands immediately, not abstract business language like 'optimize,' 'structure,' 'precision,' 'leverage,' or 'engineering.' A reader should understand exactly what the offer is about within the first 3-4 words. Prefer a direct, human phrasing over a clever or corporate-sounding one.",
     "- support: ONE sentence, MAX ~120 characters.",
+    "- NEVER mention any city, neighborhood, locality, landmark, or geographic area (e.g. Jubilee Hills, Banjara Hills, HITEC City, Gachibowli, Madhapur, Kondapur, Ameerpet, Secunderabad, Hyderabad, or any other place name) in the headline or support line. Keep copy fully location-agnostic — pain point and solution only. Audience context (e.g. \"tech professionals,\" \"business owners\") should inform tone, never surface as a place name.",
     `- cta: choose the single best option from this exact list: ${ctaLib.join(" | ")}.`,
     `- COMPLIANCE: never imply ${COMPLIANCE_FORBIDDEN.slice(0, 5).join(", ")} or any guaranteed outcome. Position as ${COMPLIANCE_POSITIONING.slice(0, 4).join(", ")}.`,
     "- Correct spelling and grammar. No emojis. No hashtags. No quotes around values.",
