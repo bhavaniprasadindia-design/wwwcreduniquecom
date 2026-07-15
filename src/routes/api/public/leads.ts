@@ -8,6 +8,7 @@ import { validateEmailSyntax, verifyEmailDomainMx } from "@/lib/validation/email
 import { validateFullName } from "@/lib/validation/name";
 import { verifyTurnstileToken } from "@/lib/validation/turnstile";
 import { sendCapiEvent, extractClientSignals, splitFullName } from "@/lib/meta-capi.server";
+import { sendLeadWhatsAppNotifications } from "@/lib/notifications/whatsapp.server";
 
 const leadSchema = z.object({
   full_name: z.string().trim().min(1).max(100),
