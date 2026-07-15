@@ -183,12 +183,12 @@ export async function sendLeadWhatsAppNotifications(
 
   const jobs: Array<Promise<SendWhatsAppResult>> = [];
   for (const admin of ADMIN_WHATSAPP_RECIPIENTS) {
-    jobs.push(sendWhatsAppMessage({ to: admin.e164, e: "" as never as string, body: staffBody } as unknown as SendWhatsAppInput).catch(
-      (err) => {
+    jobs.push(
+      sendWhatsAppMessage({ to: admin.e164, body: staffBody }).catch((err) => {
         console.error(`[whatsapp] admin send failed (${admin.label})`, err);
         return { ok: false, skipped: true } as SendWhatsAppResult;
-      },
-    ));
+      }),
+    );
   }
 
   // Customer reply — only if we have a valid-looking E.164 number.
