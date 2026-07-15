@@ -224,13 +224,18 @@ function fallbackPackage(
     ...objective.ctas,
     ...(profile.cta_library?.length ? profile.cta_library : CTA_LIBRARY),
   ].filter((v, i, a) => a.indexOf(v) === i);
-  const topic = ctx.loanTopic || ctx.creativeTypeLabel || objective.label;
+  const topicRaw = ctx.loanTopic || ctx.creativeTypeLabel || objective.label;
+  const topic = stripPlaceNames(topicRaw, { minLen: 2 }) || objective.label;
   const conceptBit = ctx.conceptLabel ? ` — ${ctx.conceptLabel}` : "";
-  const title = clampStr(ctx.headline || ctx.brief, 80, `CredUnique — ${topic}`);
-  const base = clampStr(
-    ctx.support || ctx.brief,
-    240,
-    `Strategic loan guidance, business banking solutions and financial advisory for Indian businesses${conceptBit}.`,
+  const titleDefault = `CredUnique — ${topic}`;
+  const title = sanitizeProse(
+    clampStr(ctx.headline || ctx.brief, 80, titleDefault),
+    titleDefault,
+  );
+  const baseDefault = `Strategic loan guidance, business banking solutions and financial advisory for Indian businesses${conceptBit}.`;
+  const base = sanitizeProse(
+    clampStr(ctx.support || ctx.brief, 240, baseDefault),
+    baseDefault,
   );
   const cta = ctx.cta || ctaLib[0];
 
@@ -243,20 +248,27 @@ function fallbackPackage(
   for (const p of hashtagPlatformsFor(ctx.platforms)) {
     hashtags[p] = capHashtags(pool, p);
   }
+  const altDefault = `CredUnique branded creative about ${topic}`;
   return {
     title,
     captions,
     hashtags,
-    seo_keywords: objective.seoKeywords,
-    alt_text: clampStr(
-      ctx.headline || ctx.brief,
-      120,
-      `CredUnique branded creative about ${topic}`,
+    seo_keywords: filterPlaceKeywords(objective.seoKeywords),
+    alt_text: sanitizeProse(
+      clampStr(ctx.headline || ctx.brief, 120, altDefault),
+      altDefault,
     ),
     cta,
     suggested_publish_time: "Tue–Thu, 11:00 AM or 7:00 PM IST",
-    youtube_thumbnail_title: clampStr(ctx.headline || topic, 40, "CredUnique Guidance"),
-    pinterest_title: clampStr(ctx.headline || `CredUnique — ${topic}`, 100, "CredUnique Financial Guidance"),
+    youtube_thumbnail_title: sanitizeProse(
+      clampStr(ctx.headline || topic, 40, "CredUnique Guidance"),
+      "CredUnique Guidance",
+      4,
+    ),
+    pinterest_title: sanitizeProse(
+      clampStr(ctx.headline || `CredUnique — ${topic}`, 100, "CredUnique Financial Guidance"),
+      "CredUnique Financial Guidance",
+    ),
     pinterest_description: base,
   };
 }
