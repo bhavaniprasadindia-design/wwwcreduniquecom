@@ -8,6 +8,7 @@ import { validateEmailSyntax, verifyEmailDomainMx } from "@/lib/validation/email
 import { validateFullName } from "@/lib/validation/name";
 import { verifyTurnstileToken } from "@/lib/validation/turnstile";
 import { sendCapiEvent, extractClientSignals, splitFullName } from "@/lib/meta-capi.server";
+import { sendLeadWhatsAppNotifications } from "@/lib/notifications/whatsapp.server";
 
 const leadSchema = z.object({
   full_name: z.string().trim().min(1).max(100),
@@ -182,7 +183,13 @@ export const Route = createFileRoute("/api/public/leads")({
           console.error("[leads] CAPI dispatch failed", err);
         });
 
-        await Promise.allSettled([ackPromise, sheetPromise, capiPromise]);
+        // WhatsApp notifications (dormant until TWILIO_WHATSAPP_FROM +
+        // WHATSAPP_NOTIFICATIONS_ENABLED are set and Twilio connector linked).
+        const waPromise = sendLeadWhatsAppNotifications(lead).catch((err) => {
+          console.error("[leads] whatsapp dispatch failed", err);
+        });
+
+        await Promise.allSettled([ackPromise, sheetPromise, capiPromise, waPromise]);
 
         return json({ ok: true, id: lead.id });
       },
