@@ -36,6 +36,34 @@ import {
   type CaptionPlatform,
 } from "./handles";
 import { objectiveByValue, type BusinessObjective } from "./objectives";
+import { containsPlaceSubstring, stripPlaceNames } from "./place-names";
+
+/**
+ * Location-agnostic policy rule injected into every marketing prompt in this
+ * module. No city, neighborhood, locality, district, state, landmark, or
+ * geographic area may appear in generated copy or tags — captions, titles,
+ * alt text, hashtags, SEO keywords, Pinterest fields, personal-voice
+ * captions. The single locked exception is the address in the contact
+ * stack, which is rendered separately (not via any AI copy).
+ */
+const NO_LOCATION_RULE =
+  'LOCATION POLICY: NEVER mention any city, neighborhood, locality, district, state, region, landmark, or geographic area (e.g. "Hyderabad", "Secunderabad", "Jubilee Hills", "Banjara Hills", "HITEC City", "Gachibowli", "Madhapur", "Kondapur", "Ameerpet", "Telangana", "Andhra Pradesh", or any other place name) in ANY caption, title, alt text, SEO keyword, Pinterest field or hashtag. Keep everything fully location-agnostic. Audience context (e.g. "tech professionals", "business owners") should inform tone, never surface as a place name. Do NOT emit hashtags that embed place names such as #Hyderabad, #JubileeHills, #Madhapur, #HitechCity, #HyderabadRealEstate or #TelanganaBusiness.';
+
+/** Sanitize a prose field; falls back to `fb` when result is broken/empty. */
+function sanitizeProse(text: string, fb: string, minLen = 8): string {
+  const stripped = stripPlaceNames(text, { minLen });
+  return stripped && stripped.length >= minLen ? stripped : fb;
+}
+
+/** Drop any hashtag whose text contains a place-name substring. */
+function filterPlaceHashtags(tags: string[]): string[] {
+  return tags.filter((t) => !containsPlaceSubstring(t));
+}
+
+/** Drop any SEO keyword phrase containing a place-name substring. */
+function filterPlaceKeywords(keywords: string[]): string[] {
+  return keywords.filter((k) => !containsPlaceSubstring(k));
+}
 
 const PKG_MODEL = "google/gemini-3-flash-preview";
 const PKG_TIMEOUT_MS = 30_000;
