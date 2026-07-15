@@ -183,7 +183,13 @@ export const Route = createFileRoute("/api/public/leads")({
           console.error("[leads] CAPI dispatch failed", err);
         });
 
-        await Promise.allSettled([ackPromise, sheetPromise, capiPromise]);
+        // WhatsApp notifications (dormant until TWILIO_WHATSAPP_FROM +
+        // WHATSAPP_NOTIFICATIONS_ENABLED are set and Twilio connector linked).
+        const waPromise = sendLeadWhatsAppNotifications(lead).catch((err) => {
+          console.error("[leads] whatsapp dispatch failed", err);
+        });
+
+        await Promise.allSettled([ackPromise, sheetPromise, capiPromise, waPromise]);
 
         return json({ ok: true, id: lead.id });
       },
