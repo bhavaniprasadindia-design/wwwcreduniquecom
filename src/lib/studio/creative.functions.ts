@@ -522,9 +522,23 @@ export const generateCreative = createServerFn({ method: "POST" })
     // is a runtime resilience fallback only.
     const GEMINI_IMAGE_TIMEOUT_MS = 40_000;
     const isGeminiImageModel = photoModel.startsWith("google/");
+    // PNG magic number: 89 50 4E 47 0D 0A 1A 0A. Gemini image paths have been
+    // observed to return non-PNG / truncated bytes on transient failures, which
+    // later blows up in UPNG.decode as "The input is not a PNG file!". Validate
+    // early so we can retry / fall back cleanly instead of surfacing that error.
+    const isValidPng = (bytes: Uint8Array): boolean =>
+      bytes.length > 8 &&
+      bytes[0] === 0x89 &&
+      bytes[1] === 0x50 &&
+      bytes[2] === 0x4e &&
+      bytes[3] === 0x47 &&
+      bytes[4] === 0x0d &&
+      bytes[5] === 0x0a &&
+      bytes[6] === 0x1a &&
+      bytes[7] === 0x0a;
     const generatePhotoBytes = async (prompt: string): Promise<Uint8Array> => {
       try {
-        return await aiGenerateImageBytesRouted({
+        let bytes = await aiGenerateImageBytesRouted({
           apiKey,
           model: photoModel,
           prompt,
@@ -534,6 +548,34 @@ export const generateCreative = createServerFn({ method: "POST" })
           operation: "generatePhoto",
           timeoutMs: isGeminiImageModel ? GEMINI_IMAGE_TIMEOUT_MS : undefined,
         });
+        // Only Gemini paths are known to return non-PNG bytes; gpt-image-2
+        // always returns a valid PNG so skip the check + retry for it.
+        if (isGeminiImageModel && !isValidPng(bytes)) {
+          const { logStudioFailure } = await import("./ai-gateway.server");
+          logStudioFailure(
+            "creative",
+            "generatePhoto",
+            new Error("invalid_png_from_gemini"),
+            { model: photoModel, attempt: 1, bytes: bytes.length },
+          );
+          // Retry the same Gemini call once — may be a transient bad response.
+          bytes = await aiGenerateImageBytesRouted({
+            apiKey,
+            model: photoModel,
+            prompt,
+            size: heroFormat.aiSize,
+            quality: "low",
+            module: "creative",
+            operation: "generatePhoto",
+            timeoutMs: isGeminiImageModel ? GEMINI_IMAGE_TIMEOUT_MS : undefined,
+          });
+          if (!isValidPng(bytes)) {
+            // Throw so the existing catch below routes to the gpt-image-2
+            // fallback — one consistent "Gemini failed → gpt-image-2" path.
+            throw new Error("invalid_png_from_gemini");
+          }
+        }
+        return bytes;
       } catch (err) {
         // Only the Gemini image path gets the safety net — gpt-image-2 failures
         // are surfaced as before.
@@ -542,6 +584,10 @@ export const generateCreative = createServerFn({ method: "POST" })
         logStudioFailure("creative", "generatePhoto", err, {
           from: photoModel,
           fallback: "openai/gpt-image-2",
+          reason:
+            err instanceof Error && err.message === "invalid_png_from_gemini"
+              ? "invalid_png_from_gemini"
+              : "gemini_call_failed",
         });
         return aiGenerateImageBytes({
           apiKey,
