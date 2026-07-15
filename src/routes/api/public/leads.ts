@@ -7,6 +7,7 @@ import { validateIndianMobileServer } from "@/lib/validation/phone";
 import { validateEmailSyntax, verifyEmailDomainMx } from "@/lib/validation/email";
 import { validateFullName } from "@/lib/validation/name";
 import { verifyTurnstileToken } from "@/lib/validation/turnstile";
+import { sendCapiEvent, extractClientSignals, splitFullName } from "@/lib/meta-capi.server";
 
 const leadSchema = z.object({
   full_name: z.string().trim().min(1).max(100),
@@ -155,7 +156,33 @@ export const Route = createFileRoute("/api/public/leads")({
           console.error("[leads] sheet sync failed", err);
         });
 
-        await Promise.allSettled([ackPromise, sheetPromise]);
+        // Meta Conversions API — server-side Lead event, deduped with the
+        // browser Pixel event via meta_event_id.
+        const signals = extractClientSignals(request);
+        const { firstName, lastName } = splitFullName(nameResult.normalized);
+        const capiPromise = sendCapiEvent({
+          eventName: "Lead",
+          eventId: data.meta_event_id ?? undefined,
+          eventSourceUrl: request.headers.get("referer") ?? undefined,
+          userData: {
+            email: emailSyntax.normalized,
+            phone: phoneResult.e164,
+            firstName,
+            lastName,
+            externalId: lead.id,
+            clientIpAddress: signals.clientIpAddress,
+            clientUserAgent: signals.clientUserAgent,
+            fbp: signals.fbp,
+            fbc: signals.fbc,
+          },
+          customData: {
+            content_name: data.source_page ?? "contact",
+          },
+        }).catch((err) => {
+          console.error("[leads] CAPI dispatch failed", err);
+        });
+
+        await Promise.allSettled([ackPromise, sheetPromise, capiPromise]);
 
         return json({ ok: true, id: lead.id });
       },

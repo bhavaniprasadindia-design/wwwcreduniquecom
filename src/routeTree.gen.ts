@@ -57,6 +57,7 @@ import { Route as Char91DotwellKnownChar93OauthProtectedResourceDevRouteImport }
 import { Route as Char91DotwellKnownChar93OauthProtectedResourceRouteImport } from './routes/[.well-known]/oauth-protected-resource'
 import { Route as Char91DotmcpChar93ListToolsRouteImport } from './routes/[.mcp]/list-tools'
 import { Route as LovableEmailSuppressionRouteImport } from './routes/lovable/email/suppression'
+import { Route as ApiPublicMetaCapiRouteImport } from './routes/api/public/meta-capi'
 import { Route as ApiPublicLeadsRouteImport } from './routes/api/public/leads'
 import { Route as ApiPublicCreditResolutionRouteImport } from './routes/api/public/credit-resolution'
 import { Route as ApiChatLeadStatusRouteImport } from './routes/api/chat/lead-status'
@@ -319,6 +320,11 @@ const LovableEmailSuppressionRoute = LovableEmailSuppressionRouteImport.update({
   path: '/lovable/email/suppression',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicMetaCapiRoute = ApiPublicMetaCapiRouteImport.update({
+  id: '/api/public/meta-capi',
+  path: '/api/public/meta-capi',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicLeadsRoute = ApiPublicLeadsRouteImport.update({
   id: '/api/public/leads',
   path: '/api/public/leads',
@@ -448,6 +454,7 @@ export interface FileRoutesByFullPath {
   '/api/chat/lead-status': typeof ApiChatLeadStatusRoute
   '/api/public/credit-resolution': typeof ApiPublicCreditResolutionRoute
   '/api/public/leads': typeof ApiPublicLeadsRoute
+  '/api/public/meta-capi': typeof ApiPublicMetaCapiRoute
   '/lovable/email/suppression': typeof LovableEmailSuppressionRoute
   '/api/public/hooks/meta-lead-sync': typeof ApiPublicHooksMetaLeadSyncRoute
   '/api/public/hooks/publish-due': typeof ApiPublicHooksPublishDueRoute
@@ -510,6 +517,7 @@ export interface FileRoutesByTo {
   '/api/chat/lead-status': typeof ApiChatLeadStatusRoute
   '/api/public/credit-resolution': typeof ApiPublicCreditResolutionRoute
   '/api/public/leads': typeof ApiPublicLeadsRoute
+  '/api/public/meta-capi': typeof ApiPublicMetaCapiRoute
   '/lovable/email/suppression': typeof LovableEmailSuppressionRoute
   '/api/public/hooks/meta-lead-sync': typeof ApiPublicHooksMetaLeadSyncRoute
   '/api/public/hooks/publish-due': typeof ApiPublicHooksPublishDueRoute
@@ -574,6 +582,7 @@ export interface FileRoutesById {
   '/api/chat/lead-status': typeof ApiChatLeadStatusRoute
   '/api/public/credit-resolution': typeof ApiPublicCreditResolutionRoute
   '/api/public/leads': typeof ApiPublicLeadsRoute
+  '/api/public/meta-capi': typeof ApiPublicMetaCapiRoute
   '/lovable/email/suppression': typeof LovableEmailSuppressionRoute
   '/api/public/hooks/meta-lead-sync': typeof ApiPublicHooksMetaLeadSyncRoute
   '/api/public/hooks/publish-due': typeof ApiPublicHooksPublishDueRoute
@@ -639,6 +648,7 @@ export interface FileRouteTypes {
     | '/api/chat/lead-status'
     | '/api/public/credit-resolution'
     | '/api/public/leads'
+    | '/api/public/meta-capi'
     | '/lovable/email/suppression'
     | '/api/public/hooks/meta-lead-sync'
     | '/api/public/hooks/publish-due'
@@ -701,6 +711,7 @@ export interface FileRouteTypes {
     | '/api/chat/lead-status'
     | '/api/public/credit-resolution'
     | '/api/public/leads'
+    | '/api/public/meta-capi'
     | '/lovable/email/suppression'
     | '/api/public/hooks/meta-lead-sync'
     | '/api/public/hooks/publish-due'
@@ -764,6 +775,7 @@ export interface FileRouteTypes {
     | '/api/chat/lead-status'
     | '/api/public/credit-resolution'
     | '/api/public/leads'
+    | '/api/public/meta-capi'
     | '/lovable/email/suppression'
     | '/api/public/hooks/meta-lead-sync'
     | '/api/public/hooks/publish-due'
@@ -810,6 +822,7 @@ export interface RootRouteChildren {
   Char91DotmcpChar93InvokeToolToolRoute: typeof Char91DotmcpChar93InvokeToolToolRoute
   ApiPublicCreditResolutionRoute: typeof ApiPublicCreditResolutionRoute
   ApiPublicLeadsRoute: typeof ApiPublicLeadsRoute
+  ApiPublicMetaCapiRoute: typeof ApiPublicMetaCapiRoute
   LovableEmailSuppressionRoute: typeof LovableEmailSuppressionRoute
   ApiPublicHooksMetaLeadSyncRoute: typeof ApiPublicHooksMetaLeadSyncRoute
   ApiPublicHooksPublishDueRoute: typeof ApiPublicHooksPublishDueRoute
@@ -1158,6 +1171,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LovableEmailSuppressionRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/meta-capi': {
+      id: '/api/public/meta-capi'
+      path: '/api/public/meta-capi'
+      fullPath: '/api/public/meta-capi'
+      preLoaderRoute: typeof ApiPublicMetaCapiRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/leads': {
       id: '/api/public/leads'
       path: '/api/public/leads'
@@ -1344,6 +1364,7 @@ const rootRouteChildren: RootRouteChildren = {
   Char91DotmcpChar93InvokeToolToolRoute: Char91DotmcpChar93InvokeToolToolRoute,
   ApiPublicCreditResolutionRoute: ApiPublicCreditResolutionRoute,
   ApiPublicLeadsRoute: ApiPublicLeadsRoute,
+  ApiPublicMetaCapiRoute: ApiPublicMetaCapiRoute,
   LovableEmailSuppressionRoute: LovableEmailSuppressionRoute,
   ApiPublicHooksMetaLeadSyncRoute: ApiPublicHooksMetaLeadSyncRoute,
   ApiPublicHooksPublishDueRoute: ApiPublicHooksPublishDueRoute,

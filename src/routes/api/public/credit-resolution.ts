@@ -9,6 +9,7 @@ import { validateIndianMobileServer } from "@/lib/validation/phone";
 import { validateEmailSyntax, verifyEmailDomainMx } from "@/lib/validation/email";
 import { validateFullName } from "@/lib/validation/name";
 import { verifyTurnstileToken } from "@/lib/validation/turnstile";
+import { sendCapiEvent, extractClientSignals, splitFullName } from "@/lib/meta-capi.server";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -302,7 +303,35 @@ export const Route = createFileRoute("/api/public/credit-resolution")({
           console.error("[credit-resolution] sheet sync failed", err);
         });
 
-        await Promise.allSettled([emailPromise, sheetPromise]);
+        // Meta Conversions API — server-side Lead event, deduped with the
+        // browser Pixel event via meta_event_id.
+        const signals = extractClientSignals(request);
+        const { firstName, lastName } = splitFullName(typedRow.full_name);
+        const capiPromise = sendCapiEvent({
+          eventName: "Lead",
+          eventId: data.meta_event_id || undefined,
+          eventSourceUrl: request.headers.get("referer") ?? undefined,
+          userData: {
+            email: typedRow.email_address,
+            phone: typedRow.contact_number,
+            firstName,
+            lastName,
+            externalId: typedRow.id,
+            clientIpAddress: signals.clientIpAddress,
+            clientUserAgent: signals.clientUserAgent,
+            fbp: signals.fbp,
+            fbc: signals.fbc,
+          },
+          customData: {
+            content_name: "credit-resolution",
+            content_category: typedRow.funding_objective ?? undefined,
+            lead_priority: typedRow.lead_priority ?? undefined,
+          },
+        }).catch((err) => {
+          console.error("[credit-resolution] CAPI dispatch failed", err);
+        });
+
+        await Promise.allSettled([emailPromise, sheetPromise, capiPromise]);
 
         return json({ ok: true, case_reference: row.case_reference });
       },

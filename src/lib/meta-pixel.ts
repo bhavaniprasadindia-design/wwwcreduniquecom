@@ -1,5 +1,8 @@
-// Meta (Facebook) Pixel — frontend only.
-// No Conversions API, no access tokens, no server-side integration here.
+// Meta (Facebook) Pixel — client-side helpers. Server-side Conversions API
+// events are mirrored via /api/public/meta-capi (Contact / CompleteRegistration
+// / SubmitApplication) and directly from lead endpoints (Lead). The access
+// token lives ONLY in server env (META_CONVERSIONS_API_TOKEN) and is never
+// referenced by this file.
 // The base pixel is initialised in src/routes/__root.tsx; this module
 // provides typed, SSR-safe helpers for PageView and Lead events.
 
@@ -68,9 +71,63 @@ export function trackLead(
 /**
  * Fire a standard Contact event — used when a visitor taps a call / WhatsApp
  * action (a high-intent, phone-first signal that isn't a form submission).
+ * Also mirrors the event server-side via CAPI for iOS / ad-blocker recovery.
  */
 export function trackContact(params: Record<string, unknown> = {}): void {
   const fbq = getFbq();
-  if (!fbq) return;
-  fbq("track", "Contact", params);
+  const eventId = generateEventId();
+  if (fbq) fbq("track", "Contact", params, { eventID: eventId });
+  sendServerCapi("Contact", eventId, params);
+}
+
+/** Fire CompleteRegistration (client + server-mirrored). */
+export function trackCompleteRegistration(
+  params: Record<string, unknown> = {},
+  eventId: string = generateEventId(),
+): void {
+  const fbq = getFbq();
+  if (fbq) fbq("track", "CompleteRegistration", params, { eventID: eventId });
+  sendServerCapi("CompleteRegistration", eventId, params);
+}
+
+/** Fire SubmitApplication (client + server-mirrored). */
+export function trackSubmitApplication(
+  params: Record<string, unknown> = {},
+  eventId: string = generateEventId(),
+): void {
+  const fbq = getFbq();
+  if (fbq) fbq("track", "SubmitApplication", params, { eventID: eventId });
+  sendServerCapi("SubmitApplication", eventId, params);
+}
+
+/**
+ * Fire-and-forget POST to our own /api/public/meta-capi endpoint, which
+ * forwards the event to Meta's Graph API using the server-only token. The
+ * browser never sees META_CONVERSIONS_API_TOKEN.
+ */
+function sendServerCapi(
+  eventName: "Contact" | "CompleteRegistration" | "SubmitApplication" | "PageView",
+  eventId: string,
+  params: Record<string, unknown>,
+): void {
+  if (typeof window === "undefined") return;
+  const body: Record<string, unknown> = {
+    event_name: eventName,
+    event_id: eventId,
+    event_source_url: window.location.href,
+  };
+  if (typeof params.content_name === "string") body.content_name = params.content_name;
+  if (typeof params.content_category === "string") body.content_category = params.content_category;
+  if (typeof params.value === "number") body.value = params.value;
+  if (typeof params.currency === "string") body.currency = params.currency;
+  try {
+    fetch("/api/public/meta-capi", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      keepalive: true,
+    }).catch(() => {});
+  } catch {
+    /* silent — pixel is best-effort */
+  }
 }
