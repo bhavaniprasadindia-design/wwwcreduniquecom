@@ -21,6 +21,7 @@ import {
   type BrandProfile,
 } from "../brand";
 import { objectiveByValue, type BusinessObjective } from "./objectives";
+import { stripPlaceNames } from "./place-names";
 import type { HeroCopy } from "./render.server";
 
 const COPY_MODEL = "google/gemini-3-flash-preview";
