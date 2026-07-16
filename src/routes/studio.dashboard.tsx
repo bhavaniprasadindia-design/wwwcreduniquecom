@@ -9,6 +9,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { createFileRoute } from "@tanstack/react-router";
 import { StudioPageHeader } from "@/components/studio/StudioPageHeader";
+import { DirectorRejectionSummary } from "@/components/studio/DirectorRejectionSummary";
 
 export const Route = createFileRoute("/studio/dashboard")({
   component: StudioDashboard,
