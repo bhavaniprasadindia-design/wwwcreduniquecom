@@ -1759,6 +1759,121 @@ function CreativeStudioPage() {
   };
 
 
+  // ---- Human review sign-off (per-card + bulk) ------------------------------
+  // Separate from the Director's AI quality gate: even a Director-approved
+  // creative needs an explicit human "approved" here before it counts as
+  // signed-off. Two-state UX (approve / reject), no "request changes".
+  const onReview = async (
+    asset: AssetWithUrl,
+    status: "approved" | "rejected",
+  ) => {
+    // Optimistic — snap the badge immediately so a bulk day of clicking feels instant.
+    setAssets((prev) =>
+      prev.map((a) => (a.id === asset.id ? { ...a, review_status: status } : a)),
+    );
+    try {
+      await reviewFn({ data: { asset_id: asset.id, status } });
+    } catch (e) {
+      toast.error(errorMessage(e));
+      await loadAssets(); // reconcile on failure
+    }
+  };
+
+  const runBulkReview = async (
+    rows: AssetWithUrl[],
+    status: "approved" | "rejected",
+    verb: string,
+  ) => {
+    if (rows.length === 0) {
+      toast.error("Nothing to review — the filtered set is empty.");
+      return;
+    }
+    setBulkBusy(true);
+    const t = toast.loading(`${verb} ${rows.length} creative(s)…`);
+    try {
+      const ids = rows.map((r) => r.id);
+      // Chunk to stay under the server-side 500-id cap.
+      const CHUNK = 400;
+      for (let i = 0; i < ids.length; i += CHUNK) {
+        await reviewBulkFn({
+          data: { asset_ids: ids.slice(i, i + CHUNK), status },
+        });
+      }
+      toast.success(`${verb}d ${rows.length} creative(s)`, { id: t });
+      clearSelection();
+      await loadAssets();
+    } catch (e) {
+      toast.error(errorMessage(e), { id: t });
+    } finally {
+      setBulkBusy(false);
+    }
+  };
+
+  const approveSelected = () => runBulkReview(selectedAssets, "approved", "Approve");
+  const rejectSelected = () => runBulkReview(selectedAssets, "rejected", "Reject");
+  const approveAll = () => runBulkReview(filteredApproved, "approved", "Approve");
+  const rejectAll = () => runBulkReview(filteredApproved, "rejected", "Reject");
+
+  // Regenerate helper: reused by "Regenerate selected" and "Regenerate all".
+  const [regeneratingBulk, setRegeneratingBulk] = useState(false);
+  const runBulkRegenerate = async (rows: AssetWithUrl[]) => {
+    const eligible = rows.filter(
+      (a) => a.source === "ai" && a.creative_type && a.prompt,
+    );
+    if (eligible.length === 0) {
+      toast.error("Nothing to regenerate — no AI-generated creatives in the set.");
+      return;
+    }
+    setRegeneratingBulk(true);
+    setBulkBusy(true);
+    const t = toast.loading(`Regenerating ${eligible.length} creative(s)…`);
+    let ok = 0;
+    let fail = 0;
+    try {
+      const CONCURRENCY = 3;
+      for (let i = 0; i < eligible.length; i += CONCURRENCY) {
+        const batch = eligible.slice(i, i + CONCURRENCY);
+        const results = await Promise.allSettled(
+          batch.map((asset) =>
+            genFn({
+              data: {
+                creative_type: asset.creative_type as never,
+                prompt: asset.prompt!,
+                aspect: (asset.aspect ?? "square") as never,
+                replace_asset_id: asset.id,
+              },
+            }),
+          ),
+        );
+        for (const r of results) {
+          if (r.status === "fulfilled") ok += 1;
+          else fail += 1;
+        }
+      }
+      if (fail === 0) {
+        toast.success(`Regenerated ${ok} creative(s)`, { id: t });
+      } else {
+        toast.error(`Regenerated ${ok}, failed ${fail} of ${eligible.length}`, {
+          id: t,
+        });
+      }
+      clearSelection();
+      await loadAssets();
+    } catch (e) {
+      toast.error(errorMessage(e), { id: t });
+    } finally {
+      setBulkBusy(false);
+      setRegeneratingBulk(false);
+    }
+  };
+
+  const regenerateSelected = () => runBulkRegenerate(selectedAssets);
+  const regenerateAll = () => runBulkRegenerate(filteredApproved);
+
+
+
+
+
 
 
 
