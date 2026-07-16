@@ -124,6 +124,10 @@ function StudioDashboard() {
         ))}
       </div>
 
+      <div className="mt-6">
+        <DirectorRejectionSummary />
+      </div>
+
       <div className="mt-6 rounded-2xl border border-border bg-card p-5 shadow-card">
         <h2 className="text-sm font-semibold text-foreground">Built to run on reasonable credits</h2>
         <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
