@@ -25,7 +25,7 @@ export const STUDIO_NAV: StudioNavItem[] = [
   // ---------------- Primary: the Creative workflow ----------------
   {
     label: "Dashboard",
-    to: "/studio",
+    to: "/studio/dashboard",
     icon: "LayoutDashboard",
     status: "active",
     group: "primary",
