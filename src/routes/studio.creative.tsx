@@ -1344,6 +1344,59 @@ function CreativeStudioPage() {
     await loadAssets();
   };
 
+  // Build synthetic PlatformAccount entries for the "Ad Campaign Sizes" section.
+  // Each preset maps to an existing PLATFORM_OUTPUTS render target — no new
+  // render targets, so the image pipeline is untouched. Carousel presets expand
+  // into AD_CAMPAIGN_CAROUSEL_COUNT distinct entries so each carousel slot gets
+  // its own unique concept + image.
+  const buildAdSizeAccounts = (): PlatformAccount[] => {
+    const out: PlatformAccount[] = [];
+    for (const preset of AD_CAMPAIGN_PRESETS) {
+      if (!adSizesSelected.has(preset.id)) continue;
+      const count = preset.carousel ? AD_CAMPAIGN_CAROUSEL_COUNT : 1;
+      const netLabel = preset.group === "meta" ? "Meta Ad" : "LinkedIn Ad";
+      for (let i = 0; i < count; i++) {
+        const suffix = preset.carousel ? `_${i + 1}` : "";
+        const slotLabel = preset.carousel
+          ? `${preset.label} ${i + 1}/${count}`
+          : `${preset.label} ${preset.width}×${preset.height}`;
+        out.push({
+          key: `ad_${preset.id}${suffix}`,
+          platform: netLabel,
+          accountType: "Business",
+          accountLabel: slotLabel,
+          variant: slotLabel,
+          format: preset.underlyingFormat,
+          defaultValue: "",
+          hashtagKey: preset.underlyingFormat,
+          imagePref: [preset.underlyingFormat],
+        });
+      }
+    }
+    return out;
+  };
+
+  const runAdSizes = async () => {
+    if (!plan) {
+      toast.error("Plan a campaign first — then choose ad sizes to generate.");
+      return;
+    }
+    const accts = buildAdSizeAccounts();
+    if (accts.length === 0) {
+      toast.error("Pick at least one ad size to generate.");
+      return;
+    }
+    if (adSizesSelected.has("meta_carousel")) {
+      const proceed = window.confirm(
+        `Carousel = ${AD_CAMPAIGN_CAROUSEL_COUNT} DISTINCT AI images (not one image repeated). ` +
+          `That's ~${AD_CAMPAIGN_CAROUSEL_COUNT}× a normal Meta placement. Continue?`,
+      );
+      if (!proceed) return;
+    }
+    await runCampaign(accts);
+  };
+
+
   const uploadToBucket = async (file: File) => {
     const ext = fileExt(file.name);
     const isImage = IMAGE_EXT.includes(ext);
