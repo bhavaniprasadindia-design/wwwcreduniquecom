@@ -175,11 +175,11 @@ export function PlatformWizardDialog({ open, onOpenChange, wizard, status, onCom
               <div className="flex items-start gap-2 rounded-lg bg-muted/60 p-3">
                 <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
                 <p className="text-xs text-muted-foreground">
-                  Publishing runs through Publer, which securely holds every platform login. Nothing
-                  to paste here — we’ll confirm the account is connected in your Publer workspace and
-                  switch automatic publishing on.
+                  The publishing engine is being replaced. Automatic publishing is temporarily off —
+                  nothing to paste here right now. Verifying will simply report the current state.
                 </p>
               </div>
+
 
 
               {wizard.fields.map((f) => {

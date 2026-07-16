@@ -12,7 +12,7 @@ import {
  * Compact viewer for the one-click publishing package generated with every
  * creative: title, caption, per-platform hashtags, SEO keywords, alt text, CTA,
  * suggested publish time, plus YouTube/Pinterest copy. Each block is copyable so
- * the operator can paste straight into Publer / the platform.
+ * the operator can paste straight into each platform.
  */
 export function PublishingPackagePanel({ pkg }: { pkg: PublishingPackage }) {
   const [open, setOpen] = useState(false);
