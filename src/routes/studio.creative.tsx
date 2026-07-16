@@ -3112,6 +3112,9 @@ function CreativeStudioPage() {
                     )}
                   </div>
                   <div className="flex flex-1 flex-col gap-2 p-3">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <ReviewBadge status={asset.review_status ?? "pending"} />
+                    </div>
                     <p className="line-clamp-2 text-xs text-muted-foreground">
                       {asset.prompt ?? asset.title ?? "Untitled"}
                     </p>
@@ -3121,6 +3124,28 @@ function CreativeStudioPage() {
                       report={asset.director_report}
                     />
                     <div className="mt-auto flex flex-wrap gap-1.5 pt-1">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="h-8 gap-1 border-emerald-300 px-2 text-xs text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800"
+                        disabled={busy}
+                        onClick={() => void onReview(asset, "approved")}
+                        title="Mark as human-approved"
+                      >
+                        <ThumbsUp className="h-3.5 w-3.5" />
+                        Approve
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="h-8 gap-1 border-amber-300 px-2 text-xs text-amber-700 hover:bg-amber-50 hover:text-amber-800"
+                        disabled={busy}
+                        onClick={() => void onReview(asset, "rejected")}
+                        title="Mark as rejected"
+                      >
+                        <ThumbsDown className="h-3.5 w-3.5" />
+                        Reject
+                      </Button>
                       <Button
                         variant="outline"
                         size="sm"
