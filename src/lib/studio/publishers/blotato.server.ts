@@ -73,13 +73,22 @@ export async function publishToBlotato(
   }
 
   // ─────────────────────────────────────────────────────────────────────────
-  // TODO(blotato): Implement the real publish call once the owner shares
-  // Blotato's live API docs. Expected shape (to be confirmed against docs):
+  // TODO: verify exact request/response shape against live Blotato API docs
+  // once credentials are available (https://help.blotato.com/api).
+  //
+  // Planned structure (do NOT ship as-is — confirm against docs first):
   //   POST https://api.blotato.com/v1/posts
   //   Authorization: Bearer <BLOTATO_API_KEY>
-  //   body: { accountIds, mediaUrl, caption, scheduledAt? }
-  // Do NOT invent the request/response schema — verify against Blotato's docs
-  // before writing this block. On success return { blotatoPostId, scheduled,
+  //   body: {
+  //     accountIds: string[],           // one or more connected account ids
+  //     mediaUrls: [asset.url],         // pass signed Supabase URL directly;
+  //                                     // Blotato pulls the media, so we skip
+  //                                     // the separate presigned-upload flow
+  //                                     // that would be needed for local files
+  //     caption: asset.caption,
+  //     scheduledTime: scheduledAt ?? undefined, // ISO 8601 when scheduling
+  //   }
+  // On success return { blotatoPostId, scheduled: Boolean(scheduledAt),
   // scheduledAt, raw }. On failure throw with a descriptive message so the
   // caller can persist it into `studio_assets.publish_error`.
   // ─────────────────────────────────────────────────────────────────────────
