@@ -292,18 +292,15 @@ export async function generatePublishingPackage(
     .join("\n");
 
   const site = websiteDisplay(ctx.website);
-  // Per-platform caption instructions (tone + link behaviour + rotating mention).
-  const captionRules = CAPTION_PLATFORMS.map((p, i) => {
-    const target = mentionTargetFor(i);
-    const handle = mentionHandle(ctx.social, target.key);
+  // Per-platform caption instructions (tone + link behaviour). No automatic
+  // cross-platform "follow us on X" promo lines — cross-promotion is a
+  // deliberate manual choice, never inserted by default.
+  const captionRules = CAPTION_PLATFORMS.map((p) => {
     const linkRule =
       p.link === "url"
         ? `Include the clickable website URL ${site} with a natural CTA (e.g. "Visit ${site} to check your eligibility"). ${site} auto-hyperlinks here.`
         : `Do NOT paste any URL (Instagram caption links are not clickable). Use "Link in bio" as the CTA instead.`;
-    const mentionRule = `Add exactly ONE short, light line inviting the reader to follow CredUnique on ${target.label}${
-      handle ? ` (${handle})` : ""
-    } — gentle cross-discovery, not a list.`;
-    return `- "${p.key}" (${p.label}): ${styleFor(p.key)} ${linkRule} ${mentionRule}`;
+    return `- "${p.key}" (${p.label}): ${styleFor(p.key)} ${linkRule}`;
   }).join("\n");
   const captionKeysJson = CAPTION_PLATFORM_KEYS.map((k) => `"${k}"`).join(", ");
 
@@ -314,13 +311,16 @@ export async function generatePublishingPackage(
     '{"title": string, "captions": { "<platform>": string }, "hashtags": { "<platform>": string[] }, "seo_keywords": string[], "alt_text": string, "cta": string, "suggested_publish_time": string, "youtube_thumbnail_title": string, "pinterest_title": string, "pinterest_description": string}',
     `CAPTIONS — write a GENUINELY DISTINCT, platform-native caption for EACH of these keys: ${captionKeysJson}. They must NOT be the same text reworded slightly; vary tone, length and style per platform per the rules below:`,
     captionRules,
-    "Every caption must be specific to the creative's concept and topic (below), value-first with a soft CTA, and compliant. No emojis in excess; tasteful only.",
+    "SPECIFICITY IS MANDATORY: each caption must read as if it were written FOR THIS EXACT creative — reference the concrete concept, headline, support line and topic below. Describe what a viewer is actually seeing/feeling in this specific creative, or the concrete moment/decision it speaks to. Do NOT write a generic template with the product name swapped in.",
+    "AVOID: hollow openers ('In today's fast-paced world…', 'Are you struggling with…', 'Unlock your…'), stock phrasing, feature lists, adjective piles, and any sentence that would apply equally to a different loan/product creative.",
+    "PREFER: one specific insight, question, observation or micro-story tied to this creative's angle; concrete nouns over abstractions; plain language over buzzwords. Value-first, then a soft CTA at the end.",
+    "DO NOT insert any 'follow us on <other platform>' / 'catch our updates on <other platform>' / cross-platform promo lines. Never mention or link to another social platform inside a caption.",
     "HASHTAG RULES — generate a dedicated set PER platform, respecting these counts:",
     rulesText,
     `Always include ${BRAND_HASHTAG} in every non-empty hashtag set.`,
     `CAMPAIGN OBJECTIVE: ${objective.label}. ${objective.copyAngle}`,
     `Choose ONLY relevant hashtags from or closely aligned to this approved pool: ${pool.join(" ")}.`,
-    "Mix broad industry + niche service hashtags. NO spam, NO random trending tags, NO duplicates, NO misleading tags.",
+    "Hashtag selection must match THIS creative's concept and topic — no generic filler, no repeating the same 3–4 tags across every platform, no tags unrelated to the specific angle. Mix broad industry + niche service tags. NO spam, NO random trending tags, NO duplicates, NO misleading tags.",
     NO_LOCATION_RULE,
     "Field rules:",
     "- title: MAX ~80 chars, benefit-led, no ending period.",
