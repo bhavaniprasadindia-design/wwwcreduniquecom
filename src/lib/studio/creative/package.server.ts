@@ -467,8 +467,9 @@ function fallbackPersonalCaptions(ctx: PackageContext): Record<string, string> {
  * separate cheap text call, no image), written as if from {@link FOUNDER_NAME}.
  * Each is a short personal story/observation tied to the concept, tailored to
  * the platform's norms — Facebook/LinkedIn/Instagram/X do NOT read identically.
- * Website-link behaviour and a light, rotating cross-platform mention are built
- * in. On any AI failure we fall back to safe brand-derived captions.
+ * Website-link behaviour is built in per platform. Captions do NOT auto-insert
+ * cross-platform "follow me on X" mentions. On any AI failure we fall back to
+ * safe brand-derived captions.
  */
 export async function generatePersonalCaption(
   profile: BrandProfile,
@@ -480,17 +481,12 @@ export async function generatePersonalCaption(
 
   const topic = ctx.loanTopic || ctx.creativeTypeLabel || "business finance";
   const site = websiteDisplay(ctx.website);
-  const captionRules = CAPTION_PLATFORMS.map((p, i) => {
-    const target = mentionTargetFor(i);
-    const handle = mentionHandle(ctx.social, target.key);
+  const captionRules = CAPTION_PLATFORMS.map((p) => {
     const linkRule =
       p.link === "url"
         ? `You may include ${site} once with a soft invitation (e.g. "check your eligibility at ${site}").`
         : `Do NOT paste any URL — say "link in my bio" instead.`;
-    const mentionRule = `Add ONE light line inviting people to follow along on ${target.label}${
-      handle ? ` (${handle})` : ""
-    }.`;
-    return `- "${p.key}" (${p.label}): ${styleFor(p.key)} First-person founder voice. ${linkRule} ${mentionRule}`;
+    return `- "${p.key}" (${p.label}): ${styleFor(p.key)} First-person founder voice. ${linkRule}`;
   }).join("\n");
   const captionKeysJson = CAPTION_PLATFORM_KEYS.map((k) => `"${k}"`).join(", ");
 
@@ -501,11 +497,14 @@ export async function generatePersonalCaption(
     "STRUCTURE: open with the personal story/observation. Mention CredUnique NATURALLY only near the END, as a soft, low-key invitation — never open with a pitch.",
     `Write a GENUINELY DISTINCT caption for EACH of these platform keys: ${captionKeysJson}. They must differ per platform (tone/length/style), not one paragraph copy-pasted everywhere:`,
     captionRules,
+    "SPECIFICITY: the story/observation must be tied to THIS creative's concept, headline and topic — a concrete moment, conversation or realisation, not a generic advisory platitude. Avoid stock openers and buzzwords.",
+    "DO NOT insert any 'follow us on <other platform>' / 'follow along on <other platform>' / cross-platform promo lines. Never mention or link to another social platform inside a caption.",
     "LENGTH: roughly 3–5 short sentences / small paragraphs each (X shorter). No headings, no bullet points.",
     "COMPLIANCE: never imply guaranteed loans, guaranteed approval or guaranteed outcomes. Position as guidance, clarity and support.",
     NO_LOCATION_RULE,
     'Return STRICT JSON only: {"captions": { "<platform>": string }}. Each caption is plain text (line breaks allowed inside the string).',
   ].join("\n");
+
 
   const user = [
     `TOPIC / CONCEPT: ${topic}`,
