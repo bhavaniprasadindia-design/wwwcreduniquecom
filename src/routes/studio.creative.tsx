@@ -529,10 +529,28 @@ function CreativeStudioPage() {
   const [campaignProgress, setCampaignProgress] = useState<{ done: number; total: number } | null>(null);
   const [campaignStage, setCampaignStage] = useState<string | null>(null);
   const [advancedOpen, setAdvancedOpen] = useState(false);
-  // Account-centric batch: which of the 13 accounts to generate for (all on by default).
+  // Account-centric batch. Default-checked = the 8 accounts the owner ships to
+  // by default. Every other account in PLATFORM_ACCOUNTS starts UNCHECKED and
+  // must be turned on deliberately.
   const [selectedAccounts, setSelectedAccounts] = useState<Set<string>>(
-    () => new Set(PLATFORM_ACCOUNTS.map((a) => a.key)),
+    () =>
+      new Set([
+        "facebook_personal",
+        "facebook_business",
+        "instagram_personal",
+        "instagram_business",
+        "linkedin_personal",
+        "linkedin_business",
+        "x_personal",
+        "whatsapp_status",
+      ]),
   );
+  // "Ad Campaign Sizes" — Meta + LinkedIn paid placements. Independent of the
+  // main accounts section: this section starts collapsed with every checkbox
+  // off, and its own Generate button runs even when zero accounts are checked
+  // above (and vice versa).
+  const [adSizesOpen, setAdSizesOpen] = useState(false);
+  const [adSizesSelected, setAdSizesSelected] = useState<Set<string>>(() => new Set());
 
   const [posts, setPosts] = useState<PostOption[]>([]);
   const [activePostId, setActivePostId] = useState<string>(search.post_id ?? "");
