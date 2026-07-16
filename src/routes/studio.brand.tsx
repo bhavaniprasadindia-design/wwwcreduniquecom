@@ -16,6 +16,7 @@ import {
   HANDLE_NOT_SET,
 } from "@/lib/studio/creative/handles";
 import { StudioPageHeader } from "@/components/studio/StudioPageHeader";
+import { LessonsLearnedCard } from "@/components/studio/LessonsLearnedCard";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
