@@ -259,6 +259,10 @@ export const runTrendResearch = createServerFn({ method: "POST" })
           ? "Be thorough: 6-8 items per list where useful."
           : "Aim for 4-6 items per list.";
 
+    // Operator "lessons learned" rules — applied to every generation prompt.
+    const { getActiveLessons, lessonsPromptBlock } = await import("./memory.server");
+    const lessonsBlock = lessonsPromptBlock(await getActiveLessons());
+
     const system = [
       "You are CredUnique's India-first marketing strategist and financial-services research assistant.",
       "CredUnique is an advisory platform: Strategic Loan Guidance, Business Banking Solutions & Financial Advisory, focused on Telangana (Hyderabad, Warangal, Karimnagar, Khammam) and pan-India.",
@@ -266,7 +270,10 @@ export const runTrendResearch = createServerFn({ method: "POST" })
       "Stay grounded in the provided Business Assets, Knowledge Base, brand voice and compliance rules.",
       "Map every CTA/destination to a real URL from the destinations list. Never promise guaranteed approval.",
       "Return ONLY valid minified JSON, no markdown, no commentary.",
-    ].join(" ");
+      lessonsBlock,
+    ]
+      .filter(Boolean)
+      .join(" ");
 
     const userPrompt = `RESEARCH REQUEST
 ${selections}

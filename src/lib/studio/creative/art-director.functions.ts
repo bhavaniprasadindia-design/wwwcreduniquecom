@@ -250,8 +250,10 @@ export const directCampaignBriefs = createServerFn({ method: "POST" })
 
       // Content memory: a plain DB read (no AI/image credit) of concepts and
       // headlines used in the last ~30 days, so this campaign diverges from them.
-      const { getRecentMemory, memoryPromptBlock } = await import("../memory.server");
+      const { getRecentMemory, memoryPromptBlock, getActiveLessons, lessonsPromptBlock } =
+        await import("../memory.server");
       const memoryBlock = memoryPromptBlock(await getRecentMemory(30));
+      const lessonsBlock = lessonsPromptBlock(await getActiveLessons());
 
       const conceptLines = seeds
         .map((s, i) => {
@@ -307,6 +309,7 @@ export const directCampaignBriefs = createServerFn({ method: "POST" })
         memoryBlock
           ? `${memoryBlock}\nApply this to the shot briefs: steer subjects, compositions and palettes away from the recently-used concepts and headlines above.`
           : "",
+        lessonsBlock,
         `Respond as JSON: {"briefs":[{"concept":"<id>","subject":"","setting":"","composition":"","camera":"","lighting":"","palette":"","region_context":"","attire":"","setting_cues":"","restrictions":""}]}`,
       ]
         .filter(Boolean)

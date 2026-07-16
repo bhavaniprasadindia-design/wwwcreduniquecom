@@ -204,8 +204,10 @@ export async function generateHeroCopy(
 
   // Content memory: plain DB read (no AI call) of recently-used headlines so
   // this copy avoids repeating them.
-  const { getRecentMemory, memoryPromptBlock } = await import("../memory.server");
+  const { getRecentMemory, memoryPromptBlock, getActiveLessons, lessonsPromptBlock } =
+    await import("../memory.server");
   const memoryBlock = memoryPromptBlock(await getRecentMemory(30));
+  const lessonsBlock = lessonsPromptBlock(await getActiveLessons());
 
   const system = [
     "You are a senior financial-brand copywriter for CredUnique, a premium India-first financial advisory brand (Strategic Loan Guidance, Business Banking Solutions & Financial Advisory). CredUnique is NOT a lender.",
@@ -217,6 +219,7 @@ export async function generateHeroCopy(
     `- eyebrow prefers something aligned with "${objective.eyebrow}".`,
     ...copyRules(ctaLib),
     memoryBlock,
+    lessonsBlock,
   ]
     .filter(Boolean)
     .join("\n");
@@ -285,8 +288,10 @@ export async function generateHeroCopyBatch(
 
   // Content memory: plain DB read (no AI call) of recently-used headlines so the
   // whole batch avoids repeating them, not just each other.
-  const { getRecentMemory, memoryPromptBlock } = await import("../memory.server");
+  const { getRecentMemory, memoryPromptBlock, getActiveLessons, lessonsPromptBlock } =
+    await import("../memory.server");
   const memoryBlock = memoryPromptBlock(await getRecentMemory(30));
+  const lessonsBlock = lessonsPromptBlock(await getActiveLessons());
 
   const system = [
     "You are a senior financial-brand copywriter for CredUnique, a premium India-first financial advisory brand (Strategic Loan Guidance, Business Banking Solutions & Financial Advisory). CredUnique is NOT a lender.",
@@ -299,6 +304,7 @@ export async function generateHeroCopyBatch(
     `- eyebrow prefers something aligned with "${objective.eyebrow}".`,
     ...copyRules(ctaLib),
     memoryBlock,
+    lessonsBlock,
   ]
     .filter(Boolean)
     .join("\n");

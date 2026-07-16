@@ -123,3 +123,41 @@ export function memoryPromptBlock(mem: ContentMemory): string {
   );
   return lines.join("\n");
 }
+
+/**
+ * Read the active operator-defined "lessons learned" / feedback rules from
+ * `studio_lessons_learned`. Fails soft on any DB error (returns []). Reads via
+ * the service-role admin client so the same helper works from every generation
+ * path (some of which have no per-request auth context).
+ */
+export async function getActiveLessons(): Promise<string[]> {
+  try {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data } = await supabaseAdmin
+      .from("studio_lessons_learned")
+      .select("rule_text, active, created_at")
+      .eq("active", true)
+      .order("created_at", { ascending: false })
+      .limit(50);
+    return uniqStrings((data ?? []).map((r) => r.rule_text), 50);
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Compact "operator rules to always follow" block for injection into every
+ * generation prompt. Returns "" when there are no active rules, so callers can
+ * append it unconditionally. This is the owner's live feedback / lessons-
+ * learned surface — mirrors the memory-prompt pattern above.
+ */
+export function lessonsPromptBlock(rules: string[]): string {
+  if (!rules.length) return "";
+  const lines: string[] = [
+    "OPERATOR RULES (feedback / lessons learned — the owner has explicitly asked that ALL future content follow these; treat them as non-negotiable, higher priority than any generic suggestion above):",
+  ];
+  for (const r of rules.slice(0, 50)) {
+    lines.push(`- ${r}`);
+  }
+  return lines.join("\n");
+}

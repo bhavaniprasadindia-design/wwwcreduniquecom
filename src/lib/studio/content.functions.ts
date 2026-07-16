@@ -149,8 +149,10 @@ export const generateContent = createServerFn({ method: "POST" })
 
     // Content memory: a plain DB read (no AI call) of what we've made recently,
     // so this generation deliberately avoids repeating recent topics/headlines.
-    const { getRecentMemory, memoryPromptBlock } = await import("./memory.server");
+    const { getRecentMemory, memoryPromptBlock, getActiveLessons, lessonsPromptBlock } =
+      await import("./memory.server");
     const memoryBlock = memoryPromptBlock(await getRecentMemory(30));
+    const lessonsBlock = lessonsPromptBlock(await getActiveLessons());
 
     const system = [
       "You are CredUnique's India-first marketing copywriter.",
@@ -191,6 +193,7 @@ ${compliance}
 ${faqs ? `\nFAQs:\n${faqs}` : ""}
 ${topPosts ? `\nTop past posts (style reference):\n${topPosts}` : ""}
 ${memoryBlock ? `\n${memoryBlock}` : ""}
+${lessonsBlock ? `\n${lessonsBlock}` : ""}
 
 Channel keys to use exactly: ${data.channels.join(", ")}
 Language keys to use exactly: ${data.languages.join(", ")}
