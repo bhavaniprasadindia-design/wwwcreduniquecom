@@ -152,18 +152,11 @@ function websiteDisplay(website?: string): string {
   return w.replace(/^www\./i, "") || "credunique.com";
 }
 
-/** Resolve a clean cross-platform handle from social_links for a caption key. */
-function mentionHandle(
-  social: Record<string, string> | undefined,
-  captionKey: string,
-): string {
-  const prefix = accountPrefixForCaptionKey(captionKey);
-  const raw = (social?.[`${prefix}_business`] || social?.[prefix] || "").trim();
-  if (!raw) return "";
-  const clean = raw.replace(/^https?:\/\//i, "").replace(/^@/, "");
-  const segs = clean.split("/").filter(Boolean);
-  return segs.length ? segs[segs.length - 1] : clean;
-}
+// Cross-platform "follow us on <other platform>" mentions were removed from
+// caption generation by design. The helper that resolved handles from
+// social_links (mentionHandle) and its accountPrefixForCaptionKey import were
+// deleted along with the prompt lines that used them.
+
 
 /** Platform-native tone guidance for the caption prompt. */
 const CAPTION_STYLE: Record<string, string> = {
