@@ -325,16 +325,41 @@ Return JSON with EXACTLY this shape (fill every field; arrays of short strings u
 }`;
 
     const { aiChatJson, logStudioFailure } = await import("./ai-gateway.server");
-    const parsed = await aiChatJson({
-      apiKey,
-      model: "google/gemini-3-flash-preview",
-      system,
-      user: userPrompt,
-      module: "research",
-      operation: "runTrendResearch",
-    });
 
-    const report = normalizeReport(parsed);
+    // Primary structured-research call. When the caller has narrowed the brief
+    // heavily (e.g. a specific city + niche loan combination) some models
+    // occasionally return an empty / truncated JSON object; that used to
+    // present to the user as "The AI returned an empty report" with no clue
+    // that a filter was the trigger. Retry once on empty before giving up.
+    async function callPrimary(): Promise<unknown> {
+      return aiChatJson({
+        apiKey,
+        model: "google/gemini-3-flash-preview",
+        system,
+        user: userPrompt,
+        module: "research",
+        operation: "runTrendResearch",
+      });
+    }
+
+    let parsed = await callPrimary();
+    let report = normalizeReport(parsed);
+    const isThin = (r: StructuredResearchReport) =>
+      r.content_ideas.length === 0 &&
+      r.market_insights.length === 0 &&
+      r.seo_keywords.length === 0;
+    if (isThin(report)) {
+      logStudioFailure("research", "runTrendResearch:empty-retry", new Error("empty parse"), {
+        cities: data.cities.length,
+        loans: data.loans.length,
+      });
+      try {
+        parsed = await callPrimary();
+        report = normalizeReport(parsed);
+      } catch (retryErr) {
+        logStudioFailure("research", "runTrendResearch:retry-failed", retryErr);
+      }
+    }
 
     // Ground the four time-sensitive current-affairs fields in LIVE web search
     // instead of the model's training memory. This runs one extra grounded call
