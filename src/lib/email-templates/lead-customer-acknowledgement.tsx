@@ -57,8 +57,8 @@ const LeadCustomerAcknowledgement = ({ fullName, productLabel }: Props) => {
                         <img
                           src={LOGO_URL}
                           alt="CredUnique"
-                          width="144"
-                          height="36"
+                          width="172"
+                          height="44"
                           style={logoImg}
                         />
                       </td>
@@ -307,9 +307,9 @@ const wordmark: React.CSSProperties = {
 
 const logoImg: React.CSSProperties = {
   display: 'block',
-  height: '36px',
+  height: '44px',
   width: 'auto',
-  maxWidth: '200px',
+  maxWidth: '220px',
   border: 0,
   outline: 'none',
   textDecoration: 'none',
