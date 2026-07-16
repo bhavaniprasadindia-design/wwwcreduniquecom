@@ -409,6 +409,37 @@ function buildSummaryMd(
   return lines.join("\n");
 }
 
+/**
+ * Human-review badge — visually distinct from the Director's AI score badge.
+ * Director = automated quality gate; ReviewBadge = explicit human sign-off.
+ * Uses colored pill styling (emerald / amber / slate) so at a glance the two
+ * concepts never get confused with the Director's outline-style score chip.
+ */
+function ReviewBadge({ status }: { status: "pending" | "approved" | "rejected" }) {
+  if (status === "approved") {
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-800">
+        <ThumbsUp className="h-3 w-3" />
+        Approved
+      </span>
+    );
+  }
+  if (status === "rejected") {
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-800">
+        <ThumbsDown className="h-3 w-3" />
+        Rejected
+      </span>
+    );
+  }
+  return (
+    <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-700">
+      Pending review
+    </span>
+  );
+}
+
+
 function CreativeStudioPage() {
 
 
