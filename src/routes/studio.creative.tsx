@@ -1160,9 +1160,12 @@ function CreativeStudioPage() {
       .join(". ")
       .slice(0, 800);
 
-  const runCampaign = async () => {
+  const runCampaign = async (accountsOverride?: PlatformAccount[]) => {
     if (!plan) return;
-    const checkedAccounts = PLATFORM_ACCOUNTS.filter((a) => selectedAccounts.has(a.key));
+    const checkedAccounts =
+      accountsOverride && accountsOverride.length > 0
+        ? accountsOverride
+        : PLATFORM_ACCOUNTS.filter((a) => selectedAccounts.has(a.key));
     if (checkedAccounts.length === 0) {
       toast.error("Pick at least one account to generate for.");
       return;
