@@ -2772,6 +2772,43 @@ function CreativeStudioPage() {
                 Download selected ({selectedAssets.length})
               </Button>
               <Button
+                variant="outline"
+                size="sm"
+                className="h-8 gap-1.5 border-emerald-300 text-xs text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800"
+                disabled={bulkBusy || zipping}
+                onClick={() => void approveSelected()}
+                title="Mark the selected creatives as human-approved"
+              >
+                <ThumbsUp className="h-3.5 w-3.5" />
+                Approve selected ({selectedAssets.length})
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-8 gap-1.5 border-amber-300 text-xs text-amber-700 hover:bg-amber-50 hover:text-amber-800"
+                disabled={bulkBusy || zipping}
+                onClick={() => void rejectSelected()}
+                title="Mark the selected creatives as rejected"
+              >
+                <ThumbsDown className="h-3.5 w-3.5" />
+                Reject selected ({selectedAssets.length})
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-8 gap-1.5 text-xs"
+                disabled={bulkBusy || zipping || regeneratingBulk}
+                onClick={() => void regenerateSelected()}
+                title="Regenerate the selected AI creatives"
+              >
+                {regeneratingBulk ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <RefreshCw className="h-3.5 w-3.5" />
+                )}
+                Regenerate selected ({selectedAssets.length})
+              </Button>
+              <Button
                 variant="ghost"
                 size="sm"
                 className="h-8 gap-1.5 text-xs text-destructive hover:text-destructive"
@@ -2779,7 +2816,7 @@ function CreativeStudioPage() {
                 onClick={() => void deleteSelected()}
                 title="Delete the selected creatives"
               >
-                {bulkBusy ? (
+                {bulkBusy && !regeneratingBulk ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
                 ) : (
                   <Trash2 className="h-3.5 w-3.5" />
@@ -2789,28 +2826,88 @@ function CreativeStudioPage() {
             </>
           )}
           {filteredApproved.length > 0 && (
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-8 gap-1.5 text-xs"
-              disabled={zipping}
-              onClick={() =>
-                void downloadZip(
-                  filteredApproved,
-                  onlyThisPackage && activePostId
-                    ? `credunique_${postTitle(activePostId) ?? "package"}_creatives`
-                    : "credunique_creatives",
-                )
-              }
-              title="Download all shown creatives as a zip"
-            >
-              {zipping ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <FolderDown className="h-3.5 w-3.5" />
-              )}
-              Download all ({filteredApproved.length})
-            </Button>
+            <>
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-8 gap-1.5 text-xs"
+                disabled={zipping}
+                onClick={() =>
+                  void downloadZip(
+                    filteredApproved,
+                    onlyThisPackage && activePostId
+                      ? `credunique_${postTitle(activePostId) ?? "package"}_creatives`
+                      : "credunique_creatives",
+                  )
+                }
+                title="Download all shown creatives as a zip"
+              >
+                {zipping ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <FolderDown className="h-3.5 w-3.5" />
+                )}
+                Download all ({filteredApproved.length})
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-8 gap-1.5 border-emerald-300 text-xs text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800"
+                disabled={bulkBusy || zipping}
+                onClick={() => {
+                  if (
+                    confirm(
+                      `Approve all ${filteredApproved.length} creative(s) currently shown?`,
+                    )
+                  )
+                    void approveAll();
+                }}
+                title="Mark every creative in the filtered set as human-approved"
+              >
+                <ThumbsUp className="h-3.5 w-3.5" />
+                Approve all ({filteredApproved.length})
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-8 gap-1.5 border-amber-300 text-xs text-amber-700 hover:bg-amber-50 hover:text-amber-800"
+                disabled={bulkBusy || zipping}
+                onClick={() => {
+                  if (
+                    confirm(
+                      `Reject all ${filteredApproved.length} creative(s) currently shown?`,
+                    )
+                  )
+                    void rejectAll();
+                }}
+                title="Mark every creative in the filtered set as rejected"
+              >
+                <ThumbsDown className="h-3.5 w-3.5" />
+                Reject all ({filteredApproved.length})
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-8 gap-1.5 text-xs"
+                disabled={bulkBusy || zipping || regeneratingBulk}
+                onClick={() => {
+                  if (
+                    confirm(
+                      `Regenerate every AI creative in the ${filteredApproved.length} shown? This will call the image generator for each one.`,
+                    )
+                  )
+                    void regenerateAll();
+                }}
+                title="Regenerate every AI creative in the filtered set"
+              >
+                {regeneratingBulk ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <RefreshCw className="h-3.5 w-3.5" />
+                )}
+                Regenerate all
+              </Button>
+            </>
           )}
           <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => void loadAssets()}>
             <RefreshCw className="h-3.5 w-3.5" />
