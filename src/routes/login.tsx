@@ -44,7 +44,7 @@ function LoginPage() {
       void navigate({ href: target });
       return;
     }
-    if (isAdmin) void navigate({ to: "/studio" });
+    if (isAdmin) void navigate({ to: "/studio/creative" });
   }, [loading, user, isAdmin, target, navigate]);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -64,7 +64,7 @@ function LoginPage() {
       void navigate({ href: target });
       return;
     }
-    void navigate({ to: "/studio" });
+    void navigate({ to: "/studio/creative" });
   };
 
 
