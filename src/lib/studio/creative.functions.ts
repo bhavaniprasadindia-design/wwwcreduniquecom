@@ -102,6 +102,7 @@ export interface CreativeAsset {
   director_status: string;
   director_report: DirectorReport | null;
   director_reviewed_at: string | null;
+  review_status: "pending" | "approved" | "rejected";
   metadata: CreativeVariantMeta | null;
 }
 
