@@ -449,17 +449,12 @@ function fallbackPersonalCaptions(ctx: PackageContext): Record<string, string> {
   const site = websiteDisplay(ctx.website);
   const story = `Over the years, I've sat across the table from so many business owners who felt stuck — not because their business wasn't good, but because the funding side felt confusing and overwhelming. What I've learned is that the right guidance at the right time changes everything, especially around ${topic}. That's exactly why we built CredUnique — to guide, not to pressure.`;
   const out: Record<string, string> = {};
-  CAPTION_PLATFORMS.forEach((p, i) => {
+  CAPTION_PLATFORMS.forEach((p) => {
     const linkLine =
       p.link === "url"
         ? `If it helps, you can check your eligibility at ${site}.`
         : `If it helps, the link is in my bio.`;
-    const target = mentionTargetFor(i);
-    const handle = mentionHandle(ctx.social, target.key);
-    const mentionLine = handle
-      ? `I also share more on ${target.label} (${handle}) if you'd like to follow along.`
-      : `I also share more on ${target.label} if you'd like to follow along.`;
-    out[p.key] = [story, linkLine, mentionLine]
+    out[p.key] = [story, linkLine]
       .map((s) => s.trim())
       .filter(Boolean)
       .join("\n\n");
