@@ -9,6 +9,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { createFileRoute } from "@tanstack/react-router";
 import { StudioPageHeader } from "@/components/studio/StudioPageHeader";
+import { DirectorRejectionSummary } from "@/components/studio/DirectorRejectionSummary";
 
 export const Route = createFileRoute("/studio/dashboard")({
   component: StudioDashboard,
@@ -121,6 +122,10 @@ function StudioDashboard() {
             <p className="text-xs text-muted-foreground">{c.hint}</p>
           </Link>
         ))}
+      </div>
+
+      <div className="mt-6">
+        <DirectorRejectionSummary />
       </div>
 
       <div className="mt-6 rounded-2xl border border-border bg-card p-5 shadow-card">

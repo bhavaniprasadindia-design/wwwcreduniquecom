@@ -16,6 +16,7 @@ import {
   HANDLE_NOT_SET,
 } from "@/lib/studio/creative/handles";
 import { StudioPageHeader } from "@/components/studio/StudioPageHeader";
+import { LessonsLearnedCard } from "@/components/studio/LessonsLearnedCard";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -452,6 +453,10 @@ function BrandAssetsPage() {
           <Textarea rows={2} value={layoutStyle} onChange={(e) => setLayoutStyle(e.target.value)} />
         </div>
       </Card>
+
+      {/* Operator-editable "lessons learned" rules — injected into every
+          Content, Trend Research, Art Director and Creative-copy prompt. */}
+      <LessonsLearnedCard />
 
       <div className="sticky bottom-4 flex items-center justify-between gap-3 rounded-lg border bg-background/95 p-3 shadow-lg backdrop-blur">
         <Badge variant="outline" className="text-[11px]">Brand Lock active</Badge>

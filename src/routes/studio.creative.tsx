@@ -3071,39 +3071,45 @@ function CreativeStudioPage() {
 
 
 
-      {/* Upload */}
-      <Card className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
-        <div className="flex items-center gap-2">
-          <Upload className="h-4 w-4 text-primary" />
-          <div>
-            <h2 className="text-sm font-semibold">Upload assets</h2>
-            <p className="text-xs text-muted-foreground">
-              Canva & external exports — Images: JPG, PNG, WebP · Videos: MP4, MOV (max 50 MB each).
-            </p>
+      {/* Upload — HIDDEN. Kept in the tree (behind a feature flag) so the
+          uploadInputRef, uploadToBucket, ACCEPT, replace-file input and the
+          rest of the upload pipeline further down still compile and work;
+          the operator asked to hide the Canva / external-export entry point
+          from the day-to-day surface without removing the underlying code. */}
+      {false && (
+        <Card className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+          <div className="flex items-center gap-2">
+            <Upload className="h-4 w-4 text-primary" />
+            <div>
+              <h2 className="text-sm font-semibold">Upload assets</h2>
+              <p className="text-xs text-muted-foreground">
+                Canva & external exports — Images: JPG, PNG, WebP · Videos: MP4, MOV (max 50 MB each).
+              </p>
+            </div>
           </div>
-        </div>
-        <input
-          ref={uploadInputRef}
-          type="file"
-          accept={ACCEPT}
-          multiple
-          className="hidden"
-          onChange={(e) => void onUploadFiles(e.target.files)}
-        />
-        <Button
-          variant="outline"
-          className="shrink-0"
-          disabled={uploading}
-          onClick={() => uploadInputRef.current?.click()}
-        >
-          {uploading ? (
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-          ) : (
-            <Upload className="mr-2 h-4 w-4" />
-          )}
-          {uploading ? "Uploading…" : "Choose files"}
-        </Button>
-      </Card>
+          <input
+            ref={uploadInputRef}
+            type="file"
+            accept={ACCEPT}
+            multiple
+            className="hidden"
+            onChange={(e) => void onUploadFiles(e.target.files)}
+          />
+          <Button
+            variant="outline"
+            className="shrink-0"
+            disabled={uploading}
+            onClick={() => uploadInputRef.current?.click()}
+          >
+            {uploading ? (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            ) : (
+              <Upload className="mr-2 h-4 w-4" />
+            )}
+            {uploading ? "Uploading…" : "Choose files"}
+          </Button>
+        </Card>
+      )}
 
       {/* hidden replace input */}
       <input
@@ -3619,8 +3625,8 @@ function CreativeStudioPage() {
           <ImageIcon className="h-8 w-8 text-muted-foreground" />
           <p className="text-sm font-medium">No approved creatives yet</p>
           <p className="max-w-sm text-sm text-muted-foreground">
-            Generate an on-brand creative or upload your Canva exports above. AI creatives appear
-            here once the Director approves them.
+            Generate an on-brand creative — AI creatives appear here once the Director
+            approves them.
           </p>
         </Card>
       ) : (

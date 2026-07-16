@@ -259,6 +259,10 @@ export const runTrendResearch = createServerFn({ method: "POST" })
           ? "Be thorough: 6-8 items per list where useful."
           : "Aim for 4-6 items per list.";
 
+    // Operator "lessons learned" rules — applied to every generation prompt.
+    const { getActiveLessons, lessonsPromptBlock } = await import("./memory.server");
+    const lessonsBlock = lessonsPromptBlock(await getActiveLessons());
+
     const system = [
       "You are CredUnique's India-first marketing strategist and financial-services research assistant.",
       "CredUnique is an advisory platform: Strategic Loan Guidance, Business Banking Solutions & Financial Advisory, focused on Telangana (Hyderabad, Warangal, Karimnagar, Khammam) and pan-India.",
@@ -266,7 +270,10 @@ export const runTrendResearch = createServerFn({ method: "POST" })
       "Stay grounded in the provided Business Assets, Knowledge Base, brand voice and compliance rules.",
       "Map every CTA/destination to a real URL from the destinations list. Never promise guaranteed approval.",
       "Return ONLY valid minified JSON, no markdown, no commentary.",
-    ].join(" ");
+      lessonsBlock,
+    ]
+      .filter(Boolean)
+      .join(" ");
 
     const userPrompt = `RESEARCH REQUEST
 ${selections}
@@ -318,16 +325,41 @@ Return JSON with EXACTLY this shape (fill every field; arrays of short strings u
 }`;
 
     const { aiChatJson, logStudioFailure } = await import("./ai-gateway.server");
-    const parsed = await aiChatJson({
-      apiKey,
-      model: "google/gemini-3-flash-preview",
-      system,
-      user: userPrompt,
-      module: "research",
-      operation: "runTrendResearch",
-    });
+    const primaryKey: string = apiKey;
 
-    const report = normalizeReport(parsed);
+    // Primary structured-research call. When the caller has narrowed the brief
+    // heavily (e.g. a specific city + niche loan combination) some models
+    // occasionally return an empty / truncated JSON object; that used to
+    // present to the user as "The AI returned an empty report" with no clue
+    // that a filter was the trigger. Retry once on empty before giving up.
+    const callPrimary = (): Promise<unknown> =>
+      aiChatJson({
+        apiKey: primaryKey,
+        model: "google/gemini-3-flash-preview",
+        system,
+        user: userPrompt,
+        module: "research",
+        operation: "runTrendResearch",
+      });
+
+    let parsed = await callPrimary();
+    let report = normalizeReport(parsed);
+    const isThin = (r: StructuredResearchReport) =>
+      r.content_ideas.length === 0 &&
+      r.market_insights.length === 0 &&
+      r.seo_keywords.length === 0;
+    if (isThin(report)) {
+      logStudioFailure("research", "runTrendResearch:empty-retry", new Error("empty parse"), {
+        cities: data.cities.length,
+        loans: data.loans.length,
+      });
+      try {
+        parsed = await callPrimary();
+        report = normalizeReport(parsed);
+      } catch (retryErr) {
+        logStudioFailure("research", "runTrendResearch:retry-failed", retryErr);
+      }
+    }
 
     // Ground the four time-sensitive current-affairs fields in LIVE web search
     // instead of the model's training memory. This runs one extra grounded call

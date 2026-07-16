@@ -660,6 +660,33 @@ export type Database = {
         }
         Relationships: []
       }
+      studio_lessons_learned: {
+        Row: {
+          active: boolean
+          created_at: string
+          created_by: string | null
+          id: string
+          rule_text: string
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          rule_text: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          rule_text?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       studio_platform_connections: {
         Row: {
           auto_publish: boolean
