@@ -4,8 +4,6 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { sendLeadEmails } from "@/lib/leads/email.server";
 
-const GATEWAY_URL = "https://connector-gateway.lovable.dev/google_sheets/v4";
-
 interface SheetConfig {
   sheetId: string;
   source: "meta_msme" | "meta_personal_loan";
@@ -68,21 +66,127 @@ function stripPhonePrefix(raw: string): string {
   return trimmed.replace(/^p:/i, "").trim();
 }
 
-async function readSheet(sheetId: string): Promise<string[][]> {
-  const apiKey = process.env.LOVABLE_API_KEY;
-  const connectionApiKey = process.env.GOOGLE_SHEETS_API_KEY;
-  if (!apiKey || !connectionApiKey) {
-    throw new Error("Google Sheets connector not configured");
+// ---------------------------------------------------------------------------
+// Direct Google Sheets access via service-account JWT Bearer (RFC 7523).
+// We authenticate directly against Google (own 300/min per-project quota)
+// instead of routing through Lovable's shared connector-gateway (1500/min
+// bucket shared with every other tenant).
+// ---------------------------------------------------------------------------
+
+const SHEETS_SCOPE = "https://www.googleapis.com/auth/spreadsheets.readonly";
+const TOKEN_URL = "https://oauth2.googleapis.com/token";
+
+let cachedToken: { token: string; expiresAt: number } | null = null;
+
+function b64urlEncode(input: ArrayBuffer | Uint8Array | string): string {
+  let bytes: Uint8Array;
+  if (typeof input === "string") {
+    bytes = new TextEncoder().encode(input);
+  } else if (input instanceof Uint8Array) {
+    bytes = input;
+  } else {
+    bytes = new Uint8Array(input);
   }
-  const url = `${GATEWAY_URL}/spreadsheets/${sheetId}/values/A:P`;
-  const res = await fetch(url, {
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "X-Connection-Api-Key": connectionApiKey,
-    },
+  let bin = "";
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin).replace(/=+$/g, "").replace(/\+/g, "-").replace(/\//g, "_");
+}
+
+function pemToPkcs8(pem: string): ArrayBuffer {
+  const normalized = pem.replace(/\\n/g, "\n").trim();
+  const body = normalized
+    .replace(/-----BEGIN [^-]+-----/g, "")
+    .replace(/-----END [^-]+-----/g, "")
+    .replace(/\s+/g, "");
+  if (!body) throw new Error("empty PEM body");
+  const bin = atob(body);
+  const buf = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+  return buf.buffer;
+}
+
+async function getAccessToken(): Promise<string> {
+  const now = Math.floor(Date.now() / 1000);
+  if (cachedToken && cachedToken.expiresAt - 60 > now) {
+    return cachedToken.token;
+  }
+
+  const email = process.env.GOOGLE_SHEETS_SA_EMAIL;
+  const pk = process.env.GOOGLE_SHEETS_SA_PRIVATE_KEY;
+  if (!email || !pk) {
+    throw new Error(
+      "Google service account not configured (missing GOOGLE_SHEETS_SA_EMAIL or GOOGLE_SHEETS_SA_PRIVATE_KEY)",
+    );
+  }
+
+  const header = { alg: "RS256", typ: "JWT" };
+  const payload = {
+    iss: email,
+    scope: SHEETS_SCOPE,
+    aud: TOKEN_URL,
+    iat: now,
+    exp: now + 3600,
+  };
+  const signingInput = `${b64urlEncode(JSON.stringify(header))}.${b64urlEncode(JSON.stringify(payload))}`;
+
+  let key: CryptoKey;
+  try {
+    key = await crypto.subtle.importKey(
+      "pkcs8",
+      pemToPkcs8(pk),
+      { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
+      false,
+      ["sign"],
+    );
+  } catch (err) {
+    throw new Error(
+      `GOOGLE_SHEETS_SA_PRIVATE_KEY appears malformed (PKCS8 import failed): ${(err as Error).message}`,
+    );
+  }
+
+  const sig = await crypto.subtle.sign(
+    "RSASSA-PKCS1-v1_5",
+    key,
+    new TextEncoder().encode(signingInput),
+  );
+  const jwt = `${signingInput}.${b64urlEncode(sig)}`;
+
+  const res = await fetch(TOKEN_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
+      assertion: jwt,
+    }),
   });
   if (!res.ok) {
     const text = await res.text().catch(() => "");
+    throw new Error(`Google token exchange failed (${res.status}): ${text}`);
+  }
+  const body = (await res.json()) as { access_token?: string; expires_in?: number };
+  if (!body.access_token) {
+    throw new Error("Google token response missing access_token");
+  }
+  cachedToken = {
+    token: body.access_token,
+    expiresAt: now + (body.expires_in ?? 3600),
+  };
+  return cachedToken.token;
+}
+
+async function readSheet(sheetId: string): Promise<string[][]> {
+  const token = await getAccessToken();
+  const url = `https://sheets.googleapis.com/v4/spreadsheets/${sheetId}/values/A:P`;
+  const res = await fetch(url, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!res.ok) {
+    const text = await res.text().catch(() => "");
+    if (res.status === 403) {
+      console.error(
+        `[meta-sync] 403 PERMISSION_DENIED reading sheet ${sheetId} — verify the service account (${process.env.GOOGLE_SHEETS_SA_EMAIL ?? "?"}) has Viewer access to this spreadsheet. Response: ${text}`,
+      );
+    }
     throw new Error(`Sheets read failed (${res.status}): ${text}`);
   }
   const body = (await res.json().catch(() => ({}))) as { values?: string[][] };
