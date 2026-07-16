@@ -3625,8 +3625,8 @@ function CreativeStudioPage() {
           <ImageIcon className="h-8 w-8 text-muted-foreground" />
           <p className="text-sm font-medium">No approved creatives yet</p>
           <p className="max-w-sm text-sm text-muted-foreground">
-            Generate an on-brand creative or upload your Canva exports above. AI creatives appear
-            here once the Director approves them.
+            Generate an on-brand creative — AI creatives appear here once the Director
+            approves them.
           </p>
         </Card>
       ) : (
