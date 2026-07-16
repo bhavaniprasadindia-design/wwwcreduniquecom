@@ -8,11 +8,12 @@
  *
  * Captions are generated PER PLATFORM (same pattern as hashtags) in ONE cheap
  * text call — a Facebook caption reads differently from a LinkedIn or Instagram
- * caption (tone, length, platform-native style), and each already builds in the
- * correct website-link behaviour and a light, rotating cross-platform "follow
- * us" mention. This caps IMAGE generations (one AI IMAGE per creative), not
- * copywriting. On any AI failure we fall back to a safe, brand-derived package
- * so generation never hard-fails.
+ * caption (tone, length, platform-native style), and each builds in the correct
+ * website-link behaviour for that platform. Captions do NOT auto-insert
+ * cross-platform "follow us on X/Instagram/…" lines — cross-promotion is a
+ * deliberate strategic choice, not an automatic addition. This caps IMAGE
+ * generations (one AI IMAGE per creative), not copywriting. On any AI failure
+ * we fall back to a safe, brand-derived package so generation never hard-fails.
  */
 
 import { aiChatJson, logStudioFailure } from "../ai-gateway.server";
