@@ -50,63 +50,31 @@ export const listPlatformConnections = createServerFn({ method: "GET" })
   .handler(async ({ context }): Promise<ConnectionStatus[]> => {
     await assertAdmin(context.supabase, context.userId);
     const { getAllRows } = await import("@/lib/studio/connections/store.server");
-    const { PROVIDER_MAP } = await import("@/lib/studio/connections/platforms");
-    const { isPublerConfigured, listAccounts } = await import(
-      "@/lib/studio/publishers/publer.server"
-    );
 
     const rows = await getAllRows();
     const byPlatform = new Map(rows.map((r) => [r.platform, r]));
 
-    // Publishing goes through Publer — a platform is "connected" when its
-    // account exists in the Publer workspace, regardless of any stored row.
-    const publerReady = isPublerConfigured();
-    let accountsByProvider = new Map<string, { name?: string }>();
-    if (publerReady) {
-      try {
-        const accounts = await listAccounts(true);
-        accountsByProvider = new Map(accounts.map((a) => [a.provider, a]));
-      } catch {
-        /* discovery failure is surfaced per-platform below */
-      }
-    }
-
+    // No publishing engine is connected right now — every platform reports
+    // as "disconnected" until the replacement engine is wired up.
     return WIZARD_ORDER.map((platform) => {
       const cfg = PLATFORM_WIZARDS[platform];
       const row = byPlatform.get(platform);
-      const provider = PROVIDER_MAP[platform];
-      const account = accountsByProvider.get(provider);
-      const connected = publerReady && !!account;
-
-      // Default auto-publish ON once connected, unless the owner paused it.
-      const autoPublish = row ? row.auto_publish : connected;
-
-      let status: string;
-      let lastError: string | null = row?.last_error ?? null;
-      if (connected) {
-        status = "connected";
-        lastError = null;
-      } else if (!publerReady) {
-        status = "disconnected";
-      } else {
-        status = "error";
-        lastError = `No ${provider} account connected in Publer yet.`;
-      }
-
       return {
         platform,
         label: cfg.label,
-        status,
-        connected,
-        autoPublish,
-        identity: account?.name ?? row?.identity ?? null,
+        status: "disconnected",
+        connected: false,
+        autoPublish: false,
+        identity: row?.identity ?? null,
         fieldsPresent: row?.field_names ?? [],
         lastTestedAt: row?.last_tested_at ?? null,
         tokenExpiresAt: null,
-        lastError,
+        lastError:
+          "No publishing engine is connected yet. Automatic publishing will return once a replacement is wired up.",
       } satisfies ConnectionStatus;
     });
   });
+
 
 /** Verify the platform is connected in Publer and (on success) enable auto-publish. */
 export const saveAndTestConnection = createServerFn({ method: "POST" })
