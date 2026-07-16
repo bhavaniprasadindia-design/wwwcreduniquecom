@@ -19,6 +19,7 @@ import {
   setAutoPublish,
   disconnectPlatform,
 } from "@/lib/studio/connections.functions";
+import { getBlotatoStatus } from "@/lib/studio/publishers/blotato.functions";
 import {
   PLATFORM_WIZARDS,
   WIZARD_ORDER,
@@ -98,6 +99,38 @@ function EngineCard() {
         replacement engine is wired up. Until then you can still generate, review and download
         creatives — publish manually from the Publishing screen.
       </p>
+    </Card>
+  );
+}
+
+function BlotatoCard({ configured }: { configured: boolean }) {
+  return (
+    <Card className="p-5 shadow-card">
+      <div className="mb-3 flex items-center gap-2">
+        <Zap className="h-4 w-4 text-primary" />
+        <h2 className="text-sm font-semibold text-foreground">Blotato</h2>
+        {configured ? (
+          <Badge className="ml-auto gap-1 text-[10px]">
+            <CheckCircle2 className="h-3 w-3" /> Connected
+          </Badge>
+        ) : (
+          <Badge variant="destructive" className="ml-auto gap-1 text-[10px]">
+            <AlertTriangle className="h-3 w-3" /> Not connected
+          </Badge>
+        )}
+      </div>
+      <p className="mb-3 text-xs text-muted-foreground">
+        Blotato is the unified social publishing API that will handle publish &amp; schedule for
+        every approved creative. Once the subscription is active, paste the API key into Project
+        Settings → Secrets as <code className="rounded bg-muted px-1 py-0.5 text-[11px]">BLOTATO_API_KEY</code>.
+        The Publish and Schedule buttons across Creative Studio will activate automatically on the
+        next page load — no code changes required.
+      </p>
+      {!configured && (
+        <div className="rounded-md border border-dashed border-border bg-muted/40 px-3 py-2 text-[11px] text-muted-foreground">
+          Waiting on <code className="rounded bg-background px-1">BLOTATO_API_KEY</code> in Project Settings → Secrets.
+        </div>
+      )}
     </Card>
   );
 }
