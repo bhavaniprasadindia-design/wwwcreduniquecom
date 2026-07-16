@@ -3362,6 +3362,7 @@ function CreativeStudioPage() {
                     <Badge variant={asset.source === "ai" ? "secondary" : "outline"} className="text-[10px]">
                       {asset.source === "ai" ? "AI" : "Upload"}
                     </Badge>
+                    <ReviewBadge status={asset.review_status ?? "pending"} />
                     {asset.size_bytes ? (
                       <span className="text-[10px] text-muted-foreground">
                         {prettyBytes(asset.size_bytes)}
