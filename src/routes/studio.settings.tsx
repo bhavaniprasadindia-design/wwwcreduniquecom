@@ -144,10 +144,12 @@ function SettingsPage() {
   const [wizardFor, setWizardFor] = useState<WizardPlatform | null>(null);
   const [disconnectFor, setDisconnectFor] = useState<WizardPlatform | null>(null);
   const [pending, setPending] = useState<string | null>(null);
+  const [blotatoConfigured, setBlotatoConfigured] = useState(false);
 
   const listFn = useServerFn(listPlatformConnections);
   const autoFn = useServerFn(setAutoPublish);
   const disconnectFn = useServerFn(disconnectPlatform);
+  const blotatoStatusFn = useServerFn(getBlotatoStatus);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -164,7 +166,13 @@ function SettingsPage() {
       .limit(50);
     setLogs((data as unknown as LogRow[]) ?? []);
     setLoading(false);
-  }, [listFn]);
+    try {
+      const r = await blotatoStatusFn();
+      setBlotatoConfigured(!!r.configured);
+    } catch {
+      setBlotatoConfigured(false);
+    }
+  }, [listFn, blotatoStatusFn]);
 
   useEffect(() => {
     void load();
@@ -218,6 +226,7 @@ function SettingsPage() {
       ) : (
         <div className="space-y-10">
           <EngineCard />
+          <BlotatoCard configured={blotatoConfigured} />
 
 
           <section>
