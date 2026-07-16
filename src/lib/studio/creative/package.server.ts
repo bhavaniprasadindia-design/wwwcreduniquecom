@@ -184,16 +184,10 @@ function styleFor(key: string): string {
   );
 }
 
-/** The rotating cross-platform mention target for platform index i. */
-function mentionTargetFor(i: number): CaptionPlatform {
-  const list = CAPTION_PLATFORMS;
-  return list[(i + 1) % list.length];
-}
-
 /** Build a safe, brand-derived per-platform caption used as a fallback. */
 function fallbackCaptionFor(
   p: CaptionPlatform,
-  i: number,
+  _i: number,
   ctx: PackageContext,
   base: string,
   cta: string,
@@ -203,12 +197,7 @@ function fallbackCaptionFor(
     p.link === "url"
       ? `Visit ${site} to check your eligibility.`
       : `Link in bio to check your eligibility.`;
-  const target = mentionTargetFor(i);
-  const handle = mentionHandle(ctx.social, target.key);
-  const mentionLine = handle
-    ? `Follow us on ${target.label} (${handle}) for more.`
-    : `Follow CredUnique on ${target.label} for more.`;
-  return [base, cta, linkLine, mentionLine]
+  return [base, cta, linkLine]
     .map((s) => (s ?? "").trim())
     .filter(Boolean)
     .join("\n\n");
