@@ -2571,7 +2571,125 @@ function CreativeStudioPage() {
         </Card>
       )}
 
-
+      {/* Ad Campaign Sizes — Meta + LinkedIn paid placements. Independent of the
+          Accounts section above: collapsed by default, every checkbox off,
+          own Generate button that runs even when zero accounts are checked. */}
+      {plan && (
+        <Card className="p-0">
+          <button
+            type="button"
+            onClick={() => setAdSizesOpen((v) => !v)}
+            className="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-medium text-foreground transition-colors hover:bg-muted/30"
+          >
+            <ChevronDown className={`h-4 w-4 transition-transform ${adSizesOpen ? "rotate-180" : ""}`} />
+            <span>Ad Campaign Sizes</span>
+            <span className="text-xs font-normal text-muted-foreground">
+              Meta + LinkedIn paid placements — {adSizesSelected.size} selected
+            </span>
+          </button>
+          {adSizesOpen && (
+            <div className="space-y-4 border-t border-border p-4 sm:p-5">
+              <p className="text-xs text-muted-foreground">
+                Independent of the Accounts section above. Nothing here generates
+                unless you tick it. Each preset renders at the native ad size for
+                the placement it names.
+              </p>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {(["meta", "linkedin"] as const).map((group) => {
+                  const presets = AD_CAMPAIGN_PRESETS.filter((p) => p.group === group);
+                  const title = group === "meta" ? "Meta (Facebook + Instagram)" : "LinkedIn";
+                  const subtitle =
+                    group === "meta"
+                      ? "Identical ad specs — one render serves both networks."
+                      : "LinkedIn's own native sizes.";
+                  return (
+                    <div key={group} className="space-y-2 rounded-lg border border-border bg-muted/20 p-3">
+                      <div>
+                        <div className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                          {title}
+                        </div>
+                        <div className="text-[11px] text-muted-foreground">{subtitle}</div>
+                      </div>
+                      <div className="space-y-1">
+                        {presets.map((p) => {
+                          const active = adSizesSelected.has(p.id);
+                          return (
+                            <label
+                              key={p.id}
+                              className={`flex cursor-pointer items-start justify-between gap-2 rounded-md px-2 py-1.5 text-xs transition-colors ${
+                                active ? "text-foreground" : "text-muted-foreground"
+                              } ${campaignRunning ? "opacity-50" : "hover:bg-background"}`}
+                            >
+                              <span className="flex items-start gap-2">
+                                <input
+                                  type="checkbox"
+                                  checked={active}
+                                  disabled={campaignRunning}
+                                  onChange={() =>
+                                    setAdSizesSelected((prev) => {
+                                      const next = new Set(prev);
+                                      if (next.has(p.id)) next.delete(p.id);
+                                      else next.add(p.id);
+                                      return next;
+                                    })
+                                  }
+                                  className="mt-0.5 h-3.5 w-3.5 accent-[hsl(var(--primary))]"
+                                />
+                                <span className="flex flex-col">
+                                  <span>
+                                    {p.label}
+                                    {p.carousel && (
+                                      <span className="ml-1 rounded bg-destructive/10 px-1 py-0.5 text-[10px] font-medium text-destructive">
+                                        2–10 distinct images · higher cost
+                                      </span>
+                                    )}
+                                  </span>
+                                  {p.note && (
+                                    <span className="text-[10px] text-muted-foreground">{p.note}</span>
+                                  )}
+                                </span>
+                              </span>
+                              <span className="shrink-0 opacity-70">
+                                {p.width}×{p.height}
+                              </span>
+                            </label>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+              {adSizesSelected.has("meta_carousel") && (
+                <div className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-xs text-muted-foreground">
+                  <span className="font-medium text-destructive">Carousel selected:</span>{" "}
+                  generates {AD_CAMPAIGN_CAROUSEL_COUNT} DISTINCT AI images (not one repeated).
+                  Cost is roughly {AD_CAMPAIGN_CAROUSEL_COUNT}× a single Meta placement.
+                </div>
+              )}
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
+                <p className="text-xs text-muted-foreground">
+                  {adSizesSelected.size === 0
+                    ? "Tick at least one preset to enable generation."
+                    : `${adSizesSelected.size} ad-size preset${adSizesSelected.size === 1 ? "" : "s"} selected.`}
+                </p>
+                <Button
+                  onClick={() => void runAdSizes()}
+                  disabled={campaignRunning || logoReady === false || adSizesSelected.size === 0}
+                  className="shrink-0"
+                >
+                  {campaignRunning ? (
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  ) : (
+                    <Sparkles className="mr-2 h-4 w-4" />
+                  )}
+                  {campaignRunning ? "Generating…" : "Generate Ad Sizes"}
+                </Button>
+              </div>
+            </div>
+          )}
+        </Card>
+      )}
 
       {/* Package selector */}
       <Card className="space-y-3 p-4 sm:p-5">
