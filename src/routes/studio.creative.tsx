@@ -417,6 +417,8 @@ function CreativeStudioPage() {
   const recordFn = useServerFn(recordUploadedAsset);
   const linkFn = useServerFn(setAssetPost);
   const deleteFn = useServerFn(deleteCreativeAsset);
+  const reviewFn = useServerFn(setAssetReviewStatus);
+  const reviewBulkFn = useServerFn(setAssetReviewStatusBulk);
   const connFn = useServerFn(listPlatformConnections);
   const planFn = useServerFn(planCampaign);
   const briefFn = useServerFn(directCampaignBriefs);
