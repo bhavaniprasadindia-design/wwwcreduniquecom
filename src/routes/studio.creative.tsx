@@ -3754,6 +3754,36 @@ function CreativeStudioPage() {
           { to: "/studio/review", label: "Review & Approve", hint: "Get human sign-off before publishing" },
         ]}
       />
+
+      {/* Blotato schedule picker — one dialog reused for per-card + bulk. */}
+      <Dialog open={!!scheduleFor} onOpenChange={(v) => !v && setScheduleFor(null)}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Schedule via Blotato</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3">
+            <p className="text-xs text-muted-foreground">
+              {scheduleFor?.length ?? 0} approved creative(s) will be queued to Blotato for this date/time.
+            </p>
+            <Label className="text-xs">Post at</Label>
+            <input
+              type="datetime-local"
+              value={scheduleAt}
+              onChange={(e) => setScheduleAt(e.target.value)}
+              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+            />
+            <div className="flex justify-end gap-2 pt-2">
+              <Button variant="ghost" size="sm" onClick={() => setScheduleFor(null)}>
+                Cancel
+              </Button>
+              <Button size="sm" onClick={() => void confirmSchedule()} disabled={publishBusy}>
+                <CalendarClock className="mr-1 h-3.5 w-3.5" />
+                Schedule
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
