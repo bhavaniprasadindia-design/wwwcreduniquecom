@@ -33,7 +33,6 @@ import {
 import {
   CAPTION_PLATFORMS,
   CAPTION_PLATFORM_KEYS,
-  accountPrefixForCaptionKey,
   type CaptionPlatform,
 } from "./handles";
 import { objectiveByValue, type BusinessObjective } from "./objectives";
