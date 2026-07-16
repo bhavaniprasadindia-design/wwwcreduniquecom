@@ -454,6 +454,10 @@ function BrandAssetsPage() {
         </div>
       </Card>
 
+      {/* Operator-editable "lessons learned" rules — injected into every
+          Content, Trend Research, Art Director and Creative-copy prompt. */}
+      <LessonsLearnedCard />
+
       <div className="sticky bottom-4 flex items-center justify-between gap-3 rounded-lg border bg-background/95 p-3 shadow-lg backdrop-blur">
         <Badge variant="outline" className="text-[11px]">Brand Lock active</Badge>
         <Button onClick={() => void onSave()} disabled={saving}>
