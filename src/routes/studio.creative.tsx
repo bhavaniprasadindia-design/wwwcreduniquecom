@@ -19,6 +19,8 @@ import {
   Maximize2,
   CalendarDays,
   PackageOpen,
+  ThumbsUp,
+  ThumbsDown,
 } from "lucide-react";
 import JSZip from "jszip";
 import { toast } from "sonner";
@@ -28,6 +30,8 @@ import {
   recordUploadedAsset,
   setAssetPost,
   deleteCreativeAsset,
+  setAssetReviewStatus,
+  setAssetReviewStatusBulk,
   CREATIVE_TYPES,
   CREATIVE_ASPECTS,
   type CreativeAsset,
@@ -405,6 +409,37 @@ function buildSummaryMd(
   return lines.join("\n");
 }
 
+/**
+ * Human-review badge — visually distinct from the Director's AI score badge.
+ * Director = automated quality gate; ReviewBadge = explicit human sign-off.
+ * Uses colored pill styling (emerald / amber / slate) so at a glance the two
+ * concepts never get confused with the Director's outline-style score chip.
+ */
+function ReviewBadge({ status }: { status: "pending" | "approved" | "rejected" }) {
+  if (status === "approved") {
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-800">
+        <ThumbsUp className="h-3 w-3" />
+        Approved
+      </span>
+    );
+  }
+  if (status === "rejected") {
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-800">
+        <ThumbsDown className="h-3 w-3" />
+        Rejected
+      </span>
+    );
+  }
+  return (
+    <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-700">
+      Pending review
+    </span>
+  );
+}
+
+
 function CreativeStudioPage() {
 
 
@@ -415,6 +450,8 @@ function CreativeStudioPage() {
   const recordFn = useServerFn(recordUploadedAsset);
   const linkFn = useServerFn(setAssetPost);
   const deleteFn = useServerFn(deleteCreativeAsset);
+  const reviewFn = useServerFn(setAssetReviewStatus);
+  const reviewBulkFn = useServerFn(setAssetReviewStatusBulk);
   const connFn = useServerFn(listPlatformConnections);
   const planFn = useServerFn(planCampaign);
   const briefFn = useServerFn(directCampaignBriefs);
@@ -1753,6 +1790,121 @@ function CreativeStudioPage() {
   };
 
 
+  // ---- Human review sign-off (per-card + bulk) ------------------------------
+  // Separate from the Director's AI quality gate: even a Director-approved
+  // creative needs an explicit human "approved" here before it counts as
+  // signed-off. Two-state UX (approve / reject), no "request changes".
+  const onReview = async (
+    asset: AssetWithUrl,
+    status: "approved" | "rejected",
+  ) => {
+    // Optimistic — snap the badge immediately so a bulk day of clicking feels instant.
+    setAssets((prev) =>
+      prev.map((a) => (a.id === asset.id ? { ...a, review_status: status } : a)),
+    );
+    try {
+      await reviewFn({ data: { asset_id: asset.id, status } });
+    } catch (e) {
+      toast.error(errorMessage(e));
+      await loadAssets(); // reconcile on failure
+    }
+  };
+
+  const runBulkReview = async (
+    rows: AssetWithUrl[],
+    status: "approved" | "rejected",
+    verb: string,
+  ) => {
+    if (rows.length === 0) {
+      toast.error("Nothing to review — the filtered set is empty.");
+      return;
+    }
+    setBulkBusy(true);
+    const t = toast.loading(`${verb} ${rows.length} creative(s)…`);
+    try {
+      const ids = rows.map((r) => r.id);
+      // Chunk to stay under the server-side 500-id cap.
+      const CHUNK = 400;
+      for (let i = 0; i < ids.length; i += CHUNK) {
+        await reviewBulkFn({
+          data: { asset_ids: ids.slice(i, i + CHUNK), status },
+        });
+      }
+      toast.success(`${verb}d ${rows.length} creative(s)`, { id: t });
+      clearSelection();
+      await loadAssets();
+    } catch (e) {
+      toast.error(errorMessage(e), { id: t });
+    } finally {
+      setBulkBusy(false);
+    }
+  };
+
+  const approveSelected = () => runBulkReview(selectedAssets, "approved", "Approve");
+  const rejectSelected = () => runBulkReview(selectedAssets, "rejected", "Reject");
+  const approveAll = () => runBulkReview(filteredApproved, "approved", "Approve");
+  const rejectAll = () => runBulkReview(filteredApproved, "rejected", "Reject");
+
+  // Regenerate helper: reused by "Regenerate selected" and "Regenerate all".
+  const [regeneratingBulk, setRegeneratingBulk] = useState(false);
+  const runBulkRegenerate = async (rows: AssetWithUrl[]) => {
+    const eligible = rows.filter(
+      (a) => a.source === "ai" && a.creative_type && a.prompt,
+    );
+    if (eligible.length === 0) {
+      toast.error("Nothing to regenerate — no AI-generated creatives in the set.");
+      return;
+    }
+    setRegeneratingBulk(true);
+    setBulkBusy(true);
+    const t = toast.loading(`Regenerating ${eligible.length} creative(s)…`);
+    let ok = 0;
+    let fail = 0;
+    try {
+      const CONCURRENCY = 3;
+      for (let i = 0; i < eligible.length; i += CONCURRENCY) {
+        const batch = eligible.slice(i, i + CONCURRENCY);
+        const results = await Promise.allSettled(
+          batch.map((asset) =>
+            genFn({
+              data: {
+                creative_type: asset.creative_type as never,
+                prompt: asset.prompt!,
+                aspect: (asset.aspect ?? "square") as never,
+                replace_asset_id: asset.id,
+              },
+            }),
+          ),
+        );
+        for (const r of results) {
+          if (r.status === "fulfilled") ok += 1;
+          else fail += 1;
+        }
+      }
+      if (fail === 0) {
+        toast.success(`Regenerated ${ok} creative(s)`, { id: t });
+      } else {
+        toast.error(`Regenerated ${ok}, failed ${fail} of ${eligible.length}`, {
+          id: t,
+        });
+      }
+      clearSelection();
+      await loadAssets();
+    } catch (e) {
+      toast.error(errorMessage(e), { id: t });
+    } finally {
+      setBulkBusy(false);
+      setRegeneratingBulk(false);
+    }
+  };
+
+  const regenerateSelected = () => runBulkRegenerate(selectedAssets);
+  const regenerateAll = () => runBulkRegenerate(filteredApproved);
+
+
+
+
+
 
 
 
@@ -2651,6 +2803,43 @@ function CreativeStudioPage() {
                 Download selected ({selectedAssets.length})
               </Button>
               <Button
+                variant="outline"
+                size="sm"
+                className="h-8 gap-1.5 border-emerald-300 text-xs text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800"
+                disabled={bulkBusy || zipping}
+                onClick={() => void approveSelected()}
+                title="Mark the selected creatives as human-approved"
+              >
+                <ThumbsUp className="h-3.5 w-3.5" />
+                Approve selected ({selectedAssets.length})
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-8 gap-1.5 border-amber-300 text-xs text-amber-700 hover:bg-amber-50 hover:text-amber-800"
+                disabled={bulkBusy || zipping}
+                onClick={() => void rejectSelected()}
+                title="Mark the selected creatives as rejected"
+              >
+                <ThumbsDown className="h-3.5 w-3.5" />
+                Reject selected ({selectedAssets.length})
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-8 gap-1.5 text-xs"
+                disabled={bulkBusy || zipping || regeneratingBulk}
+                onClick={() => void regenerateSelected()}
+                title="Regenerate the selected AI creatives"
+              >
+                {regeneratingBulk ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <RefreshCw className="h-3.5 w-3.5" />
+                )}
+                Regenerate selected ({selectedAssets.length})
+              </Button>
+              <Button
                 variant="ghost"
                 size="sm"
                 className="h-8 gap-1.5 text-xs text-destructive hover:text-destructive"
@@ -2658,7 +2847,7 @@ function CreativeStudioPage() {
                 onClick={() => void deleteSelected()}
                 title="Delete the selected creatives"
               >
-                {bulkBusy ? (
+                {bulkBusy && !regeneratingBulk ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
                 ) : (
                   <Trash2 className="h-3.5 w-3.5" />
@@ -2668,28 +2857,88 @@ function CreativeStudioPage() {
             </>
           )}
           {filteredApproved.length > 0 && (
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-8 gap-1.5 text-xs"
-              disabled={zipping}
-              onClick={() =>
-                void downloadZip(
-                  filteredApproved,
-                  onlyThisPackage && activePostId
-                    ? `credunique_${postTitle(activePostId) ?? "package"}_creatives`
-                    : "credunique_creatives",
-                )
-              }
-              title="Download all shown creatives as a zip"
-            >
-              {zipping ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <FolderDown className="h-3.5 w-3.5" />
-              )}
-              Download all ({filteredApproved.length})
-            </Button>
+            <>
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-8 gap-1.5 text-xs"
+                disabled={zipping}
+                onClick={() =>
+                  void downloadZip(
+                    filteredApproved,
+                    onlyThisPackage && activePostId
+                      ? `credunique_${postTitle(activePostId) ?? "package"}_creatives`
+                      : "credunique_creatives",
+                  )
+                }
+                title="Download all shown creatives as a zip"
+              >
+                {zipping ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <FolderDown className="h-3.5 w-3.5" />
+                )}
+                Download all ({filteredApproved.length})
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-8 gap-1.5 border-emerald-300 text-xs text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800"
+                disabled={bulkBusy || zipping}
+                onClick={() => {
+                  if (
+                    confirm(
+                      `Approve all ${filteredApproved.length} creative(s) currently shown?`,
+                    )
+                  )
+                    void approveAll();
+                }}
+                title="Mark every creative in the filtered set as human-approved"
+              >
+                <ThumbsUp className="h-3.5 w-3.5" />
+                Approve all ({filteredApproved.length})
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-8 gap-1.5 border-amber-300 text-xs text-amber-700 hover:bg-amber-50 hover:text-amber-800"
+                disabled={bulkBusy || zipping}
+                onClick={() => {
+                  if (
+                    confirm(
+                      `Reject all ${filteredApproved.length} creative(s) currently shown?`,
+                    )
+                  )
+                    void rejectAll();
+                }}
+                title="Mark every creative in the filtered set as rejected"
+              >
+                <ThumbsDown className="h-3.5 w-3.5" />
+                Reject all ({filteredApproved.length})
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-8 gap-1.5 text-xs"
+                disabled={bulkBusy || zipping || regeneratingBulk}
+                onClick={() => {
+                  if (
+                    confirm(
+                      `Regenerate every AI creative in the ${filteredApproved.length} shown? This will call the image generator for each one.`,
+                    )
+                  )
+                    void regenerateAll();
+                }}
+                title="Regenerate every AI creative in the filtered set"
+              >
+                {regeneratingBulk ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <RefreshCw className="h-3.5 w-3.5" />
+                )}
+                Regenerate all
+              </Button>
+            </>
           )}
           <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => void loadAssets()}>
             <RefreshCw className="h-3.5 w-3.5" />
@@ -2863,6 +3112,9 @@ function CreativeStudioPage() {
                     )}
                   </div>
                   <div className="flex flex-1 flex-col gap-2 p-3">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <ReviewBadge status={asset.review_status ?? "pending"} />
+                    </div>
                     <p className="line-clamp-2 text-xs text-muted-foreground">
                       {asset.prompt ?? asset.title ?? "Untitled"}
                     </p>
@@ -2872,6 +3124,28 @@ function CreativeStudioPage() {
                       report={asset.director_report}
                     />
                     <div className="mt-auto flex flex-wrap gap-1.5 pt-1">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="h-8 gap-1 border-emerald-300 px-2 text-xs text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800"
+                        disabled={busy}
+                        onClick={() => void onReview(asset, "approved")}
+                        title="Mark as human-approved"
+                      >
+                        <ThumbsUp className="h-3.5 w-3.5" />
+                        Approve
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="h-8 gap-1 border-amber-300 px-2 text-xs text-amber-700 hover:bg-amber-50 hover:text-amber-800"
+                        disabled={busy}
+                        onClick={() => void onReview(asset, "rejected")}
+                        title="Mark as rejected"
+                      >
+                        <ThumbsDown className="h-3.5 w-3.5" />
+                        Reject
+                      </Button>
                       <Button
                         variant="outline"
                         size="sm"
@@ -3088,6 +3362,7 @@ function CreativeStudioPage() {
                     <Badge variant={asset.source === "ai" ? "secondary" : "outline"} className="text-[10px]">
                       {asset.source === "ai" ? "AI" : "Upload"}
                     </Badge>
+                    <ReviewBadge status={asset.review_status ?? "pending"} />
                     {asset.size_bytes ? (
                       <span className="text-[10px] text-muted-foreground">
                         {prettyBytes(asset.size_bytes)}
@@ -3142,6 +3417,28 @@ function CreativeStudioPage() {
                   )}
 
                   <div className="mt-auto flex flex-wrap gap-1.5 pt-1">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="h-8 gap-1 border-emerald-300 px-2 text-xs text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800"
+                      disabled={busy}
+                      onClick={() => void onReview(asset, "approved")}
+                      title="Mark as human-approved"
+                    >
+                      <ThumbsUp className="h-3.5 w-3.5" />
+                      Approve
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="h-8 gap-1 border-amber-300 px-2 text-xs text-amber-700 hover:bg-amber-50 hover:text-amber-800"
+                      disabled={busy}
+                      onClick={() => void onReview(asset, "rejected")}
+                      title="Mark as rejected"
+                    >
+                      <ThumbsDown className="h-3.5 w-3.5" />
+                      Reject
+                    </Button>
                     <Button
                       variant="outline"
                       size="sm"
