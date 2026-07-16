@@ -41,6 +41,7 @@ import { Route as StudioLeadsRouteImport } from './routes/studio.leads'
 import { Route as StudioKnowledgeRouteImport } from './routes/studio.knowledge'
 import { Route as StudioDraftsRouteImport } from './routes/studio.drafts'
 import { Route as StudioDirectorRouteImport } from './routes/studio.director'
+import { Route as StudioDashboardRouteImport } from './routes/studio.dashboard'
 import { Route as StudioCreativeRouteImport } from './routes/studio.creative'
 import { Route as StudioContentRouteImport } from './routes/studio.content'
 import { Route as StudioCalendarRouteImport } from './routes/studio.calendar'
@@ -235,6 +236,11 @@ const StudioDraftsRoute = StudioDraftsRouteImport.update({
 const StudioDirectorRoute = StudioDirectorRouteImport.update({
   id: '/director',
   path: '/director',
+  getParentRoute: () => StudioRoute,
+} as any)
+const StudioDashboardRoute = StudioDashboardRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
   getParentRoute: () => StudioRoute,
 } as any)
 const StudioCreativeRoute = StudioCreativeRouteImport.update({
@@ -437,6 +443,7 @@ export interface FileRoutesByFullPath {
   '/studio/calendar': typeof StudioCalendarRoute
   '/studio/content': typeof StudioContentRoute
   '/studio/creative': typeof StudioCreativeRoute
+  '/studio/dashboard': typeof StudioDashboardRoute
   '/studio/director': typeof StudioDirectorRoute
   '/studio/drafts': typeof StudioDraftsRoute
   '/studio/knowledge': typeof StudioKnowledgeRoute
@@ -500,6 +507,7 @@ export interface FileRoutesByTo {
   '/studio/calendar': typeof StudioCalendarRoute
   '/studio/content': typeof StudioContentRoute
   '/studio/creative': typeof StudioCreativeRoute
+  '/studio/dashboard': typeof StudioDashboardRoute
   '/studio/director': typeof StudioDirectorRoute
   '/studio/drafts': typeof StudioDraftsRoute
   '/studio/knowledge': typeof StudioKnowledgeRoute
@@ -565,6 +573,7 @@ export interface FileRoutesById {
   '/studio/calendar': typeof StudioCalendarRoute
   '/studio/content': typeof StudioContentRoute
   '/studio/creative': typeof StudioCreativeRoute
+  '/studio/dashboard': typeof StudioDashboardRoute
   '/studio/director': typeof StudioDirectorRoute
   '/studio/drafts': typeof StudioDraftsRoute
   '/studio/knowledge': typeof StudioKnowledgeRoute
@@ -631,6 +640,7 @@ export interface FileRouteTypes {
     | '/studio/calendar'
     | '/studio/content'
     | '/studio/creative'
+    | '/studio/dashboard'
     | '/studio/director'
     | '/studio/drafts'
     | '/studio/knowledge'
@@ -694,6 +704,7 @@ export interface FileRouteTypes {
     | '/studio/calendar'
     | '/studio/content'
     | '/studio/creative'
+    | '/studio/dashboard'
     | '/studio/director'
     | '/studio/drafts'
     | '/studio/knowledge'
@@ -758,6 +769,7 @@ export interface FileRouteTypes {
     | '/studio/calendar'
     | '/studio/content'
     | '/studio/creative'
+    | '/studio/dashboard'
     | '/studio/director'
     | '/studio/drafts'
     | '/studio/knowledge'
@@ -1059,6 +1071,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StudioDirectorRouteImport
       parentRoute: typeof StudioRoute
     }
+    '/studio/dashboard': {
+      id: '/studio/dashboard'
+      path: '/dashboard'
+      fullPath: '/studio/dashboard'
+      preLoaderRoute: typeof StudioDashboardRouteImport
+      parentRoute: typeof StudioRoute
+    }
     '/studio/creative': {
       id: '/studio/creative'
       path: '/creative'
@@ -1278,6 +1297,7 @@ interface StudioRouteChildren {
   StudioCalendarRoute: typeof StudioCalendarRoute
   StudioContentRoute: typeof StudioContentRoute
   StudioCreativeRoute: typeof StudioCreativeRoute
+  StudioDashboardRoute: typeof StudioDashboardRoute
   StudioDirectorRoute: typeof StudioDirectorRoute
   StudioDraftsRoute: typeof StudioDraftsRoute
   StudioKnowledgeRoute: typeof StudioKnowledgeRoute
@@ -1297,6 +1317,7 @@ const StudioRouteChildren: StudioRouteChildren = {
   StudioCalendarRoute: StudioCalendarRoute,
   StudioContentRoute: StudioContentRoute,
   StudioCreativeRoute: StudioCreativeRoute,
+  StudioDashboardRoute: StudioDashboardRoute,
   StudioDirectorRoute: StudioDirectorRoute,
   StudioDraftsRoute: StudioDraftsRoute,
   StudioKnowledgeRoute: StudioKnowledgeRoute,
