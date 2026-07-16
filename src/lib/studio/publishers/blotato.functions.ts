@@ -17,6 +17,23 @@ export const getBlotatoStatus = createServerFn({ method: "GET" })
     return { configured: isBlotatoConfigured() };
   });
 
+/**
+ * List the social accounts the owner has connected inside Blotato's own
+ * dashboard. The UI uses this to show real account labels (fullname /
+ * @username / platform) so a creative can be mapped to a specific
+ * connected account instead of having someone paste raw IDs.
+ */
+export const listBlotatoAccountsFn = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { supabase, userId } = context;
+    await assertAdmin(supabase as never, userId);
+    const { isBlotatoConfigured, listBlotatoAccounts } = await import("./blotato.server");
+    if (!isBlotatoConfigured()) return { configured: false as const, accounts: [] };
+    const accounts = await listBlotatoAccounts();
+    return { configured: true as const, accounts };
+  });
+
 async function assertAdmin(supabase: {
   rpc: (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: unknown }>;
 }, userId: string) {

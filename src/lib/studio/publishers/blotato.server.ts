@@ -1,63 +1,244 @@
 /**
- * Blotato publishing adapter — STUB.
+ * Blotato publishing adapter.
  *
- * Blotato is a unified social publishing API. The owner will paste a
- * `BLOTATO_API_KEY` into Project Settings → Secrets once the subscription is
- * active. Until then `isBlotatoConfigured()` returns false and every publish
- * path in the app disables itself and shows a "Connect Blotato in Settings"
- * tooltip.
+ * Verified against live docs (2026-07-16):
+ *   - https://help.blotato.com/api/start          — auth, base URL
+ *   - https://help.blotato.com/api/publish-post   — POST /v2/posts shape
+ *   - https://help.blotato.com/api/accounts       — GET /v2/users/me/accounts
+ *   - https://help.blotato.com/support/errors     — error reference
  *
- * The actual HTTP request shape is intentionally NOT invented here. We will
- * fill in the real endpoint, body and error handling once we review Blotato's
- * live publish endpoint docs together with the owner.
+ * Key facts pinned by the docs:
+ *   - Base URL:   https://backend.blotato.com/v2
+ *   - Auth:       `blotato-api-key: <key>` header (NOT `Authorization: Bearer`).
+ *                 The trailing `=` (base64 padding) is part of the key — do
+ *                 not strip or trim it.
+ *   - Publish:    POST /posts with body { post: { accountId, content, target },
+ *                 scheduledTime?, useNextFreeSlot? } — one Blotato post per
+ *                 accountId (fan-out client-side to cover multiple accounts).
+ *   - Schedule:   `scheduledTime` is a sibling of `post`, ISO 8601 with tz
+ *                 offset (e.g. "2026-03-04T16:30:00+00:00"). Nested inside
+ *                 `post` it is silently ignored → publishes immediately.
+ *   - Response:   201 Created { postSubmissionId } — poll GET /posts/{id}
+ *                 for status. We store the submission id as a receipt.
+ *   - Accounts:   GET /users/me/accounts returns { items: [{ id, platform,
+ *                 fullname, username }] }. Use this to (a) show real account
+ *                 labels in the UI, and (b) resolve the platform per
+ *                 accountId so we can populate content.platform + target.
+ *   - Subaccounts (Facebook/LinkedIn pages): GET /users/me/accounts/{id}/subaccounts.
+ *                 Facebook REQUIRES target.pageId. LinkedIn pageId is optional
+ *                 (omit → personal profile).
  *
  * Server-only.
  */
 
-export interface BlotatoPublishTarget {
-  /** Blotato account id the post should go out from. */
+const BLOTATO_BASE_URL = "https://backend.blotato.com/v2";
+
+/** Platforms we currently know how to publish to without extra per-platform
+ *  input the app hasn't captured yet. TikTok/Pinterest/YouTube each need
+ *  required fields (privacy flags / boardId / title+privacyStatus) so we
+ *  fail fast with a clear message rather than silently guessing. */
+const SUPPORTED_TARGET_TYPES = new Set([
+  "twitter",
+  "linkedin",
+  "facebook",
+  "instagram",
+  "threads",
+  "bluesky",
+]);
+
+export type BlotatoPlatform =
+  | "twitter"
+  | "linkedin"
+  | "facebook"
+  | "instagram"
+  | "tiktok"
+  | "pinterest"
+  | "threads"
+  | "bluesky"
+  | "youtube";
+
+export interface BlotatoAccount {
+  id: string;
+  platform: BlotatoPlatform;
+  fullname: string | null;
+  username: string | null;
+}
+
+export interface BlotatoSubaccount {
+  id: string;
   accountId: string;
-  /** Optional platform hint for logs/UI; not required by Blotato. */
-  platform?: string | null;
+  name: string | null;
 }
 
 export interface BlotatoAssetInput {
   id: string;
-  /** Publicly fetchable (signed) URL Blotato can pull the media from. */
-  url: string;
+  /** Publicly fetchable URL Blotato will pull the media from. Empty string
+   *  or null → text-only post (mediaUrls: []). */
+  url: string | null;
   mimeType: string | null;
   title: string | null;
-  /** Ready-to-post caption for whichever platform we're targeting. */
+  /** Ready-to-post caption. Required by Blotato even for media posts. */
   caption?: string | null;
-  hashtags?: string[];
+}
+
+export interface BlotatoPublishOutcome {
+  accountId: string;
+  platform: BlotatoPlatform | null;
+  ok: boolean;
+  /** Blotato's `postSubmissionId` when the submission was accepted. */
+  postSubmissionId?: string;
+  /** Provider error message when this account's submission failed. */
+  error?: string;
 }
 
 export interface BlotatoPublishResult {
-  /** Blotato's own post/job id (populated once the real API call is wired). */
+  /** Blotato's own submission id from the first successful account, kept for
+   *  backwards compatibility with the existing single-id column. */
   blotatoPostId: string;
-  /** True if the item was queued for a future time rather than posted now. */
   scheduled: boolean;
   scheduledAt?: string | null;
+  /** Per-account outcomes so the UI can surface partial failures cleanly. */
+  outcomes: BlotatoPublishOutcome[];
   raw?: Record<string, unknown>;
 }
 
-/**
- * True only once the owner has added `BLOTATO_API_KEY` to Project Settings →
- * Secrets. Callers use this to disable/enable the Publish UI.
- */
 export function isBlotatoConfigured(): boolean {
   const key = process.env.BLOTATO_API_KEY;
   return typeof key === "string" && key.trim().length > 0;
 }
 
-/**
- * Publish (or schedule) a single creative to Blotato.
+function apiKey(): string {
+  const key = process.env.BLOTATO_API_KEY;
+  if (!key || !key.trim()) {
+    throw new Error(
+      "Blotato is not connected. Add BLOTATO_API_KEY in Project Settings → Secrets.",
+    );
+  }
+  // Do NOT trim — trailing "=" is significant (base64 padding).
+  return key;
+}
+
+async function blotatoFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const url = `${BLOTATO_BASE_URL}${path}`;
+  const headers = new Headers(init.headers);
+  headers.set("blotato-api-key", apiKey());
+  headers.set("Accept", "application/json");
+  if (init.body != null && !headers.has("Content-Type")) {
+    headers.set("Content-Type", "application/json");
+  }
+
+  let res: Response;
+  try {
+    res = await fetch(url, { ...init, headers });
+  } catch (e) {
+    throw new Error(`Blotato network error: ${(e as Error).message}`);
+  }
+
+  const rawText = await res.text();
+  let parsed: unknown = null;
+  if (rawText) {
+    try {
+      parsed = JSON.parse(rawText);
+    } catch {
+      parsed = rawText;
+    }
+  }
+
+  if (!res.ok) {
+    // Blotato error bodies typically look like { error: "..." } or
+    // { message: "..." }; fall back to the raw string / status text.
+    const obj = (parsed && typeof parsed === "object" ? parsed : {}) as Record<string, unknown>;
+    const providerMsg =
+      (typeof obj.error === "string" && obj.error) ||
+      (typeof obj.message === "string" && obj.message) ||
+      (typeof parsed === "string" && parsed) ||
+      res.statusText ||
+      "Unknown error";
+
+    if (res.status === 401 || res.status === 403) {
+      throw new Error(
+        `Blotato rejected the API key (${res.status}). Double-check BLOTATO_API_KEY in Project Settings → Secrets — the trailing "=" is part of the key and must be preserved. Provider said: ${providerMsg}`,
+      );
+    }
+    if (res.status === 429) {
+      throw new Error(
+        `Blotato rate limit hit (30 req/min on /posts). Provider said: ${providerMsg}`,
+      );
+    }
+    throw new Error(`Blotato ${res.status} on ${path}: ${providerMsg}`);
+  }
+
+  return (parsed ?? {}) as T;
+}
+
+/** GET /v2/users/me/accounts — list every social account connected inside
+ *  Blotato's own dashboard. Callers cache this at the UI layer; there is
+ *  intentionally no in-memory cache here so a fresh disconnect/reconnect in
+ *  Blotato is reflected on the next page load. */
+export async function listBlotatoAccounts(platform?: BlotatoPlatform): Promise<BlotatoAccount[]> {
+  const qs = platform ? `?platform=${encodeURIComponent(platform)}` : "";
+  const data = await blotatoFetch<{ items?: unknown }>(`/users/me/accounts${qs}`, { method: "GET" });
+  const items = Array.isArray(data.items) ? data.items : [];
+  return items
+    .map((raw) => {
+      const r = (raw ?? {}) as Record<string, unknown>;
+      const id = typeof r.id === "string" ? r.id : r.id != null ? String(r.id) : null;
+      const plat = typeof r.platform === "string" ? (r.platform as BlotatoPlatform) : null;
+      if (!id || !plat) return null;
+      return {
+        id,
+        platform: plat,
+        fullname: typeof r.fullname === "string" ? r.fullname : null,
+        username: typeof r.username === "string" ? r.username : null,
+      } satisfies BlotatoAccount;
+    })
+    .filter((x): x is BlotatoAccount => x !== null);
+}
+
+/** GET /v2/users/me/accounts/{accountId}/subaccounts — Facebook Pages,
+ *  LinkedIn Company Pages, YouTube playlists. */
+export async function listBlotatoSubaccounts(accountId: string): Promise<BlotatoSubaccount[]> {
+  const data = await blotatoFetch<{ items?: unknown }>(
+    `/users/me/accounts/${encodeURIComponent(accountId)}/subaccounts`,
+    { method: "GET" },
+  );
+  const items = Array.isArray(data.items) ? data.items : [];
+  return items
+    .map((raw) => {
+      const r = (raw ?? {}) as Record<string, unknown>;
+      const id = typeof r.id === "string" ? r.id : r.id != null ? String(r.id) : null;
+      if (!id) return null;
+      return {
+        id,
+        accountId: typeof r.accountId === "string" ? r.accountId : accountId,
+        name: typeof r.name === "string" ? r.name : null,
+      } satisfies BlotatoSubaccount;
+    })
+    .filter((x): x is BlotatoSubaccount => x !== null);
+}
+
+interface PublishBodyPost {
+  accountId: string;
+  content: {
+    text: string;
+    mediaUrls: string[];
+    platform: BlotatoPlatform;
+  };
+  target: Record<string, unknown> & { targetType: BlotatoPlatform };
+}
+
+interface PublishBody {
+  post: PublishBodyPost;
+  scheduledTime?: string;
+}
+
+/** POST /v2/posts — Blotato accepts ONE accountId per submission. To cover
+ *  multiple target accounts we fan out one HTTP call each and aggregate
+ *  outcomes so a single bad account doesn't kill the batch.
  *
- * ⚠️ STUB — the real Blotato API request is not implemented yet. When
- * `isBlotatoConfigured()` is false this throws a clear, user-facing error.
- * Once the owner provides the API key we'll swap the marked TODO block below
- * for the actual `fetch(...)` call using Blotato's live endpoint docs.
- */
+ *  When the owner still needs to connect social accounts inside Blotato and
+ *  no `targetAccountIds` were supplied by the caller, we throw with a clear
+ *  next-step message rather than guessing. */
 export async function publishToBlotato(
   asset: BlotatoAssetInput,
   targetAccountIds: string[],
@@ -65,35 +246,135 @@ export async function publishToBlotato(
 ): Promise<BlotatoPublishResult> {
   if (!isBlotatoConfigured()) {
     throw new Error(
-      "Blotato is not connected yet. Add BLOTATO_API_KEY in Project Settings → Secrets to activate publishing.",
+      "Blotato is not connected. Add BLOTATO_API_KEY in Project Settings → Secrets to activate publishing.",
     );
   }
   if (!targetAccountIds || targetAccountIds.length === 0) {
-    throw new Error("No Blotato target accounts were selected for this publish.");
+    throw new Error(
+      "No Blotato target accounts were selected. Connect the desired social account inside Blotato's dashboard, then pick it here before publishing.",
+    );
   }
 
-  // ─────────────────────────────────────────────────────────────────────────
-  // TODO: verify exact request/response shape against live Blotato API docs
-  // once credentials are available (https://help.blotato.com/api).
-  //
-  // Planned structure (do NOT ship as-is — confirm against docs first):
-  //   POST https://api.blotato.com/v1/posts
-  //   Authorization: Bearer <BLOTATO_API_KEY>
-  //   body: {
-  //     accountIds: string[],           // one or more connected account ids
-  //     mediaUrls: [asset.url],         // pass signed Supabase URL directly;
-  //                                     // Blotato pulls the media, so we skip
-  //                                     // the separate presigned-upload flow
-  //                                     // that would be needed for local files
-  //     caption: asset.caption,
-  //     scheduledTime: scheduledAt ?? undefined, // ISO 8601 when scheduling
-  //   }
-  // On success return { blotatoPostId, scheduled: Boolean(scheduledAt),
-  // scheduledAt, raw }. On failure throw with a descriptive message so the
-  // caller can persist it into `studio_assets.publish_error`.
-  // ─────────────────────────────────────────────────────────────────────────
+  // Resolve platform per accountId from the live account list so we set
+  // content.platform + target.targetType correctly for whichever socials the
+  // owner connected in Blotato. Doing this once (vs. per account) keeps us
+  // under the 30 req/min publish limit on batches.
+  const accounts = await listBlotatoAccounts();
+  const byId = new Map(accounts.map((a) => [a.id, a] as const));
 
-  throw new Error(
-    "Blotato publish endpoint not yet implemented — awaiting live API docs review with the owner.",
-  );
+  const caption = (asset.caption ?? asset.title ?? "").toString();
+  const mediaUrls = asset.url ? [asset.url] : [];
+
+  const outcomes: BlotatoPublishOutcome[] = [];
+  let firstSubmissionId: string | null = null;
+
+  for (const accountId of targetAccountIds) {
+    const account = byId.get(accountId) ?? null;
+    if (!account) {
+      outcomes.push({
+        accountId,
+        platform: null,
+        ok: false,
+        error: `Account ${accountId} not found on this Blotato workspace. Reconnect the social account in Blotato Settings → Social Accounts, then re-copy its ID.`,
+      });
+      continue;
+    }
+
+    if (!SUPPORTED_TARGET_TYPES.has(account.platform)) {
+      outcomes.push({
+        accountId,
+        platform: account.platform,
+        ok: false,
+        error: `Publishing to ${account.platform} needs extra required fields (e.g. TikTok privacy flags, Pinterest boardId, YouTube title/privacyStatus). Add per-platform target inputs in the publisher UI before enabling this account.`,
+      });
+      continue;
+    }
+
+    // Facebook Pages need target.pageId. Look it up per submission; the
+    // subaccounts endpoint is per-account so we can't preload a global map.
+    const target: PublishBodyPost["target"] = { targetType: account.platform };
+    if (account.platform === "facebook") {
+      try {
+        const subs = await listBlotatoSubaccounts(accountId);
+        const page = subs[0];
+        if (!page) {
+          outcomes.push({
+            accountId,
+            platform: account.platform,
+            ok: false,
+            error: "Facebook publishing requires a Page. Connect a Facebook Page to this account in Blotato Settings → Social Accounts.",
+          });
+          continue;
+        }
+        target.pageId = page.id;
+      } catch (e) {
+        outcomes.push({
+          accountId,
+          platform: account.platform,
+          ok: false,
+          error: `Failed to list Facebook Pages: ${(e as Error).message}`,
+        });
+        continue;
+      }
+    }
+
+    const body: PublishBody = {
+      post: {
+        accountId,
+        content: {
+          text: caption,
+          mediaUrls,
+          platform: account.platform,
+        },
+        target,
+      },
+    };
+    if (scheduledAt) body.scheduledTime = scheduledAt;
+
+    try {
+      const data = await blotatoFetch<{ postSubmissionId?: string }>("/posts", {
+        method: "POST",
+        body: JSON.stringify(body),
+      });
+      const submissionId = typeof data.postSubmissionId === "string" ? data.postSubmissionId : "";
+      if (!submissionId) {
+        outcomes.push({
+          accountId,
+          platform: account.platform,
+          ok: false,
+          error: "Blotato accepted the request but returned no postSubmissionId.",
+        });
+        continue;
+      }
+      outcomes.push({
+        accountId,
+        platform: account.platform,
+        ok: true,
+        postSubmissionId: submissionId,
+      });
+      if (!firstSubmissionId) firstSubmissionId = submissionId;
+    } catch (e) {
+      outcomes.push({
+        accountId,
+        platform: account.platform,
+        ok: false,
+        error: (e as Error).message,
+      });
+    }
+  }
+
+  const anyOk = outcomes.some((o) => o.ok);
+  if (!anyOk) {
+    // Surface the first error message so the caller can persist it into
+    // studio_assets.publish_error and the toast is diagnostic, not generic.
+    const firstErr = outcomes.find((o) => o.error)?.error ?? "Blotato rejected every target account.";
+    throw new Error(firstErr);
+  }
+
+  return {
+    blotatoPostId: firstSubmissionId ?? "",
+    scheduled: Boolean(scheduledAt),
+    scheduledAt: scheduledAt ?? null,
+    outcomes,
+  };
 }
