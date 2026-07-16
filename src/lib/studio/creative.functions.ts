@@ -1082,3 +1082,51 @@ export const deleteCreativeAsset = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     return { ok: true };
   });
+
+/**
+ * Human review sign-off on an individual creative. This is separate from the
+ * Director's AI quality gate (director_status) — a Director-approved creative
+ * still needs a human "approved" here before it counts as signed-off.
+ */
+export const setAssetReviewStatus = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: unknown) =>
+    z
+      .object({
+        asset_id: z.string().uuid(),
+        status: z.enum(["pending", "approved", "rejected"]),
+      })
+      .parse(data),
+  )
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    await assertAdmin(supabase, userId);
+    const { error } = await supabase
+      .from("studio_assets")
+      .update({ review_status: data.status })
+      .eq("id", data.asset_id);
+    if (error) throw new Error(error.message);
+    return { ok: true, status: data.status };
+  });
+
+/** Bulk variant of `setAssetReviewStatus` — one round-trip for many ids. */
+export const setAssetReviewStatusBulk = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: unknown) =>
+    z
+      .object({
+        asset_ids: z.array(z.string().uuid()).min(1).max(500),
+        status: z.enum(["pending", "approved", "rejected"]),
+      })
+      .parse(data),
+  )
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    await assertAdmin(supabase, userId);
+    const { error } = await supabase
+      .from("studio_assets")
+      .update({ review_status: data.status })
+      .in("id", data.asset_ids);
+    if (error) throw new Error(error.message);
+    return { ok: true, count: data.asset_ids.length, status: data.status };
+  });
