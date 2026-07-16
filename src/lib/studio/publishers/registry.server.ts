@@ -1,28 +1,18 @@
 /**
  * Adapter registry — the single place the engine resolves a platform to its
- * automatic publisher. Add a platform by registering its adapter here; no
- * other code needs to change.
+ * automatic publisher.
  *
- * Server-only (imports concrete `*.server.ts` adapters). Import this only
- * inside server handlers (server functions / server routes).
+ * The previous cross-posting engine integration was removed; a replacement is
+ * planned. Until then no platform has an auto-publish adapter, so every post
+ * routes to the one-click manual handoff path in the engine.
+ *
+ * Server-only.
  */
 import type { PlatformAdapter } from "./types";
-import { publerAdapters } from "./publer-adapters.server";
 
-/**
- * All publishing runs through Publer now: the studio connects each social
- * account once inside Publer, and these adapters cross-post to all of them via
- * one stable API. (The old per-platform Meta/LinkedIn/X/YouTube adapters were
- * removed — they required per-app review and tokens that kept breaking.)
- */
-export const ADAPTERS: PlatformAdapter[] = [...publerAdapters];
+export const ADAPTERS: PlatformAdapter[] = [];
 
-/** Map of studio platform key -> adapter (one adapter may serve several keys). */
-const BY_STUDIO_KEY: Record<string, PlatformAdapter> = (() => {
-  const map: Record<string, PlatformAdapter> = {};
-  for (const a of ADAPTERS) for (const k of a.studioKeys) map[k] = a;
-  return map;
-})();
+const BY_STUDIO_KEY: Record<string, PlatformAdapter> = {};
 
 /** The automatic-publishing adapter for a studio platform key, if any. */
 export function resolveAdapter(studioKey: string): PlatformAdapter | null {
@@ -31,5 +21,5 @@ export function resolveAdapter(studioKey: string): PlatformAdapter | null {
 
 /** All studio platform keys that have an automatic adapter (auto-capable). */
 export function autoCapableKeys(): string[] {
-  return Object.keys(BY_STUDIO_KEY);
+  return [];
 }
