@@ -325,22 +325,22 @@ Return JSON with EXACTLY this shape (fill every field; arrays of short strings u
 }`;
 
     const { aiChatJson, logStudioFailure } = await import("./ai-gateway.server");
+    const primaryKey: string = apiKey;
 
     // Primary structured-research call. When the caller has narrowed the brief
     // heavily (e.g. a specific city + niche loan combination) some models
     // occasionally return an empty / truncated JSON object; that used to
     // present to the user as "The AI returned an empty report" with no clue
     // that a filter was the trigger. Retry once on empty before giving up.
-    async function callPrimary(): Promise<unknown> {
-      return aiChatJson({
-        apiKey,
+    const callPrimary = (): Promise<unknown> =>
+      aiChatJson({
+        apiKey: primaryKey,
         model: "google/gemini-3-flash-preview",
         system,
         user: userPrompt,
         module: "research",
         operation: "runTrendResearch",
       });
-    }
 
     let parsed = await callPrimary();
     let report = normalizeReport(parsed);
