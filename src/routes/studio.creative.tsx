@@ -21,6 +21,8 @@ import {
   PackageOpen,
   ThumbsUp,
   ThumbsDown,
+  Send,
+  CalendarClock,
 } from "lucide-react";
 import JSZip from "jszip";
 import { toast } from "sonner";
@@ -36,6 +38,7 @@ import {
   CREATIVE_ASPECTS,
   type CreativeAsset,
 } from "@/lib/studio/creative.functions";
+import { getBlotatoStatus, publishAssetToBlotato } from "@/lib/studio/publishers/blotato.functions";
 import { getBrandProfile } from "@/lib/studio/brand.functions";
 import { listPlatformConnections } from "@/lib/studio/connections.functions";
 import type { WizardPlatform } from "@/lib/studio/connections/platforms";
@@ -439,6 +442,64 @@ function ReviewBadge({ status }: { status: "pending" | "approved" | "rejected" }
   );
 }
 
+/**
+ * Publish-status badge — third distinct badge on the card:
+ *  - Director score badge → outline pill with numeric score (AI quality gate)
+ *  - ReviewBadge → soft emerald/amber/slate pill (human sign-off)
+ *  - PublishBadge → solid-tone pill with a Send/Clock/Check/AlertTriangle icon
+ *    on darker blue/indigo/green/red backgrounds. Different color families,
+ *    different iconography, different fill weight — cannot be confused at a
+ *    glance with the other two.
+ */
+function PublishBadge({
+  status,
+  scheduledAt,
+}: {
+  status: string | null | undefined;
+  scheduledAt?: string | null;
+}) {
+  const s = status ?? "not_connected";
+  if (s === "published") {
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full bg-blue-600 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">
+        <Send className="h-3 w-3" /> Published
+      </span>
+    );
+  }
+  if (s === "scheduled") {
+    return (
+      <span
+        className="inline-flex items-center gap-1 rounded-full bg-indigo-600 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white"
+        title={scheduledAt ? `Scheduled for ${new Date(scheduledAt).toLocaleString()}` : undefined}
+      >
+        <CalendarClock className="h-3 w-3" /> Scheduled
+      </span>
+    );
+  }
+  if (s === "failed") {
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full bg-red-600 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">
+        <AlertTriangle className="h-3 w-3" /> Publish failed
+      </span>
+    );
+  }
+  if (s === "ready") {
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full bg-sky-700 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">
+        <Send className="h-3 w-3" /> Ready
+      </span>
+    );
+  }
+  return (
+    <span className="inline-flex items-center gap-1 rounded-full bg-slate-500 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">
+      Not connected
+    </span>
+  );
+}
+
+
+
+
 
 function CreativeStudioPage() {
 
@@ -452,6 +513,8 @@ function CreativeStudioPage() {
   const deleteFn = useServerFn(deleteCreativeAsset);
   const reviewFn = useServerFn(setAssetReviewStatus);
   const reviewBulkFn = useServerFn(setAssetReviewStatusBulk);
+  const blotatoStatusFn = useServerFn(getBlotatoStatus);
+  const publishFn = useServerFn(publishAssetToBlotato);
   const connFn = useServerFn(listPlatformConnections);
   const planFn = useServerFn(planCampaign);
   const briefFn = useServerFn(directCampaignBriefs);
@@ -1901,12 +1964,113 @@ function CreativeStudioPage() {
   const regenerateSelected = () => runBulkRegenerate(selectedAssets);
   const regenerateAll = () => runBulkRegenerate(filteredApproved);
 
+  // ---- Blotato publish/schedule --------------------------------------------
+  // Blotato is not connected yet — until the owner adds BLOTATO_API_KEY the
+  // Publish/Schedule buttons render disabled with a helpful tooltip. When
+  // configured, Publish confirms and posts now; Schedule opens a datetime
+  // picker and calls the same server fn with `scheduled_at` set.
+  const [blotatoConfigured, setBlotatoConfigured] = useState(false);
+  const [scheduleFor, setScheduleFor] = useState<AssetWithUrl[] | null>(null);
+  const [scheduleAt, setScheduleAt] = useState<string>("");
+  const [publishBusy, setPublishBusy] = useState(false);
 
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const r = await blotatoStatusFn();
+        if (!cancelled) setBlotatoConfigured(!!r.configured);
+      } catch {
+        if (!cancelled) setBlotatoConfigured(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [blotatoStatusFn]);
 
+  const publishDisabledReason = (asset: AssetWithUrl): string | null => {
+    if (!blotatoConfigured) return "Connect Blotato in Settings to activate publishing";
+    if (asset.review_status !== "approved") return "Approve this creative first";
+    return null;
+  };
 
+  const bulkPublishDisabledReason = (rows: AssetWithUrl[]): string | null => {
+    if (!blotatoConfigured) return "Connect Blotato in Settings to activate publishing";
+    if (rows.length === 0) return "Nothing selected";
+    if (!rows.some((a) => a.review_status === "approved"))
+      return "None of the selected creatives are approved yet";
+    return null;
+  };
 
+  const runPublish = async (rows: AssetWithUrl[], scheduledAt: string | null) => {
+    if (!blotatoConfigured) {
+      toast.error("Blotato is not connected yet.");
+      return;
+    }
+    const eligible = rows.filter((a) => a.review_status === "approved");
+    if (eligible.length === 0) {
+      toast.error("Only approved creatives can be published.");
+      return;
+    }
+    setPublishBusy(true);
+    const verb = scheduledAt ? "Scheduling" : "Publishing";
+    const t = toast.loading(`${verb} ${eligible.length} creative(s)…`);
+    let ok = 0;
+    let fail = 0;
+    try {
+      for (const asset of eligible) {
+        try {
+          await publishFn({
+            data: {
+              asset_id: asset.id,
+              scheduled_at: scheduledAt,
+              target_account_ids: [], // TODO(blotato): pipe real account ids once endpoint is confirmed
+            },
+          });
+          ok += 1;
+        } catch {
+          fail += 1;
+        }
+      }
+      if (fail === 0) toast.success(`${verb.slice(0, -3)}ed ${ok} creative(s)`, { id: t });
+      else toast.error(`Done: ${ok} ok, ${fail} failed`, { id: t });
+      await loadAssets();
+    } finally {
+      setPublishBusy(false);
+    }
+  };
 
+  const onPublishNow = (asset: AssetWithUrl) => {
+    if (!confirm("Publish now to Blotato?")) return;
+    void runPublish([asset], null);
+  };
+  const onOpenSchedule = (rows: AssetWithUrl[]) => {
+    setScheduleFor(rows);
+    // default to +1 hour rounded
+    const d = new Date(Date.now() + 60 * 60 * 1000);
+    d.setSeconds(0, 0);
+    const pad = (n: number) => String(n).padStart(2, "0");
+    setScheduleAt(
+      `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`,
+    );
+  };
+  const confirmSchedule = async () => {
+    if (!scheduleFor) return;
+    const iso = scheduleAt ? new Date(scheduleAt).toISOString() : null;
+    if (!iso) {
+      toast.error("Pick a date/time first.");
+      return;
+    }
+    const rows = scheduleFor;
+    setScheduleFor(null);
+    await runPublish(rows, iso);
+  };
 
+  const publishSelected = () => void runPublish(selectedAssets, null);
+  const publishAll = () => void runPublish(filteredApproved, null);
+  const scheduleSelected = () => onOpenSchedule(selectedAssets);
+  const scheduleAllBulk = () => onOpenSchedule(filteredApproved);
 
 
   return (
@@ -2854,6 +3018,28 @@ function CreativeStudioPage() {
                 )}
                 Delete selected ({selectedAssets.length})
               </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-8 gap-1.5 text-xs"
+                disabled={bulkBusy || zipping || publishBusy || !!bulkPublishDisabledReason(selectedAssets)}
+                onClick={() => publishSelected()}
+                title={bulkPublishDisabledReason(selectedAssets) ?? "Publish the selected creatives via Blotato"}
+              >
+                <Send className="h-3.5 w-3.5" />
+                Publish selected ({selectedAssets.length})
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-8 gap-1.5 text-xs"
+                disabled={bulkBusy || zipping || publishBusy || !!bulkPublishDisabledReason(selectedAssets)}
+                onClick={() => scheduleSelected()}
+                title={bulkPublishDisabledReason(selectedAssets) ?? "Schedule the selected creatives via Blotato"}
+              >
+                <CalendarClock className="h-3.5 w-3.5" />
+                Schedule selected ({selectedAssets.length})
+              </Button>
             </>
           )}
           {filteredApproved.length > 0 && (
@@ -2937,6 +3123,31 @@ function CreativeStudioPage() {
                   <RefreshCw className="h-3.5 w-3.5" />
                 )}
                 Regenerate all
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-8 gap-1.5 text-xs"
+                disabled={bulkBusy || zipping || publishBusy || !!bulkPublishDisabledReason(filteredApproved)}
+                onClick={() => {
+                  if (confirm(`Publish all ${filteredApproved.filter((a) => a.review_status === "approved").length} approved creative(s) now via Blotato?`))
+                    publishAll();
+                }}
+                title={bulkPublishDisabledReason(filteredApproved) ?? "Publish every approved creative in the filtered set"}
+              >
+                <Send className="h-3.5 w-3.5" />
+                Publish all
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-8 gap-1.5 text-xs"
+                disabled={bulkBusy || zipping || publishBusy || !!bulkPublishDisabledReason(filteredApproved)}
+                onClick={() => scheduleAllBulk()}
+                title={bulkPublishDisabledReason(filteredApproved) ?? "Schedule every approved creative in the filtered set"}
+              >
+                <CalendarClock className="h-3.5 w-3.5" />
+                Schedule all
               </Button>
             </>
           )}
@@ -3114,6 +3325,7 @@ function CreativeStudioPage() {
                   <div className="flex flex-1 flex-col gap-2 p-3">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <ReviewBadge status={asset.review_status ?? "pending"} />
+                      <PublishBadge status={asset.publish_status} scheduledAt={asset.scheduled_at} />
                     </div>
                     <p className="line-clamp-2 text-xs text-muted-foreground">
                       {asset.prompt ?? asset.title ?? "Untitled"}
@@ -3145,6 +3357,28 @@ function CreativeStudioPage() {
                       >
                         <ThumbsDown className="h-3.5 w-3.5" />
                         Reject
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="h-8 gap-1 px-2 text-xs"
+                        disabled={busy || publishBusy || !!publishDisabledReason(asset)}
+                        onClick={() => onPublishNow(asset)}
+                        title={publishDisabledReason(asset) ?? "Publish now via Blotato"}
+                      >
+                        <Send className="h-3.5 w-3.5" />
+                        Publish
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="h-8 gap-1 px-2 text-xs"
+                        disabled={busy || publishBusy || !!publishDisabledReason(asset)}
+                        onClick={() => onOpenSchedule([asset])}
+                        title={publishDisabledReason(asset) ?? "Schedule via Blotato"}
+                      >
+                        <CalendarClock className="h-3.5 w-3.5" />
+                        Schedule
                       </Button>
                       <Button
                         variant="outline"
@@ -3363,6 +3597,7 @@ function CreativeStudioPage() {
                       {asset.source === "ai" ? "AI" : "Upload"}
                     </Badge>
                     <ReviewBadge status={asset.review_status ?? "pending"} />
+                    <PublishBadge status={asset.publish_status} scheduledAt={asset.scheduled_at} />
                     {asset.size_bytes ? (
                       <span className="text-[10px] text-muted-foreground">
                         {prettyBytes(asset.size_bytes)}
@@ -3438,6 +3673,28 @@ function CreativeStudioPage() {
                     >
                       <ThumbsDown className="h-3.5 w-3.5" />
                       Reject
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="h-8 gap-1 px-2 text-xs"
+                      disabled={busy || publishBusy || !!publishDisabledReason(asset)}
+                      onClick={() => onPublishNow(asset)}
+                      title={publishDisabledReason(asset) ?? "Publish now via Blotato"}
+                    >
+                      <Send className="h-3.5 w-3.5" />
+                      Publish
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="h-8 gap-1 px-2 text-xs"
+                      disabled={busy || publishBusy || !!publishDisabledReason(asset)}
+                      onClick={() => onOpenSchedule([asset])}
+                      title={publishDisabledReason(asset) ?? "Schedule via Blotato"}
+                    >
+                      <CalendarClock className="h-3.5 w-3.5" />
+                      Schedule
                     </Button>
                     <Button
                       variant="outline"
