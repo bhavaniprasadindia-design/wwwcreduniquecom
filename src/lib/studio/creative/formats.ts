@@ -358,3 +358,49 @@ export function creativeFilename(asset: DownloadNamable): string {
   return `${parts.join("_")}.${ext}`;
 }
 
+/* ------------------------------------------------------------------ *
+ * Ad-campaign size presets (Meta + LinkedIn paid placements)
+ *
+ * A separate, opt-in list of ad-buy sizes surfaced in Creative Studio's
+ * "Ad Campaign Sizes" section. Every preset maps to an EXISTING
+ * PLATFORM_OUTPUTS render target so the image pipeline stays untouched —
+ * we don't add new render targets, we just re-label existing sizes with the
+ * network-specific ad label so the operator picks the right placement.
+ *
+ * Meta covers Facebook + Instagram — they share identical ad specs, so one
+ * render serves both networks with no duplicate generation.
+ * ------------------------------------------------------------------ */
+
+export type AdCampaignGroup = "meta" | "linkedin";
+
+export interface AdCampaignPreset {
+  /** Unique preset id (checkbox key + synthetic account-key prefix). */
+  id: string;
+  group: AdCampaignGroup;
+  label: string;
+  width: number;
+  height: number;
+  /** PLATFORM_OUTPUTS key the render actually uses. */
+  underlyingFormat: string;
+  /** Optional footnote shown next to the checkbox. */
+  note?: string;
+  /**
+   * Carousel = 2–10 DISTINCT images per placement, NOT one image repeated.
+   * When true, the operator sees a cost warning before generating.
+   */
+  carousel?: boolean;
+}
+
+export const AD_CAMPAIGN_PRESETS: AdCampaignPreset[] = [
+  { id: "meta_square",           group: "meta",     label: "Square",        width: 1080, height: 1080, underlyingFormat: "instagram_post" },
+  { id: "meta_portrait_4x5",     group: "meta",     label: "Portrait 4:5",  width: 1080, height: 1350, underlyingFormat: "whatsapp_vertical" },
+  { id: "meta_story_reels",      group: "meta",     label: "Story / Reels", width: 1080, height: 1920, underlyingFormat: "instagram_story" },
+  { id: "meta_carousel",         group: "meta",     label: "Carousel",      width: 1080, height: 1080, underlyingFormat: "instagram_post", carousel: true },
+  { id: "linkedin_square",       group: "linkedin", label: "Square",        width: 1200, height: 1200, underlyingFormat: "linkedin_post" },
+  { id: "linkedin_landscape",    group: "linkedin", label: "Landscape",     width: 1200, height: 627,  underlyingFormat: "facebook_post" },
+  { id: "linkedin_portrait_4x5", group: "linkedin", label: "Portrait 4:5",  width: 1080, height: 1350, underlyingFormat: "whatsapp_vertical", note: "mobile-only, won't display on desktop" },
+];
+
+/** Distinct images generated when the Carousel checkbox is on. */
+export const AD_CAMPAIGN_CAROUSEL_COUNT = 3;
+
