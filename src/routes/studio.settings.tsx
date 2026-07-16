@@ -106,7 +106,6 @@ function EngineCard() {
 
 function SettingsPage() {
   const [connections, setConnections] = useState<ConnectionStatus[]>([]);
-  const [publer, setPubler] = useState<PublerStatus | null>(null);
   const [logs, setLogs] = useState<LogRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [wizardFor, setWizardFor] = useState<WizardPlatform | null>(null);
@@ -116,14 +115,12 @@ function SettingsPage() {
   const listFn = useServerFn(listPlatformConnections);
   const autoFn = useServerFn(setAutoPublish);
   const disconnectFn = useServerFn(disconnectPlatform);
-  const publerFn = useServerFn(getPublerStatus);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [list, pub] = await Promise.all([listFn(), publerFn()]);
+      const list = await listFn();
       setConnections(list);
-      setPubler(pub);
     } catch (e) {
       toast.error((e as Error).message);
     }
@@ -134,11 +131,12 @@ function SettingsPage() {
       .limit(50);
     setLogs((data as unknown as LogRow[]) ?? []);
     setLoading(false);
-  }, [listFn, publerFn]);
+  }, [listFn]);
 
   useEffect(() => {
     void load();
   }, [load]);
+
 
   const statusByPlatform = new Map(connections.map((c) => [c.platform, c]));
 
@@ -177,7 +175,7 @@ function SettingsPage() {
     <div>
       <StudioPageHeader
         title="Connections & Settings"
-        description="All publishing runs through Publer — one engine that posts to every network. Connect Publer once, connect your social accounts inside it, then verify each platform here to switch automatic publishing on."
+        description="Automatic publishing is temporarily off while the publishing engine is being replaced. You can still generate, review and download creatives, and publish manually from the Publishing screen."
       />
 
       {loading ? (
@@ -186,7 +184,8 @@ function SettingsPage() {
         </div>
       ) : (
         <div className="space-y-10">
-          <PublerCard status={publer} onRefresh={() => void load()} />
+          <EngineCard />
+
 
           <section>
             <div className="mb-3 flex items-center gap-2">
