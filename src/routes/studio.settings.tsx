@@ -4,7 +4,6 @@ import { useServerFn } from "@tanstack/react-start";
 import {
   AlertTriangle,
   CheckCircle2,
-  ExternalLink,
   History,
   KeyRound,
   Loader2,
@@ -20,7 +19,6 @@ import {
   setAutoPublish,
   disconnectPlatform,
 } from "@/lib/studio/connections.functions";
-import { getPublerStatus, type PublerStatus } from "@/lib/studio/publer.functions";
 import {
   PLATFORM_WIZARDS,
   WIZARD_ORDER,
@@ -48,6 +46,7 @@ import { Switch } from "@/components/ui/switch";
 export const Route = createFileRoute("/studio/settings")({
   component: SettingsPage,
 });
+
 
 interface LogRow {
   id: string;
@@ -84,95 +83,25 @@ function StatusBadge({ status }: { status: ConnectionStatus }) {
   );
 }
 
-const PROVIDER_LABEL: Record<string, string> = {
-  facebook: "Facebook",
-  instagram: "Instagram",
-  linkedin: "LinkedIn",
-  twitter: "X (Twitter)",
-  youtube: "YouTube",
-  pinterest: "Pinterest",
-  tiktok: "TikTok",
-  threads: "Threads",
-  google: "Google Business",
-};
-
-function PublerCard({ status, onRefresh }: { status: PublerStatus | null; onRefresh: () => void }) {
-  const configured = status?.configured ?? false;
-  const accounts = status?.accounts ?? [];
-
+function EngineCard() {
   return (
     <Card className="p-5 shadow-card">
       <div className="mb-3 flex items-center gap-2">
         <Zap className="h-4 w-4 text-primary" />
-        <h2 className="text-sm font-semibold text-foreground">Publer — publishing engine</h2>
-        {configured ? (
-          <Badge className="ml-auto gap-1 text-[10px]">
-            <CheckCircle2 className="h-3 w-3" /> Ready
-          </Badge>
-        ) : (
-          <Badge variant="destructive" className="ml-auto gap-1 text-[10px]">
-            <AlertTriangle className="h-3 w-3" /> Not set up
-          </Badge>
-        )}
+        <h2 className="text-sm font-semibold text-foreground">Publishing engine</h2>
+        <Badge variant="destructive" className="ml-auto gap-1 text-[10px]">
+          <AlertTriangle className="h-3 w-3" /> Not connected
+        </Badge>
       </div>
-
-      <p className="mb-3 text-xs text-muted-foreground">
-        Every post is published through Publer, so you connect each social account once inside Publer
-        and manage them all from here. No per-platform developer apps or tokens to maintain.
+      <p className="text-xs text-muted-foreground">
+        The previous cross-posting engine was removed. Automatic publishing will return once a
+        replacement engine is wired up. Until then you can still generate, review and download
+        creatives — publish manually from the Publishing screen.
       </p>
-
-      {!configured && (
-        <div className="mb-3 rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground">
-          Add your Business-plan{" "}
-          <code className="rounded bg-background px-1 py-0.5">PUBLER_API_KEY</code> and{" "}
-          <code className="rounded bg-background px-1 py-0.5">PUBLER_WORKSPACE_ID</code> as project
-          secrets, then click Refresh. You’ll find both in Publer → Settings → Access &amp; Login →
-          API.
-        </div>
-      )}
-
-      {configured && status?.error && (
-        <p className="mb-3 rounded-md bg-destructive/10 px-2 py-1.5 text-[11px] text-destructive">
-          {status.error}
-        </p>
-      )}
-
-      {configured && !status?.error && (
-        <div className="mb-3">
-          <p className="mb-2 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-            Accounts connected in Publer ({accounts.length})
-          </p>
-          {accounts.length === 0 ? (
-            <p className="text-xs text-muted-foreground">
-              No social accounts connected in Publer yet. Open Publer → Accounts and connect them.
-            </p>
-          ) : (
-            <div className="flex flex-wrap gap-1.5">
-              {accounts.map((a, i) => (
-                <Badge key={`${a.provider}-${i}`} variant="secondary" className="gap-1 text-[10px]">
-                  <CheckCircle2 className="h-3 w-3 text-primary" />
-                  {PROVIDER_LABEL[a.provider] ?? a.provider}
-                  <span className="text-muted-foreground">· {a.name}</span>
-                </Badge>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-
-      <div className="flex items-center gap-2">
-        <Button asChild size="sm" variant="outline">
-          <a href="https://app.publer.com/#/accounts" target="_blank" rel="noopener noreferrer">
-            Open Publer accounts <ExternalLink className="ml-1.5 h-3.5 w-3.5" />
-          </a>
-        </Button>
-        <Button size="sm" variant="ghost" onClick={onRefresh}>
-          <RefreshCw className="mr-1.5 h-4 w-4" /> Refresh
-        </Button>
-      </div>
     </Card>
   );
 }
+
 
 
 function SettingsPage() {
