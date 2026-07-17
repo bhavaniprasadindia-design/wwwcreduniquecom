@@ -194,6 +194,186 @@ function ConnectedAccountsCard() {
   );
 }
 
+function WebsiteGalleryCard() {
+  const getGalleryFn = useServerFn(getWebsiteGallery);
+  const [open, setOpen] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [images, setImages] = useState<GalleryImage[] | null>(null);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const rows = await getGalleryFn();
+      setImages(rows);
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setLoading(false);
+    }
+  }, [getGalleryFn]);
+
+  useEffect(() => {
+    if (open && images === null) void load();
+  }, [open, images, load]);
+
+  const toggle = (id: string) => {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const onDelete = async () => {
+    const ids = Array.from(selected);
+    if (!ids.length) return;
+    setBusy(true);
+    try {
+      const { error } = await supabase
+        .from("studio_website_gallery")
+        .delete()
+        .in("asset_id", ids);
+      if (error) throw new Error(error.message);
+      toast.success(
+        ids.length === 1
+          ? "Removed from Website Gallery"
+          : `Removed ${ids.length} images from Website Gallery`,
+      );
+      setSelected(new Set());
+      setConfirmOpen(false);
+      setImages(null);
+      await load();
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const count = images?.length ?? 0;
+  const allSelected = count > 0 && images!.every((i) => selected.has(i.id));
+  const toggleAll = () => {
+    if (allSelected) setSelected(new Set());
+    else setSelected(new Set(images!.map((i) => i.id)));
+  };
+
+  return (
+    <Card className="p-0">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        className="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-medium text-foreground transition-colors hover:bg-muted/30"
+      >
+        <ChevronDown
+          className={`h-4 w-4 transition-transform ${open ? "rotate-180" : ""}`}
+        />
+        <Images className="h-4 w-4 text-muted-foreground" />
+        <span>Website Gallery</span>
+        <span className="text-xs font-normal text-muted-foreground">
+          — images featured in the homepage rotation
+          {count > 0 ? ` (${count}/10)` : ""}
+        </span>
+      </button>
+      {open && (
+        <div className="border-t border-border p-4 sm:p-5">
+          {loading ? (
+            <div className="flex justify-center py-6">
+              <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+            </div>
+          ) : !images || images.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              No images in the Website Gallery yet. In Creative Studio, approve
+              a clean creative and click <span className="font-medium">Move to Website Gallery</span>.
+            </p>
+          ) : (
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <label className="flex items-center gap-2 text-xs text-muted-foreground">
+                  <input
+                    type="checkbox"
+                    className="h-4 w-4 cursor-pointer"
+                    checked={allSelected}
+                    onChange={toggleAll}
+                  />
+                  Select all
+                </label>
+                <Button
+                  size="sm"
+                  variant="destructive"
+                  disabled={selected.size === 0 || busy}
+                  onClick={() => setConfirmOpen(true)}
+                  className="gap-1"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  Remove from gallery{selected.size > 0 ? ` (${selected.size})` : ""}
+                </Button>
+              </div>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+                {images.map((img) => {
+                  const checked = selected.has(img.id);
+                  return (
+                    <label
+                      key={img.id}
+                      className={`relative block aspect-square cursor-pointer overflow-hidden rounded-lg border-2 ${checked ? "border-primary" : "border-transparent"}`}
+                    >
+                      <input
+                        type="checkbox"
+                        className="absolute left-2 top-2 z-10 h-4 w-4 cursor-pointer"
+                        checked={checked}
+                        onChange={() => toggle(img.id)}
+                      />
+                      <img
+                        src={img.url}
+                        alt={img.title ?? "Gallery image"}
+                        loading="lazy"
+                        className="h-full w-full object-cover"
+                      />
+                    </label>
+                  );
+                })}
+              </div>
+              <p className="text-[11px] text-muted-foreground">
+                Removing an image only takes it out of the homepage rotation — the
+                underlying creative stays in your asset library.
+              </p>
+            </div>
+          )}
+        </div>
+      )}
+      <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              Remove {selected.size} image{selected.size === 1 ? "" : "s"} from the Website Gallery?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              This only removes {selected.size === 1 ? "it" : "them"} from the
+              homepage rotation. The original creative
+              {selected.size === 1 ? " stays" : "s stay"} in your asset library.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={busy}
+              onClick={(e) => {
+                e.preventDefault();
+                void onDelete();
+              }}
+            >
+              {busy ? "Removing…" : "Remove"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </Card>
+  );
+}
+
 function SettingsPage() {
   const [logs, setLogs] = useState<LogRow[]>([]);
   const [logsOpen, setLogsOpen] = useState(false);
