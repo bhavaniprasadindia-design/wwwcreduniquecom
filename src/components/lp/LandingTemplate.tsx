@@ -1,11 +1,13 @@
+import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { CheckCircle2, Phone, ShieldCheck, Award, Users, MapPin } from "lucide-react";
+import { CheckCircle2, Phone, ShieldCheck, Award, Users, MapPin, ArrowDown } from "lucide-react";
 import logoHorizontal from "@/assets/logo-horizontal.svg";
 import { PHONE, PHONE_DISPLAY } from "@/lib/contact";
 import { trackContact } from "@/lib/meta-pixel";
 import { trackAdsConversion } from "@/lib/ga4";
 import { LpLeadForm } from "@/components/lp/LpLeadForm";
 import type { LpOffer } from "@/lib/lp/offers";
+import { getLandingHeroImage } from "@/lib/studio/landing-hero.functions";
 
 const trustStats = [
   { icon: Award, label: "8+ years of experience" },
@@ -14,12 +16,37 @@ const trustStats = [
   { icon: ShieldCheck, label: "Advisor-led & confidential" },
 ];
 
+const FALLBACK_HERO = "/images/main-hero.jpg";
+
 /**
  * Conversion-only landing page used by all /lp/* Google Ads routes.
  * Deliberately minimal chrome — logo + click-to-call only, no site nav — so
  * paid visitors stay focused on a single offer and a single form.
+ *
+ * Layout (Phase-8 redesign):
+ *   1) Top photo hero  — headline + single static photo + primary CTA
+ *      (photo comes from `studio_landing_hero` per slug; falls back to
+ *      /images/main-hero.jpg when unset).
+ *   2) Sub-hero + form — original hero content with the lead form.
+ *   3) Benefits, trust strip, footer — unchanged.
  */
 export function LandingTemplate({ offer }: { offer: LpOffer }) {
+  const [heroUrl, setHeroUrl] = useState<string>(FALLBACK_HERO);
+
+  useEffect(() => {
+    let cancelled = false;
+    getLandingHeroImage({ data: { slug: offer.slug } })
+      .then((row) => {
+        if (!cancelled && row?.url) setHeroUrl(row.url);
+      })
+      .catch(() => {
+        /* fall back to static image */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [offer.slug]);
+
   return (
     <div className="flex min-h-screen flex-col bg-background">
       {/* Minimal top bar: logo + click-to-call (no nav). */}
@@ -44,8 +71,53 @@ export function LandingTemplate({ offer }: { offer: LpOffer }) {
       </header>
 
       <main className="flex-1">
-        {/* Hero + form */}
-        <section className="relative overflow-hidden bg-primary text-primary-foreground">
+        {/* NEW: top photo hero — fixed headline, single static photo, primary CTA. */}
+        <section
+          className="relative isolate overflow-hidden border-b border-white/5 text-white"
+          aria-label={`${offer.eyebrow} — hero`}
+        >
+          <div
+            className="absolute inset-0 -z-20 bg-cover bg-center"
+            style={{ backgroundImage: `url('${heroUrl}')` }}
+            aria-hidden
+          />
+          <div
+            className="absolute inset-0 -z-10"
+            style={{
+              background:
+                "linear-gradient(90deg, rgba(7,20,42,0.90) 0%, rgba(11,27,52,0.75) 40%, rgba(11,27,52,0.35) 75%, rgba(11,27,52,0.10) 100%)",
+            }}
+            aria-hidden
+          />
+          <div className="relative mx-auto grid max-w-6xl px-4 py-20 sm:px-6 sm:py-24 lg:grid-cols-12 lg:py-28">
+            <div className="lg:col-span-7">
+              <span className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.28em] text-[var(--gold)]">
+                <span className="h-px w-8 bg-[var(--gold)]" />
+                {offer.eyebrow}
+              </span>
+              <h1 className="mt-5 text-balance font-bold leading-[1.08] tracking-tight text-white text-[2.25rem] sm:text-5xl md:text-[3.5rem]">
+                {offer.heroTitle}
+              </h1>
+              <p className="mt-4 text-lg font-medium text-[var(--gold)]">{offer.heroHighlight}</p>
+              <div className="mt-8">
+                <a
+                  href="#lp-form"
+                  onClick={() => {
+                    trackContact({ content_name: "LP Top Hero CTA" });
+                    trackAdsConversion("lead", { content_name: "LP Top Hero CTA" });
+                  }}
+                  className="inline-flex items-center gap-2 rounded-full bg-[var(--gold)] px-6 py-3 text-sm font-semibold text-primary shadow-xl shadow-black/40 transition-colors hover:bg-[var(--gold)]/90"
+                >
+                  {offer.ctaLabel}
+                  <ArrowDown className="size-4" />
+                </a>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Sub-hero + form (previously the top hero — unchanged content, just repositioned). */}
+        <section id="lp-form" className="relative overflow-hidden bg-primary text-primary-foreground scroll-mt-20">
           <div
             className="absolute inset-0 opacity-40"
             style={{ background: "var(--gradient-hero)" }}
@@ -57,9 +129,9 @@ export function LandingTemplate({ offer }: { offer: LpOffer }) {
                 <span className="size-1.5 rounded-full bg-[var(--gold)]" />
                 {offer.eyebrow}
               </span>
-              <h1 className="mt-5 text-balance text-3xl font-bold tracking-tight sm:text-[2.6rem] sm:leading-[1.1]">
+              <h2 className="mt-5 text-balance text-3xl font-bold tracking-tight sm:text-[2.6rem] sm:leading-[1.1]">
                 {offer.heroTitle}
-              </h1>
+              </h2>
               <p className="mt-3 text-lg font-medium text-[var(--gold)]">{offer.heroHighlight}</p>
               <p className="mt-5 max-w-xl text-primary-foreground/80">{offer.heroDescription}</p>
 

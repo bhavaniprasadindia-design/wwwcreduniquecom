@@ -75,9 +75,18 @@ import {
 } from "@/lib/studio/creative/art-director.functions";
 import { CREATIVE_CONCEPTS, CONCEPT_FAMILIES, conceptMedium, conceptByValue } from "@/lib/studio/creative/concepts";
 import { generateHeroCopyBatchFn } from "@/lib/studio/creative/copy.functions";
-import { ShieldCheck, ImageOff, Layers, AlertTriangle, Zap } from "lucide-react";
+import { ShieldCheck, ImageOff, Layers, AlertTriangle, Zap, MapPin } from "lucide-react";
 import { StudioPageHeader } from "@/components/studio/StudioPageHeader";
 import { LP_OFFERS } from "@/lib/lp/offers";
+import { setLandingHeroImage } from "@/lib/studio/landing-hero.functions";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 import { DirectorApprovalPanel } from "@/components/studio/DirectorApprovalPanel";
 import { Button } from "@/components/ui/button";
@@ -816,6 +825,25 @@ function CreativeStudioPage() {
       setGalleryDeleteBusy(false);
     }
   };
+  // Phase 8 — set a "clean" creative as the top hero image for a specific
+  // landing page (`/lp/<slug>`). Exactly one image per slug — upsert
+  // replaces whatever was previously there. Never deletes the source asset.
+  const setLandingHeroFn = useServerFn(setLandingHeroImage);
+  const [landingHeroBusyKey, setLandingHeroBusyKey] = useState<string | null>(null);
+  const onSetAsLandingHero = async (asset: AssetWithUrl, slug: string) => {
+    const key = `${asset.id}:${slug}`;
+    setLandingHeroBusyKey(key);
+    try {
+      await setLandingHeroFn({ data: { slug, assetId: asset.id } });
+      toast.success(`Set as hero for /lp/${slug}`);
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setLandingHeroBusyKey(null);
+    }
+  };
+
+
 
 
   useEffect(() => {
@@ -4690,6 +4718,37 @@ function CreativeStudioPage() {
                         <ImagePlus className="h-3.5 w-3.5" />
                         Add to Website Gallery
                       </Button>
+                    )}
+                    {isGalleryEligible(asset) && (
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="h-8 gap-1 border-accent/30 px-2 text-xs text-accent hover:bg-accent/5"
+                            disabled={busy || landingHeroBusyKey?.startsWith(`${asset.id}:`)}
+                            title="Set this clean creative as the hero image for a landing page (replaces the current one)"
+                          >
+                            <MapPin className="h-3.5 w-3.5" />
+                            Set as Landing Page Hero
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="w-56">
+                          <DropdownMenuLabel className="text-xs">
+                            Replace hero on…
+                          </DropdownMenuLabel>
+                          <DropdownMenuSeparator />
+                          {Object.values(LP_OFFERS).map((offer) => (
+                            <DropdownMenuItem
+                              key={offer.slug}
+                              onSelect={() => void onSetAsLandingHero(asset, offer.slug)}
+                              className="text-xs"
+                            >
+                              /lp/{offer.slug}
+                            </DropdownMenuItem>
+                          ))}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
                     )}
                     <Button
                       variant="ghost"
