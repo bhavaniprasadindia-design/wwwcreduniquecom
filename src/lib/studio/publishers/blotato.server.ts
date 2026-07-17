@@ -142,6 +142,11 @@ function apiKey(): string {
       "Blotato is not connected. Add BLOTATO_API_KEY in Project Settings → Secrets.",
     );
   }
+  if (key !== key.trim() || /^["']/.test(key) || /["']$/.test(key)) {
+    throw new Error(
+      "BLOTATO_API_KEY appears to include pasted whitespace or quote characters. Re-save the key exactly as Blotato shows it; keep the trailing '=' if present, but remove spaces, newlines, and quotes.",
+    );
+  }
   // Do NOT trim — trailing "=" is significant (base64 padding).
   return key;
 }
