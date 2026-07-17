@@ -32,11 +32,19 @@ const BUCKET = "studio-assets";
 const IMG_ACCEPT = ".png,.jpg,.jpeg,.svg,.webp,image/png,image/jpeg,image/svg+xml,image/webp";
 const MAX_BYTES = 5 * 1024 * 1024;
 
-type LogoSlot = "logo_path" | "logo_white_path" | "watermark_path" | "qr_path";
+type LogoSlot =
+  | "logo_path"
+  | "logo_white_path"
+  | "logo_horizontal_path"
+  | "logo_white_horizontal_path"
+  | "watermark_path"
+  | "qr_path";
 
 const LOGO_SLOTS: { key: LogoSlot; label: string; hint: string }[] = [
-  { key: "logo_path", label: "Official logo", hint: "Used on light backgrounds & footers. PNG with transparency preferred." },
-  { key: "logo_white_path", label: "White logo", hint: "For dark / navy footer bands." },
+  { key: "logo_path", label: "Logo (Navy, Stacked)", hint: "Stacked navy lockup — used by the overlay stamp on light backgrounds. PNG with transparency preferred." },
+  { key: "logo_white_path", label: "Logo (White, Stacked)", hint: "Stacked white lockup — used by the overlay stamp on dark / navy backgrounds." },
+  { key: "logo_horizontal_path", label: "Logo (Navy, Horizontal)", hint: "Horizontal navy lockup (icon + wordmark side-by-side). Stored for future use." },
+  { key: "logo_white_horizontal_path", label: "Logo (White, Horizontal)", hint: "Horizontal white lockup (icon + wordmark side-by-side). Stored for future use." },
   { key: "watermark_path", label: "Watermark", hint: "Optional subtle mark." },
   { key: "qr_path", label: "QR code", hint: "Optional — for future footer QR." },
 ];
@@ -67,9 +75,11 @@ function BrandAssetsPage() {
   const [humanStyle, setHumanStyle] = useState("");
   const [layoutStyle, setLayoutStyle] = useState("");
 
-  const fileRefs = {
+  const fileRefs: Record<LogoSlot, React.RefObject<HTMLInputElement | null>> = {
     logo_path: useRef<HTMLInputElement>(null),
     logo_white_path: useRef<HTMLInputElement>(null),
+    logo_horizontal_path: useRef<HTMLInputElement>(null),
+    logo_white_horizontal_path: useRef<HTMLInputElement>(null),
     watermark_path: useRef<HTMLInputElement>(null),
     qr_path: useRef<HTMLInputElement>(null),
   };

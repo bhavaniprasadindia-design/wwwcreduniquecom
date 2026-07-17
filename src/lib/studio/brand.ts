@@ -28,6 +28,8 @@ export interface BrandProfile {
   id: string;
   logo_path: string | null;
   logo_white_path: string | null;
+  logo_horizontal_path: string | null;
+  logo_white_horizontal_path: string | null;
   watermark_path: string | null;
   qr_path: string | null;
   colors: BrandColors;
@@ -87,6 +89,8 @@ export const DEFAULT_LAYOUT_STYLE =
 export const DEFAULT_BRAND_PROFILE: Omit<BrandProfile, "id"> = {
   logo_path: null,
   logo_white_path: null,
+  logo_horizontal_path: null,
+  logo_white_horizontal_path: null,
   watermark_path: null,
   qr_path: null,
   colors: BRAND_COLORS,

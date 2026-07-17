@@ -489,7 +489,9 @@ export type Database = {
           icon_style: string
           id: string
           layout_style: string
+          logo_horizontal_path: string | null
           logo_path: string | null
+          logo_white_horizontal_path: string | null
           logo_white_path: string | null
           phone: string
           qr_path: string | null
@@ -512,7 +514,9 @@ export type Database = {
           icon_style?: string
           id?: string
           layout_style?: string
+          logo_horizontal_path?: string | null
           logo_path?: string | null
+          logo_white_horizontal_path?: string | null
           logo_white_path?: string | null
           phone?: string
           qr_path?: string | null
@@ -535,7 +539,9 @@ export type Database = {
           icon_style?: string
           id?: string
           layout_style?: string
+          logo_horizontal_path?: string | null
           logo_path?: string | null
+          logo_white_horizontal_path?: string | null
           logo_white_path?: string | null
           phone?: string
           qr_path?: string | null

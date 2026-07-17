@@ -12,7 +12,7 @@ import {
 type StudioSupabase = SupabaseClient<Database>;
 
 const PROFILE_SELECT =
-  "id, logo_path, logo_white_path, watermark_path, qr_path, colors, fonts, brand_voice, website, phone, email, footer_text, disclaimer, cta_library, social_links, icon_style, human_image_style, layout_style";
+  "id, logo_path, logo_white_path, logo_horizontal_path, logo_white_horizontal_path, watermark_path, qr_path, colors, fonts, brand_voice, website, phone, email, footer_text, disclaimer, cta_library, social_links, icon_style, human_image_style, layout_style";
 
 async function assertAdmin(supabase: StudioSupabase, userId: string) {
   const { data: isAdmin, error } = await supabase.rpc("has_role", {
@@ -31,6 +31,8 @@ function hydrate(row: Record<string, unknown> | null): BrandProfile {
     id: (r.id as string) ?? "",
     logo_path: (r.logo_path as string) ?? null,
     logo_white_path: (r.logo_white_path as string) ?? null,
+    logo_horizontal_path: (r.logo_horizontal_path as string) ?? null,
+    logo_white_horizontal_path: (r.logo_white_horizontal_path as string) ?? null,
     watermark_path: (r.watermark_path as string) ?? null,
     qr_path: (r.qr_path as string) ?? null,
     colors: { ...d.colors, ...((r.colors as Partial<BrandColors>) ?? {}) },
@@ -84,6 +86,8 @@ export const getBrandProfile = createServerFn({ method: "GET" })
 const UpdateInput = z.object({
   logo_path: z.string().trim().max(500).nullable().optional(),
   logo_white_path: z.string().trim().max(500).nullable().optional(),
+  logo_horizontal_path: z.string().trim().max(500).nullable().optional(),
+  logo_white_horizontal_path: z.string().trim().max(500).nullable().optional(),
   watermark_path: z.string().trim().max(500).nullable().optional(),
   qr_path: z.string().trim().max(500).nullable().optional(),
   colors: z
