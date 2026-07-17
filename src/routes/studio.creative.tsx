@@ -1492,6 +1492,29 @@ function CreativeStudioPage() {
     [selectedAccounts],
   );
 
+  // Suggested distinct-concept count = accounts checked + ad-size slots checked
+  // (each carousel preset expands to AD_CAMPAIGN_CAROUSEL_COUNT slots). Clamped
+  // to the field's 1–10 range. This is a pure derived value; the auto-fill
+  // effect below only writes it into `numImages` when the user hasn't manually
+  // overridden the field.
+  const suggestedNumImages = useMemo(() => {
+    let adSlots = 0;
+    for (const preset of AD_CAMPAIGN_PRESETS) {
+      if (!adSizesSelected.has(preset.id)) continue;
+      adSlots += preset.carousel ? AD_CAMPAIGN_CAROUSEL_COUNT : 1;
+    }
+    const total = selectedAccounts.size + adSlots;
+    return Math.max(1, Math.min(10, total || 1));
+  }, [selectedAccounts, adSizesSelected]);
+
+  // Auto-fill: keep numImages in sync with the suggestion UNTIL the user
+  // manually edits the field. After a manual edit, `numImagesTouched` stays
+  // true and this effect no-ops so we don't overwrite their choice.
+  useEffect(() => {
+    if (numImagesTouched) return;
+    setNumImages((prev) => (prev === suggestedNumImages ? prev : suggestedNumImages));
+  }, [suggestedNumImages, numImagesTouched]);
+
   /**
    * Phase 2/3 — synthetic "website destination" accounts (Home Page + checked
    * Landing Pages). Rendered at 1920×1080 via the `website_hero` PLATFORM_OUTPUTS
