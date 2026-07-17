@@ -611,6 +611,11 @@ function CreativeStudioPage() {
   const [includeHeadline, setIncludeHeadline] = useState(true);
   const [includeCTA, setIncludeCTA] = useState(true);
   const [includeAddress, setIncludeAddress] = useState(true);
+  // Phase 1 redesign — top-level collapsible blocks. Generation starts open
+  // (entry point), Managing + Library start collapsed.
+  const [genBlockOpen, setGenBlockOpen] = useState(true);
+  const [manageBlockOpen, setManageBlockOpen] = useState(false);
+  const [libraryBlockOpen, setLibraryBlockOpen] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -2270,6 +2275,25 @@ function CreativeStudioPage() {
       />
 
 
+      {/* Phase 1 redesign — top-level block: Campaign Generation.
+          Wraps everything used to CREATE content (brief → plan → concept →
+          accounts → Ad Campaign Sizes → Publish targets → Advanced batch).
+          Collapse strip stays visible; contents unchanged. */}
+      <Card className="p-0">
+        <button
+          type="button"
+          onClick={() => setGenBlockOpen((v) => !v)}
+          className="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-semibold text-foreground transition-colors hover:bg-muted/30"
+        >
+          <ChevronDown className={`h-4 w-4 transition-transform ${genBlockOpen ? "rotate-180" : ""}`} />
+          <span>Campaign Generation</span>
+          <span className="text-xs font-normal text-muted-foreground">
+            Brief → plan → concepts → creatives
+          </span>
+        </button>
+        {genBlockOpen && (
+          <div className="space-y-6 border-t border-border p-4 sm:p-5">
+
       {/* Creative Brief — natural-language input */}
       <Card className="space-y-4 p-4 sm:p-5">
         <div className="flex items-center gap-2">
@@ -3343,6 +3367,29 @@ function CreativeStudioPage() {
         </Card>
       )}
 
+          </div>
+        )}
+      </Card>
+
+      {/* Phase 1 redesign — top-level block: Campaign Managing.
+          Wraps the existing Asset Library (approve / reject / publish /
+          download / delete / regenerate, bulk toolbar, filters, "Needs
+          attention" held section). Contents unchanged. */}
+      <Card className="p-0">
+        <button
+          type="button"
+          onClick={() => setManageBlockOpen((v) => !v)}
+          className="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-semibold text-foreground transition-colors hover:bg-muted/30"
+        >
+          <ChevronDown className={`h-4 w-4 transition-transform ${manageBlockOpen ? "rotate-180" : ""}`} />
+          <span>Campaign Managing</span>
+          <span className="text-xs font-normal text-muted-foreground">
+            Approve, publish, download and manage generated creatives
+          </span>
+        </button>
+        {manageBlockOpen && (
+          <div className="space-y-6 border-t border-border p-4 sm:p-5">
+
       {/* Asset library */}
       <div className="flex items-center justify-between">
         <h2 className="text-sm font-semibold">Asset library</h2>
@@ -4167,6 +4214,35 @@ function CreativeStudioPage() {
         </>
       )}
 
+
+          </div>
+        )}
+      </Card>
+
+      {/* Phase 1 redesign — top-level block: Campaign Library.
+          Placeholder shell only for this phase; archive functionality and
+          Move-to-Library actions ship in a later phase. */}
+      <Card className="p-0">
+        <button
+          type="button"
+          onClick={() => setLibraryBlockOpen((v) => !v)}
+          className="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-semibold text-foreground transition-colors hover:bg-muted/30"
+        >
+          <ChevronDown className={`h-4 w-4 transition-transform ${libraryBlockOpen ? "rotate-180" : ""}`} />
+          <span>Campaign Library</span>
+          <span className="text-xs font-normal text-muted-foreground">
+            Archived campaigns — coming soon
+          </span>
+        </button>
+        {libraryBlockOpen && (
+          <div className="border-t border-border p-4 sm:p-5">
+            <p className="text-sm text-muted-foreground">
+              Coming soon — archived campaigns will live here. Move-to-Library
+              actions and archive browsing ship in a later phase.
+            </p>
+          </div>
+        )}
+      </Card>
 
       {/* Blotato schedule picker — one dialog reused for per-card + bulk. */}
       <Dialog open={!!scheduleFor} onOpenChange={(v) => !v && setScheduleFor(null)}>
