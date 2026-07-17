@@ -1296,9 +1296,9 @@ function CreativeStudioPage() {
     const checkedAccounts =
       accountsOverride && accountsOverride.length > 0
         ? accountsOverride
-        : PLATFORM_ACCOUNTS.filter((a) => selectedAccounts.has(a.key));
+        : combinedGenList;
     if (checkedAccounts.length === 0) {
-      toast.error("Pick at least one account to generate for.");
+      toast.error("Pick at least one account or destination to generate for.");
       return;
     }
     const campaignGroup =
