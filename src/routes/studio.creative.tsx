@@ -3665,6 +3665,106 @@ function CreativeStudioPage() {
         {manageBlockOpen && (
           <div className="space-y-6 border-t border-border p-4 sm:p-5">
 
+            {(() => {
+              const renderManagingSection = (
+                scopedApproved: AssetWithUrl[],
+                scopedHeld: AssetWithUrl[],
+              ) => {
+                const scopedSelected = scopedApproved.filter((a) => selectedIds.has(a.id));
+                const scopedSelectedHeld = scopedHeld.filter((a) => selectedIds.has(a.id));
+                const scopedAllSelected =
+                  scopedApproved.length > 0 && scopedSelected.length === scopedApproved.length;
+                const scopedAllHeldSelected =
+                  scopedHeld.length > 0 && scopedSelectedHeld.length === scopedHeld.length;
+                const toggleScopedSelectAll = () =>
+                  setSelectedIds((prev) => {
+                    const next = new Set(prev);
+                    if (scopedAllSelected) for (const a of scopedApproved) next.delete(a.id);
+                    else for (const a of scopedApproved) next.add(a.id);
+                    return next;
+                  });
+                const toggleScopedSelectAllHeld = () =>
+                  setSelectedIds((prev) => {
+                    const next = new Set(prev);
+                    if (scopedAllHeldSelected) for (const a of scopedHeld) next.delete(a.id);
+                    else for (const a of scopedHeld) next.add(a.id);
+                    return next;
+                  });
+                const downloadScopedSelected = async () => {
+                  if (scopedSelected.length === 0) { toast.error("Select at least one creative first."); return; }
+                  await downloadZip(scopedSelected, "credunique_selected_creatives");
+                };
+                const deleteScopedSelected = async () => {
+                  if (scopedSelected.length === 0) { toast.error("Select at least one creative first."); return; }
+                  if (!confirm(`Delete ${scopedSelected.length} selected creative(s) permanently?`)) return;
+                  setBulkBusy(true);
+                  const t = toast.loading(`Deleting ${scopedSelected.length} creative(s)…`);
+                  let ok = 0;
+                  try {
+                    for (const asset of scopedSelected) {
+                      try { await deleteFn({ data: { asset_id: asset.id } }); ok += 1; } catch { /* keep going */ }
+                    }
+                    toast.success(`Deleted ${ok} creative${ok === 1 ? "" : "s"}`, { id: t });
+                    clearSelection();
+                    await loadAssets();
+                  } catch { toast.error("Bulk delete failed", { id: t }); }
+                  finally { setBulkBusy(false); }
+                };
+                const approveScopedSelected = () => runBulkReview(scopedSelected, "approved", "Approve");
+                const rejectScopedSelected = () => runBulkReview(scopedSelected, "rejected", "Reject");
+                const regenerateScopedSelected = () => runBulkRegenerate(scopedSelected);
+                const publishScopedSelected = () => void runPublish(scopedSelected, null);
+                const scheduleScopedSelected = () => onOpenSchedule(scopedSelected);
+                const approveScopedAll = () => runBulkReview(scopedApproved, "approved", "Approve");
+                const rejectScopedAll = () => runBulkReview(scopedApproved, "rejected", "Reject");
+                const regenerateScopedAll = () => runBulkRegenerate(scopedApproved);
+                const publishScopedAll = () => void runPublish(scopedApproved, null);
+                const scheduleScopedAllBulk = () => onOpenSchedule(scopedApproved);
+                const downloadScopedSelectedHeld = async () => {
+                  if (scopedSelectedHeld.length === 0) { toast.error("Select at least one creative first."); return; }
+                  await downloadZip(scopedSelectedHeld, "credunique_held_creatives");
+                };
+                const deleteScopedSelectedHeld = async () => {
+                  if (scopedSelectedHeld.length === 0) { toast.error("Select at least one creative first."); return; }
+                  if (!confirm(`Permanently delete ${scopedSelectedHeld.length} held creative(s)? This cannot be undone.`)) return;
+                  setBulkBusy(true);
+                  const t = toast.loading(`Deleting ${scopedSelectedHeld.length} creative(s)…`);
+                  let ok = 0;
+                  try {
+                    for (const asset of scopedSelectedHeld) {
+                      try { await deleteFn({ data: { asset_id: asset.id } }); ok += 1; } catch { /* keep going */ }
+                    }
+                    toast.success(`Deleted ${ok} held creative${ok === 1 ? "" : "s"}`, { id: t });
+                    clearSelection();
+                    await loadAssets();
+                  } catch { toast.error("Bulk delete failed", { id: t }); }
+                  finally { setBulkBusy(false); }
+                };
+                const regenerateScopedSelectedHeld = async () => {
+                  if (scopedSelectedHeld.length === 0) { toast.error("Select at least one creative first."); return; }
+                  setRegeneratingHeld(true);
+                  setBulkBusy(true);
+                  const t = toast.loading(`Regenerating ${scopedSelectedHeld.length} creative(s)…`);
+                  let ok = 0; let fail = 0;
+                  try {
+                    const CONCURRENCY = 3;
+                    for (let i = 0; i < scopedSelectedHeld.length; i += CONCURRENCY) {
+                      const batch = scopedSelectedHeld.slice(i, i + CONCURRENCY);
+                      const results = await Promise.allSettled(batch.map((asset) => {
+                        if (!asset.creative_type || !asset.prompt) return Promise.reject(new Error("Missing AI brief on asset; skipped."));
+                        return genFn({ data: { creative_type: asset.creative_type as never, prompt: asset.prompt, aspect: (asset.aspect ?? "square") as never, replace_asset_id: asset.id } });
+                      }));
+                      for (const r of results) { if (r.status === "fulfilled") ok += 1; else fail += 1; }
+                    }
+                    if (fail === 0) toast.success(`Regenerated ${ok} creative${ok === 1 ? "" : "s"}`, { id: t });
+                    else toast.error(`Regenerated ${ok}, failed ${fail} of ${scopedSelectedHeld.length}`, { id: t });
+                    clearSelection();
+                    await loadAssets();
+                  } catch (e) { toast.error(errorMessage(e), { id: t }); }
+                  finally { setBulkBusy(false); setRegeneratingHeld(false); }
+                };
+                return (
+                  <>
       {/* Asset library */}
       <div className="flex items-center justify-between">
         <h2 className="text-sm font-semibold">Asset library</h2>
@@ -3679,24 +3779,24 @@ function CreativeStudioPage() {
               Only this package
             </label>
           )}
-          {filteredApproved.length > 0 && (
+          {scopedApproved.length > 0 && (
             <label className="flex cursor-pointer items-center gap-1.5 text-xs text-muted-foreground">
               <input
                 type="checkbox"
-                checked={allApprovedSelected}
-                onChange={toggleSelectAll}
+                checked={scopedAllSelected}
+                onChange={toggleScopedSelectAll}
               />
               Select all{filtersActive ? " shown" : ""}
             </label>
           )}
-          {selectedAssets.length > 0 && (
+          {scopedSelected.length > 0 && (
             <>
               <Button
                 variant="default"
                 size="sm"
                 className="h-8 gap-1.5 text-xs"
                 disabled={zipping || bulkBusy}
-                onClick={() => void downloadSelected()}
+                onClick={() => void downloadScopedSelected()}
                 title="Download the selected creatives as a zip"
               >
                 {zipping ? (
@@ -3704,36 +3804,36 @@ function CreativeStudioPage() {
                 ) : (
                   <Download className="h-3.5 w-3.5" />
                 )}
-                Download selected ({selectedAssets.length})
+                Download selected ({scopedSelected.length})
               </Button>
               <Button
                 variant="outline"
                 size="sm"
                 className="h-8 gap-1.5 border-emerald-300 text-xs text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800"
                 disabled={bulkBusy || zipping}
-                onClick={() => void approveSelected()}
+                onClick={() => void approveScopedSelected()}
                 title="Mark the selected creatives as human-approved"
               >
                 <ThumbsUp className="h-3.5 w-3.5" />
-                Approve selected ({selectedAssets.length})
+                Approve selected ({scopedSelected.length})
               </Button>
               <Button
                 variant="outline"
                 size="sm"
                 className="h-8 gap-1.5 border-amber-300 text-xs text-amber-700 hover:bg-amber-50 hover:text-amber-800"
                 disabled={bulkBusy || zipping}
-                onClick={() => void rejectSelected()}
+                onClick={() => void rejectScopedSelected()}
                 title="Mark the selected creatives as rejected"
               >
                 <ThumbsDown className="h-3.5 w-3.5" />
-                Reject selected ({selectedAssets.length})
+                Reject selected ({scopedSelected.length})
               </Button>
               <Button
                 variant="outline"
                 size="sm"
                 className="h-8 gap-1.5 text-xs"
                 disabled={bulkBusy || zipping || regeneratingBulk}
-                onClick={() => void regenerateSelected()}
+                onClick={() => void regenerateScopedSelected()}
                 title="Regenerate the selected AI creatives"
               >
                 {regeneratingBulk ? (
@@ -3741,14 +3841,14 @@ function CreativeStudioPage() {
                 ) : (
                   <RefreshCw className="h-3.5 w-3.5" />
                 )}
-                Regenerate selected ({selectedAssets.length})
+                Regenerate selected ({scopedSelected.length})
               </Button>
               <Button
                 variant="ghost"
                 size="sm"
                 className="h-8 gap-1.5 text-xs text-destructive hover:text-destructive"
                 disabled={bulkBusy || zipping}
-                onClick={() => void deleteSelected()}
+                onClick={() => void deleteScopedSelected()}
                 title="Delete the selected creatives"
               >
                 {bulkBusy && !regeneratingBulk ? (
@@ -3756,33 +3856,33 @@ function CreativeStudioPage() {
                 ) : (
                   <Trash2 className="h-3.5 w-3.5" />
                 )}
-                Delete selected ({selectedAssets.length})
+                Delete selected ({scopedSelected.length})
               </Button>
               <Button
                 variant="outline"
                 size="sm"
                 className="h-8 gap-1.5 text-xs"
-                disabled={bulkBusy || zipping || publishBusy || !!bulkPublishDisabledReason(selectedAssets)}
-                onClick={() => publishSelected()}
-                title={bulkPublishDisabledReason(selectedAssets) ?? "Publish the selected creatives via Blotato"}
+                disabled={bulkBusy || zipping || publishBusy || !!bulkPublishDisabledReason(scopedSelected)}
+                onClick={() => publishScopedSelected()}
+                title={bulkPublishDisabledReason(scopedSelected) ?? "Publish the selected creatives via Blotato"}
               >
                 <Send className="h-3.5 w-3.5" />
-                Publish selected ({selectedAssets.length})
+                Publish selected ({scopedSelected.length})
               </Button>
               <Button
                 variant="outline"
                 size="sm"
                 className="h-8 gap-1.5 text-xs"
-                disabled={bulkBusy || zipping || publishBusy || !!bulkPublishDisabledReason(selectedAssets)}
-                onClick={() => scheduleSelected()}
-                title={bulkPublishDisabledReason(selectedAssets) ?? "Schedule the selected creatives via Blotato"}
+                disabled={bulkBusy || zipping || publishBusy || !!bulkPublishDisabledReason(scopedSelected)}
+                onClick={() => scheduleScopedSelected()}
+                title={bulkPublishDisabledReason(scopedSelected) ?? "Schedule the selected creatives via Blotato"}
               >
                 <CalendarClock className="h-3.5 w-3.5" />
-                Schedule selected ({selectedAssets.length})
+                Schedule selected ({scopedSelected.length})
               </Button>
             </>
           )}
-          {filteredApproved.length > 0 && (
+          {scopedApproved.length > 0 && (
             <>
               <Button
                 variant="outline"
@@ -3791,7 +3891,7 @@ function CreativeStudioPage() {
                 disabled={zipping}
                 onClick={() =>
                   void downloadZip(
-                    filteredApproved,
+                    scopedApproved,
                     onlyThisPackage && activePostId
                       ? `credunique_${postTitle(activePostId) ?? "package"}_creatives`
                       : "credunique_creatives",
@@ -3804,7 +3904,7 @@ function CreativeStudioPage() {
                 ) : (
                   <FolderDown className="h-3.5 w-3.5" />
                 )}
-                Download all ({filteredApproved.length})
+                Download all ({scopedApproved.length})
               </Button>
               <Button
                 variant="outline"
@@ -3814,15 +3914,15 @@ function CreativeStudioPage() {
                 onClick={() => {
                   if (
                     confirm(
-                      `Approve all ${filteredApproved.length} creative(s) currently shown?`,
+                      `Approve all ${scopedApproved.length} creative(s) currently shown?`,
                     )
                   )
-                    void approveAll();
+                    void approveScopedAll();
                 }}
                 title="Mark every creative in the filtered set as human-approved"
               >
                 <ThumbsUp className="h-3.5 w-3.5" />
-                Approve all ({filteredApproved.length})
+                Approve all ({scopedApproved.length})
               </Button>
               <Button
                 variant="outline"
@@ -3832,15 +3932,15 @@ function CreativeStudioPage() {
                 onClick={() => {
                   if (
                     confirm(
-                      `Reject all ${filteredApproved.length} creative(s) currently shown?`,
+                      `Reject all ${scopedApproved.length} creative(s) currently shown?`,
                     )
                   )
-                    void rejectAll();
+                    void rejectScopedAll();
                 }}
                 title="Mark every creative in the filtered set as rejected"
               >
                 <ThumbsDown className="h-3.5 w-3.5" />
-                Reject all ({filteredApproved.length})
+                Reject all ({scopedApproved.length})
               </Button>
               <Button
                 variant="outline"
@@ -3850,10 +3950,10 @@ function CreativeStudioPage() {
                 onClick={() => {
                   if (
                     confirm(
-                      `Regenerate every AI creative in the ${filteredApproved.length} shown? This will call the image generator for each one.`,
+                      `Regenerate every AI creative in the ${scopedApproved.length} shown? This will call the image generator for each one.`,
                     )
                   )
-                    void regenerateAll();
+                    void regenerateScopedAll();
                 }}
                 title="Regenerate every AI creative in the filtered set"
               >
@@ -3868,12 +3968,12 @@ function CreativeStudioPage() {
                 variant="outline"
                 size="sm"
                 className="h-8 gap-1.5 text-xs"
-                disabled={bulkBusy || zipping || publishBusy || !!bulkPublishDisabledReason(filteredApproved)}
+                disabled={bulkBusy || zipping || publishBusy || !!bulkPublishDisabledReason(scopedApproved)}
                 onClick={() => {
-                  if (confirm(`Publish all ${filteredApproved.filter((a) => a.review_status === "approved").length} approved creative(s) now via Blotato?`))
-                    publishAll();
+                  if (confirm(`Publish all ${scopedApproved.filter((a) => a.review_status === "approved").length} approved creative(s) now via Blotato?`))
+                    publishScopedAll();
                 }}
-                title={bulkPublishDisabledReason(filteredApproved) ?? "Publish every approved creative in the filtered set"}
+                title={bulkPublishDisabledReason(scopedApproved) ?? "Publish every approved creative in the filtered set"}
               >
                 <Send className="h-3.5 w-3.5" />
                 Publish all
@@ -3882,9 +3982,9 @@ function CreativeStudioPage() {
                 variant="outline"
                 size="sm"
                 className="h-8 gap-1.5 text-xs"
-                disabled={bulkBusy || zipping || publishBusy || !!bulkPublishDisabledReason(filteredApproved)}
-                onClick={() => scheduleAllBulk()}
-                title={bulkPublishDisabledReason(filteredApproved) ?? "Schedule every approved creative in the filtered set"}
+                disabled={bulkBusy || zipping || publishBusy || !!bulkPublishDisabledReason(scopedApproved)}
+                onClick={() => scheduleScopedAllBulk()}
+                title={bulkPublishDisabledReason(scopedApproved) ?? "Schedule every approved creative in the filtered set"}
               >
                 <CalendarClock className="h-3.5 w-3.5" />
                 Schedule all
@@ -3899,7 +3999,7 @@ function CreativeStudioPage() {
       </div>
 
       {/* Library filters — bulk select/download/delete act on what's shown */}
-      {!loading && approvedAssets.length > 0 && (campaignNames.length > 0 || batchDates.length > 1) && (
+      {!loading && scopedApproved.length > 0 && (campaignNames.length > 0 || batchDates.length > 1) && (
         <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg border border-border bg-muted/20 p-2">
           <span className="text-[11px] font-medium text-muted-foreground">Filter:</span>
           <Select value={campaignFilter} onValueChange={setCampaignFilter}>
@@ -3929,7 +4029,7 @@ function CreativeStudioPage() {
             </SelectContent>
           </Select>
           <span className="text-[11px] text-muted-foreground">
-            {filteredApproved.length} shown
+            {scopedApproved.length} shown
           </span>
           {filtersActive && (
             <Button
@@ -3947,32 +4047,32 @@ function CreativeStudioPage() {
         </div>
       )}
 
-      {!loading && heldAssets.length > 0 && (
+      {!loading && scopedHeld.length > 0 && (
         <Card className="mb-4 border-red-200 bg-red-50/40 p-3">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-1.5">
               <AlertTriangle className="h-4 w-4 text-red-600" />
               <p className="text-sm font-semibold text-red-700">
-                Needs attention — held or unreviewed ({heldAssets.length})
+                Needs attention — held or unreviewed ({scopedHeld.length})
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <label className="flex cursor-pointer items-center gap-1.5 text-xs text-muted-foreground">
                 <input
                   type="checkbox"
-                  checked={allHeldSelected}
-                  onChange={toggleSelectAllHeld}
+                  checked={scopedAllHeldSelected}
+                  onChange={toggleScopedSelectAllHeld}
                 />
                 Select all
               </label>
-              {selectedHeldAssets.length > 0 && (
+              {scopedSelectedHeld.length > 0 && (
                 <>
                   <Button
                     variant="outline"
                     size="sm"
                     className="h-8 gap-1.5 text-xs"
                     disabled={zipping || bulkBusy || regeneratingHeld}
-                    onClick={() => void downloadSelectedHeld()}
+                    onClick={() => void downloadScopedSelectedHeld()}
                     title="Download the selected held creatives as a zip"
                   >
                     {zipping ? (
@@ -3980,14 +4080,14 @@ function CreativeStudioPage() {
                     ) : (
                       <Download className="h-3.5 w-3.5" />
                     )}
-                    Download selected ({selectedHeldAssets.length})
+                    Download selected ({scopedSelectedHeld.length})
                   </Button>
                   <Button
                     variant="outline"
                     size="sm"
                     className="h-8 gap-1.5 text-xs"
                     disabled={bulkBusy || zipping || regeneratingHeld}
-                    onClick={() => void regenerateSelectedHeld()}
+                    onClick={() => void regenerateScopedSelectedHeld()}
                     title="Regenerate the selected held creatives with the AI"
                   >
                     {regeneratingHeld ? (
@@ -3995,14 +4095,14 @@ function CreativeStudioPage() {
                     ) : (
                       <RefreshCw className="h-3.5 w-3.5" />
                     )}
-                    Regenerate selected ({selectedHeldAssets.length})
+                    Regenerate selected ({scopedSelectedHeld.length})
                   </Button>
                   <Button
                     variant="destructive"
                     size="sm"
                     className="h-8 gap-1.5 text-xs"
                     disabled={bulkBusy || zipping || regeneratingHeld}
-                    onClick={() => void deleteSelectedHeld()}
+                    onClick={() => void deleteScopedSelectedHeld()}
                     title="Delete the selected held creatives"
                   >
                     {bulkBusy && !regeneratingHeld ? (
@@ -4010,7 +4110,7 @@ function CreativeStudioPage() {
                     ) : (
                       <Trash2 className="h-3.5 w-3.5" />
                     )}
-                    Delete selected ({selectedHeldAssets.length})
+                    Delete selected ({scopedSelectedHeld.length})
                   </Button>
 
                 </>
@@ -4026,7 +4126,7 @@ function CreativeStudioPage() {
 
 
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {heldAssets.map((asset) => {
+            {scopedHeld.map((asset) => {
               const busy = busyId === asset.id;
               const checked = selectedIds.has(asset.id);
               return (
@@ -4166,7 +4266,7 @@ function CreativeStudioPage() {
         <div className="flex items-center justify-center py-16">
           <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
         </div>
-      ) : approvedAssets.length === 0 ? (
+      ) : scopedApproved.length === 0 ? (
         <Card className="flex flex-col items-center justify-center gap-2 py-16 text-center">
           <ImageIcon className="h-8 w-8 text-muted-foreground" />
           <p className="text-sm font-medium">No approved creatives yet</p>
@@ -4290,7 +4390,7 @@ function CreativeStudioPage() {
 
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
 
-          {filteredApproved.map((asset) => {
+          {scopedApproved.map((asset) => {
             const isVideo = asset.asset_type === "video";
             const busy = busyId === asset.id;
             const checked = selectedIds.has(asset.id);
@@ -4492,6 +4592,51 @@ function CreativeStudioPage() {
           </div>
         </>
       )}
+                  </>
+                );
+              };
+              return (
+                <div className="space-y-4">
+                  <div className="rounded-lg border border-border bg-background">
+                    <button
+                      type="button"
+                      onClick={() => setWithBlockOpen((v) => !v)}
+                      className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-semibold text-foreground transition-colors hover:bg-muted/30"
+                    >
+                      <ChevronDown className={`h-4 w-4 transition-transform ${withBlockOpen ? "rotate-180" : ""}`} />
+                      <span>With Content</span>
+                      <span className="text-[11px] font-normal text-muted-foreground">
+                        Headline, CTA and address baked in — {withApproved.length} approved{withHeld.length ? ` · ${withHeld.length} held` : ""}
+                      </span>
+                    </button>
+                    {withBlockOpen && (
+                      <div className="space-y-6 border-t border-border p-3 sm:p-4">
+                        {renderManagingSection(withApproved, withHeld)}
+                      </div>
+                    )}
+                  </div>
+                  <div className="rounded-lg border border-border bg-background">
+                    <button
+                      type="button"
+                      onClick={() => setWithoutBlockOpen((v) => !v)}
+                      className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-semibold text-foreground transition-colors hover:bg-muted/30"
+                    >
+                      <ChevronDown className={`h-4 w-4 transition-transform ${withoutBlockOpen ? "rotate-180" : ""}`} />
+                      <span>Without Content</span>
+                      <span className="text-[11px] font-normal text-muted-foreground">
+                        Clean photo + logo only (e.g. Home Page / Landing Page renders) — {withoutApproved.length} approved{withoutHeld.length ? ` · ${withoutHeld.length} held` : ""}
+                      </span>
+                    </button>
+                    {withoutBlockOpen && (
+                      <div className="space-y-6 border-t border-border p-3 sm:p-4">
+                        {renderManagingSection(withoutApproved, withoutHeld)}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            })()}
+
 
 
           </div>
