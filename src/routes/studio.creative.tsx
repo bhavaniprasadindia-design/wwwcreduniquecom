@@ -789,6 +789,35 @@ function CreativeStudioPage() {
     }
   };
 
+  // Phase 7 — remove selected images from the Website Gallery ONLY.
+  // Deletes rows in `studio_website_gallery`; underlying `studio_assets`
+  // rows are untouched, so the creatives remain in the Asset Library.
+  const onDeleteSelectedFromGallery = async () => {
+    const ids = Array.from(gallerySelected);
+    if (!ids.length) return;
+    setGalleryDeleteBusy(true);
+    try {
+      const { error } = await supabase
+        .from("studio_website_gallery")
+        .delete()
+        .in("asset_id", ids);
+      if (error) throw error;
+      setGallerySelected(new Set());
+      setGalleryConfirmOpen(false);
+      await loadGallery();
+      toast.success(
+        ids.length === 1
+          ? "Removed from Website Gallery"
+          : `Removed ${ids.length} images from Website Gallery`,
+      );
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setGalleryDeleteBusy(false);
+    }
+  };
+
+
   useEffect(() => {
     void loadPosts();
     void loadAssets();
