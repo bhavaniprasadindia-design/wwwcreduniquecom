@@ -92,6 +92,7 @@ function Index() {
       <main className="flex-1">
         <MainHero />
         <Hero />
+        <WebsiteGallery />
         <Services />
         <BeyondLoans />
         <WhyUs />
