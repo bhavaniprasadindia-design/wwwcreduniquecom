@@ -2949,6 +2949,57 @@ function CreativeStudioPage() {
             disabled={generating}
           />
         </div>
+
+        {/* Phase-4 on-image content toggles. Apply to BOTH the single Generate
+            flow above and the campaign batch flow. All three default ON = the
+            usual layout with headline + CTA bar + address. Turning them off
+            skips just that block (and, for headline, also skips the AI copy
+            call so no credits are spent generating text no one will see).
+            The brand logo stamp is unaffected — it always draws. */}
+        <div className="space-y-2 rounded-lg border border-border bg-muted/20 p-3">
+          <div className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+            On-image content
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Turn off blocks you don't want stamped on the image. Applies to every
+            generation below (single Generate and the campaign batch). Logo always stays.
+          </p>
+          <div className="flex flex-wrap gap-4 pt-1 text-xs">
+            <label className="flex cursor-pointer items-center gap-2">
+              <input
+                type="checkbox"
+                checked={includeHeadline}
+                onChange={(e) => setIncludeHeadline(e.target.checked)}
+                disabled={generating || campaignRunning}
+                className="h-3.5 w-3.5 accent-[hsl(var(--primary))]"
+              />
+              <span>Include headline text{" "}
+                <span className="text-muted-foreground">(skips AI copy call when off)</span>
+              </span>
+            </label>
+            <label className="flex cursor-pointer items-center gap-2">
+              <input
+                type="checkbox"
+                checked={includeCTA}
+                onChange={(e) => setIncludeCTA(e.target.checked)}
+                disabled={generating || campaignRunning}
+                className="h-3.5 w-3.5 accent-[hsl(var(--primary))]"
+              />
+              <span>Include CTA button</span>
+            </label>
+            <label className="flex cursor-pointer items-center gap-2">
+              <input
+                type="checkbox"
+                checked={includeAddress}
+                onChange={(e) => setIncludeAddress(e.target.checked)}
+                disabled={generating || campaignRunning}
+                className="h-3.5 w-3.5 accent-[hsl(var(--primary))]"
+              />
+              <span>Include address / contact block</span>
+            </label>
+          </div>
+        </div>
+
         <div className="flex items-center justify-between gap-3">
           <p className="text-xs text-muted-foreground">
             CredUnique branding — official logo, colours, fonts, voice, compliance, footer &
