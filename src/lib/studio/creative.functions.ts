@@ -728,6 +728,10 @@ export const generateCreative = createServerFn({ method: "POST" })
         loanProduct: campaignCtx.loanProduct || data.loan_topic,
         offer: campaignCtx.offer,
         campaignObjective: campaignCtx.objective || objective.label,
+        // Destination renders (Home Page / Landing Page) intentionally have NO
+        // on-image copy — switch the Director rubric so it doesn't fail them
+        // for "missing headline/CTA/address" (Issue 2 fix).
+        hasOnImageCopy: includeHeadline || includeCTA || includeAddress,
       });
 
       // Review could NOT run even after its own retries. Keep the candidate so
