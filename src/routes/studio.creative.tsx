@@ -38,7 +38,7 @@ import {
   CREATIVE_ASPECTS,
   type CreativeAsset,
 } from "@/lib/studio/creative.functions";
-import { getBlotatoStatus, publishAssetToBlotato } from "@/lib/studio/publishers/blotato.functions";
+import { getBlotatoStatus, publishAssetToBlotato, listBlotatoAccountsFn } from "@/lib/studio/publishers/blotato.functions";
 import { getBrandProfile } from "@/lib/studio/brand.functions";
 import { listPlatformConnections } from "@/lib/studio/connections.functions";
 import type { WizardPlatform } from "@/lib/studio/connections/platforms";
@@ -454,9 +454,11 @@ function ReviewBadge({ status }: { status: "pending" | "approved" | "rejected" }
 function PublishBadge({
   status,
   scheduledAt,
+  error,
 }: {
   status: string | null | undefined;
   scheduledAt?: string | null;
+  error?: string | null;
 }) {
   const s = status ?? "not_connected";
   if (s === "published") {
@@ -478,8 +480,12 @@ function PublishBadge({
   }
   if (s === "failed") {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-red-600 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">
-        <AlertTriangle className="h-3 w-3" /> Publish failed
+      <span
+        className="inline-flex max-w-[220px] items-center gap-1 truncate rounded-full bg-red-600 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white"
+        title={error ? `Publish failed: ${error}` : "Publish failed"}
+      >
+        <AlertTriangle className="h-3 w-3 shrink-0" />
+        <span className="truncate">{error ? `Failed: ${error}` : "Publish failed"}</span>
       </span>
     );
   }
@@ -2047,25 +2053,55 @@ function CreativeStudioPage() {
   const [scheduleFor, setScheduleFor] = useState<AssetWithUrl[] | null>(null);
   const [scheduleAt, setScheduleAt] = useState<string>("");
   const [publishBusy, setPublishBusy] = useState(false);
+  type BlotatoAccountLite = { id: string; platform: string; fullname: string | null; username: string | null };
+  const [blotatoAccounts, setBlotatoAccounts] = useState<BlotatoAccountLite[]>([]);
+  const TARGET_LS_KEY = "studio.blotato.selectedTargets";
+  const [selectedTargets, setSelectedTargets] = useState<Set<string>>(() => {
+    if (typeof window === "undefined") return new Set();
+    try {
+      const raw = window.localStorage.getItem(TARGET_LS_KEY);
+      if (!raw) return new Set();
+      const arr = JSON.parse(raw);
+      return new Set(Array.isArray(arr) ? arr.filter((x) => typeof x === "string") : []);
+    } catch { return new Set(); }
+  });
+  const blotatoAccountsFn = useServerFn(listBlotatoAccountsFn);
 
   useEffect(() => {
     let cancelled = false;
     void (async () => {
       try {
         const r = await blotatoStatusFn();
-        if (!cancelled) setBlotatoConfigured(!!r.configured);
+        if (cancelled) return;
+        const configured = !!r.configured;
+        setBlotatoConfigured(configured);
+        if (configured) {
+          try {
+            const a = await blotatoAccountsFn();
+            if (!cancelled && a.configured) setBlotatoAccounts(a.accounts as BlotatoAccountLite[]);
+          } catch { /* keep list empty; UI shows guidance */ }
+        }
       } catch {
         if (!cancelled) setBlotatoConfigured(false);
       }
     })();
-    return () => {
-      cancelled = true;
-    };
-  }, [blotatoStatusFn]);
+    return () => { cancelled = true; };
+  }, [blotatoStatusFn, blotatoAccountsFn]);
+
+  const persistTargets = (next: Set<string>) => {
+    setSelectedTargets(new Set(next));
+    try { window.localStorage.setItem(TARGET_LS_KEY, JSON.stringify(Array.from(next))); } catch { /* ignore */ }
+  };
+  const toggleTarget = (id: string) => {
+    const next = new Set(selectedTargets);
+    if (next.has(id)) next.delete(id); else next.add(id);
+    persistTargets(next);
+  };
 
   const publishDisabledReason = (asset: AssetWithUrl): string | null => {
     if (!blotatoConfigured) return "Connect Blotato in Settings to activate publishing";
     if (asset.review_status !== "approved") return "Approve this creative first";
+    if (selectedTargets.size === 0) return "Pick at least one target account below";
     return null;
   };
 
@@ -2074,6 +2110,7 @@ function CreativeStudioPage() {
     if (rows.length === 0) return "Nothing selected";
     if (!rows.some((a) => a.review_status === "approved"))
       return "None of the selected creatives are approved yet";
+    if (selectedTargets.size === 0) return "Pick at least one target account below";
     return null;
   };
 
@@ -2087,11 +2124,17 @@ function CreativeStudioPage() {
       toast.error("Only approved creatives can be published.");
       return;
     }
+    const targetIds = Array.from(selectedTargets);
+    if (targetIds.length === 0) {
+      toast.error("Pick at least one target account under Publish targets before publishing.");
+      return;
+    }
     setPublishBusy(true);
     const verb = scheduledAt ? "Scheduling" : "Publishing";
-    const t = toast.loading(`${verb} ${eligible.length} creative(s)…`);
+    const t = toast.loading(`${verb} ${eligible.length} creative(s) → ${targetIds.length} account(s)…`);
     let ok = 0;
     let fail = 0;
+    let lastErr = "";
     try {
       for (const asset of eligible) {
         try {
@@ -2099,16 +2142,19 @@ function CreativeStudioPage() {
             data: {
               asset_id: asset.id,
               scheduled_at: scheduledAt,
-              target_account_ids: [], // TODO(blotato): pipe real account ids once endpoint is confirmed
+              target_account_ids: targetIds,
             },
           });
           ok += 1;
-        } catch {
+        } catch (e) {
           fail += 1;
+          lastErr = errorMessage(e, "Blotato rejected the request");
+          // Surface each failure individually so the owner sees every reason
+          toast.error(`${asset.title?.slice(0, 60) ?? asset.id}: ${lastErr}`);
         }
       }
       if (fail === 0) toast.success(`${verb.slice(0, -3)}ed ${ok} creative(s)`, { id: t });
-      else toast.error(`Done: ${ok} ok, ${fail} failed`, { id: t });
+      else toast.error(`Done: ${ok} ok, ${fail} failed. Last error: ${lastErr}`, { id: t });
       await loadAssets();
     } finally {
       setPublishBusy(false);
@@ -3123,6 +3169,72 @@ function CreativeStudioPage() {
         }}
       />
 
+      {/* Publish targets — real Blotato account picker. Without at least one
+          checked target the Publish/Schedule buttons stay disabled and the
+          server function is never called (that was the source of every silent
+          "Publish failed": target_account_ids: [] made Blotato reject with
+          "No Blotato target accounts were selected."). */}
+      {blotatoConfigured && (
+        <div className="rounded-md border border-slate-200 bg-slate-50/60 p-3">
+          <div className="mb-2 flex items-center justify-between">
+            <div className="text-xs font-semibold text-slate-800">
+              Publish targets{" "}
+              <span className="font-normal text-muted-foreground">
+                ({selectedTargets.size} selected)
+              </span>
+            </div>
+            {blotatoAccounts.length > 0 && (
+              <button
+                type="button"
+                className="text-[11px] font-medium text-slate-600 underline hover:text-slate-900"
+                onClick={() =>
+                  persistTargets(
+                    selectedTargets.size === blotatoAccounts.length
+                      ? new Set()
+                      : new Set(blotatoAccounts.map((a) => a.id)),
+                  )
+                }
+              >
+                {selectedTargets.size === blotatoAccounts.length ? "Clear all" : "Select all"}
+              </button>
+            )}
+          </div>
+          {blotatoAccounts.length === 0 ? (
+            <p className="text-[11px] text-muted-foreground">
+              No accounts returned from Blotato yet. Connect at least one social account inside the Blotato dashboard, then reload.
+            </p>
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              {blotatoAccounts.map((a) => {
+                const checked = selectedTargets.has(a.id);
+                const label = a.fullname || a.username || a.id;
+                return (
+                  <label
+                    key={a.id}
+                    className={`flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] ${
+                      checked
+                        ? "border-blue-500 bg-blue-50 text-blue-900"
+                        : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      className="h-3 w-3"
+                      checked={checked}
+                      onChange={() => toggleTarget(a.id)}
+                    />
+                    <span className="uppercase tracking-wide text-[10px] font-semibold text-slate-500">
+                      {a.platform}
+                    </span>
+                    <span>{label}</span>
+                  </label>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Asset library */}
       <div className="flex items-center justify-between">
         <h2 className="text-sm font-semibold">Asset library</h2>
@@ -3523,7 +3635,7 @@ function CreativeStudioPage() {
                   <div className="flex flex-1 flex-col gap-2 p-3">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <ReviewBadge status={asset.review_status ?? "pending"} />
-                      <PublishBadge status={asset.publish_status} scheduledAt={asset.scheduled_at} />
+                      <PublishBadge status={asset.publish_status} scheduledAt={asset.scheduled_at} error={asset.publish_error} />
                     </div>
                     <p className="line-clamp-2 text-xs text-muted-foreground">
                       {asset.prompt ?? asset.title ?? "Untitled"}
@@ -3795,7 +3907,7 @@ function CreativeStudioPage() {
                       {asset.source === "ai" ? "AI" : "Upload"}
                     </Badge>
                     <ReviewBadge status={asset.review_status ?? "pending"} />
-                    <PublishBadge status={asset.publish_status} scheduledAt={asset.scheduled_at} />
+                    <PublishBadge status={asset.publish_status} scheduledAt={asset.scheduled_at} error={asset.publish_error} />
                     {asset.size_bytes ? (
                       <span className="text-[10px] text-muted-foreground">
                         {prettyBytes(asset.size_bytes)}
