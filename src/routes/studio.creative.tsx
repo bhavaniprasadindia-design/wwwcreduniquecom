@@ -3691,7 +3691,14 @@ function CreativeStudioPage() {
                 };
                 const archiveScopedSelected = () => bulkPatchMetadata(scopedSelected, { archived: true }, "Archiving");
                 const archiveScopedAll = () => bulkPatchMetadata(scopedApproved, { archived: true }, "Archiving");
-                const moveScopedSelectedToLibrary = () => bulkPatchMetadata(scopedSelected, { in_library: true }, "Moving to Library");
+                const moveScopedSelectedToLibrary = () =>
+                  bulkPatchMetadata(
+                    scopedSelected,
+                    { in_library: true },
+                    "Moving to Library",
+                  ).then(() => {
+                    toast.message("Filter by “Library keepers” above the grid to view them.");
+                  });
                 const downloadScopedSelectedHeld = async () => {
                   if (scopedSelectedHeld.length === 0) { toast.error("Select at least one creative first."); return; }
                   await downloadZip(scopedSelectedHeld, "credunique_held_creatives");
