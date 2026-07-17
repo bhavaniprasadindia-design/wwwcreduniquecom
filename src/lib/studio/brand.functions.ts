@@ -12,7 +12,7 @@ import {
 type StudioSupabase = SupabaseClient<Database>;
 
 const PROFILE_SELECT =
-  "id, logo_path, logo_white_path, watermark_path, qr_path, colors, fonts, brand_voice, website, phone, email, footer_text, disclaimer, cta_library, social_links, icon_style, human_image_style, layout_style";
+  "id, logo_path, logo_white_path, logo_horizontal_path, logo_white_horizontal_path, watermark_path, qr_path, colors, fonts, brand_voice, website, phone, email, footer_text, disclaimer, cta_library, social_links, icon_style, human_image_style, layout_style";
 
 async function assertAdmin(supabase: StudioSupabase, userId: string) {
   const { data: isAdmin, error } = await supabase.rpc("has_role", {
