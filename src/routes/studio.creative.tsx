@@ -1104,16 +1104,21 @@ function CreativeStudioPage() {
       ),
     [approvedAssets],
   );
-  const filtersActive = campaignFilter !== "all" || dateFilter !== "all";
+  const filtersActive =
+    campaignFilter !== "all" || dateFilter !== "all" || libraryFilter !== "all";
   const filteredApproved = useMemo(
     () =>
       approvedAssets.filter((a) => {
         if (campaignFilter !== "all" && (a.metadata?.campaign_name || "") !== campaignFilter)
           return false;
         if (dateFilter !== "all" && stampParts(a.created_at).day !== dateFilter) return false;
+        if (libraryFilter === "keepers") {
+          const meta = a.metadata as { in_library?: boolean } | null | undefined;
+          if (!meta?.in_library) return false;
+        }
         return true;
       }),
-    [approvedAssets, campaignFilter, dateFilter],
+    [approvedAssets, campaignFilter, dateFilter, libraryFilter],
   );
 
   // Phase 4 — split assets by whether ANY on-image content block was included
