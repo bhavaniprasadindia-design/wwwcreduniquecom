@@ -454,27 +454,48 @@ function ReviewBadge({ status }: { status: "pending" | "approved" | "rejected" }
 function PublishBadge({
   status,
   scheduledAt,
+  publishedAt,
   error,
 }: {
   status: string | null | undefined;
   scheduledAt?: string | null;
+  publishedAt?: string | null;
   error?: string | null;
 }) {
   const s = status ?? "not_connected";
+  const fmtWhen = (iso: string | null | undefined) => {
+    if (!iso) return null;
+    const d = new Date(iso);
+    if (!Number.isFinite(d.getTime())) return null;
+    // e.g. "17 Jul, 11:48 AM"
+    return d.toLocaleString(undefined, {
+      day: "2-digit",
+      month: "short",
+      hour: "numeric",
+      minute: "2-digit",
+    });
+  };
   if (s === "published") {
+    const when = fmtWhen(publishedAt);
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-blue-600 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">
-        <Send className="h-3 w-3" /> Published
+      <span
+        className="inline-flex items-center gap-1 rounded-full bg-blue-600 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white"
+        title={publishedAt ? `Published ${new Date(publishedAt).toLocaleString()}` : undefined}
+      >
+        <Send className="h-3 w-3" />
+        <span>Published{when ? ` · ${when}` : ""}</span>
       </span>
     );
   }
   if (s === "scheduled") {
+    const when = fmtWhen(scheduledAt);
     return (
       <span
         className="inline-flex items-center gap-1 rounded-full bg-indigo-600 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white"
         title={scheduledAt ? `Scheduled for ${new Date(scheduledAt).toLocaleString()}` : undefined}
       >
-        <CalendarClock className="h-3 w-3" /> Scheduled
+        <CalendarClock className="h-3 w-3" />
+        <span>Scheduled{when ? ` · ${when}` : ""}</span>
       </span>
     );
   }
@@ -496,9 +517,6 @@ function PublishBadge({
       </span>
     );
   }
-  // Default DB value is "not_connected" — that just means "never attempted
-  // to publish yet", NOT "Blotato is broken". Show a neutral "Not published"
-  // instead so owners don't misread the resting state as a Blotato error.
   return (
     <span
       className="inline-flex items-center gap-1 rounded-full bg-slate-500 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white"
