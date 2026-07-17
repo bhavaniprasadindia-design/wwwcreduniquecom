@@ -2275,6 +2275,25 @@ function CreativeStudioPage() {
       />
 
 
+      {/* Phase 1 redesign — top-level block: Campaign Generation.
+          Wraps everything used to CREATE content (brief → plan → concept →
+          accounts → Ad Campaign Sizes → Publish targets → Advanced batch).
+          Collapse strip stays visible; contents unchanged. */}
+      <Card className="p-0">
+        <button
+          type="button"
+          onClick={() => setGenBlockOpen((v) => !v)}
+          className="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-semibold text-foreground transition-colors hover:bg-muted/30"
+        >
+          <ChevronDown className={`h-4 w-4 transition-transform ${genBlockOpen ? "rotate-180" : ""}`} />
+          <span>Campaign Generation</span>
+          <span className="text-xs font-normal text-muted-foreground">
+            Brief → plan → concepts → creatives
+          </span>
+        </button>
+        {genBlockOpen && (
+          <div className="space-y-6 border-t border-border p-4 sm:p-5">
+
       {/* Creative Brief — natural-language input */}
       <Card className="space-y-4 p-4 sm:p-5">
         <div className="flex items-center gap-2">
