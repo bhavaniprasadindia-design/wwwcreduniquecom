@@ -879,7 +879,11 @@ function CreativeStudioPage() {
   const onUnarchive = (asset: AssetWithUrl) =>
     patchAssetMetadata(asset, { archived: false }, "Restored to Asset Library");
   const onMoveToLibrary = (asset: AssetWithUrl) =>
-    patchAssetMetadata(asset, { in_library: true }, "Marked as a Library keeper");
+    patchAssetMetadata(
+      asset,
+      { in_library: true },
+      "Moved to Library — marked as a keeper. Use the “Library keepers” filter above the grid to see everything you've flagged.",
+    );
 
 
 
