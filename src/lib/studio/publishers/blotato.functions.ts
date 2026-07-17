@@ -91,9 +91,26 @@ export const publishAssetToBlotato = createServerFn({ method: "POST" })
       throw new Error("Only approved creatives can be published.");
     }
 
+    const nowMs = Date.now();
+    const scheduledMs = data.scheduled_at ? new Date(data.scheduled_at).getTime() : NaN;
+    if (data.scheduled_at && (!Number.isFinite(scheduledMs) || scheduledMs <= nowMs)) {
+      throw new Error("Schedule time must be in the future.");
+    }
+    const signedUrlTtlSeconds = data.scheduled_at
+      ? Math.min(
+          Math.max(Math.ceil((scheduledMs - nowMs) / 1000) + 24 * 60 * 60, 60 * 60),
+          7 * 24 * 60 * 60,
+        )
+      : 60 * 60;
+    if (data.scheduled_at && scheduledMs - nowMs > 6 * 24 * 60 * 60 * 1000) {
+      throw new Error(
+        "Schedule within 6 days or the private creative media link may expire before Blotato can fetch it.",
+      );
+    }
+
     const { data: signed, error: signErr } = await supabase.storage
       .from("studio-assets")
-      .createSignedUrl((asset as { storage_path: string }).storage_path, 60 * 60);
+      .createSignedUrl((asset as { storage_path: string }).storage_path, signedUrlTtlSeconds);
     if (signErr || !signed?.signedUrl) throw new Error(signErr?.message ?? "Failed to sign asset URL.");
 
     try {
