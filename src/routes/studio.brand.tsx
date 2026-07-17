@@ -75,9 +75,11 @@ function BrandAssetsPage() {
   const [humanStyle, setHumanStyle] = useState("");
   const [layoutStyle, setLayoutStyle] = useState("");
 
-  const fileRefs = {
+  const fileRefs: Record<LogoSlot, React.RefObject<HTMLInputElement | null>> = {
     logo_path: useRef<HTMLInputElement>(null),
     logo_white_path: useRef<HTMLInputElement>(null),
+    logo_horizontal_path: useRef<HTMLInputElement>(null),
+    logo_white_horizontal_path: useRef<HTMLInputElement>(null),
     watermark_path: useRef<HTMLInputElement>(null),
     qr_path: useRef<HTMLInputElement>(null),
   };
