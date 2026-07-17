@@ -1240,9 +1240,22 @@ function CreativeStudioPage() {
     const conceptBrief = campaignConceptBrief(plan);
 
     // Account-centric: one UNIQUE, family-spread concept per checked account.
-    const assigned = assignConceptsToAccounts(checkedAccounts.length, plan.concepts);
+    // Phase 2 — the "Number of images" UI caps how many DISTINCT concepts the
+    // batch renders. Seed the assignment with the first `numImages` concepts,
+    // then cap the deduped result to that same quantity and cycle it across
+    // any surplus accounts. Reuses the existing assignConceptsToAccounts
+    // helper — no changes to the render pipeline.
+    const cap = Math.max(1, Math.min(10, numImages || 1));
+    const seedPool = plan.concepts.slice(0, cap);
+    const rawAssigned = assignConceptsToAccounts(checkedAccounts.length, seedPool);
+    const distinctAll = [...new Map(rawAssigned.map((c) => [c.value, c])).values()];
+    const capped = distinctAll.slice(0, cap);
+    const assigned =
+      capped.length > 0
+        ? checkedAccounts.map((_, i) => capped[i % capped.length])
+        : rawAssigned;
     // Distinct concepts in this batch — for art-direction briefs + No-Repeat.
-    const distinctConcepts = [...new Map(assigned.map((c) => [c.value, c])).values()];
+    const distinctConcepts = capped.length > 0 ? capped : [...new Map(assigned.map((c) => [c.value, c])).values()];
 
     // Art Director stage: write a divergence-checked shot brief per distinct
     // concept and resolve model routing BEFORE any image is generated. Runs
