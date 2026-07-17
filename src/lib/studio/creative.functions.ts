@@ -136,6 +136,9 @@ export interface CreativeVariantMeta {
   account_label?: string | null;
   /** Network display name ("Facebook", "WhatsApp", …) for the account. */
   network?: string | null;
+  /** Phase 3 — destination-aware naming. See GenerateInput.destination_kind/_key. */
+  destination_kind?: "home_page" | "landing_page" | null;
+  destination_key?: string | null;
 }
 
 
@@ -336,6 +339,15 @@ const GenerateInput = z.object({
   include_headline: z.boolean().optional(),
   include_cta: z.boolean().optional(),
   include_address: z.boolean().optional(),
+  /**
+   * Phase 3 — destination-aware naming. Stamped on the asset's metadata so
+   * cards can show "Home Page" or the actual landing-page name instead of
+   * the generic creative_type label. Never touches the render pipeline.
+   *   destination_kind: "home_page" | "landing_page"
+   *   destination_key:  LP_OFFERS slug (only meaningful when kind = landing_page)
+   */
+  destination_kind: z.enum(["home_page", "landing_page"]).optional(),
+  destination_key: z.string().trim().max(80).optional(),
   /**
    * Divergence-checked Art Director shot brief for this concept
    * (art-director.functions.ts). When present it overrides the static concept
@@ -841,6 +853,8 @@ export const generateCreative = createServerFn({ method: "POST" })
       account_key: data.account_key ?? null,
       account_label: data.account_label ?? null,
       network: data.network ?? null,
+      destination_kind: data.destination_kind ?? null,
+      destination_key: data.destination_key ?? null,
       visual_brief: finalizedBrief,
     } as unknown as Database["public"]["Tables"]["studio_assets"]["Insert"]["metadata"];
 
@@ -962,6 +976,8 @@ export const generateCreative = createServerFn({ method: "POST" })
                 campaign_group: data.campaign_group ?? null,
                 campaign_name: data.campaign_name ?? null,
                 concept: conceptLabel,
+                destination_kind: data.destination_kind ?? null,
+                destination_key: data.destination_key ?? null,
               } as unknown as Database["public"]["Tables"]["studio_assets"]["Insert"]["metadata"],
               ...directorFields,
             })

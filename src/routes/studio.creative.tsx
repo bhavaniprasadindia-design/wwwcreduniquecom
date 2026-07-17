@@ -233,6 +233,30 @@ function accountForAsset(asset: AssetWithUrl): PlatformAccount | undefined {
 }
 
 /**
+ * Phase 3 — destination-aware creative label shown on cards.
+ *   1. Platform account   → account's network name ("Facebook", "LinkedIn", …)
+ *   2. Home Page          → "Home Page"
+ *   3. Landing Page       → "<Product> Landing Page" (from LP_OFFERS.eyebrow)
+ *   4. Fallback           → the generic creative_type label (legacy / manual uploads)
+ */
+function destinationLabel(asset: AssetWithUrl, fallback: string): string {
+  const acct = accountForAsset(asset);
+  if (acct) return acct.platform;
+  const kind = asset.metadata?.destination_kind;
+  if (kind === "home_page") return "Home Page";
+  if (kind === "landing_page") {
+    const slug = asset.metadata?.destination_key;
+    const lp = slug ? LP_OFFERS[slug] : undefined;
+    if (lp) {
+      const name = lp.eyebrow.split("·")[0].trim();
+      return `${name} Landing Page`;
+    }
+    return "Landing Page";
+  }
+  return fallback;
+}
+
+/**
  * Account-centric image filename following the batch convention:
  *   {YYYYMMDD}_{network}_{accountSlug}_{conceptSlug}_{WxH}.png
  * e.g. `20260706_whatsapp_status_diwali-loan-offer_1080x1920.png`.
@@ -3956,6 +3980,10 @@ function CreativeStudioPage() {
                   </div>
                   <div className="flex flex-1 flex-col gap-2 p-3">
                     <div className="flex flex-wrap items-center gap-1.5">
+                      <Badge variant="outline" className="gap-1">
+                        <ImageIcon className="h-3 w-3" />
+                        {destinationLabel(asset, asset.creative_type ? TYPE_LABEL[asset.creative_type] : "Image")}
+                      </Badge>
                       <ReviewBadge status={asset.review_status ?? "pending"} />
                       <PublishBadge status={asset.publish_status} scheduledAt={asset.scheduled_at} publishedAt={asset.published_at} error={asset.publish_error} />
                     </div>
@@ -4223,7 +4251,7 @@ function CreativeStudioPage() {
                   <div className="flex flex-wrap items-center gap-1.5">
                     <Badge variant="outline" className="gap-1">
                       {isVideo ? <Film className="h-3 w-3" /> : <ImageIcon className="h-3 w-3" />}
-                      {asset.creative_type ? TYPE_LABEL[asset.creative_type] : isVideo ? "Video" : "Image"}
+                      {destinationLabel(asset, asset.creative_type ? TYPE_LABEL[asset.creative_type] : isVideo ? "Video" : "Image")}
                     </Badge>
                     <Badge variant={asset.source === "ai" ? "secondary" : "outline"} className="text-[10px]">
                       {asset.source === "ai" ? "AI" : "Upload"}
