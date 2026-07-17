@@ -183,6 +183,7 @@ function ConnectedAccountsCard() {
 
 function SettingsPage() {
   const [logs, setLogs] = useState<LogRow[]>([]);
+  const [logsOpen, setLogsOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [blotatoConfigured, setBlotatoConfigured] = useState(false);
 
