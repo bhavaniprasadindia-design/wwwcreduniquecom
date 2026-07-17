@@ -748,6 +748,15 @@ function CreativeStudioPage() {
       return next;
     });
   };
+  // Lazy-load activity for the hover glance popover WITHOUT toggling the
+  // full History panel. Safe to call repeatedly — cached by asset id.
+  const prefetchHistory = (asset_id: string) => {
+    if (asset_id in historyByAsset) return;
+    setHistoryByAsset((h) => ({ ...h, [asset_id]: "loading" }));
+    void getActivityFn({ data: { asset_id } })
+      .then((rows) => setHistoryByAsset((h) => ({ ...h, [asset_id]: rows })))
+      .catch(() => setHistoryByAsset((h) => ({ ...h, [asset_id]: [] })));
+  };
 
   // Multi-platform batch generation: one design concept, rendered at each
   // selected platform's correct size.
