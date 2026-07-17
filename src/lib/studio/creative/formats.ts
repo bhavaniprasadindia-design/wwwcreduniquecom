@@ -122,6 +122,18 @@ export const PLATFORM_OUTPUTS: Record<string, PlatformOutput> = {
     h: 1500,
     aiSize: "1024x1536",
   },
+  // Website destinations (Phase 2/3 wiring) — Home Page + Landing Pages render
+  // at 1920×1080 so they can be dropped straight into website hero slots. Same
+  // render target for both destination kinds; the destination_kind/_key on the
+  // asset metadata drives the label.
+  website_hero: {
+    platform: "website_hero",
+    name: "website_hero",
+    orientation: "landscape",
+    w: 1920,
+    h: 1080,
+    aiSize: "1536x1024",
+  },
 };
 
 export function platformOutput(value: string): PlatformOutput | undefined {
