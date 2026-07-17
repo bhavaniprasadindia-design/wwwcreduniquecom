@@ -624,6 +624,10 @@ function CreativeStudioPage() {
   // Multi-select: pick specific creatives, then download or delete just those.
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [bulkBusy, setBulkBusy] = useState(false);
+  // Phase 5 — Website Gallery. Set of asset IDs currently featured in the
+  // public homepage gallery. Loaded on mount and updated after add/remove.
+  const [galleryIds, setGalleryIds] = useState<Set<string>>(new Set());
+  const [galleryBusyId, setGalleryBusyId] = useState<string | null>(null);
 
   const [creativeType, setCreativeType] = useState<string>(CREATIVE_TYPES[0].value);
   const [aspect, setAspect] = useState<string>(DEFAULT_ASPECT(CREATIVE_TYPES[0].value));
