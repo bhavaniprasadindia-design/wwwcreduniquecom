@@ -2926,7 +2926,11 @@ function CreativeStudioPage() {
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
 
             <p className="text-xs text-muted-foreground">
-              {checkedAccountList.length} account{checkedAccountList.length === 1 ? "" : "s"} —{" "}
+              {checkedAccountList.length} account{checkedAccountList.length === 1 ? "" : "s"}
+              {destinationAccountList.length > 0 && (
+                <> + {destinationAccountList.length} website destination{destinationAccountList.length === 1 ? "" : "s"}</>
+              )}
+              {" — "}
               <span className="text-foreground">
                 ~{batchCreditEstimate.total.toFixed(2)} credits est.
               </span>
@@ -2953,7 +2957,7 @@ function CreativeStudioPage() {
               disabled={
                 campaignRunning ||
                 logoReady === false ||
-                checkedAccountList.length === 0
+                combinedGenList.length === 0
               }
               className="shrink-0"
             >
