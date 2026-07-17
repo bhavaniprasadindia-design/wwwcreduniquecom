@@ -628,6 +628,11 @@ function CreativeStudioPage() {
   // public homepage gallery. Loaded on mount and updated after add/remove.
   const [galleryIds, setGalleryIds] = useState<Set<string>>(new Set());
   const [galleryBusyId, setGalleryBusyId] = useState<string | null>(null);
+  // Phase 7 — Website Gallery management block.
+  const [galleryBlockOpen, setGalleryBlockOpen] = useState(false);
+  const [gallerySelected, setGallerySelected] = useState<Set<string>>(new Set());
+  const [galleryConfirmOpen, setGalleryConfirmOpen] = useState(false);
+  const [galleryDeleteBusy, setGalleryDeleteBusy] = useState(false);
 
   const [creativeType, setCreativeType] = useState<string>(CREATIVE_TYPES[0].value);
   const [aspect, setAspect] = useState<string>(DEFAULT_ASPECT(CREATIVE_TYPES[0].value));
@@ -783,6 +788,35 @@ function CreativeStudioPage() {
       setGalleryBusyId(null);
     }
   };
+
+  // Phase 7 — remove selected images from the Website Gallery ONLY.
+  // Deletes rows in `studio_website_gallery`; underlying `studio_assets`
+  // rows are untouched, so the creatives remain in the Asset Library.
+  const onDeleteSelectedFromGallery = async () => {
+    const ids = Array.from(gallerySelected);
+    if (!ids.length) return;
+    setGalleryDeleteBusy(true);
+    try {
+      const { error } = await supabase
+        .from("studio_website_gallery")
+        .delete()
+        .in("asset_id", ids);
+      if (error) throw error;
+      setGallerySelected(new Set());
+      setGalleryConfirmOpen(false);
+      await loadGallery();
+      toast.success(
+        ids.length === 1
+          ? "Removed from Website Gallery"
+          : `Removed ${ids.length} images from Website Gallery`,
+      );
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setGalleryDeleteBusy(false);
+    }
+  };
+
 
   useEffect(() => {
     void loadPosts();
@@ -4724,6 +4758,165 @@ function CreativeStudioPage() {
           </div>
         )}
       </Card>
+
+      {/* Phase 7 — top-level block: Website Gallery management.
+          Shows the images currently featured on the public homepage
+          auto-scrolling gallery. Supports multi-select delete with a
+          confirmation dialog. Deletion is gallery-only — the source
+          creative remains in the Asset Library. */}
+      {(() => {
+        const galleryAssets = assets.filter((a) => galleryIds.has(a.id));
+        const allSelected =
+          galleryAssets.length > 0 &&
+          galleryAssets.every((a) => gallerySelected.has(a.id));
+        const toggleOne = (id: string) => {
+          setGallerySelected((prev) => {
+            const next = new Set(prev);
+            if (next.has(id)) next.delete(id);
+            else next.add(id);
+            return next;
+          });
+        };
+        const toggleAll = () => {
+          if (allSelected) setGallerySelected(new Set());
+          else setGallerySelected(new Set(galleryAssets.map((a) => a.id)));
+        };
+        return (
+          <Card className="p-0">
+            <button
+              type="button"
+              onClick={() => setGalleryBlockOpen((v) => !v)}
+              className="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-semibold text-foreground transition-colors hover:bg-muted/30"
+            >
+              <ChevronDown
+                className={`h-4 w-4 transition-transform ${galleryBlockOpen ? "rotate-180" : ""}`}
+              />
+              <Images className="h-4 w-4" />
+              <span>Website Gallery</span>
+              <span className="text-xs font-normal text-muted-foreground">
+                {galleryAssets.length} image{galleryAssets.length === 1 ? "" : "s"} on homepage
+              </span>
+            </button>
+            {galleryBlockOpen && (
+              <div className="border-t border-border p-4 sm:p-5">
+                {galleryAssets.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">
+                    No images in the Website Gallery yet. Approve a
+                    &ldquo;Without Content&rdquo; creative and click{" "}
+                    <span className="font-medium">Add to Website Gallery</span>{" "}
+                    to feature it on the homepage.
+                  </p>
+                ) : (
+                  <>
+                    <div className="mb-3 flex flex-wrap items-center gap-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={toggleAll}
+                      >
+                        {allSelected ? "Clear selection" : "Select all"}
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="destructive"
+                        size="sm"
+                        disabled={gallerySelected.size === 0 || galleryDeleteBusy}
+                        onClick={() => setGalleryConfirmOpen(true)}
+                      >
+                        <Trash2 className="mr-1 h-3.5 w-3.5" />
+                        Remove from gallery
+                        {gallerySelected.size > 0 ? ` (${gallerySelected.size})` : ""}
+                      </Button>
+                      <span className="ml-auto text-xs text-muted-foreground">
+                        Removing an image only takes it off the homepage — the
+                        original creative stays in your Asset Library.
+                      </span>
+                    </div>
+                    <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+                      {galleryAssets.map((asset) => {
+                        const checked = gallerySelected.has(asset.id);
+                        return (
+                          <li
+                            key={asset.id}
+                            className={`group relative overflow-hidden rounded-lg border ${
+                              checked ? "border-primary ring-2 ring-primary/40" : "border-border"
+                            } bg-muted`}
+                          >
+                            <button
+                              type="button"
+                              onClick={() => toggleOne(asset.id)}
+                              className="block w-full text-left"
+                              aria-pressed={checked}
+                              aria-label={checked ? "Deselect image" : "Select image"}
+                            >
+                              <div className="aspect-square w-full overflow-hidden bg-muted">
+                                {asset.url ? (
+                                  <img
+                                    src={asset.url}
+                                    alt={asset.title ?? "Gallery image"}
+                                    loading="lazy"
+                                    decoding="async"
+                                    className="h-full w-full object-cover transition-transform group-hover:scale-[1.02]"
+                                  />
+                                ) : (
+                                  <div className="grid h-full w-full place-items-center text-xs text-muted-foreground">
+                                    <ImageOff className="h-5 w-5" />
+                                  </div>
+                                )}
+                              </div>
+                              <span
+                                className={`absolute left-2 top-2 grid h-5 w-5 place-items-center rounded border text-[10px] font-bold ${
+                                  checked
+                                    ? "border-primary bg-primary text-primary-foreground"
+                                    : "border-border bg-background/80 text-transparent"
+                                }`}
+                                aria-hidden
+                              >
+                                ✓
+                              </span>
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </>
+                )}
+              </div>
+            )}
+          </Card>
+        );
+      })()}
+
+      <AlertDialog open={galleryConfirmOpen} onOpenChange={setGalleryConfirmOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              Remove {gallerySelected.size} image
+              {gallerySelected.size === 1 ? "" : "s"} from the Website Gallery?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              This only removes the selected image{gallerySelected.size === 1 ? "" : "s"} from
+              the homepage auto-scrolling gallery. The original creative
+              {gallerySelected.size === 1 ? " stays" : "s stay"} in your Asset
+              Library and can be re-added at any time.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={galleryDeleteBusy}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => {
+                e.preventDefault();
+                void onDeleteSelectedFromGallery();
+              }}
+              disabled={galleryDeleteBusy}
+            >
+              {galleryDeleteBusy ? "Removing…" : "Remove from gallery"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
 
       {/* Phase 1 redesign — top-level block: Campaign Library.
           Placeholder shell only for this phase; archive functionality and
