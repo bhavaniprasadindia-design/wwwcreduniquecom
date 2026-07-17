@@ -7,7 +7,9 @@ import {
   ChevronDown,
   ExternalLink,
   History,
+  Images,
   Loader2,
+  Trash2,
   Users,
   Zap,
 } from "lucide-react";
@@ -17,11 +19,22 @@ import {
   getBlotatoStatus,
   listBlotatoAccountsFn,
 } from "@/lib/studio/publishers/blotato.functions";
+import { getWebsiteGallery, type GalleryImage } from "@/lib/studio/gallery.functions";
 import { platformMeta } from "@/lib/studio/publishing";
 import { StudioPageHeader } from "@/components/studio/StudioPageHeader";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 export const Route = createFileRoute("/studio/settings")({
   component: SettingsPage,
