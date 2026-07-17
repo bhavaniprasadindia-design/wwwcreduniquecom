@@ -3838,6 +3838,28 @@ function CreativeStudioPage() {
                 <CalendarClock className="h-3.5 w-3.5" />
                 Schedule selected ({scopedSelected.length})
               </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-8 gap-1.5 text-xs"
+                disabled={bulkBusy || zipping}
+                onClick={() => void moveScopedSelectedToLibrary()}
+                title="Mark the selected creatives as evergreen Library keepers"
+              >
+                <FolderInput className="h-3.5 w-3.5" />
+                Move to Library ({scopedSelected.length})
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-8 gap-1.5 text-xs"
+                disabled={bulkBusy || zipping}
+                onClick={() => void archiveScopedSelected()}
+                title="Archive the selected creatives (soft-hide; still visible in Campaign Library)"
+              >
+                <ArchiveIcon className="h-3.5 w-3.5" />
+                Archive selected ({scopedSelected.length})
+              </Button>
             </>
           )}
           {scopedApproved.length > 0 && (
