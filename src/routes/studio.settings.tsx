@@ -230,48 +230,60 @@ function SettingsPage() {
           <BlotatoCard configured={blotatoConfigured} />
           {blotatoConfigured && <ConnectedAccountsCard />}
 
-          <section>
-            <div className="mb-3 flex items-center gap-2">
+          <Card className="p-0">
+            <button
+              type="button"
+              onClick={() => setLogsOpen((v) => !v)}
+              className="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-medium text-foreground transition-colors hover:bg-muted/30"
+            >
+              <ChevronDown className={`h-4 w-4 transition-transform ${logsOpen ? "rotate-180" : ""}`} />
               <History className="h-4 w-4 text-muted-foreground" />
-              <h2 className="text-sm font-semibold text-foreground">Publishing log ({logs.length})</h2>
-            </div>
-            {logs.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                No publishing activity yet. Publish a post to see the audit trail here.
-              </p>
-            ) : (
-              <div className="space-y-1.5">
-                {logs.map((l) => (
-                  <div
-                    key={l.id}
-                    className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-2.5"
-                  >
-                    <div className="flex min-w-0 items-center gap-2">
-                      <Badge
-                        variant={l.status === "error" ? "destructive" : "secondary"}
-                        className="text-[10px]"
+              <span>Publishing log</span>
+              <span className="text-xs font-normal text-muted-foreground">
+                ({logs.length}) — audit trail of every publish attempt
+              </span>
+            </button>
+            {logsOpen && (
+              <div className="border-t border-border p-4 sm:p-5">
+                {logs.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">
+                    No publishing activity yet. Publish a post to see the audit trail here.
+                  </p>
+                ) : (
+                  <div className="space-y-1.5">
+                    {logs.map((l) => (
+                      <div
+                        key={l.id}
+                        className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-2.5"
                       >
-                        {l.action}
-                      </Badge>
-                      {l.platform && (
-                        <span className="text-xs font-medium text-foreground">
-                          {platformMeta(l.platform).label}
+                        <div className="flex min-w-0 items-center gap-2">
+                          <Badge
+                            variant={l.status === "error" ? "destructive" : "secondary"}
+                            className="text-[10px]"
+                          >
+                            {l.action}
+                          </Badge>
+                          {l.platform && (
+                            <span className="text-xs font-medium text-foreground">
+                              {platformMeta(l.platform).label}
+                            </span>
+                          )}
+                          {l.detail?.error ? (
+                            <span className="truncate text-xs text-destructive">
+                              {String(l.detail.error)}
+                            </span>
+                          ) : null}
+                        </div>
+                        <span className="shrink-0 text-[11px] text-muted-foreground">
+                          {fmt(l.created_at)}
                         </span>
-                      )}
-                      {l.detail?.error ? (
-                        <span className="truncate text-xs text-destructive">
-                          {String(l.detail.error)}
-                        </span>
-                      ) : null}
-                    </div>
-                    <span className="shrink-0 text-[11px] text-muted-foreground">
-                      {fmt(l.created_at)}
-                    </span>
+                      </div>
+                    ))}
                   </div>
-                ))}
+                )}
               </div>
             )}
-          </section>
+          </Card>
         </div>
       )}
     </div>
