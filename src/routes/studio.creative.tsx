@@ -673,6 +673,10 @@ function CreativeStudioPage() {
   const [genBlockOpen, setGenBlockOpen] = useState(true);
   const [manageBlockOpen, setManageBlockOpen] = useState(false);
   const [libraryBlockOpen, setLibraryBlockOpen] = useState(false);
+  // Media Library multi-select (independent of the main library's `selectedIds`
+  // so restoring archived cards doesn't collide with the top-level toolbar).
+  const [archivedSelectedIds, setArchivedSelectedIds] = useState<Set<string>>(new Set());
+  const [archivedBulkBusy, setArchivedBulkBusy] = useState(false);
   // Phase 4 — Managing block is split into two sub-blocks: With Content
   // (headline/CTA/address baked in) and Without Content (clean photo + logo).
   // Both default open so the working area is fully visible when the parent
