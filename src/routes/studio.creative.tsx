@@ -942,6 +942,30 @@ function CreativeStudioPage() {
     [approvedAssets, campaignFilter, dateFilter],
   );
 
+  // Phase 4 — split assets by whether ANY on-image content block was included
+  // at render time. Rule: `include` metadata missing (legacy) OR at least one
+  // of headline/CTA/address is true → "With Content". All three explicitly
+  // false → "Without Content" (clean photo + logo only, e.g. Home Page /
+  // Landing Page destination renders).
+  const assetHasContent = (a: CreativeAsset): boolean => {
+    const inc = a.metadata?.include;
+    if (!inc) return true;
+    return Boolean(inc.headline || inc.cta || inc.address);
+  };
+  const withApproved = useMemo(
+    () => filteredApproved.filter(assetHasContent),
+    [filteredApproved],
+  );
+  const withoutApproved = useMemo(
+    () => filteredApproved.filter((a) => !assetHasContent(a)),
+    [filteredApproved],
+  );
+  const withHeld = useMemo(() => heldAssets.filter(assetHasContent), [heldAssets]);
+  const withoutHeld = useMemo(
+    () => heldAssets.filter((a) => !assetHasContent(a)),
+    [heldAssets],
+  );
+
   // Variant groups that are NOT part of a campaign (manual batch runs), so the
   // two download sections never show the same pack twice.
   const orphanVariantGroups = useMemo(
