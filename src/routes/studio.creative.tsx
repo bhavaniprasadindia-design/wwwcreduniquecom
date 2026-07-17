@@ -5045,48 +5045,107 @@ function CreativeStudioPage() {
                 for reference and can be restored anytime.
               </p>
             ) : (
-              <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-                {archivedAssets.map((asset) => (
-                  <li
-                    key={asset.id}
-                    className="relative overflow-hidden rounded-lg border border-border bg-muted"
-                  >
-                    <div className="aspect-square">
-                      {asset.url ? (
-                        asset.asset_type === "video" ? (
-                          <video src={asset.url} className="h-full w-full object-cover" />
-                        ) : (
-                          <img
-                            src={asset.url}
-                            alt={asset.title ?? "archived creative"}
-                            className="h-full w-full object-cover"
-                            loading="lazy"
-                          />
-                        )
-                      ) : (
-                        <div className="flex h-full items-center justify-center text-muted-foreground">
-                          <ImageOff className="h-6 w-6" />
-                        </div>
-                      )}
-                    </div>
-                    <div className="flex items-center justify-between gap-1 border-t border-border bg-background/90 px-2 py-1.5">
-                      <span className="truncate text-[10px] text-muted-foreground" title={asset.title ?? ""}>
-                        {asset.title ?? "creative"}
-                      </span>
+              <>
+                {(() => {
+                  const archivedSelected = archivedAssets.filter((a) => archivedSelectedIds.has(a.id));
+                  const allArchivedSelected =
+                    archivedAssets.length > 0 && archivedSelected.length === archivedAssets.length;
+                  const toggleSelectAllArchived = () =>
+                    setArchivedSelectedIds(
+                      allArchivedSelected ? new Set() : new Set(archivedAssets.map((a) => a.id)),
+                    );
+                  return (
+                    <div className="mb-3 flex flex-wrap items-center gap-2">
+                      <label className="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
+                        <input
+                          type="checkbox"
+                          className="h-3.5 w-3.5"
+                          checked={allArchivedSelected}
+                          onChange={toggleSelectAllArchived}
+                        />
+                        <span>
+                          Select all ({archivedSelected.length}/{archivedAssets.length})
+                        </span>
+                      </label>
                       <Button
                         variant="outline"
                         size="sm"
-                        className="h-6 shrink-0 px-2 text-[10px]"
-                        disabled={assetActionBusyId === asset.id}
-                        onClick={() => void onUnarchive(asset)}
-                        title="Restore to Asset Library"
+                        className="h-7 gap-1 text-xs"
+                        disabled={archivedSelected.length === 0 || archivedBulkBusy}
+                        onClick={() => void bulkRestoreArchived(archivedSelected)}
+                        title="Restore all selected archived creatives to the Asset Library"
                       >
-                        Restore
+                        Restore selected ({archivedSelected.length})
                       </Button>
+                      {archivedSelected.length > 0 && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-7 gap-1 text-xs"
+                          onClick={() => setArchivedSelectedIds(new Set())}
+                        >
+                          Clear
+                        </Button>
+                      )}
                     </div>
-                  </li>
-                ))}
-              </ul>
+                  );
+                })()}
+                <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+                  {archivedAssets.map((asset) => {
+                    const checked = archivedSelectedIds.has(asset.id);
+                    return (
+                      <li
+                        key={asset.id}
+                        className={`relative overflow-hidden rounded-lg border bg-muted ${
+                          checked ? "border-primary ring-2 ring-primary/40" : "border-border"
+                        }`}
+                      >
+                        <label className="absolute left-1.5 top-1.5 z-10 flex cursor-pointer items-center rounded bg-background/90 p-1 shadow-sm">
+                          <input
+                            type="checkbox"
+                            className="h-3.5 w-3.5"
+                            checked={checked}
+                            onChange={() => toggleArchivedSelect(asset.id)}
+                          />
+                        </label>
+                        <div className="aspect-square">
+                          {asset.url ? (
+                            asset.asset_type === "video" ? (
+                              <video src={asset.url} className="h-full w-full object-cover" />
+                            ) : (
+                              <img
+                                src={asset.url}
+                                alt={asset.title ?? "archived creative"}
+                                className="h-full w-full object-cover"
+                                loading="lazy"
+                              />
+                            )
+                          ) : (
+                            <div className="flex h-full items-center justify-center text-muted-foreground">
+                              <ImageOff className="h-6 w-6" />
+                            </div>
+                          )}
+                        </div>
+                        <div className="flex items-center justify-between gap-1 border-t border-border bg-background/90 px-2 py-1.5">
+                          <span className="truncate text-[10px] text-muted-foreground" title={asset.title ?? ""}>
+                            {asset.title ?? "creative"}
+                          </span>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="h-6 shrink-0 px-2 text-[10px]"
+                            disabled={assetActionBusyId === asset.id || archivedBulkBusy}
+                            onClick={() => void onUnarchive(asset)}
+                            title="Restore to Asset Library"
+                          >
+                            Restore
+                          </Button>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </>
             )}
           </div>
         )}
