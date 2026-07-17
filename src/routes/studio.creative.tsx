@@ -75,6 +75,7 @@ import { CREATIVE_CONCEPTS, CONCEPT_FAMILIES, conceptMedium, conceptByValue } fr
 import { generateHeroCopyBatchFn } from "@/lib/studio/creative/copy.functions";
 import { ShieldCheck, ImageOff, Layers, AlertTriangle, Zap } from "lucide-react";
 import { StudioPageHeader } from "@/components/studio/StudioPageHeader";
+import { LP_OFFERS } from "@/lib/lp/offers";
 
 import { DirectorApprovalPanel } from "@/components/studio/DirectorApprovalPanel";
 import { Button } from "@/components/ui/button";
@@ -616,6 +617,17 @@ function CreativeStudioPage() {
   const [genBlockOpen, setGenBlockOpen] = useState(true);
   const [manageBlockOpen, setManageBlockOpen] = useState(false);
   const [libraryBlockOpen, setLibraryBlockOpen] = useState(false);
+  // Phase 2 — number of distinct AI photo concepts per batch (1–10, default 1).
+  // Wired into runCampaign via the existing multi-concept generation logic.
+  const [numImages, setNumImages] = useState<number>(1);
+  // Phase 2 — Concept Picker starts COLLAPSED by default.
+  const [conceptPickerOpen, setConceptPickerOpen] = useState<boolean>(false);
+  // Phase 2 — website destinations added to the Destinations list. These
+  // are UI-only for this phase; wiring into generation ships later.
+  const [homePageSelected, setHomePageSelected] = useState<boolean>(false);
+  const [selectedLandingPages, setSelectedLandingPages] = useState<Set<string>>(
+    () => new Set(),
+  );
   const [generating, setGenerating] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -1228,9 +1240,22 @@ function CreativeStudioPage() {
     const conceptBrief = campaignConceptBrief(plan);
 
     // Account-centric: one UNIQUE, family-spread concept per checked account.
-    const assigned = assignConceptsToAccounts(checkedAccounts.length, plan.concepts);
+    // Phase 2 — the "Number of images" UI caps how many DISTINCT concepts the
+    // batch renders. Seed the assignment with the first `numImages` concepts,
+    // then cap the deduped result to that same quantity and cycle it across
+    // any surplus accounts. Reuses the existing assignConceptsToAccounts
+    // helper — no changes to the render pipeline.
+    const cap = Math.max(1, Math.min(10, numImages || 1));
+    const seedPool = plan.concepts.slice(0, cap);
+    const rawAssigned = assignConceptsToAccounts(checkedAccounts.length, seedPool);
+    const distinctAll = [...new Map(rawAssigned.map((c) => [c.value, c])).values()];
+    const capped = distinctAll.slice(0, cap);
+    const assigned =
+      capped.length > 0
+        ? checkedAccounts.map((_, i) => capped[i % capped.length])
+        : rawAssigned;
     // Distinct concepts in this batch — for art-direction briefs + No-Repeat.
-    const distinctConcepts = [...new Map(assigned.map((c) => [c.value, c])).values()];
+    const distinctConcepts = capped.length > 0 ? capped : [...new Map(assigned.map((c) => [c.value, c])).values()];
 
     // Art Director stage: write a divergence-checked shot brief per distinct
     // concept and resolve model routing BEFORE any image is generated. Runs
@@ -2449,12 +2474,23 @@ function CreativeStudioPage() {
             </div>
           </div>
 
-          <div className="space-y-2">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <Label className="text-sm">
-                Creative Style Library{" "}
-                <span className="text-muted-foreground">({conceptMediumSummary} selected)</span>
-              </Label>
+          {/* Phase 2 — Concept Picker (Creative Style Library) is now
+              collapsible and defaults CLOSED. The header (with count + Expand
+              dialog) stays visible; the inline family list only mounts when
+              the section is open. */}
+          <div className="space-y-2 rounded-lg border border-border bg-muted/20 p-0">
+            <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+              <button
+                type="button"
+                onClick={() => setConceptPickerOpen((v) => !v)}
+                className="flex flex-1 items-center gap-2 text-left text-sm font-medium text-foreground"
+              >
+                <ChevronDown className={`h-4 w-4 transition-transform ${conceptPickerOpen ? "rotate-180" : ""}`} />
+                <Label className="cursor-pointer text-sm">
+                  Creative Style Library{" "}
+                  <span className="text-muted-foreground">({conceptMediumSummary} selected)</span>
+                </Label>
+              </button>
               <Dialog>
                 <DialogTrigger asChild>
                   <Button variant="outline" size="sm" className="h-7 gap-1.5 text-xs">
@@ -2483,27 +2519,32 @@ function CreativeStudioPage() {
                 </DialogContent>
               </Dialog>
             </div>
-            <p className="text-xs text-muted-foreground">
-              Pick styles from <span className="text-foreground">different families</span> so every
-              creative feels art-directed by a different agency (the No-Repeat Rule).
-            </p>
-            <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-              <span className="text-[10px]">Grey</span>
-              <Badge className="text-[10px] px-1.5 py-0 bg-secondary text-secondary-foreground border-transparent">
-                Photo
-              </Badge>
-              <span>= standard cost</span>
-              <span className="text-border">·</span>
-              <span className="text-[10px]">Gold</span>
-              <Badge className="text-[10px] px-1.5 py-0 bg-gold text-gold-foreground border-transparent">
-                Illustration/Abstract
-              </Badge>
-              <span>= higher cost, different visual style</span>
-            </p>
-            <div className="max-h-72 overflow-y-auto rounded-lg border border-border bg-muted/20 p-3">
-              {renderConceptFamilies(false)}
-            </div>
+            {conceptPickerOpen && (
+              <div className="space-y-2 border-t border-border p-3">
+                <p className="text-xs text-muted-foreground">
+                  Pick styles from <span className="text-foreground">different families</span> so every
+                  creative feels art-directed by a different agency (the No-Repeat Rule).
+                </p>
+                <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                  <span className="text-[10px]">Grey</span>
+                  <Badge className="text-[10px] px-1.5 py-0 bg-secondary text-secondary-foreground border-transparent">
+                    Photo
+                  </Badge>
+                  <span>= standard cost</span>
+                  <span className="text-border">·</span>
+                  <span className="text-[10px]">Gold</span>
+                  <Badge className="text-[10px] px-1.5 py-0 bg-gold text-gold-foreground border-transparent">
+                    Illustration/Abstract
+                  </Badge>
+                  <span>= higher cost, different visual style</span>
+                </p>
+                <div className="max-h-72 overflow-y-auto rounded-lg border border-border bg-background p-3">
+                  {renderConceptFamilies(false)}
+                </div>
+              </div>
+            )}
           </div>
+
 
           <div className="space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -2637,7 +2678,179 @@ function CreativeStudioPage() {
             </div>
           )}
 
+          {/* Phase 2 — new panels inserted between Concept Picker and the
+              Generate Campaign button: With/Without Content toggle, number
+              of images, extra website destinations (Home Page + Landing
+              Pages), and the relocated Advanced (manual) trigger. */}
+          <div className="space-y-2 rounded-lg border border-border bg-muted/20 p-3">
+            <div className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+              On-image content
+            </div>
+            <p className="text-xs text-muted-foreground">
+              One switch replaces the three individual toggles. Underlying
+              headline / CTA / address flags still thread into every render.
+            </p>
+            <div className="flex gap-2 pt-1">
+              {(() => {
+                const withOn = includeHeadline && includeCTA && includeAddress;
+                const withOff = !includeHeadline && !includeCTA && !includeAddress;
+                return (
+                  <>
+                    <button
+                      type="button"
+                      disabled={campaignRunning || generating}
+                      onClick={() => {
+                        setIncludeHeadline(true);
+                        setIncludeCTA(true);
+                        setIncludeAddress(true);
+                      }}
+                      className={`flex-1 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors ${
+                        withOn
+                          ? "border-primary bg-primary text-primary-foreground"
+                          : "border-border bg-background text-muted-foreground hover:border-primary/50"
+                      } disabled:opacity-50`}
+                    >
+                      With Content
+                      <span className="ml-1 text-[10px] opacity-70">
+                        (headline + CTA + address)
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={campaignRunning || generating}
+                      onClick={() => {
+                        setIncludeHeadline(false);
+                        setIncludeCTA(false);
+                        setIncludeAddress(false);
+                      }}
+                      className={`flex-1 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors ${
+                        withOff
+                          ? "border-primary bg-primary text-primary-foreground"
+                          : "border-border bg-background text-muted-foreground hover:border-primary/50"
+                      } disabled:opacity-50`}
+                    >
+                      Without Content
+                      <span className="ml-1 text-[10px] opacity-70">
+                        (clean photo + logo only)
+                      </span>
+                    </button>
+                  </>
+                );
+              })()}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-muted/20 p-3">
+            <Label className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              Number of images
+            </Label>
+            <input
+              type="number"
+              min={1}
+              max={10}
+              value={numImages}
+              disabled={campaignRunning || generating}
+              onChange={(e) =>
+                setNumImages(Math.max(1, Math.min(10, Number(e.target.value) || 1)))
+              }
+              className="h-8 w-20 rounded-md border border-input bg-background px-2 text-sm"
+            />
+            <p className="flex-1 text-xs text-muted-foreground">
+              Caps distinct AI photo concepts per batch (1–10). Reuses the
+              existing multi-concept generation logic — extra accounts cycle
+              through this many concepts.
+            </p>
+          </div>
+
+          <div className="space-y-2 rounded-lg border border-border bg-muted/20 p-3">
+            <div className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+              Website destinations
+            </div>
+            <label
+              className={`flex cursor-pointer items-center justify-between gap-2 rounded-md px-2 py-1 text-xs transition-colors ${
+                homePageSelected ? "text-foreground" : "text-muted-foreground"
+              } ${campaignRunning ? "opacity-50" : "hover:bg-background"}`}
+            >
+              <span className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={homePageSelected}
+                  disabled={campaignRunning}
+                  onChange={(e) => setHomePageSelected(e.target.checked)}
+                  className="h-3.5 w-3.5 accent-[hsl(var(--primary))]"
+                />
+                Home Page
+              </span>
+              <span className="opacity-70">1920×1080</span>
+            </label>
+            <details className="group rounded-md border border-input bg-background">
+              <summary className="flex cursor-pointer items-center justify-between gap-2 px-2 py-1.5 text-xs">
+                <span className="flex items-center gap-2">
+                  <ChevronDown className="h-3.5 w-3.5 transition-transform group-open:rotate-180" />
+                  Landing Pages
+                  <span className="text-[10px] text-muted-foreground">
+                    ({selectedLandingPages.size} of {Object.keys(LP_OFFERS).length} selected)
+                  </span>
+                </span>
+                <span className="opacity-70">1920×1080</span>
+              </summary>
+              <div className="space-y-1 border-t border-border p-2">
+                {Object.values(LP_OFFERS).map((lp) => {
+                  const active = selectedLandingPages.has(lp.slug);
+                  const name = lp.eyebrow.split("·")[0].trim();
+                  return (
+                    <label
+                      key={lp.slug}
+                      className={`flex cursor-pointer items-center justify-between gap-2 rounded-md px-2 py-1 text-xs transition-colors ${
+                        active ? "text-foreground" : "text-muted-foreground"
+                      } ${campaignRunning ? "opacity-50" : "hover:bg-muted/40"}`}
+                    >
+                      <span className="flex items-center gap-2">
+                        <input
+                          type="checkbox"
+                          checked={active}
+                          disabled={campaignRunning}
+                          onChange={() =>
+                            setSelectedLandingPages((prev) => {
+                              const next = new Set(prev);
+                              if (next.has(lp.slug)) next.delete(lp.slug);
+                              else next.add(lp.slug);
+                              return next;
+                            })
+                          }
+                          className="h-3.5 w-3.5 accent-[hsl(var(--primary))]"
+                        />
+                        {name} Landing Page
+                      </span>
+                      <span className="opacity-70">1920×1080</span>
+                    </label>
+                  );
+                })}
+                <p className="px-2 pt-1 text-[10px] text-muted-foreground">
+                  Auto-populated from <code>LP_OFFERS</code> — every new
+                  landing page added under <code>src/lib/lp/offers.ts</code>
+                  (the single registry that also drives the <code>/lp/*</code>
+                  routes) appears here automatically.
+                </p>
+              </div>
+            </details>
+          </div>
+
+          {/* Advanced (manual) trigger — repositioned between Concept Picker
+              and the Generate Campaign button, per Phase 2. The Card body
+              still renders below (physically outside the plan card) to
+              preserve its per-platform batch layout untouched. */}
+          <button
+            type="button"
+            onClick={() => setAdvancedOpen((v) => !v)}
+            className="flex w-full items-center gap-2 rounded-lg border border-dashed border-border bg-muted/20 px-4 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+          >
+            <ChevronDown className={`h-4 w-4 transition-transform ${advancedOpen ? "rotate-180" : ""}`} />
+            Advanced (manual) — single creative &amp; per-platform batch
+          </button>
+
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
+
             <p className="text-xs text-muted-foreground">
               {checkedAccountList.length} account{checkedAccountList.length === 1 ? "" : "s"} —{" "}
               <span className="text-foreground">
@@ -2827,15 +3040,11 @@ function CreativeStudioPage() {
         </div>
       </Card>
 
-      {/* Advanced (manual) generation — the original single & batch tools */}
-      <button
-        type="button"
-        onClick={() => setAdvancedOpen((v) => !v)}
-        className="flex w-full items-center gap-2 rounded-lg border border-dashed border-border bg-muted/20 px-4 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-      >
-        <ChevronDown className={`h-4 w-4 transition-transform ${advancedOpen ? "rotate-180" : ""}`} />
-        Advanced (manual) — single creative &amp; per-platform batch
-      </button>
+      {/* Phase 2 — the Advanced (manual) trigger has been relocated into the
+          plan card, between the Concept Picker and the Generate Campaign
+          button. The Advanced Card below still renders in place when
+          `advancedOpen` is true; only its trigger button moved. */}
+
 
       {advancedOpen && (
       <Card className="space-y-4 p-4 sm:p-5">
@@ -2974,55 +3183,13 @@ function CreativeStudioPage() {
           />
         </div>
 
-        {/* Phase-4 on-image content toggles. Apply to BOTH the single Generate
-            flow above and the campaign batch flow. All three default ON = the
-            usual layout with headline + CTA bar + address. Turning them off
-            skips just that block (and, for headline, also skips the AI copy
-            call so no credits are spent generating text no one will see).
-            The brand logo stamp is unaffected — it always draws. */}
-        <div className="space-y-2 rounded-lg border border-border bg-muted/20 p-3">
-          <div className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-            On-image content
-          </div>
-          <p className="text-xs text-muted-foreground">
-            Turn off blocks you don't want stamped on the image. Applies to every
-            generation below (single Generate and the campaign batch). Logo always stays.
-          </p>
-          <div className="flex flex-wrap gap-4 pt-1 text-xs">
-            <label className="flex cursor-pointer items-center gap-2">
-              <input
-                type="checkbox"
-                checked={includeHeadline}
-                onChange={(e) => setIncludeHeadline(e.target.checked)}
-                disabled={generating || campaignRunning}
-                className="h-3.5 w-3.5 accent-[hsl(var(--primary))]"
-              />
-              <span>Include headline text{" "}
-                <span className="text-muted-foreground">(skips AI copy call when off)</span>
-              </span>
-            </label>
-            <label className="flex cursor-pointer items-center gap-2">
-              <input
-                type="checkbox"
-                checked={includeCTA}
-                onChange={(e) => setIncludeCTA(e.target.checked)}
-                disabled={generating || campaignRunning}
-                className="h-3.5 w-3.5 accent-[hsl(var(--primary))]"
-              />
-              <span>Include CTA button</span>
-            </label>
-            <label className="flex cursor-pointer items-center gap-2">
-              <input
-                type="checkbox"
-                checked={includeAddress}
-                onChange={(e) => setIncludeAddress(e.target.checked)}
-                disabled={generating || campaignRunning}
-                className="h-3.5 w-3.5 accent-[hsl(var(--primary))]"
-              />
-              <span>Include address / contact block</span>
-            </label>
-          </div>
-        </div>
+        {/* Phase 2 — the 3-checkbox subsection (Include headline / CTA /
+            address) has been consolidated into the single "With / Without
+            Content" toggle rendered at the top of the plan card. The
+            includeHeadline / includeCTA / includeAddress state variables and
+            their wiring into every genFn call are UNCHANGED — only the UI
+            surface here was removed. */}
+
 
         <div className="flex items-center justify-between gap-3">
           <p className="text-xs text-muted-foreground">
