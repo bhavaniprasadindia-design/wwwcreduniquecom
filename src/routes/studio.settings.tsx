@@ -242,6 +242,7 @@ function SettingsPage() {
         <div className="space-y-10">
           <BlotatoCard configured={blotatoConfigured} />
           {blotatoConfigured && <ConnectedAccountsCard />}
+          <WebsiteGalleryCard />
 
           <Card className="p-0">
             <button
