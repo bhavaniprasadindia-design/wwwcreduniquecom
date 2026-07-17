@@ -1408,6 +1408,9 @@ function CreativeStudioPage() {
           include_headline: includeHeadline,
           include_cta: includeCTA,
           include_address: includeAddress,
+          // Phase 2/3 — destination tagging for synthetic website accounts.
+          destination_kind: acct.destinationKind,
+          destination_key: acct.destinationKey,
           // Batch-diverged copy (guaranteed distinct headlines across siblings).
           hero_copy: copyByIndex.get(i),
           visual_brief: vb
