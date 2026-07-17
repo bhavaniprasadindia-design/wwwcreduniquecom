@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
+import { MainHero } from "@/components/home/MainHero";
 import { Hero } from "@/components/home/Hero";
 import { Services } from "@/components/home/Services";
 import { BeyondLoans } from "@/components/home/BeyondLoans";
@@ -88,6 +89,7 @@ function Index() {
     <div className="flex min-h-screen flex-col bg-background">
       <Header />
       <main className="flex-1">
+        <MainHero />
         <Hero />
         <Services />
         <BeyondLoans />

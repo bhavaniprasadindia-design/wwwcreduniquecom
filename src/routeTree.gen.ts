@@ -47,7 +47,6 @@ import { Route as StudioContentRouteImport } from './routes/studio.content'
 import { Route as StudioCalendarRouteImport } from './routes/studio.calendar'
 import { Route as StudioBrandRouteImport } from './routes/studio.brand'
 import { Route as StudioAssetsRouteImport } from './routes/studio.assets'
-import { Route as PreviewMainHeroRouteImport } from './routes/preview.main-hero'
 import { Route as LpWorkingCapitalRouteImport } from './routes/lp.working-capital'
 import { Route as LpPersonalLoanRouteImport } from './routes/lp.personal-loan'
 import { Route as LpLapHyderabadRouteImport } from './routes/lp.lap-hyderabad'
@@ -269,11 +268,6 @@ const StudioAssetsRoute = StudioAssetsRouteImport.update({
   path: '/assets',
   getParentRoute: () => StudioRoute,
 } as any)
-const PreviewMainHeroRoute = PreviewMainHeroRouteImport.update({
-  id: '/preview/main-hero',
-  path: '/preview/main-hero',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const LpWorkingCapitalRoute = LpWorkingCapitalRouteImport.update({
   id: '/lp/working-capital',
   path: '/lp/working-capital',
@@ -444,7 +438,6 @@ export interface FileRoutesByFullPath {
   '/lp/lap-hyderabad': typeof LpLapHyderabadRoute
   '/lp/personal-loan': typeof LpPersonalLoanRoute
   '/lp/working-capital': typeof LpWorkingCapitalRoute
-  '/preview/main-hero': typeof PreviewMainHeroRoute
   '/studio/assets': typeof StudioAssetsRoute
   '/studio/brand': typeof StudioBrandRoute
   '/studio/calendar': typeof StudioCalendarRoute
@@ -509,7 +502,6 @@ export interface FileRoutesByTo {
   '/lp/lap-hyderabad': typeof LpLapHyderabadRoute
   '/lp/personal-loan': typeof LpPersonalLoanRoute
   '/lp/working-capital': typeof LpWorkingCapitalRoute
-  '/preview/main-hero': typeof PreviewMainHeroRoute
   '/studio/assets': typeof StudioAssetsRoute
   '/studio/brand': typeof StudioBrandRoute
   '/studio/calendar': typeof StudioCalendarRoute
@@ -576,7 +568,6 @@ export interface FileRoutesById {
   '/lp/lap-hyderabad': typeof LpLapHyderabadRoute
   '/lp/personal-loan': typeof LpPersonalLoanRoute
   '/lp/working-capital': typeof LpWorkingCapitalRoute
-  '/preview/main-hero': typeof PreviewMainHeroRoute
   '/studio/assets': typeof StudioAssetsRoute
   '/studio/brand': typeof StudioBrandRoute
   '/studio/calendar': typeof StudioCalendarRoute
@@ -644,7 +635,6 @@ export interface FileRouteTypes {
     | '/lp/lap-hyderabad'
     | '/lp/personal-loan'
     | '/lp/working-capital'
-    | '/preview/main-hero'
     | '/studio/assets'
     | '/studio/brand'
     | '/studio/calendar'
@@ -709,7 +699,6 @@ export interface FileRouteTypes {
     | '/lp/lap-hyderabad'
     | '/lp/personal-loan'
     | '/lp/working-capital'
-    | '/preview/main-hero'
     | '/studio/assets'
     | '/studio/brand'
     | '/studio/calendar'
@@ -775,7 +764,6 @@ export interface FileRouteTypes {
     | '/lp/lap-hyderabad'
     | '/lp/personal-loan'
     | '/lp/working-capital'
-    | '/preview/main-hero'
     | '/studio/assets'
     | '/studio/brand'
     | '/studio/calendar'
@@ -842,7 +830,6 @@ export interface RootRouteChildren {
   LpLapHyderabadRoute: typeof LpLapHyderabadRoute
   LpPersonalLoanRoute: typeof LpPersonalLoanRoute
   LpWorkingCapitalRoute: typeof LpWorkingCapitalRoute
-  PreviewMainHeroRoute: typeof PreviewMainHeroRoute
   DotlovableOauthConsentRoute: typeof DotlovableOauthConsentRoute
   Char91DotmcpChar93InvokeToolToolRoute: typeof Char91DotmcpChar93InvokeToolToolRoute
   ApiPublicCreditResolutionRoute: typeof ApiPublicCreditResolutionRoute
@@ -1126,13 +1113,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StudioAssetsRouteImport
       parentRoute: typeof StudioRoute
     }
-    '/preview/main-hero': {
-      id: '/preview/main-hero'
-      path: '/preview/main-hero'
-      fullPath: '/preview/main-hero'
-      preLoaderRoute: typeof PreviewMainHeroRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/lp/working-capital': {
       id: '/lp/working-capital'
       path: '/lp/working-capital'
@@ -1401,7 +1381,6 @@ const rootRouteChildren: RootRouteChildren = {
   LpLapHyderabadRoute: LpLapHyderabadRoute,
   LpPersonalLoanRoute: LpPersonalLoanRoute,
   LpWorkingCapitalRoute: LpWorkingCapitalRoute,
-  PreviewMainHeroRoute: PreviewMainHeroRoute,
   DotlovableOauthConsentRoute: DotlovableOauthConsentRoute,
   Char91DotmcpChar93InvokeToolToolRoute: Char91DotmcpChar93InvokeToolToolRoute,
   ApiPublicCreditResolutionRoute: ApiPublicCreditResolutionRoute,
