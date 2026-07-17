@@ -4438,7 +4438,7 @@ function CreativeStudioPage() {
                   <div className="flex flex-wrap items-center gap-1.5">
                     <Badge variant="outline" className="gap-1">
                       {isVideo ? <Film className="h-3 w-3" /> : <ImageIcon className="h-3 w-3" />}
-                      {destinationLabel(asset, asset.creative_type ? TYPE_LABEL[asset.creative_type] : isVideo ? "Video" : "Image")}
+                      {destinationLabel(asset, asset.creative_type ? TYPE_LABEL[asset.creative_type] : (!assetHasContent(asset) && !isVideo ? "Clean render" : isVideo ? "Video" : "Image"))}
                     </Badge>
                     <Badge variant={asset.source === "ai" ? "secondary" : "outline"} className="text-[10px]">
                       {asset.source === "ai" ? "AI" : "Upload"}
@@ -4449,6 +4449,11 @@ function CreativeStudioPage() {
                       <Badge variant="secondary" className="gap-1 text-[10px]">
                         <Images className="h-3 w-3" /> In Website Gallery
                       </Badge>
+                    )}
+                    {asset.created_at && (
+                      <span className="text-[10px] text-muted-foreground" title={new Date(asset.created_at).toLocaleString()}>
+                        Generated {batchLabel(asset.created_at)}
+                      </span>
                     )}
                     {asset.size_bytes ? (
                       <span className="text-[10px] text-muted-foreground">
