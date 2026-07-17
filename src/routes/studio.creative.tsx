@@ -617,6 +617,17 @@ function CreativeStudioPage() {
   const [genBlockOpen, setGenBlockOpen] = useState(true);
   const [manageBlockOpen, setManageBlockOpen] = useState(false);
   const [libraryBlockOpen, setLibraryBlockOpen] = useState(false);
+  // Phase 2 — number of distinct AI photo concepts per batch (1–10, default 1).
+  // Wired into runCampaign via the existing multi-concept generation logic.
+  const [numImages, setNumImages] = useState<number>(1);
+  // Phase 2 — Concept Picker starts COLLAPSED by default.
+  const [conceptPickerOpen, setConceptPickerOpen] = useState<boolean>(false);
+  // Phase 2 — website destinations added to the Destinations list. These
+  // are UI-only for this phase; wiring into generation ships later.
+  const [homePageSelected, setHomePageSelected] = useState<boolean>(false);
+  const [selectedLandingPages, setSelectedLandingPages] = useState<Set<string>>(
+    () => new Set(),
+  );
   const [generating, setGenerating] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
