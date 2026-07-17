@@ -641,6 +641,12 @@ function CreativeStudioPage() {
   const [genBlockOpen, setGenBlockOpen] = useState(true);
   const [manageBlockOpen, setManageBlockOpen] = useState(false);
   const [libraryBlockOpen, setLibraryBlockOpen] = useState(false);
+  // Phase 4 — Managing block is split into two sub-blocks: With Content
+  // (headline/CTA/address baked in) and Without Content (clean photo + logo).
+  // Both default open so the working area is fully visible when the parent
+  // block expands; users can collapse either one to focus on the other.
+  const [withBlockOpen, setWithBlockOpen] = useState(true);
+  const [withoutBlockOpen, setWithoutBlockOpen] = useState(true);
   // Phase 2 — number of distinct AI photo concepts per batch (1–10, default 1).
   // Wired into runCampaign via the existing multi-concept generation logic.
   const [numImages, setNumImages] = useState<number>(1);
