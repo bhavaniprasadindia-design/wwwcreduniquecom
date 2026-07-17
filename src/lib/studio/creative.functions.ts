@@ -329,6 +329,14 @@ const GenerateInput = z.object({
   post_id: z.string().uuid().optional(),
   replace_asset_id: z.string().uuid().optional(),
   /**
+   * Per-generation content toggles (Phase 4). Each block defaults to true so
+   * existing callers see today's behavior unchanged. When `include_headline`
+   * is false, the on-image copy AI call is skipped too (cost saving).
+   */
+  include_headline: z.boolean().optional(),
+  include_cta: z.boolean().optional(),
+  include_address: z.boolean().optional(),
+  /**
    * Divergence-checked Art Director shot brief for this concept
    * (art-director.functions.ts). When present it overrides the static concept
    * direction with concrete art direction and routes the image to the model
