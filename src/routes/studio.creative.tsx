@@ -130,6 +130,11 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
+import {
+  HoverCard,
+  HoverCardContent,
+  HoverCardTrigger,
+} from "@/components/ui/hover-card";
 import { buildBatchXlsx } from "@/lib/studio/creative/xlsx";
 import {
   readPostedDates,
