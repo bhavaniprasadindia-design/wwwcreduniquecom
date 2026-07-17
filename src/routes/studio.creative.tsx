@@ -75,7 +75,7 @@ import { CREATIVE_CONCEPTS, CONCEPT_FAMILIES, conceptMedium, conceptByValue } fr
 import { generateHeroCopyBatchFn } from "@/lib/studio/creative/copy.functions";
 import { ShieldCheck, ImageOff, Layers, AlertTriangle, Zap } from "lucide-react";
 import { StudioPageHeader } from "@/components/studio/StudioPageHeader";
-import { StudioNextStep } from "@/components/studio/StudioNextStep";
+
 import { DirectorApprovalPanel } from "@/components/studio/DirectorApprovalPanel";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
