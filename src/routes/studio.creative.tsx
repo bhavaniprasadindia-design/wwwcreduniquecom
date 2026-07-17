@@ -690,6 +690,11 @@ function CreativeStudioPage() {
   // Library filters (bulk ops act on the filtered set): campaign + date.
   const [campaignFilter, setCampaignFilter] = useState<string>("all");
   const [dateFilter, setDateFilter] = useState<string>("all");
+  // Phase-C6 — "Library keeper" filter. `metadata.in_library` is a manual
+  // organisational marker set by the "Move to Library" action; toggling this
+  // filter to "yes" restricts the visible set to those keepers so the marker
+  // has an observable effect in the UI.
+  const [libraryFilter, setLibraryFilter] = useState<"all" | "keepers">("all");
 
   // Multi-platform batch generation: one design concept, rendered at each
   // selected platform's correct size.
@@ -874,7 +879,11 @@ function CreativeStudioPage() {
   const onUnarchive = (asset: AssetWithUrl) =>
     patchAssetMetadata(asset, { archived: false }, "Restored to Asset Library");
   const onMoveToLibrary = (asset: AssetWithUrl) =>
-    patchAssetMetadata(asset, { in_library: true }, "Marked as a Library keeper");
+    patchAssetMetadata(
+      asset,
+      { in_library: true },
+      "Moved to Library — marked as a keeper. Use the “Library keepers” filter above the grid to see everything you've flagged.",
+    );
 
 
 
@@ -1099,16 +1108,21 @@ function CreativeStudioPage() {
       ),
     [approvedAssets],
   );
-  const filtersActive = campaignFilter !== "all" || dateFilter !== "all";
+  const filtersActive =
+    campaignFilter !== "all" || dateFilter !== "all" || libraryFilter !== "all";
   const filteredApproved = useMemo(
     () =>
       approvedAssets.filter((a) => {
         if (campaignFilter !== "all" && (a.metadata?.campaign_name || "") !== campaignFilter)
           return false;
         if (dateFilter !== "all" && stampParts(a.created_at).day !== dateFilter) return false;
+        if (libraryFilter === "keepers") {
+          const meta = a.metadata as { in_library?: boolean } | null | undefined;
+          if (!meta?.in_library) return false;
+        }
         return true;
       }),
-    [approvedAssets, campaignFilter, dateFilter],
+    [approvedAssets, campaignFilter, dateFilter, libraryFilter],
   );
 
   // Phase 4 — split assets by whether ANY on-image content block was included
@@ -3677,7 +3691,14 @@ function CreativeStudioPage() {
                 };
                 const archiveScopedSelected = () => bulkPatchMetadata(scopedSelected, { archived: true }, "Archiving");
                 const archiveScopedAll = () => bulkPatchMetadata(scopedApproved, { archived: true }, "Archiving");
-                const moveScopedSelectedToLibrary = () => bulkPatchMetadata(scopedSelected, { in_library: true }, "Moving to Library");
+                const moveScopedSelectedToLibrary = () =>
+                  bulkPatchMetadata(
+                    scopedSelected,
+                    { in_library: true },
+                    "Moving to Library",
+                  ).then(() => {
+                    toast.message("Filter by “Library keepers” above the grid to view them.");
+                  });
                 const downloadScopedSelectedHeld = async () => {
                   if (scopedSelectedHeld.length === 0) { toast.error("Select at least one creative first."); return; }
                   await downloadZip(scopedSelectedHeld, "credunique_held_creatives");
@@ -3724,9 +3745,9 @@ function CreativeStudioPage() {
                 return (
                   <>
       {/* Asset library */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-sm font-semibold">Asset library</h2>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center justify-end gap-2">
           {activePostId && (
             <label className="flex cursor-pointer items-center gap-1.5 text-xs text-muted-foreground">
               <input
@@ -3997,33 +4018,49 @@ function CreativeStudioPage() {
       </div>
 
       {/* Library filters — bulk select/download/delete act on what's shown */}
-      {!loading && scopedApproved.length > 0 && (campaignNames.length > 0 || batchDates.length > 1) && (
+      {!loading && scopedApproved.length > 0 && (
         <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg border border-border bg-muted/20 p-2">
           <span className="text-[11px] font-medium text-muted-foreground">Filter:</span>
-          <Select value={campaignFilter} onValueChange={setCampaignFilter}>
+          {campaignNames.length > 0 && (
+            <Select value={campaignFilter} onValueChange={setCampaignFilter}>
+              <SelectTrigger className="h-8 w-auto min-w-[9rem] text-xs">
+                <SelectValue placeholder="All campaigns" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All campaigns</SelectItem>
+                {campaignNames.map((n) => (
+                  <SelectItem key={n} value={n}>
+                    {n}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+          {batchDates.length > 1 && (
+            <Select value={dateFilter} onValueChange={setDateFilter}>
+              <SelectTrigger className="h-8 w-auto min-w-[8rem] text-xs">
+                <SelectValue placeholder="All dates" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All dates</SelectItem>
+                {batchDates.map((d) => (
+                  <SelectItem key={d} value={d}>
+                    {d}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+          <Select
+            value={libraryFilter}
+            onValueChange={(v) => setLibraryFilter(v as "all" | "keepers")}
+          >
             <SelectTrigger className="h-8 w-auto min-w-[9rem] text-xs">
-              <SelectValue placeholder="All campaigns" />
+              <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All campaigns</SelectItem>
-              {campaignNames.map((n) => (
-                <SelectItem key={n} value={n}>
-                  {n}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Select value={dateFilter} onValueChange={setDateFilter}>
-            <SelectTrigger className="h-8 w-auto min-w-[8rem] text-xs">
-              <SelectValue placeholder="All dates" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All dates</SelectItem>
-              {batchDates.map((d) => (
-                <SelectItem key={d} value={d}>
-                  {d}
-                </SelectItem>
-              ))}
+              <SelectItem value="all">All creatives</SelectItem>
+              <SelectItem value="keepers">Library keepers only</SelectItem>
             </SelectContent>
           </Select>
           <span className="text-[11px] text-muted-foreground">
@@ -4037,6 +4074,7 @@ function CreativeStudioPage() {
               onClick={() => {
                 setCampaignFilter("all");
                 setDateFilter("all");
+                setLibraryFilter("all");
               }}
             >
               Clear
