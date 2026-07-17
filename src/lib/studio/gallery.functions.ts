@@ -24,7 +24,7 @@ export const getWebsiteGallery = createServerFn({ method: "GET" }).handler(
       .from("studio_website_gallery")
       .select("asset_id, added_at")
       .order("added_at", { ascending: false })
-      .limit(20);
+      .limit(10);
     if (gErr) throw new Error(gErr.message);
     const ids = (gallery ?? []).map((g) => g.asset_id).filter(Boolean) as string[];
     if (!ids.length) return [];
