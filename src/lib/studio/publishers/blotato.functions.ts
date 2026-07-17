@@ -82,7 +82,7 @@ export const publishAssetToBlotato = createServerFn({ method: "POST" })
     // resolution happens once the endpoint shape is confirmed).
     const { data: asset, error: readErr } = await supabase
       .from("studio_assets")
-      .select("id, post_id, storage_path, mime_type, title, review_status")
+      .select("id, post_id, storage_path, mime_type, title, review_status, metadata")
       .eq("id", data.asset_id)
       .maybeSingle();
     if (readErr) throw new Error(readErr.message);
@@ -107,11 +107,42 @@ export const publishAssetToBlotato = createServerFn({ method: "POST" })
         "Schedule within 6 days or the private creative media link may expire before Blotato can fetch it.",
       );
     }
-
     const { data: signed, error: signErr } = await supabase.storage
       .from("studio-assets")
       .createSignedUrl((asset as { storage_path: string }).storage_path, signedUrlTtlSeconds);
     if (signErr || !signed?.signedUrl) throw new Error(signErr?.message ?? "Failed to sign asset URL.");
+
+    // Resolve the real, platform-native caption + hashtags from the asset's
+    // publishing_package. Falling back to `title` (a raw brief snippet) has
+    // caused live posts to go out with internal text — never do that.
+    const { captionFor } = await import("@/lib/studio/creative/formats");
+    const { PLATFORM_ACCOUNTS } = await import("@/lib/studio/creative/handles");
+    const metadata = (asset as { metadata: unknown }).metadata as
+      | {
+          publishing_package?: Parameters<typeof captionFor>[0];
+          account_key?: string | null;
+          platform?: string | null;
+        }
+      | null;
+    const pkg = metadata?.publishing_package ?? null;
+    const accountKey = metadata?.account_key ?? null;
+    const acct = accountKey ? PLATFORM_ACCOUNTS.find((a) => a.key === accountKey) : undefined;
+    const captionKey = acct?.hashtagKey ?? metadata?.platform ?? "";
+    let resolved = captionFor(pkg, captionKey).trim();
+    const hashtagList = (pkg?.hashtags?.[captionKey] ?? []) as string[];
+    if (!resolved) {
+      const { logStudioFailure } = await import("@/lib/studio/ai-gateway.server");
+      logStudioFailure(
+        "publishers",
+        "publishAssetToBlotato:caption-fallback",
+        new Error("No publishing_package caption resolved; using safe default."),
+        { asset_id: data.asset_id, captionKey, accountKey, platform: metadata?.platform ?? null },
+      );
+      resolved = "New from Credunique.";
+    }
+    const finalCaption = hashtagList.length
+      ? `${resolved}\n\n${hashtagList.join(" ")}`
+      : resolved;
 
     try {
       const result = await publishToBlotato(
@@ -120,6 +151,7 @@ export const publishAssetToBlotato = createServerFn({ method: "POST" })
           url: signed.signedUrl,
           mimeType: (asset as { mime_type: string | null }).mime_type ?? null,
           title: (asset as { title: string | null }).title ?? null,
+          caption: finalCaption,
         },
         data.target_account_ids,
         data.scheduled_at ?? null,
