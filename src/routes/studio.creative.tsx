@@ -3677,7 +3677,7 @@ function CreativeStudioPage() {
                   <div className="flex flex-1 flex-col gap-2 p-3">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <ReviewBadge status={asset.review_status ?? "pending"} />
-                      <PublishBadge status={asset.publish_status} scheduledAt={asset.scheduled_at} error={asset.publish_error} />
+                      <PublishBadge status={asset.publish_status} scheduledAt={asset.scheduled_at} publishedAt={asset.published_at} error={asset.publish_error} />
                     </div>
                     <p className="line-clamp-2 text-xs text-muted-foreground">
                       {asset.prompt ?? asset.title ?? "Untitled"}
@@ -3949,7 +3949,7 @@ function CreativeStudioPage() {
                       {asset.source === "ai" ? "AI" : "Upload"}
                     </Badge>
                     <ReviewBadge status={asset.review_status ?? "pending"} />
-                    <PublishBadge status={asset.publish_status} scheduledAt={asset.scheduled_at} error={asset.publish_error} />
+                    <PublishBadge status={asset.publish_status} scheduledAt={asset.scheduled_at} publishedAt={asset.published_at} error={asset.publish_error} />
                     {asset.size_bytes ? (
                       <span className="text-[10px] text-muted-foreground">
                         {prettyBytes(asset.size_bytes)}
