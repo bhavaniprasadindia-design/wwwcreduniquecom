@@ -1013,6 +1013,35 @@ export type Database = {
         }
         Relationships: []
       }
+      studio_website_gallery: {
+        Row: {
+          added_at: string
+          added_by: string | null
+          asset_id: string
+          id: string
+        }
+        Insert: {
+          added_at?: string
+          added_by?: string | null
+          asset_id: string
+          id?: string
+        }
+        Update: {
+          added_at?: string
+          added_by?: string | null
+          asset_id?: string
+          id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "studio_website_gallery_asset_id_fkey"
+            columns: ["asset_id"]
+            isOneToOne: true
+            referencedRelation: "studio_assets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       suppressed_emails: {
         Row: {
           created_at: string

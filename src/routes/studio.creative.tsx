@@ -23,6 +23,8 @@ import {
   ThumbsDown,
   Send,
   CalendarClock,
+  ImagePlus,
+  Images,
 } from "lucide-react";
 import JSZip from "jszip";
 import { toast } from "sonner";
@@ -622,6 +624,10 @@ function CreativeStudioPage() {
   // Multi-select: pick specific creatives, then download or delete just those.
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [bulkBusy, setBulkBusy] = useState(false);
+  // Phase 5 — Website Gallery. Set of asset IDs currently featured in the
+  // public homepage gallery. Loaded on mount and updated after add/remove.
+  const [galleryIds, setGalleryIds] = useState<Set<string>>(new Set());
+  const [galleryBusyId, setGalleryBusyId] = useState<string | null>(null);
 
   const [creativeType, setCreativeType] = useState<string>(CREATIVE_TYPES[0].value);
   const [aspect, setAspect] = useState<string>(DEFAULT_ASPECT(CREATIVE_TYPES[0].value));
@@ -720,10 +726,68 @@ function CreativeStudioPage() {
     setAssets(await signAssets((data ?? []) as unknown as CreativeAsset[]));
     setLoading(false);
   };
+  const loadGallery = async () => {
+    const { data, error } = await supabase
+      .from("studio_website_gallery")
+      .select("asset_id");
+    if (error) return;
+    setGalleryIds(new Set((data ?? []).map((r) => r.asset_id as string)));
+  };
+
+  // Phase 5 — a creative is eligible for the Website Gallery only when:
+  //   • review_status === "approved" (human sign-off), AND
+  //   • metadata.include exists (Phase-4+ generation) with headline/CTA/
+  //     address ALL explicitly false (a genuinely clean, text-free image).
+  // Legacy assets missing `include` are treated as With Content and are NOT
+  // eligible — deterministic, no false positives.
+  const isGalleryEligible = (a: AssetWithUrl): boolean => {
+    if (a.review_status !== "approved") return false;
+    const inc = a.metadata?.include;
+    if (!inc) return false;
+    return inc.headline === false && inc.cta === false && inc.address === false;
+  };
+
+  const onAddToGallery = async (asset: AssetWithUrl) => {
+    if (galleryIds.has(asset.id)) return;
+    setGalleryBusyId(asset.id);
+    try {
+      const { data: userData } = await supabase.auth.getUser();
+      const { error } = await supabase.from("studio_website_gallery").insert({
+        asset_id: asset.id,
+        added_by: userData.user?.id ?? null,
+      });
+      if (error) throw error;
+
+      // Auto-retire oldest to keep the strip capped at 10 entries.
+      let retired = false;
+      const { data: rows, error: listErr } = await supabase
+        .from("studio_website_gallery")
+        .select("id, added_at")
+        .order("added_at", { ascending: true });
+      if (!listErr && rows && rows.length > 10) {
+        const toRemove = rows.slice(0, rows.length - 10).map((r) => r.id as string);
+        const { error: delErr } = await supabase
+          .from("studio_website_gallery")
+          .delete()
+          .in("id", toRemove);
+        if (!delErr) retired = true;
+      }
+
+      await loadGallery();
+      toast.success(
+        retired ? "Added — removed oldest to make room." : "Added to gallery",
+      );
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setGalleryBusyId(null);
+    }
+  };
 
   useEffect(() => {
     void loadPosts();
     void loadAssets();
+    void loadGallery();
     void (async () => {
       try {
         const b = await brandFn();
@@ -4442,6 +4506,11 @@ function CreativeStudioPage() {
                     </Badge>
                     <ReviewBadge status={asset.review_status ?? "pending"} />
                     <PublishBadge status={asset.publish_status} scheduledAt={asset.scheduled_at} publishedAt={asset.published_at} error={asset.publish_error} />
+                    {galleryIds.has(asset.id) && (
+                      <Badge variant="secondary" className="gap-1 text-[10px]">
+                        <Images className="h-3 w-3" /> In Website Gallery
+                      </Badge>
+                    )}
                     {asset.size_bytes ? (
                       <span className="text-[10px] text-muted-foreground">
                         {prettyBytes(asset.size_bytes)}
@@ -4573,6 +4642,19 @@ function CreativeStudioPage() {
                       >
                         <RefreshCw className="mr-1 h-3.5 w-3.5" />
                         Regenerate
+                      </Button>
+                    )}
+                    {isGalleryEligible(asset) && !galleryIds.has(asset.id) && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="h-8 gap-1 border-primary/30 px-2 text-xs text-primary hover:bg-primary/5"
+                        disabled={busy || galleryBusyId === asset.id}
+                        onClick={() => void onAddToGallery(asset)}
+                        title="Feature this clean creative in the public website gallery (max 10)"
+                      >
+                        <ImagePlus className="h-3.5 w-3.5" />
+                        Add to Website Gallery
                       </Button>
                     )}
                     <Button
