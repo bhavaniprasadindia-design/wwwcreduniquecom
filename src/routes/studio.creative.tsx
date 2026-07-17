@@ -562,6 +562,7 @@ function CreativeStudioPage() {
   // off, and its own Generate button runs even when zero accounts are checked
   // above (and vice versa).
   const [adSizesOpen, setAdSizesOpen] = useState(false);
+  const [publishTargetsOpen, setPublishTargetsOpen] = useState(false);
   const [adSizesSelected, setAdSizesSelected] = useState<Set<string>>(() => new Set());
 
   const [posts, setPosts] = useState<PostOption[]>([]);
