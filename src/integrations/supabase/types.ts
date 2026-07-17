@@ -666,6 +666,32 @@ export type Database = {
         }
         Relationships: []
       }
+      studio_landing_hero: {
+        Row: {
+          asset_id: string | null
+          slug: string
+          updated_at: string
+        }
+        Insert: {
+          asset_id?: string | null
+          slug: string
+          updated_at?: string
+        }
+        Update: {
+          asset_id?: string | null
+          slug?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "studio_landing_hero_asset_id_fkey"
+            columns: ["asset_id"]
+            isOneToOne: false
+            referencedRelation: "studio_assets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       studio_lessons_learned: {
         Row: {
           active: boolean
