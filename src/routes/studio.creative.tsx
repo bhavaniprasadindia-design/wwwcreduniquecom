@@ -3980,6 +3980,10 @@ function CreativeStudioPage() {
                   </div>
                   <div className="flex flex-1 flex-col gap-2 p-3">
                     <div className="flex flex-wrap items-center gap-1.5">
+                      <Badge variant="outline" className="gap-1">
+                        <ImageIcon className="h-3 w-3" />
+                        {destinationLabel(asset, asset.creative_type ? TYPE_LABEL[asset.creative_type] : "Image")}
+                      </Badge>
                       <ReviewBadge status={asset.review_status ?? "pending"} />
                       <PublishBadge status={asset.publish_status} scheduledAt={asset.scheduled_at} publishedAt={asset.published_at} error={asset.publish_error} />
                     </div>
