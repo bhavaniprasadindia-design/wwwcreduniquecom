@@ -605,6 +605,12 @@ function CreativeStudioPage() {
   const [template, setTemplate] = useState<string>("auto");
   const [platform, setPlatform] = useState<string>("none");
   const [prompt, setPrompt] = useState("");
+  // Phase-4 content toggles. Each defaults ON = today's normal behavior.
+  // Applies to both the single Generate flow AND the account-centric campaign
+  // batch flow (threaded into every genFn call below).
+  const [includeHeadline, setIncludeHeadline] = useState(true);
+  const [includeCTA, setIncludeCTA] = useState(true);
+  const [includeAddress, setIncludeAddress] = useState(true);
   const [generating, setGenerating] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
