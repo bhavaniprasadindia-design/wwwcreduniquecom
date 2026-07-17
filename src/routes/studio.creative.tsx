@@ -119,7 +119,7 @@ import {
 import type { BrandProfile } from "@/lib/studio/brand";
 
 export const Route = createFileRoute("/studio/creative")({
-  validateSearch: (search: Record<string, unknown>) => ({
+  validateSearch: (search: Record<string, unknown>): { post_id?: string } => ({
     post_id: typeof search.post_id === "string" ? search.post_id : undefined,
   }),
   component: CreativeStudioPage,
