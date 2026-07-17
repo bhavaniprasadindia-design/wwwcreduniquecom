@@ -973,6 +973,8 @@ export const generateCreative = createServerFn({ method: "POST" })
                 campaign_group: data.campaign_group ?? null,
                 campaign_name: data.campaign_name ?? null,
                 concept: conceptLabel,
+                destination_kind: data.destination_kind ?? null,
+                destination_key: data.destination_key ?? null,
               } as unknown as Database["public"]["Tables"]["studio_assets"]["Insert"]["metadata"],
               ...directorFields,
             })
