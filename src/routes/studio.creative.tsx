@@ -4719,6 +4719,37 @@ function CreativeStudioPage() {
                         Add to Website Gallery
                       </Button>
                     )}
+                    {isGalleryEligible(asset) && (
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="h-8 gap-1 border-accent/30 px-2 text-xs text-accent hover:bg-accent/5"
+                            disabled={busy || landingHeroBusyKey?.startsWith(`${asset.id}:`)}
+                            title="Set this clean creative as the hero image for a landing page (replaces the current one)"
+                          >
+                            <MapPin className="h-3.5 w-3.5" />
+                            Set as Landing Page Hero
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="w-56">
+                          <DropdownMenuLabel className="text-xs">
+                            Replace hero on…
+                          </DropdownMenuLabel>
+                          <DropdownMenuSeparator />
+                          {Object.values(LP_OFFERS).map((offer) => (
+                            <DropdownMenuItem
+                              key={offer.slug}
+                              onSelect={() => void onSetAsLandingHero(asset, offer.slug)}
+                              className="text-xs"
+                            >
+                              /lp/{offer.slug}
+                            </DropdownMenuItem>
+                          ))}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    )}
                     <Button
                       variant="ghost"
                       size="sm"
