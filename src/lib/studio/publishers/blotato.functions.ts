@@ -9,6 +9,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import type { Json } from "@/integrations/supabase/types";
 
 export const getBlotatoStatus = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
@@ -42,6 +43,10 @@ async function assertAdmin(supabase: {
   if (!data) throw new Error("Admins only.");
 }
 
+function asJson(value: unknown): Json {
+  return JSON.parse(JSON.stringify(value)) as Json;
+}
+
 /**
  * Publish a single asset now, or schedule it for a future time. When Blotato
  * is not yet connected this returns a clear error and marks the asset as
@@ -62,7 +67,7 @@ export const publishAssetToBlotato = createServerFn({ method: "POST" })
     const { supabase, userId } = context;
     await assertAdmin(supabase as never, userId);
 
-    const { publishToBlotato, isBlotatoConfigured } = await import("./blotato.server");
+    const { publishToBlotato, isBlotatoConfigured, BlotatoPublishFailure } = await import("./blotato.server");
 
     if (!isBlotatoConfigured()) {
       const msg = "Blotato is not connected yet. Add BLOTATO_API_KEY in Settings.";
@@ -77,7 +82,7 @@ export const publishAssetToBlotato = createServerFn({ method: "POST" })
     // resolution happens once the endpoint shape is confirmed).
     const { data: asset, error: readErr } = await supabase
       .from("studio_assets")
-      .select("id, storage_path, mime_type, title, review_status")
+      .select("id, post_id, storage_path, mime_type, title, review_status")
       .eq("id", data.asset_id)
       .maybeSingle();
     if (readErr) throw new Error(readErr.message);
@@ -86,9 +91,26 @@ export const publishAssetToBlotato = createServerFn({ method: "POST" })
       throw new Error("Only approved creatives can be published.");
     }
 
+    const nowMs = Date.now();
+    const scheduledMs = data.scheduled_at ? new Date(data.scheduled_at).getTime() : NaN;
+    if (data.scheduled_at && (!Number.isFinite(scheduledMs) || scheduledMs <= nowMs)) {
+      throw new Error("Schedule time must be in the future.");
+    }
+    const signedUrlTtlSeconds = data.scheduled_at
+      ? Math.min(
+          Math.max(Math.ceil((scheduledMs - nowMs) / 1000) + 24 * 60 * 60, 60 * 60),
+          7 * 24 * 60 * 60,
+        )
+      : 60 * 60;
+    if (data.scheduled_at && scheduledMs - nowMs > 6 * 24 * 60 * 60 * 1000) {
+      throw new Error(
+        "Schedule within 6 days or the private creative media link may expire before Blotato can fetch it.",
+      );
+    }
+
     const { data: signed, error: signErr } = await supabase.storage
       .from("studio-assets")
-      .createSignedUrl((asset as { storage_path: string }).storage_path, 60 * 60);
+      .createSignedUrl((asset as { storage_path: string }).storage_path, signedUrlTtlSeconds);
     if (signErr || !signed?.signedUrl) throw new Error(signErr?.message ?? "Failed to sign asset URL.");
 
     try {
@@ -107,6 +129,21 @@ export const publishAssetToBlotato = createServerFn({ method: "POST" })
         ? { publish_status: "scheduled", scheduled_at: result.scheduledAt ?? data.scheduled_at ?? null, publish_error: null }
         : { publish_status: "published", published_at: new Date().toISOString(), publish_error: null };
       await supabase.from("studio_assets").update(patch).eq("id", data.asset_id);
+      await supabase.from("studio_publish_log").insert({
+        post_id: (asset as { post_id: string | null }).post_id,
+        action: result.scheduled ? "blotato_schedule" : "blotato_publish",
+        platform: null,
+        status: "accepted",
+        actor: userId,
+        detail: asJson({
+          asset_id: data.asset_id,
+          target_account_ids: data.target_account_ids,
+          scheduled_at: data.scheduled_at ?? null,
+          blotatoPostId: result.blotatoPostId,
+          outcomes: result.outcomes,
+          diagnostics: result.raw ?? {},
+        }),
+      });
       return {
         ok: true as const,
         blotatoPostId: result.blotatoPostId,
@@ -115,10 +152,27 @@ export const publishAssetToBlotato = createServerFn({ method: "POST" })
       };
     } catch (e) {
       const msg = (e as Error).message;
+      const diagnostic = e instanceof BlotatoPublishFailure
+        ? { outcomes: e.outcomes, diagnostics: e.raw }
+        : { error_name: e instanceof Error ? e.name : typeof e };
       await supabase
         .from("studio_assets")
         .update({ publish_status: "failed", publish_error: msg })
         .eq("id", data.asset_id);
+      await supabase.from("studio_publish_log").insert({
+        post_id: (asset as { post_id: string | null }).post_id,
+        action: data.scheduled_at ? "blotato_schedule" : "blotato_publish",
+        platform: null,
+        status: "failed",
+        actor: userId,
+        detail: asJson({
+          asset_id: data.asset_id,
+          target_account_ids: data.target_account_ids,
+          scheduled_at: data.scheduled_at ?? null,
+          error: msg,
+          ...diagnostic,
+        }),
+      });
       throw e;
     }
   });
