@@ -3646,6 +3646,38 @@ function CreativeStudioPage() {
                 const regenerateScopedAll = () => runBulkRegenerate(scopedApproved);
                 const publishScopedAll = () => void runPublish(scopedApproved, null);
                 const scheduleScopedAllBulk = () => onOpenSchedule(scopedApproved);
+                // Phase-C6 bulk equivalents of per-card Archive / Move to Library.
+                // Metadata-only patches — the underlying image and its storage
+                // row are preserved so both actions are fully reversible.
+                const bulkPatchMetadata = async (
+                  rows: AssetWithUrl[],
+                  patch: Record<string, unknown>,
+                  verb: string,
+                ) => {
+                  if (rows.length === 0) { toast.error("Select at least one creative first."); return; }
+                  setBulkBusy(true);
+                  const t = toast.loading(`${verb} ${rows.length} creative(s)…`);
+                  let ok = 0;
+                  try {
+                    for (const asset of rows) {
+                      try {
+                        const nextMeta = { ...(asset.metadata ?? {}), ...patch };
+                        const { error } = await supabase
+                          .from("studio_assets")
+                          .update({ metadata: nextMeta as never })
+                          .eq("id", asset.id);
+                        if (!error) ok += 1;
+                      } catch { /* keep going */ }
+                    }
+                    toast.success(`${verb.replace(/ing$/, "ed")} ${ok} creative${ok === 1 ? "" : "s"}`, { id: t });
+                    clearSelection();
+                    await loadAssets();
+                  } catch { toast.error(`Bulk ${verb.toLowerCase()} failed`, { id: t }); }
+                  finally { setBulkBusy(false); }
+                };
+                const archiveScopedSelected = () => bulkPatchMetadata(scopedSelected, { archived: true }, "Archiving");
+                const archiveScopedAll = () => bulkPatchMetadata(scopedApproved, { archived: true }, "Archiving");
+                const moveScopedSelectedToLibrary = () => bulkPatchMetadata(scopedSelected, { in_library: true }, "Moving to Library");
                 const downloadScopedSelectedHeld = async () => {
                   if (scopedSelectedHeld.length === 0) { toast.error("Select at least one creative first."); return; }
                   await downloadZip(scopedSelectedHeld, "credunique_held_creatives");
@@ -3806,6 +3838,28 @@ function CreativeStudioPage() {
                 <CalendarClock className="h-3.5 w-3.5" />
                 Schedule selected ({scopedSelected.length})
               </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-8 gap-1.5 text-xs"
+                disabled={bulkBusy || zipping}
+                onClick={() => void moveScopedSelectedToLibrary()}
+                title="Mark the selected creatives as evergreen Library keepers"
+              >
+                <FolderInput className="h-3.5 w-3.5" />
+                Move to Library ({scopedSelected.length})
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-8 gap-1.5 text-xs"
+                disabled={bulkBusy || zipping}
+                onClick={() => void archiveScopedSelected()}
+                title="Archive the selected creatives (soft-hide; still visible in Campaign Library)"
+              >
+                <ArchiveIcon className="h-3.5 w-3.5" />
+                Archive selected ({scopedSelected.length})
+              </Button>
             </>
           )}
           {scopedApproved.length > 0 && (
@@ -3914,6 +3968,24 @@ function CreativeStudioPage() {
               >
                 <CalendarClock className="h-3.5 w-3.5" />
                 Schedule all
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-8 gap-1.5 text-xs"
+                disabled={bulkBusy || zipping}
+                onClick={() => {
+                  if (
+                    confirm(
+                      `Archive all ${scopedApproved.length} creative(s) currently shown? They will be hidden from the main library but still visible in Campaign Library. Reversible.`,
+                    )
+                  )
+                    void archiveScopedAll();
+                }}
+                title="Archive every creative in the filtered set (soft-hide)"
+              >
+                <ArchiveIcon className="h-3.5 w-3.5" />
+                Archive all ({scopedApproved.length})
               </Button>
             </>
           )}
@@ -4092,10 +4164,15 @@ function CreativeStudioPage() {
                     <div className="flex flex-wrap items-center gap-1.5">
                       <Badge variant="outline" className="gap-1">
                         <ImageIcon className="h-3 w-3" />
-                        {destinationLabel(asset, asset.creative_type ? TYPE_LABEL[asset.creative_type] : "Image")}
+                        {destinationLabel(asset, asset.creative_type ? TYPE_LABEL[asset.creative_type] : (!assetHasContent(asset) ? "Clean render" : "Image"))}
                       </Badge>
                       <ReviewBadge status={asset.review_status ?? "pending"} />
                       <PublishBadge status={asset.publish_status} scheduledAt={asset.scheduled_at} publishedAt={asset.published_at} error={asset.publish_error} />
+                      {asset.created_at && (
+                        <span className="text-[10px] text-muted-foreground" title={new Date(asset.created_at).toLocaleString()}>
+                          Generated {batchLabel(asset.created_at)}
+                        </span>
+                      )}
                     </div>
                     <p className="line-clamp-2 text-xs text-muted-foreground">
                       {asset.prompt ?? asset.title ?? "Untitled"}
@@ -4361,7 +4438,7 @@ function CreativeStudioPage() {
                   <div className="flex flex-wrap items-center gap-1.5">
                     <Badge variant="outline" className="gap-1">
                       {isVideo ? <Film className="h-3 w-3" /> : <ImageIcon className="h-3 w-3" />}
-                      {destinationLabel(asset, asset.creative_type ? TYPE_LABEL[asset.creative_type] : isVideo ? "Video" : "Image")}
+                      {destinationLabel(asset, asset.creative_type ? TYPE_LABEL[asset.creative_type] : (!assetHasContent(asset) && !isVideo ? "Clean render" : isVideo ? "Video" : "Image"))}
                     </Badge>
                     <Badge variant={asset.source === "ai" ? "secondary" : "outline"} className="text-[10px]">
                       {asset.source === "ai" ? "AI" : "Upload"}
@@ -4372,6 +4449,11 @@ function CreativeStudioPage() {
                       <Badge variant="secondary" className="gap-1 text-[10px]">
                         <Images className="h-3 w-3" /> In Website Gallery
                       </Badge>
+                    )}
+                    {asset.created_at && (
+                      <span className="text-[10px] text-muted-foreground" title={new Date(asset.created_at).toLocaleString()}>
+                        Generated {batchLabel(asset.created_at)}
+                      </span>
                     )}
                     {asset.size_bytes ? (
                       <span className="text-[10px] text-muted-foreground">

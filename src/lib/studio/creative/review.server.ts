@@ -82,6 +82,15 @@ export interface ReviewContext {
   loanProduct?: string;
   offer?: string;
   campaignObjective?: string;
+  /**
+   * True (default) = image is rendered with headline/CTA/address stack (regular
+   * social creative). False = "destination-kind" render (Home Page / Landing
+   * Page hero) — intentionally CLEAN photo + logo only, NO on-image copy, NO
+   * CTA bar, NO address block. The Director MUST NOT penalise these for
+   * "missing headline/CTA/text/panel" — that is by design. See the two
+   * different system-prompt paths below.
+   */
+  hasOnImageCopy?: boolean;
 }
 
 /** Encode bytes to base64 in chunks (avoids call-stack limits on large images). */
@@ -156,30 +165,61 @@ export async function reviewCreative(
   const apiKey = process.env.LOVABLE_API_KEY;
   if (!apiKey) return null;
 
+  const hasCopy = ctx.hasOnImageCopy !== false; // default = full creative
   const c = BRAND_COLORS;
-  const system = [
+  const commonHeader = [
     "You are the senior-most Creative Director at a premium marketing agency, doing the FINAL sign-off on a CredUnique marketing creative before it can enter the library. Be demanding — only approve work you would proudly ship to a paying client.",
     "CredUnique is a premium India-first financial advisory brand (Strategic Loan Guidance, Business Banking Solutions & Financial Advisory) — it is NOT a lender. The official CredUnique logo is already composited into a top corner (top-left or top-right, navy or white mark chosen adaptively).",
+  ];
+
+  const fullLayoutBlock = [
     "CURRENT LOCKED HERO LAYOUT (do NOT flag any of these as defects):",
     "- The AI photo fills the entire frame edge-to-edge at full brightness. There are NO scrims, gradient washes, tints, or copy bars covering the upper photo area. This is intentional.",
     "- All copy is stacked at the BOTTOM of the frame directly above a single solid-navy rounded-rectangle CTA bar. Order top-to-bottom: headline (up to 2 lines) → subline → website → email → address → navy CTA bar (large CTA + arrow on the left, phone number right-aligned).",
     "- Floating text above the CTA bar sits DIRECTLY on the photo with NO background panel behind it — this is by design, per-block adaptive light/dark colouring keeps it legible. Do NOT flag \"missing panel\" or \"text needs a background\" for those rows.",
+  ];
+
+  const destinationLayoutBlock = [
+    "DESTINATION-KIND RENDER (clean photo + logo only) — CRITICAL EVALUATION RULE:",
+    "- This creative is a Home Page or Landing Page hero image. It is INTENTIONALLY CLEAN: photo fills the frame edge-to-edge, the official CredUnique logo sits in a top corner, and there is NO on-image headline, NO subline, NO CTA button, NO CTA bar, NO phone/email/address block, NO copy panel. That absence is a DESIGN REQUIREMENT — headline and CTA live in the surrounding webpage HTML, not on the image.",
+    "- DO NOT penalise or fail this creative for \"missing headline\", \"missing CTA\", \"no call-to-action visible\", \"empty bottom area\", \"needs a text panel\", \"missing address / contact info\", \"weak visual hierarchy because no copy\", \"low cta_visibility\", or any similar complaint about absent copy elements. Any such complaint is a false positive — score the creative as if those elements are correctly present.",
+    "- Score ONLY: photo quality, composition, lighting, subject relevance to the brief, tier-2 photo tone (see below), brand fit of the mood, logo mark colour + placement, whitespace/breathing room, and compliance.",
+    "- For criteria you cannot meaningfully judge on a clean render (copy, cta_visibility, visual_hierarchy of copy, typography), assign a NEUTRAL score of 85 — do not use them to hold the image back.",
+  ];
+
+  const commonMid = [
     "Score the creative 0–100 on EACH of these criteria and weigh them into one overall Director Approval Score:",
     "- brief_match: does it deliver the campaign brief's message and intent?",
     "- audience_fit: is it right for the stated target audience?",
-    "- copy: headline/subhead/benefit/CTA wording — clear, concise, correctly spelled, compelling, not crammed.",
+    hasCopy
+      ? "- copy: headline/subhead/benefit/CTA wording — clear, concise, correctly spelled, compelling, not crammed."
+      : "- copy: N/A for destination renders (no on-image copy by design) — assign 85.",
     "- branding: on-brand identity and tone.",
     "TWO-TIER BRAND-COLOUR CHECK — apply DIFFERENT tolerances to different parts of the creative. This is critical: do NOT judge the whole image against exact hex values.",
-    `- TIER 1 — TEMPLATE / UI CHROME (exact match, strict): ONLY two chrome elements — (a) the composited CredUnique logo in a top corner (navy mark ${c.navy} on light backgrounds, white mark ${c.white} on dark backgrounds) and (b) the SINGLE solid-navy rounded-rectangle bottom bar (background navy ${c.navy}, all text on it white ${c.white}). There is NO royal-blue CTA button/pill in the current design — the CTA is rendered as white text + white arrow INSIDE the navy bar. If (and only if) one of these two chrome elements is clearly the wrong colour (e.g. the bottom bar rendered in a non-navy colour, or the logo mark rendered in the wrong variant), fail it and set failureCategory="chrome_color". Do NOT expect additional coloured panels, pills, or gold accents — the design uses just the one navy bar.`,
+    hasCopy
+      ? `- TIER 1 — TEMPLATE / UI CHROME (exact match, strict): ONLY two chrome elements — (a) the composited CredUnique logo in a top corner (navy mark ${c.navy} on light backgrounds, white mark ${c.white} on dark backgrounds) and (b) the SINGLE solid-navy rounded-rectangle bottom bar (background navy ${c.navy}, all text on it white ${c.white}). There is NO royal-blue CTA button/pill in the current design — the CTA is rendered as white text + white arrow INSIDE the navy bar. If (and only if) one of these two chrome elements is clearly the wrong colour (e.g. the bottom bar rendered in a non-navy colour, or the logo mark rendered in the wrong variant), fail it and set failureCategory="chrome_color". Do NOT expect additional coloured panels, pills, or gold accents — the design uses just the one navy bar.`
+      : `- TIER 1 — TEMPLATE / UI CHROME (exact match, strict): the ONLY chrome element on a destination render is the composited CredUnique logo in a top corner (navy mark ${c.navy} on light backgrounds, white mark ${c.white} on dark backgrounds). There is intentionally NO CTA bar, NO copy panel, NO gold accent — do NOT flag them as missing. If (and only if) the logo mark itself is clearly the wrong colour variant, fail it and set failureCategory="chrome_color".`,
     "- TIER 2 — AI-GENERATED PHOTOGRAPH / ILLUSTRATION (colour-FAMILY tolerance, lenient): the background photo is realistic photography and WILL naturally contain many non-brand colours — human skin tones, clothing, wood, metal, greenery, product packaging, warm indoor lighting, etc. This is EXPECTED and CORRECT. Do NOT require the photo's pixels to match any brand hex. Do NOT fail a creative because the photograph is not navy/blue. Only flag the photo if its DOMINANT overall tone clashes hard with the brand mood (e.g. a garish neon-pink or acid-green wash over the entire frame, or an unrelated rainbow gradient). Realistic, professional, tonally calm photography ALWAYS passes this tier. If (and only if) the whole photo tone genuinely clashes, fail it and set failureCategory=\"photo_tone\".",
     "Never reject a creative solely because the photographic background contains colours outside the brand palette — the brand identity is carried by the chrome (logo, CTA, panels), not by recolouring the photo.",
-    "- layout: strong grid, sensible safe margins, nothing clipped at edges.",
-    "- composition: balanced, intentional, no large dead/empty zones, no awkward gaps.",
-    "- typography: clean professional sans-serif, clear hierarchy, legible at platform size.",
-    "- logo_placement: the composited logo (in a top corner) must NOT overlap/touch the headline or any text/important subject; set logoOverlap=true if it does (this is an automatic fail). Note headline/subline/contact copy is stacked at the BOTTOM of the frame — overlap with the top-corner logo should be rare and only occurs when text or a critical subject extends into that corner.",
-    "- whitespace: used intentionally, never an empty white band with a lonely logo.",
-    "- cta_visibility: a single, clearly visible call-to-action.",
-    "- visual_hierarchy: the eye is led headline → key message → CTA.",
+    hasCopy
+      ? "- layout: strong grid, sensible safe margins, nothing clipped at edges."
+      : "- layout: for destination renders, judge ONLY subject framing, safe margins and edge-clipping of photographic content. Do NOT expect or require a text/CTA stack — its absence is correct.",
+    hasCopy
+      ? "- composition: balanced, intentional, no large dead/empty zones, no awkward gaps."
+      : "- composition: balanced, intentional photographic composition. Generous negative space is EXPECTED on a clean hero — do not flag as \"dead zones\".",
+    hasCopy
+      ? "- typography: clean professional sans-serif, clear hierarchy, legible at platform size."
+      : "- typography: N/A (no on-image type by design) — assign 85.",
+    "- logo_placement: the composited logo (in a top corner) must NOT overlap/touch the headline or any text/important subject; set logoOverlap=true if it does (this is an automatic fail).",
+    hasCopy
+      ? "- whitespace: used intentionally, never an empty white band with a lonely logo."
+      : "- whitespace: judge whether the logo sits comfortably in its corner without crowding the main subject. A mostly-empty photograph is fine here.",
+    hasCopy
+      ? "- cta_visibility: a single, clearly visible call-to-action."
+      : "- cta_visibility: N/A for destination renders (CTA lives in the surrounding webpage, not on the image) — assign 85.",
+    hasCopy
+      ? "- visual_hierarchy: the eye is led headline → key message → CTA."
+      : "- visual_hierarchy: judge only the photograph's own focal-point hierarchy (subject vs. background) — no on-image copy to weigh.",
     "- platform_suitability: fits the target platform's format and safe zones.",
     `- compliance: advisory/consultancy positioning (${COMPLIANCE_POSITIONING.slice(0, 4).join(", ")}); NEVER imply ${COMPLIANCE_FORBIDDEN.slice(0, 4).join(", ")} or any guaranteed outcome.`,
     `An overall score of ${DIRECTOR_PASS_THRESHOLD} or higher AND no logo overlap is required to pass.`,
@@ -187,6 +227,12 @@ export async function reviewCreative(
     "In every rejection reason and correction, make it explicit WHICH tier failed (e.g. \"CTA button colour is wrong — template/code issue\" vs. \"generated photo tone is off-brand — regenerate\") so the failure is diagnosable.",
     "Respond with ONLY a JSON object, no prose, no markdown fences:",
     `{"pass": boolean, "score": 0-100, "logoOverlap": boolean, "failureCategory": "chrome_color|photo_tone|logo_overlap|copy|layout|compliance|brief|other|", "criteria": {"brief_match":0-100,"audience_fit":0-100,"copy":0-100,"branding":0-100,"layout":0-100,"composition":0-100,"typography":0-100,"logo_placement":0-100,"whitespace":0-100,"cta_visibility":0-100,"visual_hierarchy":0-100,"platform_suitability":0-100,"compliance":0-100}, "issues": ["short specific problems"], "reasons": ["why approved or rejected, naming the tier when colour-related"], "corrections": "specific instructions to fix the issues in a regeneration"}`,
+  ];
+
+  const system = [
+    ...commonHeader,
+    ...(hasCopy ? fullLayoutBlock : destinationLayoutBlock),
+    ...commonMid,
   ].join("\n");
 
   const briefLines = [
@@ -197,6 +243,9 @@ export async function reviewCreative(
     ctx.loanProduct ? `Loan/advisory product: ${ctx.loanProduct}.` : "",
     ctx.offer ? `Offer: ${ctx.offer}.` : "",
     ctx.campaignObjective ? `Campaign objective: ${ctx.campaignObjective}.` : "",
+    hasCopy
+      ? ""
+      : "IMPORTANT: This is a DESTINATION-KIND render (Home Page or Landing Page hero) — the image is intentionally clean (photo + logo only, NO on-image headline/CTA/address). Do NOT penalise absent copy.",
     "Review the attached final creative against ALL of the above and the CredUnique brand guidelines, then return the JSON verdict.",
   ]
     .filter(Boolean)
