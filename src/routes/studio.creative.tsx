@@ -25,6 +25,7 @@ import {
   CalendarClock,
   ImagePlus,
   Images,
+  History as HistoryIcon,
 } from "lucide-react";
 import JSZip from "jszip";
 import { toast } from "sonner";
@@ -75,10 +76,16 @@ import {
 } from "@/lib/studio/creative/art-director.functions";
 import { CREATIVE_CONCEPTS, CONCEPT_FAMILIES, conceptMedium, conceptByValue } from "@/lib/studio/creative/concepts";
 import { generateHeroCopyBatchFn } from "@/lib/studio/creative/copy.functions";
-import { ShieldCheck, ImageOff, Layers, AlertTriangle, Zap, MapPin, Archive as ArchiveIcon, FolderInput } from "lucide-react";
+import { ShieldCheck, ImageOff, Layers, AlertTriangle, Zap, MapPin, Archive as ArchiveIcon } from "lucide-react";
 import { StudioPageHeader } from "@/components/studio/StudioPageHeader";
 import { LP_OFFERS } from "@/lib/lp/offers";
 import { setLandingHeroImage } from "@/lib/studio/landing-hero.functions";
+import {
+  logAssetActivity,
+  logAssetActivityBulk,
+  getAssetActivity,
+  type AssetActivityEntry,
+} from "@/lib/studio/activity-log.functions";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -690,11 +697,52 @@ function CreativeStudioPage() {
   // Library filters (bulk ops act on the filtered set): campaign + date.
   const [campaignFilter, setCampaignFilter] = useState<string>("all");
   const [dateFilter, setDateFilter] = useState<string>("all");
-  // Phase-C6 — "Library keeper" filter. `metadata.in_library` is a manual
-  // organisational marker set by the "Move to Library" action; toggling this
-  // filter to "yes" restricts the visible set to those keepers so the marker
-  // has an observable effect in the UI.
-  const [libraryFilter, setLibraryFilter] = useState<"all" | "keepers">("all");
+  // Per-card activity log — expanded state + cached entries keyed by asset id.
+  const [historyOpen, setHistoryOpen] = useState<Set<string>>(new Set());
+  const [historyByAsset, setHistoryByAsset] = useState<
+    Record<string, AssetActivityEntry[] | "loading">
+  >({});
+  const logActivityFn = useServerFn(logAssetActivity);
+  const logActivityBulkFn = useServerFn(logAssetActivityBulk);
+  const getActivityFn = useServerFn(getAssetActivity);
+  const logActivity = (asset_id: string, action: string, details?: Record<string, unknown>) => {
+    // Fire-and-forget; a logging failure must never block user actions.
+    void logActivityFn({ data: { asset_id, action, details } }).catch(() => {});
+    // Invalidate cached history for the affected card so the next open refetches.
+    setHistoryByAsset((prev) => {
+      if (!(asset_id in prev)) return prev;
+      const next = { ...prev };
+      delete next[asset_id];
+      return next;
+    });
+  };
+  const logActivityBulk = (asset_ids: string[], action: string, details?: Record<string, unknown>) => {
+    if (!asset_ids.length) return;
+    void logActivityBulkFn({ data: { asset_ids, action, details } }).catch(() => {});
+    setHistoryByAsset((prev) => {
+      const next = { ...prev };
+      let changed = false;
+      for (const id of asset_ids) {
+        if (id in next) { delete next[id]; changed = true; }
+      }
+      return changed ? next : prev;
+    });
+  };
+  const toggleHistory = (asset_id: string) => {
+    setHistoryOpen((prev) => {
+      const next = new Set(prev);
+      if (next.has(asset_id)) { next.delete(asset_id); return next; }
+      next.add(asset_id);
+      // Lazy-load entries the first time History is opened for this card.
+      if (!(asset_id in historyByAsset)) {
+        setHistoryByAsset((h) => ({ ...h, [asset_id]: "loading" }));
+        void getActivityFn({ data: { asset_id } })
+          .then((rows) => setHistoryByAsset((h) => ({ ...h, [asset_id]: rows })))
+          .catch(() => setHistoryByAsset((h) => ({ ...h, [asset_id]: [] })));
+      }
+      return next;
+    });
+  };
 
   // Multi-platform batch generation: one design concept, rendered at each
   // selected platform's correct size.
@@ -793,9 +841,17 @@ function CreativeStudioPage() {
       }
 
       await loadGallery();
+      // Fresh count for the confirmation toast (post-insert, post-retire).
+      const { count } = await supabase
+        .from("studio_website_gallery")
+        .select("id", { count: "exact", head: true });
+      const shown = typeof count === "number" ? count : null;
       toast.success(
-        retired ? "Added — removed oldest to make room." : "Added to gallery",
+        retired
+          ? `Added to Website Gallery — now in the Home Page rotation${shown ? ` (${shown}/10)` : ""}. Oldest image was retired to make room.`
+          : `Added to Website Gallery — now in the Home Page rotation${shown ? ` (${shown}/10)` : ""}.`,
       );
+      logActivity(asset.id, "website_gallery_added", { count: shown });
     } catch (e) {
       toast.error((e as Error).message);
     } finally {
@@ -840,7 +896,10 @@ function CreativeStudioPage() {
     setLandingHeroBusyKey(key);
     try {
       await setLandingHeroFn({ data: { slug, assetId: asset.id } });
-      toast.success(`Set as hero for /lp/${slug}`);
+      const offer = LP_OFFERS[slug];
+      const label = offer?.eyebrow ?? `/lp/${slug}`;
+      toast.success(`Set as live hero image for ${label}`);
+      logActivity(asset.id, "landing_hero_set", { slug, label });
     } catch (e) {
       toast.error((e as Error).message);
     } finally {
@@ -848,10 +907,7 @@ function CreativeStudioPage() {
     }
   };
 
-  // Phase-C6 — soft "Archive" (hide from main library, show in Campaign
-  // Library) and "Move to Library" (mark as an evergreen keeper). Both are
-  // metadata-only flags on `studio_assets` — the underlying image and its
-  // storage row are preserved so nothing is destructive. Reversible.
+  // Soft-archive: metadata-only flag; underlying storage row is preserved.
   const [assetActionBusyId, setAssetActionBusyId] = useState<string | null>(null);
   const patchAssetMetadata = async (
     asset: AssetWithUrl,
@@ -874,16 +930,14 @@ function CreativeStudioPage() {
       setAssetActionBusyId(null);
     }
   };
-  const onArchive = (asset: AssetWithUrl) =>
-    patchAssetMetadata(asset, { archived: true }, "Archived — moved to Campaign Library");
-  const onUnarchive = (asset: AssetWithUrl) =>
-    patchAssetMetadata(asset, { archived: false }, "Restored to Asset Library");
-  const onMoveToLibrary = (asset: AssetWithUrl) =>
-    patchAssetMetadata(
-      asset,
-      { in_library: true },
-      "Moved to Library — marked as a keeper. Use the “Library keepers” filter above the grid to see everything you've flagged.",
-    );
+  const onArchive = (asset: AssetWithUrl) => {
+    logActivity(asset.id, "archived");
+    return patchAssetMetadata(asset, { archived: true }, "Archived — moved to Media Library");
+  };
+  const onUnarchive = (asset: AssetWithUrl) => {
+    logActivity(asset.id, "restored");
+    return patchAssetMetadata(asset, { archived: false }, "Restored to Asset Library");
+  };
 
 
 
@@ -1005,7 +1059,7 @@ function CreativeStudioPage() {
     PLATFORM_FORMATS.find((p) => p.value === v)?.label ?? v;
 
   // Phase-C6: archived assets are hidden from the main library and surfaced
-  // in the Campaign Library block below. `metadata.archived === true` is a
+  // in the Media Library block below. `metadata.archived === true` is a
   // client-side soft-hide flag — the underlying storage/asset is preserved.
   const isArchived = (a: AssetWithUrl): boolean =>
     (a.metadata as { archived?: boolean } | null | undefined)?.archived === true;
@@ -1108,21 +1162,16 @@ function CreativeStudioPage() {
       ),
     [approvedAssets],
   );
-  const filtersActive =
-    campaignFilter !== "all" || dateFilter !== "all" || libraryFilter !== "all";
+  const filtersActive = campaignFilter !== "all" || dateFilter !== "all";
   const filteredApproved = useMemo(
     () =>
       approvedAssets.filter((a) => {
         if (campaignFilter !== "all" && (a.metadata?.campaign_name || "") !== campaignFilter)
           return false;
         if (dateFilter !== "all" && stampParts(a.created_at).day !== dateFilter) return false;
-        if (libraryFilter === "keepers") {
-          const meta = a.metadata as { in_library?: boolean } | null | undefined;
-          if (!meta?.in_library) return false;
-        }
         return true;
       }),
-    [approvedAssets, campaignFilter, dateFilter, libraryFilter],
+    [approvedAssets, campaignFilter, dateFilter],
   );
 
   // Phase 4 — split assets by whether ANY on-image content block was included
@@ -3689,16 +3738,16 @@ function CreativeStudioPage() {
                   } catch { toast.error(`Bulk ${verb.toLowerCase()} failed`, { id: t }); }
                   finally { setBulkBusy(false); }
                 };
-                const archiveScopedSelected = () => bulkPatchMetadata(scopedSelected, { archived: true }, "Archiving");
-                const archiveScopedAll = () => bulkPatchMetadata(scopedApproved, { archived: true }, "Archiving");
-                const moveScopedSelectedToLibrary = () =>
-                  bulkPatchMetadata(
-                    scopedSelected,
-                    { in_library: true },
-                    "Moving to Library",
-                  ).then(() => {
-                    toast.message("Filter by “Library keepers” above the grid to view them.");
-                  });
+                const archiveScopedSelected = () => {
+                  const ids = scopedSelected.map((a) => a.id);
+                  logActivityBulk(ids, "archived");
+                  return bulkPatchMetadata(scopedSelected, { archived: true }, "Archiving");
+                };
+                const archiveScopedAll = () => {
+                  const ids = scopedApproved.map((a) => a.id);
+                  logActivityBulk(ids, "archived");
+                  return bulkPatchMetadata(scopedApproved, { archived: true }, "Archiving");
+                };
                 const downloadScopedSelectedHeld = async () => {
                   if (scopedSelectedHeld.length === 0) { toast.error("Select at least one creative first."); return; }
                   await downloadZip(scopedSelectedHeld, "credunique_held_creatives");
@@ -3864,19 +3913,8 @@ function CreativeStudioPage() {
                 size="sm"
                 className="h-8 gap-1.5 text-xs"
                 disabled={bulkBusy || zipping}
-                onClick={() => void moveScopedSelectedToLibrary()}
-                title="Mark the selected creatives as evergreen Library keepers"
-              >
-                <FolderInput className="h-3.5 w-3.5" />
-                Move to Library ({scopedSelected.length})
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                className="h-8 gap-1.5 text-xs"
-                disabled={bulkBusy || zipping}
                 onClick={() => void archiveScopedSelected()}
-                title="Archive the selected creatives (soft-hide; still visible in Campaign Library)"
+                title="Archive the selected creatives (soft-hide; still visible in Media Library)"
               >
                 <ArchiveIcon className="h-3.5 w-3.5" />
                 Archive selected ({scopedSelected.length})
@@ -3998,7 +4036,7 @@ function CreativeStudioPage() {
                 onClick={() => {
                   if (
                     confirm(
-                      `Archive all ${scopedApproved.length} creative(s) currently shown? They will be hidden from the main library but still visible in Campaign Library. Reversible.`,
+                      `Archive all ${scopedApproved.length} creative(s) currently shown? They will be hidden from the main library but still visible in Media Library. Reversible.`,
                     )
                   )
                     void archiveScopedAll();
@@ -4051,18 +4089,6 @@ function CreativeStudioPage() {
               </SelectContent>
             </Select>
           )}
-          <Select
-            value={libraryFilter}
-            onValueChange={(v) => setLibraryFilter(v as "all" | "keepers")}
-          >
-            <SelectTrigger className="h-8 w-auto min-w-[9rem] text-xs">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All creatives</SelectItem>
-              <SelectItem value="keepers">Library keepers only</SelectItem>
-            </SelectContent>
-          </Select>
           <span className="text-[11px] text-muted-foreground">
             {scopedApproved.length} shown
           </span>
@@ -4074,7 +4100,6 @@ function CreativeStudioPage() {
               onClick={() => {
                 setCampaignFilter("all");
                 setDateFilter("all");
-                setLibraryFilter("all");
               }}
             >
               Clear
@@ -4670,29 +4695,27 @@ function CreativeStudioPage() {
                         </DropdownMenuContent>
                       </DropdownMenu>
                     )}
-                    {/* Phase-C6: Move to Library (mark as evergreen keeper) */}
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="h-8 gap-1 px-2 text-xs"
-                      disabled={busy || assetActionBusyId === asset.id}
-                      onClick={() => void onMoveToLibrary(asset)}
-                      title="Mark this creative as an evergreen Library keeper"
-                    >
-                      <FolderInput className="h-3.5 w-3.5" />
-                      Move to Library
-                    </Button>
-                    {/* Phase-C6: Archive (soft-hide; visible in Campaign Library) */}
+                    {/* Archive (soft-hide; visible in Media Library) */}
                     <Button
                       variant="outline"
                       size="sm"
                       className="h-8 gap-1 px-2 text-xs"
                       disabled={busy || assetActionBusyId === asset.id}
                       onClick={() => void onArchive(asset)}
-                      title="Hide from the main library — still visible in Campaign Library"
+                      title="Hide from the main library — still visible in Media Library"
                     >
                       <ArchiveIcon className="h-3.5 w-3.5" />
                       Archive
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-8 gap-1 px-2 text-xs"
+                      onClick={() => toggleHistory(asset.id)}
+                      title="Show activity history for this creative"
+                    >
+                      <HistoryIcon className="h-3.5 w-3.5" />
+                      History
                     </Button>
                     <Button
                       variant="ghost"
@@ -4704,6 +4727,9 @@ function CreativeStudioPage() {
                       <Trash2 className="h-3.5 w-3.5" />
                     </Button>
                   </div>
+                  {historyOpen.has(asset.id) && (
+                    <AssetHistoryPanel entries={historyByAsset[asset.id]} />
+                  )}
                 </div>
               </Card>
             );
@@ -4921,7 +4947,7 @@ function CreativeStudioPage() {
       </AlertDialog>
 
 
-      {/* Phase-C6 — Campaign Library: archived creatives live here. Users can
+      {/* Phase-C6 — Media Library: archived creatives live here. Users can
           restore any card back into the main Asset Library. The underlying
           asset and its storage row are preserved — Archive is metadata-only. */}
       <Card className="p-0">
@@ -4931,7 +4957,7 @@ function CreativeStudioPage() {
           className="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-semibold text-foreground transition-colors hover:bg-muted/30"
         >
           <ChevronDown className={`h-4 w-4 transition-transform ${libraryBlockOpen ? "rotate-180" : ""}`} />
-          <span>Campaign Library</span>
+          <span>Media Library</span>
           <span className="text-xs font-normal text-muted-foreground">
             {archivedAssets.length} archived creative{archivedAssets.length === 1 ? "" : "s"}
           </span>
@@ -5024,4 +5050,65 @@ function CreativeStudioPage() {
     </div>
   );
 }
+
+const ACTIVITY_LABELS: Record<string, string> = {
+  generated: "Generated",
+  approved: "Approved",
+  rejected: "Rejected",
+  archived: "Archived",
+  restored: "Restored",
+  published: "Published",
+  publish_failed: "Publish failed",
+  publish_scheduled: "Scheduled to publish",
+  website_gallery_added: "Added to Website Gallery",
+  landing_hero_set: "Set as Landing Page hero",
+  replaced: "Image replaced",
+  regenerated: "Regenerated",
+};
+
+function AssetHistoryPanel({
+  entries,
+}: {
+  entries: AssetActivityEntry[] | "loading" | undefined;
+}) {
+  if (entries === "loading" || entries === undefined) {
+    return (
+      <div className="mt-2 rounded-md border border-dashed border-border px-3 py-2 text-[11px] text-muted-foreground">
+        Loading history…
+      </div>
+    );
+  }
+  if (!entries.length) {
+    return (
+      <div className="mt-2 rounded-md border border-dashed border-border px-3 py-2 text-[11px] text-muted-foreground">
+        No activity recorded yet.
+      </div>
+    );
+  }
+  return (
+    <ul className="mt-2 space-y-1 rounded-md border border-border bg-muted/30 px-3 py-2 text-[11px]">
+      {entries.map((e) => {
+        const label = ACTIVITY_LABELS[e.action] ?? e.action;
+        const details = e.details as Record<string, unknown> | null | undefined;
+        const detailStr =
+          details && typeof details === "object"
+            ? Object.entries(details)
+                .filter(([, v]) => v !== null && v !== undefined && v !== "")
+                .map(([k, v]) => `${k}: ${typeof v === "object" ? JSON.stringify(v) : String(v)}`)
+                .join(" · ")
+            : "";
+        return (
+          <li key={e.id} className="flex flex-wrap items-baseline gap-x-2">
+            <span className="font-medium text-foreground">{label}</span>
+            {detailStr && <span className="text-muted-foreground">{detailStr}</span>}
+            <span className="ml-auto text-muted-foreground">
+              {new Date(e.created_at).toLocaleString()}
+            </span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 
