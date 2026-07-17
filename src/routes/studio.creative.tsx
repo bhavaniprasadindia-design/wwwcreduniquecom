@@ -496,9 +496,15 @@ function PublishBadge({
       </span>
     );
   }
+  // Default DB value is "not_connected" — that just means "never attempted
+  // to publish yet", NOT "Blotato is broken". Show a neutral "Not published"
+  // instead so owners don't misread the resting state as a Blotato error.
   return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-slate-500 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">
-      Not connected
+    <span
+      className="inline-flex items-center gap-1 rounded-full bg-slate-500 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white"
+      title="This creative has not been sent to Blotato yet."
+    >
+      Not published
     </span>
   );
 }
