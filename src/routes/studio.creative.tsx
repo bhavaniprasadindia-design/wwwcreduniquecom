@@ -3969,6 +3969,24 @@ function CreativeStudioPage() {
                 <CalendarClock className="h-3.5 w-3.5" />
                 Schedule all
               </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-8 gap-1.5 text-xs"
+                disabled={bulkBusy || zipping}
+                onClick={() => {
+                  if (
+                    confirm(
+                      `Archive all ${scopedApproved.length} creative(s) currently shown? They will be hidden from the main library but still visible in Campaign Library. Reversible.`,
+                    )
+                  )
+                    void archiveScopedAll();
+                }}
+                title="Archive every creative in the filtered set (soft-hide)"
+              >
+                <ArchiveIcon className="h-3.5 w-3.5" />
+                Archive all ({scopedApproved.length})
+              </Button>
             </>
           )}
           <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => void loadAssets()}>
