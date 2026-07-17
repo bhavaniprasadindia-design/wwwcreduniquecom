@@ -329,6 +329,14 @@ const GenerateInput = z.object({
   post_id: z.string().uuid().optional(),
   replace_asset_id: z.string().uuid().optional(),
   /**
+   * Per-generation content toggles (Phase 4). Each block defaults to true so
+   * existing callers see today's behavior unchanged. When `include_headline`
+   * is false, the on-image copy AI call is skipped too (cost saving).
+   */
+  include_headline: z.boolean().optional(),
+  include_cta: z.boolean().optional(),
+  include_address: z.boolean().optional(),
+  /**
    * Divergence-checked Art Director shot brief for this concept
    * (art-director.functions.ts). When present it overrides the static concept
    * direction with concrete art direction and routes the image to the model
@@ -482,11 +490,22 @@ export const generateCreative = createServerFn({ method: "POST" })
       objective: objectiveValue,
       conceptMood: concept?.mood,
     };
+    // Phase-4 toggles: default ON = today's behavior.
+    const includeHeadline = data.include_headline ?? true;
+    const includeCTA = data.include_cta ?? true;
+    const includeAddress = data.include_address ?? true;
+
+    // Cost saving: when the headline block is skipped, don't burn credits on
+    // the AI copy call — compose deterministic brand-derived fallback copy
+    // (still needed to supply CTA label / phone / address to the render
+    // pipeline when those blocks ARE drawn).
     const heroCopy = !useHybrid
       ? null
       : data.hero_copy
         ? composeHeroCopy(brand, copyCtx, data.hero_copy)
-        : await generateHeroCopy(brand, copyCtx);
+        : includeHeadline
+          ? await generateHeroCopy(brand, copyCtx)
+          : composeHeroCopy(brand, copyCtx, {});
 
     // One-click publishing package — generated ONCE per creative (cheap text
     // call, no image). Provides title, caption, per-platform hashtags, SEO
@@ -641,6 +660,7 @@ export const generateCreative = createServerFn({ method: "POST" })
           copy: heroCopy,
           fonts,
           scrimAccent: concept?.scrimAccent,
+          include: { headline: includeHeadline, cta: includeCTA, address: includeAddress },
         });
         // Brand lock: composite the OFFICIAL CredUnique logo into the top-left.
         return { finished: await applyBrandLogo(rendered), photo: photoBytes };
@@ -907,6 +927,7 @@ export const generateCreative = createServerFn({ method: "POST" })
             copy: heroCopy,
             fonts,
             scrimAccent: concept?.scrimAccent,
+            include: { headline: includeHeadline, cta: includeCTA, address: includeAddress },
           });
           const withLogo = await applyBrandLogo(rendered);
           const vpath = `creatives/${userId}/${crypto.randomUUID()}.png`;

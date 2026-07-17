@@ -428,7 +428,22 @@ const HERO_CONFIG = {
 } as const;
 
 // ---------- Hero template: photo + floating text + one CTA bar ----------
-function renderHero(fmt: HeroFormat, photo: RGBA, copy: HeroCopy, fonts: BrandFonts): RGBA {
+export interface HeroInclude {
+  /** Draw the headline + subline block above the bar. Default true. */
+  headline?: boolean;
+  /** Draw the bottom navy CTA bar (CTA label + phone). Default true. */
+  cta?: boolean;
+  /** Draw the website/email/address contact stack above the bar. Default true. */
+  address?: boolean;
+}
+
+function renderHero(
+  fmt: HeroFormat,
+  photo: RGBA,
+  copy: HeroCopy,
+  fonts: BrandFonts,
+  include: Required<HeroInclude>,
+): RGBA {
   const { poppinsBold, montMedium } = fonts;
   const cfg = HERO_CONFIG;
   const { w, h } = fmt;
@@ -468,8 +483,9 @@ function renderHero(fmt: HeroFormat, photo: RGBA, copy: HeroCopy, fonts: BrandFo
     Math.round(s * barCfg.arrowLenRatio);
   while (ctaSize > ctaFloor && measureCtaTotal(ctaSize) > leftColW) ctaSize -= 1;
 
-  const barH = barPadY * 2 + Math.max(ctaSize, rightRowSize);
-  const barY = h - bottomInset - barH;
+  const drawBar = include.cta;
+  const barH = drawBar ? barPadY * 2 + Math.max(ctaSize, rightRowSize) : 0;
+  const barY = drawBar ? h - bottomInset - barH : h - bottomInset;
 
   // ---------- Bottom stack (headline + subline + contact rows above bar) ----------
   // Everything floats DIRECTLY above the CTA bar so the top ~70-80% of the
@@ -477,7 +493,7 @@ function renderHero(fmt: HeroFormat, photo: RGBA, copy: HeroCopy, fonts: BrandFo
 
   // Headline sizing
   const hlCfg = cfg.headline;
-  const hlLines = splitHeadline(copy.headline);
+  const hlLines = include.headline ? splitHeadline(copy.headline) : [];
   const hlIdeal = Math.round(base * hlCfg.sizeRatio);
   const hlFloor = Math.round(hlIdeal * hlCfg.minFactor);
   let hlSize = hlIdeal;
@@ -492,10 +508,11 @@ function renderHero(fmt: HeroFormat, photo: RGBA, copy: HeroCopy, fonts: BrandFo
   const subCfg = cfg.subline;
   const subIdeal = Math.round(base * subCfg.sizeRatio);
   const subFloor = Math.round(subIdeal * subCfg.minFactor);
-  const subSize = copy.subline
+  const drawSubline = include.headline && !!copy.subline;
+  const subSize = drawSubline
     ? fitOneLine(montMedium, copy.subline, subIdeal, innerW, subFloor)
     : 0;
-  const gapHlSub = copy.subline ? Math.round(base * subCfg.gapAbove) : 0;
+  const gapHlSub = drawSubline ? Math.round(base * subCfg.gapAbove) : 0;
 
   // Contact rows
   const csCfg = cfg.contactStack;
@@ -505,7 +522,9 @@ function renderHero(fmt: HeroFormat, photo: RGBA, copy: HeroCopy, fonts: BrandFo
   const gapAboveContact = Math.round(base * csCfg.gapAboveContact);
   const gapToBar = Math.round(base * csCfg.gapToBar);
 
-  const rows: string[] = [copy.website, copy.email, copy.address].filter((r) => r && r.trim());
+  const rows: string[] = include.address
+    ? [copy.website, copy.email, copy.address].filter((r) => r && r.trim())
+    : [];
   let csSize = csIdeal;
   for (const r of rows) {
     const s = fitOneLine(montMedium, r, csSize, innerW, csFloor);
@@ -513,61 +532,70 @@ function renderHero(fmt: HeroFormat, photo: RGBA, copy: HeroCopy, fonts: BrandFo
   }
   const csBlockH = rows.length ? rows.length * csSize + (rows.length - 1) * rowGap : 0;
 
-  // Full floating stack height (headline + optional subline + optional contact rows)
-  const stackBottom = barY - gapToBar;
+  // Full floating stack height (headline + optional subline + optional contact rows).
+  // When the CTA bar is skipped, the stack anchors to the bottom inset directly
+  // so the layout doesn't leave dead empty space where the bar used to sit.
+  const stackBottom = drawBar ? barY - gapToBar : h - bottomInset;
   const contactBlockBottom = stackBottom;
   const contactBlockTop = contactBlockBottom - csBlockH;
   const sublineBottom = rows.length ? contactBlockTop - gapAboveContact : stackBottom;
   const sublineTop = sublineBottom - subSize;
-  const headlineBottom = copy.subline ? sublineTop - gapHlSub : sublineBottom;
+  const headlineBottom = drawSubline ? sublineTop - gapHlSub : sublineBottom;
   const headlineTop = headlineBottom - hlBlockH;
 
   // ---------- Draw floating headline ----------
-  const hlColor = pickTextColor(c, inset, headlineTop, innerW, hlBlockH);
-  let ty = headlineTop;
-  for (const line of hlLines) {
-    drawText(c, poppinsBold, line, inset, ty + hlSize * 0.82, hlSize, hlColor);
-    ty += hlLineH;
+  if (hlLines.length) {
+    const hlColor = pickTextColor(c, inset, headlineTop, innerW, hlBlockH);
+    let ty = headlineTop;
+    for (const line of hlLines) {
+      drawText(c, poppinsBold, line, inset, ty + hlSize * 0.82, hlSize, hlColor);
+      ty += hlLineH;
+    }
   }
 
   // ---------- Draw floating subline ----------
-  if (copy.subline) {
+  if (drawSubline) {
     const subColor = pickTextColor(c, inset, sublineTop, innerW, subSize);
     drawText(c, montMedium, copy.subline, inset, sublineTop + subSize * 0.82, subSize, subColor);
   }
 
   // ---------- Draw floating contact stack ----------
-  let rowY = contactBlockTop;
-  for (const row of rows) {
-    const color = pickTextColor(c, inset, rowY, innerW, csSize);
-    drawText(c, montMedium, row, inset, rowY + csSize * 0.82, csSize, color);
-    rowY += csSize + rowGap;
+  if (rows.length) {
+    let rowY = contactBlockTop;
+    for (const row of rows) {
+      const color = pickTextColor(c, inset, rowY, innerW, csSize);
+      drawText(c, montMedium, row, inset, rowY + csSize * 0.82, csSize, color);
+      rowY += csSize + rowGap;
+    }
   }
 
   // ---------- Draw bottom CTA bar ----------
-  const NAVY_RGBA = [...NAVY, cfg.barAlpha];
-  fillRoundRect(c, barX, barY, barW, barH, radius, NAVY_RGBA);
+  if (drawBar) {
+    const NAVY_RGBA = [...NAVY, cfg.barAlpha];
+    fillRoundRect(c, barX, barY, barW, barH, radius, NAVY_RGBA);
 
-  const barMid = barY + barH / 2;
-  const ctaBaseline = barMid + ctaSize * 0.34;
-  const ctaLabelW = measure(poppinsBold, copy.cta, ctaSize);
-  drawText(c, poppinsBold, copy.cta, barX + barPadX, ctaBaseline, ctaSize, WHITE);
-  const arrowX = barX + barPadX + Math.round(ctaLabelW) + Math.round(ctaSize * barCfg.arrowGapRatio);
-  drawArrow(c, arrowX, Math.round(barMid), Math.round(ctaSize * barCfg.arrowLenRatio), WHITE);
+    const barMid = barY + barH / 2;
+    const ctaBaseline = barMid + ctaSize * 0.34;
+    const ctaLabelW = measure(poppinsBold, copy.cta, ctaSize);
+    drawText(c, poppinsBold, copy.cta, barX + barPadX, ctaBaseline, ctaSize, WHITE);
+    const arrowX =
+      barX + barPadX + Math.round(ctaLabelW) + Math.round(ctaSize * barCfg.arrowGapRatio);
+    drawArrow(c, arrowX, Math.round(barMid), Math.round(ctaSize * barCfg.arrowLenRatio), WHITE);
 
-  // Right: phone single-line, right-aligned, vertically centered.
-  const rightEdge = barX + barW - barPadX;
-  const phoneW = measure(montMedium, copy.phone, rightRowSize);
-  const phoneBaseline = barMid + rightRowSize * 0.34;
-  drawText(
-    c,
-    montMedium,
-    copy.phone,
-    rightEdge - Math.round(phoneW),
-    phoneBaseline,
-    rightRowSize,
-    SOFT_WHITE,
-  );
+    // Right: phone single-line, right-aligned, vertically centered.
+    const rightEdge = barX + barW - barPadX;
+    const phoneW = measure(montMedium, copy.phone, rightRowSize);
+    const phoneBaseline = barMid + rightRowSize * 0.34;
+    drawText(
+      c,
+      montMedium,
+      copy.phone,
+      rightEdge - Math.round(phoneW),
+      phoneBaseline,
+      rightRowSize,
+      SOFT_WHITE,
+    );
+  }
 
   return c;
 }
@@ -588,8 +616,20 @@ export function renderHeroCreative(opts: {
   fonts: BrandFonts;
   /** Deprecated. Accepted for back-compat only — ignored. */
   scrimAccent?: readonly number[];
+  /**
+   * Per-generation content toggles. Each block defaults to ON (current
+   * behavior). Skipped blocks are not drawn and the remaining layout collapses
+   * cleanly — with all three off, only the photo is drawn (logo is stamped
+   * afterwards by the caller).
+   */
+  include?: HeroInclude;
 }): Uint8Array {
   const photo = decodePng(opts.photoBytes);
-  const c = renderHero(opts.format, photo, opts.copy, opts.fonts);
+  const include: Required<HeroInclude> = {
+    headline: opts.include?.headline ?? true,
+    cta: opts.include?.cta ?? true,
+    address: opts.include?.address ?? true,
+  };
+  const c = renderHero(opts.format, photo, opts.copy, opts.fonts, include);
   return encode(c);
 }
