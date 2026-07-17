@@ -3169,6 +3169,72 @@ function CreativeStudioPage() {
         }}
       />
 
+      {/* Publish targets — real Blotato account picker. Without at least one
+          checked target the Publish/Schedule buttons stay disabled and the
+          server function is never called (that was the source of every silent
+          "Publish failed": target_account_ids: [] made Blotato reject with
+          "No Blotato target accounts were selected."). */}
+      {blotatoConfigured && (
+        <div className="rounded-md border border-slate-200 bg-slate-50/60 p-3">
+          <div className="mb-2 flex items-center justify-between">
+            <div className="text-xs font-semibold text-slate-800">
+              Publish targets{" "}
+              <span className="font-normal text-muted-foreground">
+                ({selectedTargets.size} selected)
+              </span>
+            </div>
+            {blotatoAccounts.length > 0 && (
+              <button
+                type="button"
+                className="text-[11px] font-medium text-slate-600 underline hover:text-slate-900"
+                onClick={() =>
+                  persistTargets(
+                    selectedTargets.size === blotatoAccounts.length
+                      ? new Set()
+                      : new Set(blotatoAccounts.map((a) => a.id)),
+                  )
+                }
+              >
+                {selectedTargets.size === blotatoAccounts.length ? "Clear all" : "Select all"}
+              </button>
+            )}
+          </div>
+          {blotatoAccounts.length === 0 ? (
+            <p className="text-[11px] text-muted-foreground">
+              No accounts returned from Blotato yet. Connect at least one social account inside the Blotato dashboard, then reload.
+            </p>
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              {blotatoAccounts.map((a) => {
+                const checked = selectedTargets.has(a.id);
+                const label = a.fullname || a.username || a.id;
+                return (
+                  <label
+                    key={a.id}
+                    className={`flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] ${
+                      checked
+                        ? "border-blue-500 bg-blue-50 text-blue-900"
+                        : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      className="h-3 w-3"
+                      checked={checked}
+                      onChange={() => toggleTarget(a.id)}
+                    />
+                    <span className="uppercase tracking-wide text-[10px] font-semibold text-slate-500">
+                      {a.platform}
+                    </span>
+                    <span>{label}</span>
+                  </label>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Asset library */}
       <div className="flex items-center justify-between">
         <h2 className="text-sm font-semibold">Asset library</h2>
