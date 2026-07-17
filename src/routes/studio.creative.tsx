@@ -3367,6 +3367,29 @@ function CreativeStudioPage() {
         </Card>
       )}
 
+          </div>
+        )}
+      </Card>
+
+      {/* Phase 1 redesign — top-level block: Campaign Managing.
+          Wraps the existing Asset Library (approve / reject / publish /
+          download / delete / regenerate, bulk toolbar, filters, "Needs
+          attention" held section). Contents unchanged. */}
+      <Card className="p-0">
+        <button
+          type="button"
+          onClick={() => setManageBlockOpen((v) => !v)}
+          className="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-semibold text-foreground transition-colors hover:bg-muted/30"
+        >
+          <ChevronDown className={`h-4 w-4 transition-transform ${manageBlockOpen ? "rotate-180" : ""}`} />
+          <span>Campaign Managing</span>
+          <span className="text-xs font-normal text-muted-foreground">
+            Approve, publish, download and manage generated creatives
+          </span>
+        </button>
+        {manageBlockOpen && (
+          <div className="space-y-6 border-t border-border p-4 sm:p-5">
+
       {/* Asset library */}
       <div className="flex items-center justify-between">
         <h2 className="text-sm font-semibold">Asset library</h2>
