@@ -3646,6 +3646,38 @@ function CreativeStudioPage() {
                 const regenerateScopedAll = () => runBulkRegenerate(scopedApproved);
                 const publishScopedAll = () => void runPublish(scopedApproved, null);
                 const scheduleScopedAllBulk = () => onOpenSchedule(scopedApproved);
+                // Phase-C6 bulk equivalents of per-card Archive / Move to Library.
+                // Metadata-only patches — the underlying image and its storage
+                // row are preserved so both actions are fully reversible.
+                const bulkPatchMetadata = async (
+                  rows: AssetWithUrl[],
+                  patch: Record<string, unknown>,
+                  verb: string,
+                ) => {
+                  if (rows.length === 0) { toast.error("Select at least one creative first."); return; }
+                  setBulkBusy(true);
+                  const t = toast.loading(`${verb} ${rows.length} creative(s)…`);
+                  let ok = 0;
+                  try {
+                    for (const asset of rows) {
+                      try {
+                        const nextMeta = { ...(asset.metadata ?? {}), ...patch };
+                        const { error } = await supabase
+                          .from("studio_assets")
+                          .update({ metadata: nextMeta as never })
+                          .eq("id", asset.id);
+                        if (!error) ok += 1;
+                      } catch { /* keep going */ }
+                    }
+                    toast.success(`${verb.replace(/ing$/, "ed")} ${ok} creative${ok === 1 ? "" : "s"}`, { id: t });
+                    clearSelection();
+                    await loadAssets();
+                  } catch { toast.error(`Bulk ${verb.toLowerCase()} failed`, { id: t }); }
+                  finally { setBulkBusy(false); }
+                };
+                const archiveScopedSelected = () => bulkPatchMetadata(scopedSelected, { archived: true }, "Archiving");
+                const archiveScopedAll = () => bulkPatchMetadata(scopedApproved, { archived: true }, "Archiving");
+                const moveScopedSelectedToLibrary = () => bulkPatchMetadata(scopedSelected, { in_library: true }, "Moving to Library");
                 const downloadScopedSelectedHeld = async () => {
                   if (scopedSelectedHeld.length === 0) { toast.error("Select at least one creative first."); return; }
                   await downloadZip(scopedSelectedHeld, "credunique_held_creatives");
