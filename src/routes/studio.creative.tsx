@@ -4047,6 +4047,18 @@ function CreativeStudioPage() {
               ))}
             </SelectContent>
           </Select>
+          <Select
+            value={libraryFilter}
+            onValueChange={(v) => setLibraryFilter(v as "all" | "keepers")}
+          >
+            <SelectTrigger className="h-8 w-auto min-w-[9rem] text-xs">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All creatives</SelectItem>
+              <SelectItem value="keepers">Library keepers only</SelectItem>
+            </SelectContent>
+          </Select>
           <span className="text-[11px] text-muted-foreground">
             {scopedApproved.length} shown
           </span>
@@ -4058,6 +4070,7 @@ function CreativeStudioPage() {
               onClick={() => {
                 setCampaignFilter("all");
                 setDateFilter("all");
+                setLibraryFilter("all");
               }}
             >
               Clear
