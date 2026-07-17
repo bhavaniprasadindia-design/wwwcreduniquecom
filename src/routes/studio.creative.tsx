@@ -4083,11 +4083,6 @@ function CreativeStudioPage() {
         </>
       )}
 
-      <StudioNextStep
-        steps={[
-          { to: "/studio/review", label: "Review & Approve", hint: "Get human sign-off before publishing" },
-        ]}
-      />
 
       {/* Blotato schedule picker — one dialog reused for per-card + bulk. */}
       <Dialog open={!!scheduleFor} onOpenChange={(v) => !v && setScheduleFor(null)}>
