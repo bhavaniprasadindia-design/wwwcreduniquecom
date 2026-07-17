@@ -4479,7 +4479,12 @@ function CreativeStudioPage() {
                 key={asset.id}
                 className={`flex flex-col overflow-hidden ${checked ? "ring-2 ring-primary" : ""}`}
               >
-                <div className="relative flex aspect-square items-center justify-center bg-muted">
+                <HoverCard openDelay={250} closeDelay={80}>
+                <HoverCardTrigger asChild>
+                <div
+                  className="relative flex aspect-square items-center justify-center bg-muted"
+                  onMouseEnter={() => prefetchHistory(asset.id)}
+                >
                   <label
                     className="absolute left-2 top-2 z-10 flex h-6 w-6 cursor-pointer items-center justify-center rounded bg-background/80 shadow-sm"
                     title="Select this creative"
