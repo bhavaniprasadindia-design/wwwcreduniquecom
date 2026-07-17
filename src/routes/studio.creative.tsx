@@ -75,7 +75,7 @@ import { CREATIVE_CONCEPTS, CONCEPT_FAMILIES, conceptMedium, conceptByValue } fr
 import { generateHeroCopyBatchFn } from "@/lib/studio/creative/copy.functions";
 import { ShieldCheck, ImageOff, Layers, AlertTriangle, Zap } from "lucide-react";
 import { StudioPageHeader } from "@/components/studio/StudioPageHeader";
-import { StudioNextStep } from "@/components/studio/StudioNextStep";
+
 import { DirectorApprovalPanel } from "@/components/studio/DirectorApprovalPanel";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -562,6 +562,7 @@ function CreativeStudioPage() {
   // off, and its own Generate button runs even when zero accounts are checked
   // above (and vice versa).
   const [adSizesOpen, setAdSizesOpen] = useState(false);
+  const [publishTargetsOpen, setPublishTargetsOpen] = useState(false);
   const [adSizesSelected, setAdSizesSelected] = useState<Set<string>>(() => new Set());
 
   const [posts, setPosts] = useState<PostOption[]>([]);
@@ -3181,64 +3182,81 @@ function CreativeStudioPage() {
           "Publish failed": target_account_ids: [] made Blotato reject with
           "No Blotato target accounts were selected."). */}
       {blotatoConfigured && (
-        <div className="rounded-md border border-slate-200 bg-slate-50/60 p-3">
-          <div className="mb-2 flex items-center justify-between">
-            <div className="text-xs font-semibold text-slate-800">
-              Publish targets{" "}
-              <span className="font-normal text-muted-foreground">
-                ({selectedTargets.size} selected)
-              </span>
-            </div>
-            {blotatoAccounts.length > 0 && (
-              <button
-                type="button"
-                className="text-[11px] font-medium text-slate-600 underline hover:text-slate-900"
-                onClick={() =>
-                  persistTargets(
-                    selectedTargets.size === blotatoAccounts.length
-                      ? new Set()
-                      : new Set(blotatoAccounts.map((a) => a.id)),
-                  )
-                }
-              >
-                {selectedTargets.size === blotatoAccounts.length ? "Clear all" : "Select all"}
-              </button>
-            )}
-          </div>
-          {blotatoAccounts.length === 0 ? (
-            <p className="text-[11px] text-muted-foreground">
-              No accounts returned from Blotato yet. Connect at least one social account inside the Blotato dashboard, then reload.
-            </p>
-          ) : (
-            <div className="flex flex-wrap gap-2">
-              {blotatoAccounts.map((a) => {
-                const checked = selectedTargets.has(a.id);
-                const label = a.fullname || a.username || a.id;
-                return (
-                  <label
-                    key={a.id}
-                    className={`flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] ${
-                      checked
-                        ? "border-blue-500 bg-blue-50 text-blue-900"
-                        : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
-                    }`}
-                  >
-                    <input
-                      type="checkbox"
-                      className="h-3 w-3"
-                      checked={checked}
-                      onChange={() => toggleTarget(a.id)}
-                    />
-                    <span className="uppercase tracking-wide text-[10px] font-semibold text-slate-500">
-                      {a.platform}
+        <Card className="p-0">
+          <button
+            type="button"
+            onClick={() => setPublishTargetsOpen((v) => !v)}
+            className="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-medium text-foreground transition-colors hover:bg-muted/30"
+          >
+            <ChevronDown className={`h-4 w-4 transition-transform ${publishTargetsOpen ? "rotate-180" : ""}`} />
+            <span>Publish targets</span>
+            <span className="text-xs font-normal text-muted-foreground">
+              Blotato-connected accounts — {selectedTargets.size} selected
+            </span>
+          </button>
+          {publishTargetsOpen && (
+            <div className="border-t border-border p-4 sm:p-5">
+              <div className="rounded-md border border-slate-200 bg-slate-50/60 p-3">
+                <div className="mb-2 flex items-center justify-between">
+                  <div className="text-xs font-semibold text-slate-800">
+                    Publish targets{" "}
+                    <span className="font-normal text-muted-foreground">
+                      ({selectedTargets.size} selected)
                     </span>
-                    <span>{label}</span>
-                  </label>
-                );
-              })}
+                  </div>
+                  {blotatoAccounts.length > 0 && (
+                    <button
+                      type="button"
+                      className="text-[11px] font-medium text-slate-600 underline hover:text-slate-900"
+                      onClick={() =>
+                        persistTargets(
+                          selectedTargets.size === blotatoAccounts.length
+                            ? new Set()
+                            : new Set(blotatoAccounts.map((a) => a.id)),
+                        )
+                      }
+                    >
+                      {selectedTargets.size === blotatoAccounts.length ? "Clear all" : "Select all"}
+                    </button>
+                  )}
+                </div>
+                {blotatoAccounts.length === 0 ? (
+                  <p className="text-[11px] text-muted-foreground">
+                    No accounts returned from Blotato yet. Connect at least one social account inside the Blotato dashboard, then reload.
+                  </p>
+                ) : (
+                  <div className="flex flex-wrap gap-2">
+                    {blotatoAccounts.map((a) => {
+                      const checked = selectedTargets.has(a.id);
+                      const label = a.fullname || a.username || a.id;
+                      return (
+                        <label
+                          key={a.id}
+                          className={`flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] ${
+                            checked
+                              ? "border-blue-500 bg-blue-50 text-blue-900"
+                              : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            className="h-3 w-3"
+                            checked={checked}
+                            onChange={() => toggleTarget(a.id)}
+                          />
+                          <span className="uppercase tracking-wide text-[10px] font-semibold text-slate-500">
+                            {a.platform}
+                          </span>
+                          <span>{label}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
             </div>
           )}
-        </div>
+        </Card>
       )}
 
       {/* Asset library */}
@@ -4065,11 +4083,6 @@ function CreativeStudioPage() {
         </>
       )}
 
-      <StudioNextStep
-        steps={[
-          { to: "/studio/review", label: "Review & Approve", hint: "Get human sign-off before publishing" },
-        ]}
-      />
 
       {/* Blotato schedule picker — one dialog reused for per-card + bulk. */}
       <Dialog open={!!scheduleFor} onOpenChange={(v) => !v && setScheduleFor(null)}>
