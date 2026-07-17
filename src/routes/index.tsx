@@ -3,6 +3,7 @@ import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { MainHero } from "@/components/home/MainHero";
 import { Hero } from "@/components/home/Hero";
+import { WebsiteGallery } from "@/components/home/WebsiteGallery";
 import { Services } from "@/components/home/Services";
 import { BeyondLoans } from "@/components/home/BeyondLoans";
 import { WhyUs } from "@/components/home/WhyUs";
@@ -91,6 +92,7 @@ function Index() {
       <main className="flex-1">
         <MainHero />
         <Hero />
+        <WebsiteGallery />
         <Services />
         <BeyondLoans />
         <WhyUs />
