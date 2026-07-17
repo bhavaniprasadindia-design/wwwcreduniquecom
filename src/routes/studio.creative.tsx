@@ -686,6 +686,10 @@ function CreativeStudioPage() {
   // Phase 2 — number of distinct AI photo concepts per batch (1–10, default 1).
   // Wired into runCampaign via the existing multi-concept generation logic.
   const [numImages, setNumImages] = useState<number>(1);
+  // Auto-fill "Number of images" as a smart default: track whether the user
+  // has manually edited the field. Once true, stop auto-adjusting from
+  // account / ad-size selection changes so we don't fight their manual value.
+  const [numImagesTouched, setNumImagesTouched] = useState<boolean>(false);
   // Phase 2 — Concept Picker starts COLLAPSED by default.
   const [conceptPickerOpen, setConceptPickerOpen] = useState<boolean>(false);
   // Phase 2 — website destinations added to the Destinations list. These
@@ -1487,6 +1491,29 @@ function CreativeStudioPage() {
     () => PLATFORM_ACCOUNTS.filter((a) => selectedAccounts.has(a.key)),
     [selectedAccounts],
   );
+
+  // Suggested distinct-concept count = accounts checked + ad-size slots checked
+  // (each carousel preset expands to AD_CAMPAIGN_CAROUSEL_COUNT slots). Clamped
+  // to the field's 1–10 range. This is a pure derived value; the auto-fill
+  // effect below only writes it into `numImages` when the user hasn't manually
+  // overridden the field.
+  const suggestedNumImages = useMemo(() => {
+    let adSlots = 0;
+    for (const preset of AD_CAMPAIGN_PRESETS) {
+      if (!adSizesSelected.has(preset.id)) continue;
+      adSlots += preset.carousel ? AD_CAMPAIGN_CAROUSEL_COUNT : 1;
+    }
+    const total = selectedAccounts.size + adSlots;
+    return Math.max(1, Math.min(10, total || 1));
+  }, [selectedAccounts, adSizesSelected]);
+
+  // Auto-fill: keep numImages in sync with the suggestion UNTIL the user
+  // manually edits the field. After a manual edit, `numImagesTouched` stays
+  // true and this effect no-ops so we don't overwrite their choice.
+  useEffect(() => {
+    if (numImagesTouched) return;
+    setNumImages((prev) => (prev === suggestedNumImages ? prev : suggestedNumImages));
+  }, [suggestedNumImages, numImagesTouched]);
 
   /**
    * Phase 2/3 — synthetic "website destination" accounts (Home Page + checked
@@ -3172,17 +3199,35 @@ function CreativeStudioPage() {
               max={10}
               value={numImages}
               disabled={campaignRunning || generating}
-              onChange={(e) =>
-                setNumImages(Math.max(1, Math.min(10, Number(e.target.value) || 1)))
-              }
+              onChange={(e) => {
+                setNumImagesTouched(true);
+                setNumImages(Math.max(1, Math.min(10, Number(e.target.value) || 1)));
+              }}
               className="h-8 w-20 rounded-md border border-input bg-background px-2 text-sm"
             />
+            {numImagesTouched && numImages !== suggestedNumImages && (
+              <button
+                type="button"
+                onClick={() => {
+                  setNumImagesTouched(false);
+                  setNumImages(suggestedNumImages);
+                }}
+                disabled={campaignRunning || generating}
+                className="rounded-md border border-input bg-background px-2 py-1 text-[11px] font-medium text-muted-foreground hover:bg-muted"
+                title="Resume auto-suggesting from your account + ad-size selection"
+              >
+                Reset to suggested ({suggestedNumImages})
+              </button>
+            )}
             <p className="flex-1 text-xs text-muted-foreground">
-              Caps distinct AI photo concepts per batch (1–10). Reuses the
-              existing multi-concept generation logic — extra accounts cycle
-              through this many concepts.
+              {numImagesTouched ? (
+                <>Manual override — stays at {numImages} until you change it. Suggested for current selection: {suggestedNumImages}.</>
+              ) : (
+                <>Auto-suggested from your selection (accounts + ad sizes). Edit freely — you can go lower to reuse styles and save cost, or higher for more variety (1–10).</>
+              )}
             </p>
           </div>
+
 
           <div className="space-y-2 rounded-lg border border-border bg-muted/20 p-3">
             <div className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
