@@ -89,6 +89,8 @@ export interface BlotatoPublishOutcome {
   postSubmissionId?: string;
   /** Provider error message when this account's submission failed. */
   error?: string;
+  /** Sanitized request/response context for owner-visible diagnostics. */
+  diagnostic?: Record<string, unknown>;
 }
 
 export interface BlotatoPublishResult {
@@ -100,6 +102,32 @@ export interface BlotatoPublishResult {
   /** Per-account outcomes so the UI can surface partial failures cleanly. */
   outcomes: BlotatoPublishOutcome[];
   raw?: Record<string, unknown>;
+}
+
+export class BlotatoRequestError extends Error {
+  readonly status: number | null;
+  readonly path: string;
+  readonly providerBody: unknown;
+
+  constructor(message: string, details: { status: number | null; path: string; providerBody?: unknown }) {
+    super(message);
+    this.name = "BlotatoRequestError";
+    this.status = details.status;
+    this.path = details.path;
+    this.providerBody = details.providerBody ?? null;
+  }
+}
+
+export class BlotatoPublishFailure extends Error {
+  readonly outcomes: BlotatoPublishOutcome[];
+  readonly raw: Record<string, unknown>;
+
+  constructor(message: string, outcomes: BlotatoPublishOutcome[], raw: Record<string, unknown>) {
+    super(message);
+    this.name = "BlotatoPublishFailure";
+    this.outcomes = outcomes;
+    this.raw = raw;
+  }
 }
 
 export function isBlotatoConfigured(): boolean {
@@ -131,7 +159,10 @@ async function blotatoFetch<T>(path: string, init: RequestInit = {}): Promise<T>
   try {
     res = await fetch(url, { ...init, headers });
   } catch (e) {
-    throw new Error(`Blotato network error: ${(e as Error).message}`);
+    throw new BlotatoRequestError(`Blotato network error: ${(e as Error).message}`, {
+      status: null,
+      path,
+    });
   }
 
   const rawText = await res.text();
@@ -156,19 +187,74 @@ async function blotatoFetch<T>(path: string, init: RequestInit = {}): Promise<T>
       "Unknown error";
 
     if (res.status === 401 || res.status === 403) {
-      throw new Error(
+      throw new BlotatoRequestError(
         `Blotato rejected the API key (${res.status}). Double-check BLOTATO_API_KEY in Project Settings → Secrets — the trailing "=" is part of the key and must be preserved. Provider said: ${providerMsg}`,
+        { status: res.status, path, providerBody: parsed },
       );
     }
     if (res.status === 429) {
-      throw new Error(
+      throw new BlotatoRequestError(
         `Blotato rate limit hit (30 req/min on /posts). Provider said: ${providerMsg}`,
+        { status: res.status, path, providerBody: parsed },
       );
     }
-    throw new Error(`Blotato ${res.status} on ${path}: ${providerMsg}`);
+    throw new BlotatoRequestError(`Blotato ${res.status} on ${path}: ${providerMsg}`, {
+      status: res.status,
+      path,
+      providerBody: parsed,
+    });
   }
 
   return (parsed ?? {}) as T;
+}
+
+function diagnosticForError(e: unknown): Record<string, unknown> | undefined {
+  if (e instanceof BlotatoRequestError) {
+    return {
+      blotatoStatus: e.status,
+      blotatoPath: e.path,
+      blotatoBody: e.providerBody,
+    };
+  }
+  return undefined;
+}
+
+function redactSignedUrl(url: string): string {
+  try {
+    const u = new URL(url);
+    if (u.searchParams.has("token")) u.searchParams.set("token", "[REDACTED]");
+    return u.toString();
+  } catch {
+    return url.replace(/token=[^&]+/g, "token=[REDACTED]");
+  }
+}
+
+async function assertMediaUrlReachable(url: string): Promise<Record<string, unknown>> {
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      method: "GET",
+      headers: { Range: "bytes=0-0" },
+      redirect: "follow",
+    });
+  } catch (e) {
+    throw new Error(`Media URL is not reachable before sending to Blotato: ${(e as Error).message}`);
+  }
+
+  const diagnostic = {
+    url: redactSignedUrl(url),
+    status: res.status,
+    contentType: res.headers.get("content-type"),
+    contentLength: res.headers.get("content-length"),
+  };
+
+  if (!res.ok) {
+    throw new Error(
+      `Media URL is not reachable by Blotato (preflight HTTP ${res.status}). The creative file link may be expired, private, or blocked.`,
+    );
+  }
+
+  return diagnostic;
 }
 
 /** GET /v2/users/me/accounts — list every social account connected inside
@@ -264,6 +350,9 @@ export async function publishToBlotato(
 
   const caption = (asset.caption ?? asset.title ?? "").toString();
   const mediaUrls = asset.url ? [asset.url] : [];
+  const mediaDiagnostics = mediaUrls.length
+    ? await Promise.all(mediaUrls.map(assertMediaUrlReachable))
+    : [];
 
   const outcomes: BlotatoPublishOutcome[] = [];
   let firstSubmissionId: string | null = null;
@@ -359,6 +448,7 @@ export async function publishToBlotato(
         platform: account.platform,
         ok: false,
         error: (e as Error).message,
+        diagnostic: diagnosticForError(e),
       });
     }
   }
@@ -368,7 +458,7 @@ export async function publishToBlotato(
     // Surface the first error message so the caller can persist it into
     // studio_assets.publish_error and the toast is diagnostic, not generic.
     const firstErr = outcomes.find((o) => o.error)?.error ?? "Blotato rejected every target account.";
-    throw new Error(firstErr);
+    throw new BlotatoPublishFailure(firstErr, outcomes, { mediaDiagnostics });
   }
 
   return {
@@ -376,5 +466,6 @@ export async function publishToBlotato(
     scheduled: Boolean(scheduledAt),
     scheduledAt: scheduledAt ?? null,
     outcomes,
+    raw: { mediaDiagnostics },
   };
 }
