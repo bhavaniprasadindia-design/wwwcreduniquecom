@@ -65,7 +65,7 @@ const SERVICE_INTEREST_LABELS: Record<string, string> = {
 };
 
 export const Route = createFileRoute("/contact")({
-  validateSearch: (search: Record<string, unknown>) => ({
+  validateSearch: (search: Record<string, unknown>): { interest?: string } => ({
     interest: typeof search.interest === "string" ? search.interest.slice(0, 80) : undefined,
   }),
   head: () => ({
