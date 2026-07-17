@@ -690,6 +690,11 @@ function CreativeStudioPage() {
   // Library filters (bulk ops act on the filtered set): campaign + date.
   const [campaignFilter, setCampaignFilter] = useState<string>("all");
   const [dateFilter, setDateFilter] = useState<string>("all");
+  // Phase-C6 — "Library keeper" filter. `metadata.in_library` is a manual
+  // organisational marker set by the "Move to Library" action; toggling this
+  // filter to "yes" restricts the visible set to those keepers so the marker
+  // has an observable effect in the UI.
+  const [libraryFilter, setLibraryFilter] = useState<"all" | "keepers">("all");
 
   // Multi-platform batch generation: one design concept, rendered at each
   // selected platform's correct size.
