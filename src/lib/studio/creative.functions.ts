@@ -337,6 +337,15 @@ const GenerateInput = z.object({
   include_cta: z.boolean().optional(),
   include_address: z.boolean().optional(),
   /**
+   * Phase 3 — destination-aware naming. Stamped on the asset's metadata so
+   * cards can show "Home Page" or the actual landing-page name instead of
+   * the generic creative_type label. Never touches the render pipeline.
+   *   destination_kind: "home_page" | "landing_page"
+   *   destination_key:  LP_OFFERS slug (only meaningful when kind = landing_page)
+   */
+  destination_kind: z.enum(["home_page", "landing_page"]).optional(),
+  destination_key: z.string().trim().max(80).optional(),
+  /**
    * Divergence-checked Art Director shot brief for this concept
    * (art-director.functions.ts). When present it overrides the static concept
    * direction with concrete art direction and routes the image to the model
