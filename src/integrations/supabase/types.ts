@@ -328,6 +328,41 @@ export type Database = {
           },
         ]
       }
+      studio_asset_activity_log: {
+        Row: {
+          action: string
+          asset_id: string
+          created_at: string
+          created_by: string | null
+          details: Json
+          id: string
+        }
+        Insert: {
+          action: string
+          asset_id: string
+          created_at?: string
+          created_by?: string | null
+          details?: Json
+          id?: string
+        }
+        Update: {
+          action?: string
+          asset_id?: string
+          created_at?: string
+          created_by?: string | null
+          details?: Json
+          id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "studio_asset_activity_log_asset_id_fkey"
+            columns: ["asset_id"]
+            isOneToOne: false
+            referencedRelation: "studio_assets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       studio_assets: {
         Row: {
           aspect: string | null
