@@ -3199,17 +3199,35 @@ function CreativeStudioPage() {
               max={10}
               value={numImages}
               disabled={campaignRunning || generating}
-              onChange={(e) =>
-                setNumImages(Math.max(1, Math.min(10, Number(e.target.value) || 1)))
-              }
+              onChange={(e) => {
+                setNumImagesTouched(true);
+                setNumImages(Math.max(1, Math.min(10, Number(e.target.value) || 1)));
+              }}
               className="h-8 w-20 rounded-md border border-input bg-background px-2 text-sm"
             />
+            {numImagesTouched && numImages !== suggestedNumImages && (
+              <button
+                type="button"
+                onClick={() => {
+                  setNumImagesTouched(false);
+                  setNumImages(suggestedNumImages);
+                }}
+                disabled={campaignRunning || generating}
+                className="rounded-md border border-input bg-background px-2 py-1 text-[11px] font-medium text-muted-foreground hover:bg-muted"
+                title="Resume auto-suggesting from your account + ad-size selection"
+              >
+                Reset to suggested ({suggestedNumImages})
+              </button>
+            )}
             <p className="flex-1 text-xs text-muted-foreground">
-              Caps distinct AI photo concepts per batch (1–10). Reuses the
-              existing multi-concept generation logic — extra accounts cycle
-              through this many concepts.
+              {numImagesTouched ? (
+                <>Manual override — stays at {numImages} until you change it. Suggested for current selection: {suggestedNumImages}.</>
+              ) : (
+                <>Auto-suggested from your selection (accounts + ad sizes). Edit freely — you can go lower to reuse styles and save cost, or higher for more variety (1–10).</>
+              )}
             </p>
           </div>
+
 
           <div className="space-y-2 rounded-lg border border-border bg-muted/20 p-3">
             <div className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
