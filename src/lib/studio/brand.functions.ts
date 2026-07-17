@@ -86,6 +86,8 @@ export const getBrandProfile = createServerFn({ method: "GET" })
 const UpdateInput = z.object({
   logo_path: z.string().trim().max(500).nullable().optional(),
   logo_white_path: z.string().trim().max(500).nullable().optional(),
+  logo_horizontal_path: z.string().trim().max(500).nullable().optional(),
+  logo_white_horizontal_path: z.string().trim().max(500).nullable().optional(),
   watermark_path: z.string().trim().max(500).nullable().optional(),
   qr_path: z.string().trim().max(500).nullable().optional(),
   colors: z
