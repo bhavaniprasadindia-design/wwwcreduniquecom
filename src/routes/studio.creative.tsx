@@ -4215,6 +4215,35 @@ function CreativeStudioPage() {
       )}
 
 
+          </div>
+        )}
+      </Card>
+
+      {/* Phase 1 redesign — top-level block: Campaign Library.
+          Placeholder shell only for this phase; archive functionality and
+          Move-to-Library actions ship in a later phase. */}
+      <Card className="p-0">
+        <button
+          type="button"
+          onClick={() => setLibraryBlockOpen((v) => !v)}
+          className="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-semibold text-foreground transition-colors hover:bg-muted/30"
+        >
+          <ChevronDown className={`h-4 w-4 transition-transform ${libraryBlockOpen ? "rotate-180" : ""}`} />
+          <span>Campaign Library</span>
+          <span className="text-xs font-normal text-muted-foreground">
+            Archived campaigns — coming soon
+          </span>
+        </button>
+        {libraryBlockOpen && (
+          <div className="border-t border-border p-4 sm:p-5">
+            <p className="text-sm text-muted-foreground">
+              Coming soon — archived campaigns will live here. Move-to-Library
+              actions and archive browsing ship in a later phase.
+            </p>
+          </div>
+        )}
+      </Card>
+
       {/* Blotato schedule picker — one dialog reused for per-card + bulk. */}
       <Dialog open={!!scheduleFor} onOpenChange={(v) => !v && setScheduleFor(null)}>
         <DialogContent className="max-w-sm">
