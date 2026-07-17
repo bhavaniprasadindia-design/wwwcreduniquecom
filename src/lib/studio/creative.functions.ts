@@ -850,6 +850,8 @@ export const generateCreative = createServerFn({ method: "POST" })
       account_key: data.account_key ?? null,
       account_label: data.account_label ?? null,
       network: data.network ?? null,
+      destination_kind: data.destination_kind ?? null,
+      destination_key: data.destination_key ?? null,
       visual_brief: finalizedBrief,
     } as unknown as Database["public"]["Tables"]["studio_assets"]["Insert"]["metadata"];
 
