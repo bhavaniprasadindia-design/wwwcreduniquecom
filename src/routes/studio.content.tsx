@@ -32,7 +32,15 @@ import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 
 export const Route = createFileRoute("/studio/content")({
-  validateSearch: (search: Record<string, unknown>) => ({
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): {
+    topic?: string;
+    cta?: string;
+    notes?: string;
+    destination_url?: string;
+    trend_report_id?: string;
+  } => ({
     topic: typeof search.topic === "string" ? search.topic : undefined,
     cta: typeof search.cta === "string" ? search.cta : undefined,
     notes: typeof search.notes === "string" ? search.notes : undefined,
