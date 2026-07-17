@@ -2461,12 +2461,23 @@ function CreativeStudioPage() {
             </div>
           </div>
 
-          <div className="space-y-2">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <Label className="text-sm">
-                Creative Style Library{" "}
-                <span className="text-muted-foreground">({conceptMediumSummary} selected)</span>
-              </Label>
+          {/* Phase 2 — Concept Picker (Creative Style Library) is now
+              collapsible and defaults CLOSED. The header (with count + Expand
+              dialog) stays visible; the inline family list only mounts when
+              the section is open. */}
+          <div className="space-y-2 rounded-lg border border-border bg-muted/20 p-0">
+            <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+              <button
+                type="button"
+                onClick={() => setConceptPickerOpen((v) => !v)}
+                className="flex flex-1 items-center gap-2 text-left text-sm font-medium text-foreground"
+              >
+                <ChevronDown className={`h-4 w-4 transition-transform ${conceptPickerOpen ? "rotate-180" : ""}`} />
+                <Label className="cursor-pointer text-sm">
+                  Creative Style Library{" "}
+                  <span className="text-muted-foreground">({conceptMediumSummary} selected)</span>
+                </Label>
+              </button>
               <Dialog>
                 <DialogTrigger asChild>
                   <Button variant="outline" size="sm" className="h-7 gap-1.5 text-xs">
@@ -2495,27 +2506,32 @@ function CreativeStudioPage() {
                 </DialogContent>
               </Dialog>
             </div>
-            <p className="text-xs text-muted-foreground">
-              Pick styles from <span className="text-foreground">different families</span> so every
-              creative feels art-directed by a different agency (the No-Repeat Rule).
-            </p>
-            <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-              <span className="text-[10px]">Grey</span>
-              <Badge className="text-[10px] px-1.5 py-0 bg-secondary text-secondary-foreground border-transparent">
-                Photo
-              </Badge>
-              <span>= standard cost</span>
-              <span className="text-border">·</span>
-              <span className="text-[10px]">Gold</span>
-              <Badge className="text-[10px] px-1.5 py-0 bg-gold text-gold-foreground border-transparent">
-                Illustration/Abstract
-              </Badge>
-              <span>= higher cost, different visual style</span>
-            </p>
-            <div className="max-h-72 overflow-y-auto rounded-lg border border-border bg-muted/20 p-3">
-              {renderConceptFamilies(false)}
-            </div>
+            {conceptPickerOpen && (
+              <div className="space-y-2 border-t border-border p-3">
+                <p className="text-xs text-muted-foreground">
+                  Pick styles from <span className="text-foreground">different families</span> so every
+                  creative feels art-directed by a different agency (the No-Repeat Rule).
+                </p>
+                <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                  <span className="text-[10px]">Grey</span>
+                  <Badge className="text-[10px] px-1.5 py-0 bg-secondary text-secondary-foreground border-transparent">
+                    Photo
+                  </Badge>
+                  <span>= standard cost</span>
+                  <span className="text-border">·</span>
+                  <span className="text-[10px]">Gold</span>
+                  <Badge className="text-[10px] px-1.5 py-0 bg-gold text-gold-foreground border-transparent">
+                    Illustration/Abstract
+                  </Badge>
+                  <span>= higher cost, different visual style</span>
+                </p>
+                <div className="max-h-72 overflow-y-auto rounded-lg border border-border bg-background p-3">
+                  {renderConceptFamilies(false)}
+                </div>
+              </div>
+            )}
           </div>
+
 
           <div className="space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
