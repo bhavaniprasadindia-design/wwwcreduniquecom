@@ -2563,12 +2563,12 @@ function CreativeStudioPage() {
 
 
   return (
-    <div className="min-w-0 max-w-full space-y-6 overflow-x-hidden">
-{/* Phase-C4 fix: outer wrapper clips any accidental horizontal overflow
-    from long child content (long labels, unbreakable strings, deeply
-    nested flex rows) so the Asset Library and its siblings always fit
-    within the studio's max-w-5xl main column instead of forcing the
-    whole page to scroll horizontally. */}
+    <div className="min-w-0 max-w-full space-y-6">
+{/* No overflow-x-hidden here: it clipped legitimate overflow like popovers,
+    dropdown menus, tooltips, and floating badges hanging off card edges.
+    Instead, individual long strings inside child rows use `truncate` /
+    `break-words` / `min-w-0` to prevent horizontal page scroll. */}
+
 
 
       <StudioPageHeader
