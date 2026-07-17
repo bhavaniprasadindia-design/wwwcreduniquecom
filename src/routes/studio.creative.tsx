@@ -4515,6 +4515,20 @@ function CreativeStudioPage() {
                     </div>
                   )}
                 </div>
+                </HoverCardTrigger>
+                <HoverCardContent
+                  side="top"
+                  align="start"
+                  className={
+                    (Array.isArray(historyByAsset[asset.id]) &&
+                      (historyByAsset[asset.id] as AssetActivityEntry[]).length > 3)
+                      ? "w-96 p-4"
+                      : "w-64 p-3"
+                  }
+                >
+                  <AssetActivityHover entries={historyByAsset[asset.id]} />
+                </HoverCardContent>
+                </HoverCard>
 
                 <div className="flex flex-1 flex-col gap-2 p-3">
                   <div className="flex flex-wrap items-center gap-1.5">
