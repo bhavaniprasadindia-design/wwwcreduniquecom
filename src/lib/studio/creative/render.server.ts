@@ -428,7 +428,22 @@ const HERO_CONFIG = {
 } as const;
 
 // ---------- Hero template: photo + floating text + one CTA bar ----------
-function renderHero(fmt: HeroFormat, photo: RGBA, copy: HeroCopy, fonts: BrandFonts): RGBA {
+export interface HeroInclude {
+  /** Draw the headline + subline block above the bar. Default true. */
+  headline?: boolean;
+  /** Draw the bottom navy CTA bar (CTA label + phone). Default true. */
+  cta?: boolean;
+  /** Draw the website/email/address contact stack above the bar. Default true. */
+  address?: boolean;
+}
+
+function renderHero(
+  fmt: HeroFormat,
+  photo: RGBA,
+  copy: HeroCopy,
+  fonts: BrandFonts,
+  include: Required<HeroInclude>,
+): RGBA {
   const { poppinsBold, montMedium } = fonts;
   const cfg = HERO_CONFIG;
   const { w, h } = fmt;
