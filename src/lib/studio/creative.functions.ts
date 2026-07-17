@@ -139,6 +139,10 @@ export interface CreativeVariantMeta {
   /** Phase 3 — destination-aware naming. See GenerateInput.destination_kind/_key. */
   destination_kind?: "home_page" | "landing_page" | null;
   destination_key?: string | null;
+  /** Phase 4 — which on-image content blocks were included at render time.
+   * Drives the "With Content" / "Without Content" split in the Managing UI.
+   * Missing = legacy assets, treated as With Content (defaults are all true). */
+  include?: { headline: boolean; cta: boolean; address: boolean } | null;
 }
 
 
@@ -855,6 +859,7 @@ export const generateCreative = createServerFn({ method: "POST" })
       network: data.network ?? null,
       destination_kind: data.destination_kind ?? null,
       destination_key: data.destination_key ?? null,
+      include: { headline: includeHeadline, cta: includeCTA, address: includeAddress },
       visual_brief: finalizedBrief,
     } as unknown as Database["public"]["Tables"]["studio_assets"]["Insert"]["metadata"];
 
@@ -978,6 +983,7 @@ export const generateCreative = createServerFn({ method: "POST" })
                 concept: conceptLabel,
                 destination_kind: data.destination_kind ?? null,
                 destination_key: data.destination_key ?? null,
+                include: { headline: includeHeadline, cta: includeCTA, address: includeAddress },
               } as unknown as Database["public"]["Tables"]["studio_assets"]["Insert"]["metadata"],
               ...directorFields,
             })
