@@ -5051,3 +5051,64 @@ function CreativeStudioPage() {
   );
 }
 
+const ACTIVITY_LABELS: Record<string, string> = {
+  generated: "Generated",
+  approved: "Approved",
+  rejected: "Rejected",
+  archived: "Archived",
+  restored: "Restored",
+  published: "Published",
+  publish_failed: "Publish failed",
+  publish_scheduled: "Scheduled to publish",
+  website_gallery_added: "Added to Website Gallery",
+  landing_hero_set: "Set as Landing Page hero",
+  replaced: "Image replaced",
+  regenerated: "Regenerated",
+};
+
+function AssetHistoryPanel({
+  entries,
+}: {
+  entries: AssetActivityEntry[] | "loading" | undefined;
+}) {
+  if (entries === "loading" || entries === undefined) {
+    return (
+      <div className="mt-2 rounded-md border border-dashed border-border px-3 py-2 text-[11px] text-muted-foreground">
+        Loading history…
+      </div>
+    );
+  }
+  if (!entries.length) {
+    return (
+      <div className="mt-2 rounded-md border border-dashed border-border px-3 py-2 text-[11px] text-muted-foreground">
+        No activity recorded yet.
+      </div>
+    );
+  }
+  return (
+    <ul className="mt-2 space-y-1 rounded-md border border-border bg-muted/30 px-3 py-2 text-[11px]">
+      {entries.map((e) => {
+        const label = ACTIVITY_LABELS[e.action] ?? e.action;
+        const details = e.details as Record<string, unknown> | null | undefined;
+        const detailStr =
+          details && typeof details === "object"
+            ? Object.entries(details)
+                .filter(([, v]) => v !== null && v !== undefined && v !== "")
+                .map(([k, v]) => `${k}: ${typeof v === "object" ? JSON.stringify(v) : String(v)}`)
+                .join(" · ")
+            : "";
+        return (
+          <li key={e.id} className="flex flex-wrap items-baseline gap-x-2">
+            <span className="font-medium text-foreground">{label}</span>
+            {detailStr && <span className="text-muted-foreground">{detailStr}</span>}
+            <span className="ml-auto text-muted-foreground">
+              {new Date(e.created_at).toLocaleString()}
+            </span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+
