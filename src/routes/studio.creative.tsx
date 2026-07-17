@@ -957,6 +957,43 @@ function CreativeStudioPage() {
     return patchAssetMetadata(asset, { archived: false }, "Restored to Asset Library");
   };
 
+  const toggleArchivedSelect = (id: string) =>
+    setArchivedSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  const bulkRestoreArchived = async (rows: AssetWithUrl[]) => {
+    if (rows.length === 0) {
+      toast.error("Select at least one archived creative first.");
+      return;
+    }
+    setArchivedBulkBusy(true);
+    const t = toast.loading(`Restoring ${rows.length} creative(s)…`);
+    let ok = 0;
+    try {
+      for (const asset of rows) {
+        try {
+          const nextMeta = { ...(asset.metadata ?? {}), archived: false };
+          const { error } = await supabase
+            .from("studio_assets")
+            .update({ metadata: nextMeta as never })
+            .eq("id", asset.id);
+          if (!error) ok += 1;
+        } catch { /* keep going */ }
+      }
+      logActivityBulk(rows.map((a) => a.id), "restored");
+      toast.success(`Restored ${ok} creative${ok === 1 ? "" : "s"}`, { id: t });
+      setArchivedSelectedIds(new Set());
+      await loadAssets();
+    } catch {
+      toast.error("Bulk restore failed", { id: t });
+    } finally {
+      setArchivedBulkBusy(false);
+    }
+  };
+
 
 
   useEffect(() => {
