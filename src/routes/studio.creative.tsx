@@ -4644,6 +4644,19 @@ function CreativeStudioPage() {
                         Regenerate
                       </Button>
                     )}
+                    {isGalleryEligible(asset) && !galleryIds.has(asset.id) && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="h-8 gap-1 border-primary/30 px-2 text-xs text-primary hover:bg-primary/5"
+                        disabled={busy || galleryBusyId === asset.id}
+                        onClick={() => void onAddToGallery(asset)}
+                        title="Feature this clean creative in the public website gallery (max 10)"
+                      >
+                        <ImagePlus className="h-3.5 w-3.5" />
+                        Add to Website Gallery
+                      </Button>
+                    )}
                     <Button
                       variant="ghost"
                       size="sm"
