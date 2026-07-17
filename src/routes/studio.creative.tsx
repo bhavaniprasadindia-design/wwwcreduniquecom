@@ -4506,6 +4506,11 @@ function CreativeStudioPage() {
                     </Badge>
                     <ReviewBadge status={asset.review_status ?? "pending"} />
                     <PublishBadge status={asset.publish_status} scheduledAt={asset.scheduled_at} publishedAt={asset.published_at} error={asset.publish_error} />
+                    {galleryIds.has(asset.id) && (
+                      <Badge variant="secondary" className="gap-1 text-[10px]">
+                        <Images className="h-3 w-3" /> In Website Gallery
+                      </Badge>
+                    )}
                     {asset.size_bytes ? (
                       <span className="text-[10px] text-muted-foreground">
                         {prettyBytes(asset.size_bytes)}
