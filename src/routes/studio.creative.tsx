@@ -5144,4 +5144,75 @@ function AssetHistoryPanel({
   );
 }
 
+/**
+ * Glanceable hover popover of an asset's activity log. Reuses the same
+ * lazy-loaded `historyByAsset` cache as the full History panel. Compact for
+ * ≤3 entries, larger multi-line format when there are more.
+ */
+function AssetActivityHover({
+  entries,
+}: {
+  entries: AssetActivityEntry[] | "loading" | undefined;
+}) {
+  if (entries === "loading" || entries === undefined) {
+    return <p className="text-[11px] text-muted-foreground">Loading activity…</p>;
+  }
+  if (!entries.length) {
+    return (
+      <p className="text-[11px] text-muted-foreground">
+        No activity recorded yet — actions on this creative will show up here.
+      </p>
+    );
+  }
+  const large = entries.length > 3;
+  const shown = large ? entries.slice(0, 8) : entries;
+  return (
+    <div className={large ? "space-y-2" : "space-y-1"}>
+      <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+        Activity ({entries.length})
+      </p>
+      <ul className={large ? "space-y-1.5" : "space-y-0.5"}>
+        {shown.map((e) => {
+          const label = ACTIVITY_LABELS[e.action] ?? e.action;
+          const details = e.details as Record<string, unknown> | null | undefined;
+          const detailStr =
+            details && typeof details === "object"
+              ? Object.entries(details)
+                  .filter(([, v]) => v !== null && v !== undefined && v !== "")
+                  .map(([k, v]) => `${k}: ${typeof v === "object" ? JSON.stringify(v) : String(v)}`)
+                  .join(" · ")
+              : "";
+          const when = new Date(e.created_at).toLocaleString(undefined, {
+            dateStyle: "medium",
+            timeStyle: "short",
+          });
+          if (large) {
+            return (
+              <li key={e.id} className="border-l-2 border-primary/40 pl-2">
+                <div className="text-xs font-medium text-foreground">{label}</div>
+                {detailStr && (
+                  <div className="text-[11px] text-muted-foreground">{detailStr}</div>
+                )}
+                <div className="text-[10px] text-muted-foreground">{when}</div>
+              </li>
+            );
+          }
+          return (
+            <li key={e.id} className="flex items-baseline justify-between gap-2 text-[11px]">
+              <span className="font-medium text-foreground">{label}</span>
+              <span className="text-muted-foreground">{when}</span>
+            </li>
+          );
+        })}
+      </ul>
+      {large && entries.length > shown.length && (
+        <p className="text-[10px] text-muted-foreground">
+          + {entries.length - shown.length} older entries — open History for the full log.
+        </p>
+      )}
+    </div>
+  );
+}
+
+
 
