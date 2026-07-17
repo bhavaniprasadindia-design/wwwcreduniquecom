@@ -139,6 +139,10 @@ export interface CreativeVariantMeta {
   /** Phase 3 — destination-aware naming. See GenerateInput.destination_kind/_key. */
   destination_kind?: "home_page" | "landing_page" | null;
   destination_key?: string | null;
+  /** Phase 4 — which on-image content blocks were included at render time.
+   * Drives the "With Content" / "Without Content" split in the Managing UI.
+   * Missing = legacy assets, treated as With Content (defaults are all true). */
+  include?: { headline: boolean; cta: boolean; address: boolean } | null;
 }
 
 
