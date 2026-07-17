@@ -927,6 +927,9 @@ function CreativeStudioPage() {
           template,
           platform: platform === "none" ? undefined : platform,
           post_id: activePostId || undefined,
+          include_headline: includeHeadline,
+          include_cta: includeCTA,
+          include_address: includeAddress,
         },
       });
       if (asset.director_status === DIRECTOR_STATUS.APPROVED) {
@@ -976,6 +979,9 @@ function CreativeStudioPage() {
           platform: batchPlatforms[0],
           platforms: batchPlatforms as never,
           post_id: activePostId || undefined,
+          include_headline: includeHeadline,
+          include_cta: includeCTA,
+          include_address: includeAddress,
         },
       });
       setBatchProgress({ done: batchPlatforms.length, total: batchPlatforms.length });
@@ -1298,6 +1304,9 @@ function CreativeStudioPage() {
           account_label: acct.variant ?? acct.accountLabel,
           network: acct.platform,
           post_id: activePostId || undefined,
+          include_headline: includeHeadline,
+          include_cta: includeCTA,
+          include_address: includeAddress,
           // Batch-diverged copy (guaranteed distinct headlines across siblings).
           hero_copy: copyByIndex.get(i),
           visual_brief: vb
