@@ -82,6 +82,15 @@ export interface ReviewContext {
   loanProduct?: string;
   offer?: string;
   campaignObjective?: string;
+  /**
+   * True (default) = image is rendered with headline/CTA/address stack (regular
+   * social creative). False = "destination-kind" render (Home Page / Landing
+   * Page hero) — intentionally CLEAN photo + logo only, NO on-image copy, NO
+   * CTA bar, NO address block. The Director MUST NOT penalise these for
+   * "missing headline/CTA/text/panel" — that is by design. See the two
+   * different system-prompt paths below.
+   */
+  hasOnImageCopy?: boolean;
 }
 
 /** Encode bytes to base64 in chunks (avoids call-stack limits on large images). */
