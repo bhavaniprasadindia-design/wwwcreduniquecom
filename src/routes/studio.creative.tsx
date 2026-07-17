@@ -23,6 +23,8 @@ import {
   ThumbsDown,
   Send,
   CalendarClock,
+  ImagePlus,
+  Images,
 } from "lucide-react";
 import JSZip from "jszip";
 import { toast } from "sonner";
