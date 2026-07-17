@@ -4247,7 +4247,7 @@ function CreativeStudioPage() {
                   <div className="flex flex-wrap items-center gap-1.5">
                     <Badge variant="outline" className="gap-1">
                       {isVideo ? <Film className="h-3 w-3" /> : <ImageIcon className="h-3 w-3" />}
-                      {asset.creative_type ? TYPE_LABEL[asset.creative_type] : isVideo ? "Video" : "Image"}
+                      {destinationLabel(asset, asset.creative_type ? TYPE_LABEL[asset.creative_type] : isVideo ? "Video" : "Image")}
                     </Badge>
                     <Badge variant={asset.source === "ai" ? "secondary" : "outline"} className="text-[10px]">
                       {asset.source === "ai" ? "AI" : "Upload"}
