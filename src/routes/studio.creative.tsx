@@ -2716,7 +2716,7 @@ function CreativeStudioPage() {
             </div>
           </div>
 
-          {checkedAccountList.length > 0 && (
+          {combinedGenList.length > 0 && (
             <div className="space-y-1.5">
               <Label className="text-sm text-muted-foreground">
                 Concept preview (auto-assigned, one per account)
