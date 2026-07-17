@@ -1059,7 +1059,7 @@ function CreativeStudioPage() {
     PLATFORM_FORMATS.find((p) => p.value === v)?.label ?? v;
 
   // Phase-C6: archived assets are hidden from the main library and surfaced
-  // in the Campaign Library block below. `metadata.archived === true` is a
+  // in the Media Library block below. `metadata.archived === true` is a
   // client-side soft-hide flag — the underlying storage/asset is preserved.
   const isArchived = (a: AssetWithUrl): boolean =>
     (a.metadata as { archived?: boolean } | null | undefined)?.archived === true;
@@ -4036,7 +4036,7 @@ function CreativeStudioPage() {
                 onClick={() => {
                   if (
                     confirm(
-                      `Archive all ${scopedApproved.length} creative(s) currently shown? They will be hidden from the main library but still visible in Campaign Library. Reversible.`,
+                      `Archive all ${scopedApproved.length} creative(s) currently shown? They will be hidden from the main library but still visible in Media Library. Reversible.`,
                     )
                   )
                     void archiveScopedAll();
@@ -4947,7 +4947,7 @@ function CreativeStudioPage() {
       </AlertDialog>
 
 
-      {/* Phase-C6 — Campaign Library: archived creatives live here. Users can
+      {/* Phase-C6 — Media Library: archived creatives live here. Users can
           restore any card back into the main Asset Library. The underlying
           asset and its storage row are preserved — Archive is metadata-only. */}
       <Card className="p-0">
@@ -4957,7 +4957,7 @@ function CreativeStudioPage() {
           className="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-semibold text-foreground transition-colors hover:bg-muted/30"
         >
           <ChevronDown className={`h-4 w-4 transition-transform ${libraryBlockOpen ? "rotate-180" : ""}`} />
-          <span>Campaign Library</span>
+          <span>Media Library</span>
           <span className="text-xs font-normal text-muted-foreground">
             {archivedAssets.length} archived creative{archivedAssets.length === 1 ? "" : "s"}
           </span>
