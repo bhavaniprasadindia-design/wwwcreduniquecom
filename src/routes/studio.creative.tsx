@@ -686,6 +686,10 @@ function CreativeStudioPage() {
   // Phase 2 — number of distinct AI photo concepts per batch (1–10, default 1).
   // Wired into runCampaign via the existing multi-concept generation logic.
   const [numImages, setNumImages] = useState<number>(1);
+  // Auto-fill "Number of images" as a smart default: track whether the user
+  // has manually edited the field. Once true, stop auto-adjusting from
+  // account / ad-size selection changes so we don't fight their manual value.
+  const [numImagesTouched, setNumImagesTouched] = useState<boolean>(false);
   // Phase 2 — Concept Picker starts COLLAPSED by default.
   const [conceptPickerOpen, setConceptPickerOpen] = useState<boolean>(false);
   // Phase 2 — website destinations added to the Destinations list. These
