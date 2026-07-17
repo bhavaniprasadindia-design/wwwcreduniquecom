@@ -130,6 +130,11 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
+import {
+  HoverCard,
+  HoverCardContent,
+  HoverCardTrigger,
+} from "@/components/ui/hover-card";
 import { buildBatchXlsx } from "@/lib/studio/creative/xlsx";
 import {
   readPostedDates,
@@ -742,6 +747,15 @@ function CreativeStudioPage() {
       }
       return next;
     });
+  };
+  // Lazy-load activity for the hover glance popover WITHOUT toggling the
+  // full History panel. Safe to call repeatedly — cached by asset id.
+  const prefetchHistory = (asset_id: string) => {
+    if (asset_id in historyByAsset) return;
+    setHistoryByAsset((h) => ({ ...h, [asset_id]: "loading" }));
+    void getActivityFn({ data: { asset_id } })
+      .then((rows) => setHistoryByAsset((h) => ({ ...h, [asset_id]: rows })))
+      .catch(() => setHistoryByAsset((h) => ({ ...h, [asset_id]: [] })));
   };
 
   // Multi-platform batch generation: one design concept, rendered at each
@@ -4465,7 +4479,12 @@ function CreativeStudioPage() {
                 key={asset.id}
                 className={`flex flex-col overflow-hidden ${checked ? "ring-2 ring-primary" : ""}`}
               >
-                <div className="relative flex aspect-square items-center justify-center bg-muted">
+                <HoverCard openDelay={250} closeDelay={80}>
+                <HoverCardTrigger asChild>
+                <div
+                  className="relative flex aspect-square items-center justify-center bg-muted"
+                  onMouseEnter={() => prefetchHistory(asset.id)}
+                >
                   <label
                     className="absolute left-2 top-2 z-10 flex h-6 w-6 cursor-pointer items-center justify-center rounded bg-background/80 shadow-sm"
                     title="Select this creative"
@@ -4496,6 +4515,20 @@ function CreativeStudioPage() {
                     </div>
                   )}
                 </div>
+                </HoverCardTrigger>
+                <HoverCardContent
+                  side="top"
+                  align="start"
+                  className={
+                    (Array.isArray(historyByAsset[asset.id]) &&
+                      (historyByAsset[asset.id] as AssetActivityEntry[]).length > 3)
+                      ? "w-96 p-4"
+                      : "w-64 p-3"
+                  }
+                >
+                  <AssetActivityHover entries={historyByAsset[asset.id]} />
+                </HoverCardContent>
+                </HoverCard>
 
                 <div className="flex flex-1 flex-col gap-2 p-3">
                   <div className="flex flex-wrap items-center gap-1.5">
@@ -5110,5 +5143,76 @@ function AssetHistoryPanel({
     </ul>
   );
 }
+
+/**
+ * Glanceable hover popover of an asset's activity log. Reuses the same
+ * lazy-loaded `historyByAsset` cache as the full History panel. Compact for
+ * ≤3 entries, larger multi-line format when there are more.
+ */
+function AssetActivityHover({
+  entries,
+}: {
+  entries: AssetActivityEntry[] | "loading" | undefined;
+}) {
+  if (entries === "loading" || entries === undefined) {
+    return <p className="text-[11px] text-muted-foreground">Loading activity…</p>;
+  }
+  if (!entries.length) {
+    return (
+      <p className="text-[11px] text-muted-foreground">
+        No activity recorded yet — actions on this creative will show up here.
+      </p>
+    );
+  }
+  const large = entries.length > 3;
+  const shown = large ? entries.slice(0, 8) : entries;
+  return (
+    <div className={large ? "space-y-2" : "space-y-1"}>
+      <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+        Activity ({entries.length})
+      </p>
+      <ul className={large ? "space-y-1.5" : "space-y-0.5"}>
+        {shown.map((e) => {
+          const label = ACTIVITY_LABELS[e.action] ?? e.action;
+          const details = e.details as Record<string, unknown> | null | undefined;
+          const detailStr =
+            details && typeof details === "object"
+              ? Object.entries(details)
+                  .filter(([, v]) => v !== null && v !== undefined && v !== "")
+                  .map(([k, v]) => `${k}: ${typeof v === "object" ? JSON.stringify(v) : String(v)}`)
+                  .join(" · ")
+              : "";
+          const when = new Date(e.created_at).toLocaleString(undefined, {
+            dateStyle: "medium",
+            timeStyle: "short",
+          });
+          if (large) {
+            return (
+              <li key={e.id} className="border-l-2 border-primary/40 pl-2">
+                <div className="text-xs font-medium text-foreground">{label}</div>
+                {detailStr && (
+                  <div className="text-[11px] text-muted-foreground">{detailStr}</div>
+                )}
+                <div className="text-[10px] text-muted-foreground">{when}</div>
+              </li>
+            );
+          }
+          return (
+            <li key={e.id} className="flex items-baseline justify-between gap-2 text-[11px]">
+              <span className="font-medium text-foreground">{label}</span>
+              <span className="text-muted-foreground">{when}</span>
+            </li>
+          );
+        })}
+      </ul>
+      {large && entries.length > shown.length && (
+        <p className="text-[10px] text-muted-foreground">
+          + {entries.length - shown.length} older entries — open History for the full log.
+        </p>
+      )}
+    </div>
+  );
+}
+
 
 
