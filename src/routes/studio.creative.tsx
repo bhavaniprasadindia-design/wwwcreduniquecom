@@ -628,6 +628,11 @@ function CreativeStudioPage() {
   // public homepage gallery. Loaded on mount and updated after add/remove.
   const [galleryIds, setGalleryIds] = useState<Set<string>>(new Set());
   const [galleryBusyId, setGalleryBusyId] = useState<string | null>(null);
+  // Phase 7 — Website Gallery management block.
+  const [galleryBlockOpen, setGalleryBlockOpen] = useState(false);
+  const [gallerySelected, setGallerySelected] = useState<Set<string>>(new Set());
+  const [galleryConfirmOpen, setGalleryConfirmOpen] = useState(false);
+  const [galleryDeleteBusy, setGalleryDeleteBusy] = useState(false);
 
   const [creativeType, setCreativeType] = useState<string>(CREATIVE_TYPES[0].value);
   const [aspect, setAspect] = useState<string>(DEFAULT_ASPECT(CREATIVE_TYPES[0].value));
