@@ -825,6 +825,25 @@ function CreativeStudioPage() {
       setGalleryDeleteBusy(false);
     }
   };
+  // Phase 8 — set a "clean" creative as the top hero image for a specific
+  // landing page (`/lp/<slug>`). Exactly one image per slug — upsert
+  // replaces whatever was previously there. Never deletes the source asset.
+  const setLandingHeroFn = useServerFn(setLandingHeroImage);
+  const [landingHeroBusyKey, setLandingHeroBusyKey] = useState<string | null>(null);
+  const onSetAsLandingHero = async (asset: AssetWithUrl, slug: string) => {
+    const key = `${asset.id}:${slug}`;
+    setLandingHeroBusyKey(key);
+    try {
+      await setLandingHeroFn({ data: { slug, assetId: asset.id } });
+      toast.success(`Set as hero for /lp/${slug}`);
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setLandingHeroBusyKey(null);
+    }
+  };
+
+
 
 
   useEffect(() => {
