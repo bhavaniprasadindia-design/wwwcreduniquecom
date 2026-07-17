@@ -611,6 +611,11 @@ function CreativeStudioPage() {
   const [includeHeadline, setIncludeHeadline] = useState(true);
   const [includeCTA, setIncludeCTA] = useState(true);
   const [includeAddress, setIncludeAddress] = useState(true);
+  // Phase 1 redesign — top-level collapsible blocks. Generation starts open
+  // (entry point), Managing + Library start collapsed.
+  const [genBlockOpen, setGenBlockOpen] = useState(true);
+  const [manageBlockOpen, setManageBlockOpen] = useState(false);
+  const [libraryBlockOpen, setLibraryBlockOpen] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
