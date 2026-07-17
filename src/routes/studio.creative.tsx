@@ -78,6 +78,15 @@ import { generateHeroCopyBatchFn } from "@/lib/studio/creative/copy.functions";
 import { ShieldCheck, ImageOff, Layers, AlertTriangle, Zap } from "lucide-react";
 import { StudioPageHeader } from "@/components/studio/StudioPageHeader";
 import { LP_OFFERS } from "@/lib/lp/offers";
+import { setLandingHeroImage } from "@/lib/studio/landing-hero.functions";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 import { DirectorApprovalPanel } from "@/components/studio/DirectorApprovalPanel";
 import { Button } from "@/components/ui/button";
