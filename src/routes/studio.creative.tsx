@@ -75,7 +75,7 @@ import {
 } from "@/lib/studio/creative/art-director.functions";
 import { CREATIVE_CONCEPTS, CONCEPT_FAMILIES, conceptMedium, conceptByValue } from "@/lib/studio/creative/concepts";
 import { generateHeroCopyBatchFn } from "@/lib/studio/creative/copy.functions";
-import { ShieldCheck, ImageOff, Layers, AlertTriangle, Zap, MapPin } from "lucide-react";
+import { ShieldCheck, ImageOff, Layers, AlertTriangle, Zap, MapPin, Archive as ArchiveIcon, FolderInput } from "lucide-react";
 import { StudioPageHeader } from "@/components/studio/StudioPageHeader";
 import { LP_OFFERS } from "@/lib/lp/offers";
 import { setLandingHeroImage } from "@/lib/studio/landing-hero.functions";
@@ -594,7 +594,7 @@ function CreativeStudioPage() {
   const [campaignRunning, setCampaignRunning] = useState(false);
   const [campaignProgress, setCampaignProgress] = useState<{ done: number; total: number } | null>(null);
   const [campaignStage, setCampaignStage] = useState<string | null>(null);
-  const [advancedOpen, setAdvancedOpen] = useState(false);
+  // Phase-C5: Advanced (manual) single-creative block removed.
   // Account-centric batch. Default-checked = the 8 accounts the owner ships to
   // by default. Every other account in PLATFORM_ACCOUNTS starts UNCHECKED and
   // must be turned on deliberately.
@@ -843,6 +843,38 @@ function CreativeStudioPage() {
     }
   };
 
+  // Phase-C6 — soft "Archive" (hide from main library, show in Campaign
+  // Library) and "Move to Library" (mark as an evergreen keeper). Both are
+  // metadata-only flags on `studio_assets` — the underlying image and its
+  // storage row are preserved so nothing is destructive. Reversible.
+  const [assetActionBusyId, setAssetActionBusyId] = useState<string | null>(null);
+  const patchAssetMetadata = async (
+    asset: AssetWithUrl,
+    patch: Record<string, unknown>,
+    successMsg: string,
+  ) => {
+    setAssetActionBusyId(asset.id);
+    try {
+      const nextMeta = { ...(asset.metadata ?? {}), ...patch };
+      const { error } = await supabase
+        .from("studio_assets")
+        .update({ metadata: nextMeta as never })
+        .eq("id", asset.id);
+      if (error) throw error;
+      toast.success(successMsg);
+      await loadAssets();
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setAssetActionBusyId(null);
+    }
+  };
+  const onArchive = (asset: AssetWithUrl) =>
+    patchAssetMetadata(asset, { archived: true }, "Archived — moved to Campaign Library");
+  const onUnarchive = (asset: AssetWithUrl) =>
+    patchAssetMetadata(asset, { archived: false }, "Restored to Asset Library");
+  const onMoveToLibrary = (asset: AssetWithUrl) =>
+    patchAssetMetadata(asset, { in_library: true }, "Marked as a Library keeper");
 
 
 
@@ -963,11 +995,22 @@ function CreativeStudioPage() {
   const formatLabel = (v: string) =>
     PLATFORM_FORMATS.find((p) => p.value === v)?.label ?? v;
 
+  // Phase-C6: archived assets are hidden from the main library and surfaced
+  // in the Campaign Library block below. `metadata.archived === true` is a
+  // client-side soft-hide flag — the underlying storage/asset is preserved.
+  const isArchived = (a: AssetWithUrl): boolean =>
+    (a.metadata as { archived?: boolean } | null | undefined)?.archived === true;
+  const archivedAssets = useMemo(
+    () => assets.filter((a) => isArchived(a)),
+    [assets],
+  );
   const visibleAssets = useMemo(
-    () =>
-      onlyThisPackage && activePostId
-        ? assets.filter((a) => a.post_id === activePostId)
-        : assets,
+    () => {
+      const activeOnly = assets.filter((a) => !isArchived(a));
+      return onlyThisPackage && activePostId
+        ? activeOnly.filter((a) => a.post_id === activePostId)
+        : activeOnly;
+    },
     [assets, onlyThisPackage, activePostId],
   );
 
@@ -1333,9 +1376,9 @@ function CreativeStudioPage() {
    * entry. Each carries destination_kind/_key so Phase 3's naming lights up.
    */
   const destinationAccountList = useMemo<PlatformAccount[]>(() => {
-    const out: PlatformAccount[] = [];
+    const base: PlatformAccount[] = [];
     if (homePageSelected) {
-      out.push({
+      base.push({
         key: "website_home_page",
         platform: "Website",
         accountType: "Business",
@@ -1351,7 +1394,7 @@ function CreativeStudioPage() {
     for (const slug of selectedLandingPages) {
       const lp = LP_OFFERS[slug];
       if (!lp) continue;
-      out.push({
+      base.push({
         key: `website_lp_${slug}`,
         platform: "Website",
         accountType: "Business",
@@ -1365,8 +1408,28 @@ function CreativeStudioPage() {
         destinationKey: slug,
       });
     }
+    // Phase-C1 fix — "Number of images" is honoured PER destination.
+    // Regular social accounts already correspond 1:1 to a real posting
+    // slot, so they aren't expanded. Destinations, in contrast, are a
+    // single URL and the user picking "9 images" means "9 hero
+    // renditions for that URL". Each expanded clone gets a unique key
+    // (…_v1, _v2, …) so the batch loop iterates over them all and
+    // downstream credit estimate + progress counters stay accurate.
+    const perDestination = Math.max(1, Math.min(10, numImages || 1));
+    if (perDestination === 1) return base;
+    const out: PlatformAccount[] = [];
+    for (const acct of base) {
+      for (let i = 0; i < perDestination; i++) {
+        out.push({
+          ...acct,
+          key: `${acct.key}_v${i + 1}`,
+          accountLabel: `${acct.accountLabel} #${i + 1}`,
+          variant: `${acct.variant ?? acct.accountLabel} #${i + 1}`,
+        });
+      }
+    }
     return out;
-  }, [homePageSelected, selectedLandingPages]);
+  }, [homePageSelected, selectedLandingPages, numImages]);
 
   /** Full generation batch = checked social accounts + checked destinations. */
   const combinedGenList = useMemo(
@@ -1561,9 +1624,15 @@ function CreativeStudioPage() {
           account_label: acct.variant ?? acct.accountLabel,
           network: acct.platform,
           post_id: activePostId || undefined,
-          include_headline: includeHeadline,
-          include_cta: includeCTA,
-          include_address: includeAddress,
+          // Phase-C2 fix — destinations are hero images on public pages where
+          // the site's HTML supplies its own headline/CTA/address. The image
+          // must ALWAYS be clean (photo + logo only) regardless of the
+          // With/Without Content toggle state, so the toggle's choice never
+          // reaches destination renders. For social platform posts the
+          // user's toggle is honoured as before.
+          include_headline: acct.destinationKind ? false : includeHeadline,
+          include_cta: acct.destinationKind ? false : includeCTA,
+          include_address: acct.destinationKind ? false : includeAddress,
           // Phase 2/3 — destination tagging for synthetic website accounts.
           destination_kind: acct.destinationKind,
           destination_key: acct.destinationKey,
@@ -2494,7 +2563,12 @@ function CreativeStudioPage() {
 
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 max-w-full space-y-6 overflow-x-hidden">
+{/* Phase-C4 fix: outer wrapper clips any accidental horizontal overflow
+    from long child content (long labels, unbreakable strings, deeply
+    nested flex rows) so the Asset Library and its siblings always fit
+    within the studio's max-w-5xl main column instead of forcing the
+    whole page to scroll horizontally. */}
 
 
       <StudioPageHeader
@@ -3064,20 +3138,37 @@ function CreativeStudioPage() {
                 </p>
               </div>
             </details>
+            {/* Phase-C3 — destination-only credit estimate readout. Mirrors the
+                platform-generation estimate at the batch footer but scoped to
+                just the checked Home Page + Landing Pages. Reflects the
+                per-destination numImages expansion (Phase-C1). */}
+            {destinationAccountList.length > 0 && (
+              <div className="rounded-md border border-primary/20 bg-primary/5 px-2.5 py-2 text-[11px] text-foreground">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-medium">
+                    {destinationAccountList.length} destination render
+                    {destinationAccountList.length === 1 ? "" : "s"}
+                  </span>
+                  <span>
+                    ~
+                    {destinationAccountList
+                      .reduce((sum, a) => sum + (accountCreditMap.get(a.key)?.credits ?? 0), 0)
+                      .toFixed(2)}{" "}
+                    credits est.
+                  </span>
+                </div>
+                {numImages > 1 && (
+                  <p className="mt-0.5 text-[10px] text-muted-foreground">
+                    "Number of images" applies per destination: each URL selected
+                    above will render {numImages} distinct hero variations.
+                  </p>
+                )}
+              </div>
+            )}
           </div>
 
-          {/* Advanced (manual) trigger — repositioned between Concept Picker
-              and the Generate Campaign button, per Phase 2. The Card body
-              still renders below (physically outside the plan card) to
-              preserve its per-platform batch layout untouched. */}
-          <button
-            type="button"
-            onClick={() => setAdvancedOpen((v) => !v)}
-            className="flex w-full items-center gap-2 rounded-lg border border-dashed border-border bg-muted/20 px-4 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-          >
-            <ChevronDown className={`h-4 w-4 transition-transform ${advancedOpen ? "rotate-180" : ""}`} />
-            Advanced (manual) — single creative &amp; per-platform batch
-          </button>
+          {/* Phase-C5: Advanced (manual) trigger removed. The Advanced Card block
+              below it has also been removed. */}
 
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
 
@@ -3274,300 +3365,9 @@ function CreativeStudioPage() {
         </div>
       </Card>
 
-      {/* Phase 2 — the Advanced (manual) trigger has been relocated into the
-          plan card, between the Concept Picker and the Generate Campaign
-          button. The Advanced Card below still renders in place when
-          `advancedOpen` is true; only its trigger button moved. */}
-
-
-      {advancedOpen && (
-      <Card className="space-y-4 p-4 sm:p-5">
-        <div className="flex items-center gap-2">
-          <Sparkles className="h-4 w-4 text-primary" />
-          <h2 className="text-sm font-semibold">AI generation</h2>
-          <Badge variant="outline" className="ml-auto gap-1 text-[10px]">
-            <ShieldCheck className="h-3 w-3" /> Brand Lock
-          </Badge>
-        </div>
-
-        {logoReady === false && (
-          <div className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/5 p-3">
-            <ImageOff className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />
-            <p className="text-xs text-muted-foreground">
-              The AI never draws the CredUnique logo. Upload the official logo in{" "}
-              <Link to="/studio/brand" className="font-medium text-foreground underline">
-                Brand Assets
-              </Link>{" "}
-              to enable generation.
-            </p>
-          </div>
-        )}
-
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <div className="space-y-1.5">
-            <Label className="text-sm">Campaign objective</Label>
-            <Select value={objective} onValueChange={setObjective}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {BUSINESS_OBJECTIVES.map((o) => (
-                  <SelectItem key={o.value} value={o.value}>
-                    {o.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <p className="text-xs text-muted-foreground">
-              {BUSINESS_OBJECTIVES.find((o) => o.value === objective)?.description}
-            </p>
-          </div>
-          <div className="space-y-1.5">
-            <Label className="text-sm">Loan topic</Label>
-            <Select value={loanTopic} onValueChange={setLoanTopic}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {LOAN_TOPICS.map((t) => (
-                  <SelectItem key={t.value} value={t.value}>
-                    {t.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-1.5">
-            <Label className="text-sm">Template</Label>
-            <Select value={template} onValueChange={setTemplate}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="auto">Auto (rotate)</SelectItem>
-                {CREATIVE_TEMPLATES.map((t) => (
-                  <SelectItem key={t.value} value={t.value}>
-                    {t.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-1.5">
-            <Label className="text-sm">Platform</Label>
-            <Select value={platform} onValueChange={setPlatform}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="none">Custom format</SelectItem>
-                {PLATFORM_FORMATS.map((p) => (
-                  <SelectItem key={p.value} value={p.value}>
-                    {p.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-1.5">
-            <Label className="text-sm">Creative type</Label>
-            <Select value={creativeType} onValueChange={onTypeChange}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {CREATIVE_TYPES.map((c) => (
-                  <SelectItem key={c.value} value={c.value}>
-                    {c.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-1.5">
-            <Label className="text-sm">Format</Label>
-            <Select value={aspect} onValueChange={setAspect} disabled={platform !== "none"}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {CREATIVE_ASPECTS.map((a) => (
-                  <SelectItem key={a.value} value={a.value}>
-                    {a.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            {platform !== "none" && (
-              <p className="text-[10px] text-muted-foreground">Set by the chosen platform.</p>
-            )}
-          </div>
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="prompt" className="text-sm">
-            Brief
-          </Label>
-          <Textarea
-            id="prompt"
-            rows={3}
-            value={prompt}
-            onChange={(e) => setPrompt(e.target.value)}
-            placeholder="e.g. Diwali greeting promoting business loan readiness for Hyderabad traders, festive diya motifs, headline 'Fund your festive growth'"
-            disabled={generating}
-          />
-        </div>
-
-        {/* Phase 2 — the 3-checkbox subsection (Include headline / CTA /
-            address) has been consolidated into the single "With / Without
-            Content" toggle rendered at the top of the plan card. The
-            includeHeadline / includeCTA / includeAddress state variables and
-            their wiring into every genFn call are UNCHANGED — only the UI
-            surface here was removed. */}
-
-
-        <div className="flex items-center justify-between gap-3">
-          <p className="text-xs text-muted-foreground">
-            CredUnique branding — official logo, colours, fonts, voice, compliance, footer &
-            disclaimer — is applied automatically. One low-cost AI run per click.
-          </p>
-          <Button
-            onClick={() => void onGenerate()}
-            disabled={generating || logoReady === false}
-            className="shrink-0"
-          >
-            {generating ? (
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            ) : (
-              <Sparkles className="mr-2 h-4 w-4" />
-            )}
-            {generating ? "Generating…" : "Generate creative"}
-          </Button>
-        </div>
-
-        {/* Multi-platform batch generation */}
-        <div className="space-y-3 rounded-lg border border-dashed border-border bg-muted/30 p-4">
-          <div className="flex items-center gap-2">
-            <Layers className="h-4 w-4 text-primary" />
-            <h3 className="text-sm font-semibold">Generate for several platforms at once</h3>
-          </div>
-          <p className="text-xs text-muted-foreground">
-            One design concept, rendered at each platform's correct size (feed, story, thumbnail).
-            Uses the same brief, loan topic, template & creative type above — one AI run per
-            selected platform, all linked to the working package. Connected accounts are
-            pre-selected automatically (
-            <span className="inline-flex items-center gap-1">
-              <span className="inline-block h-2 w-2 rounded-full bg-green-500" /> connected
-            </span>
-            {" · "}
-            <span className="inline-flex items-center gap-1">
-              <span className="inline-block h-2 w-2 rounded-full bg-yellow-500" /> not connected
-            </span>
-            ).
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {PLATFORM_FORMATS.map((p) => {
-              const active = batchPlatforms.includes(p.value);
-              const state = platformState(p.value);
-              const dot =
-                state === "connected"
-                  ? "bg-green-500"
-                  : state === "disconnected"
-                    ? "bg-yellow-500"
-                    : "bg-muted-foreground/50";
-              const dotTitle =
-                state === "connected"
-                  ? "Connected"
-                  : state === "disconnected"
-                    ? "Not connected"
-                    : "Manual posting";
-              return (
-                <button
-                  key={p.value}
-                  type="button"
-                  onClick={() => togglePlatform(p.value)}
-                  disabled={generating}
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
-                    active
-                      ? "border-primary bg-primary text-primary-foreground"
-                      : "border-border bg-background text-muted-foreground hover:border-primary/50 hover:text-foreground"
-                  } disabled:opacity-50`}
-                >
-                  <span
-                    title={dotTitle}
-                    className={`inline-block h-2 w-2 shrink-0 rounded-full ${dot}`}
-                  />
-                  {p.label}
-                </button>
-              );
-            })}
-          </div>
-
-          {selectedDisconnected.length > 0 && (
-            <div className="flex items-start gap-2 rounded-md border border-yellow-500/40 bg-yellow-500/5 p-3">
-              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-yellow-600" />
-              <p className="text-xs text-muted-foreground">
-                <span className="font-medium text-foreground">
-                  {selectedDisconnected.map(formatLabel).join(", ")}
-                </span>{" "}
-                {selectedDisconnected.length === 1 ? "is" : "are"} not connected yet. The creative
-                will be generated and saved, but cannot be published until the account is connected
-                in{" "}
-                <Link to="/studio/settings" className="font-medium text-foreground underline">
-                  Settings
-                </Link>
-                .
-              </p>
-            </div>
-          )}
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <button
-                type="button"
-                onClick={() => setBatchPlatforms(PLATFORM_FORMATS.map((p) => p.value))}
-                disabled={generating}
-                className="text-xs font-medium text-primary hover:underline disabled:opacity-50"
-              >
-                Select all
-              </button>
-              {batchPlatforms.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setBatchPlatforms([])}
-                  disabled={generating}
-                  className="text-xs font-medium text-muted-foreground hover:underline disabled:opacity-50"
-                >
-                  Clear
-                </button>
-              )}
-              {batchProgress && (
-                <span className="text-xs text-muted-foreground">
-                  Generating {batchProgress.done + 1} of {batchProgress.total}…
-                </span>
-              )}
-            </div>
-            <Button
-              variant="secondary"
-              onClick={() => setConfirmOpen(true)}
-              disabled={
-                generating ||
-                logoReady === false ||
-                batchPlatforms.length === 0 ||
-                prompt.trim().length < 3
-              }
-              className="shrink-0"
-            >
-              {generating && batchProgress ? (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              ) : (
-                <Layers className="mr-2 h-4 w-4" />
-              )}
-              Generate all creatives
-              {batchPlatforms.length > 0 ? ` (${batchPlatforms.length})` : ""}
-            </Button>
-          </div>
-        </div>
-      </Card>
-      )}
+      {/* Phase-C5: Advanced (manual) single-creative + per-platform batch card
+          removed entirely. All generation now flows through the main
+          Campaign Generation card above. */}
 
 
 
@@ -4750,6 +4550,30 @@ function CreativeStudioPage() {
                         </DropdownMenuContent>
                       </DropdownMenu>
                     )}
+                    {/* Phase-C6: Move to Library (mark as evergreen keeper) */}
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="h-8 gap-1 px-2 text-xs"
+                      disabled={busy || assetActionBusyId === asset.id}
+                      onClick={() => void onMoveToLibrary(asset)}
+                      title="Mark this creative as an evergreen Library keeper"
+                    >
+                      <FolderInput className="h-3.5 w-3.5" />
+                      Move to Library
+                    </Button>
+                    {/* Phase-C6: Archive (soft-hide; visible in Campaign Library) */}
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="h-8 gap-1 px-2 text-xs"
+                      disabled={busy || assetActionBusyId === asset.id}
+                      onClick={() => void onArchive(asset)}
+                      title="Hide from the main library — still visible in Campaign Library"
+                    >
+                      <ArchiveIcon className="h-3.5 w-3.5" />
+                      Archive
+                    </Button>
                     <Button
                       variant="ghost"
                       size="sm"
@@ -4977,9 +4801,9 @@ function CreativeStudioPage() {
       </AlertDialog>
 
 
-      {/* Phase 1 redesign — top-level block: Campaign Library.
-          Placeholder shell only for this phase; archive functionality and
-          Move-to-Library actions ship in a later phase. */}
+      {/* Phase-C6 — Campaign Library: archived creatives live here. Users can
+          restore any card back into the main Asset Library. The underlying
+          asset and its storage row are preserved — Archive is metadata-only. */}
       <Card className="p-0">
         <button
           type="button"
@@ -4989,15 +4813,61 @@ function CreativeStudioPage() {
           <ChevronDown className={`h-4 w-4 transition-transform ${libraryBlockOpen ? "rotate-180" : ""}`} />
           <span>Campaign Library</span>
           <span className="text-xs font-normal text-muted-foreground">
-            Archived campaigns — coming soon
+            {archivedAssets.length} archived creative{archivedAssets.length === 1 ? "" : "s"}
           </span>
         </button>
         {libraryBlockOpen && (
           <div className="border-t border-border p-4 sm:p-5">
-            <p className="text-sm text-muted-foreground">
-              Coming soon — archived campaigns will live here. Move-to-Library
-              actions and archive browsing ship in a later phase.
-            </p>
+            {archivedAssets.length === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                Nothing archived yet. Use the <span className="font-medium">Archive</span>{" "}
+                button on a creative card to hide it from the main library — it stays here
+                for reference and can be restored anytime.
+              </p>
+            ) : (
+              <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+                {archivedAssets.map((asset) => (
+                  <li
+                    key={asset.id}
+                    className="relative overflow-hidden rounded-lg border border-border bg-muted"
+                  >
+                    <div className="aspect-square">
+                      {asset.url ? (
+                        asset.asset_type === "video" ? (
+                          <video src={asset.url} className="h-full w-full object-cover" />
+                        ) : (
+                          <img
+                            src={asset.url}
+                            alt={asset.title ?? "archived creative"}
+                            className="h-full w-full object-cover"
+                            loading="lazy"
+                          />
+                        )
+                      ) : (
+                        <div className="flex h-full items-center justify-center text-muted-foreground">
+                          <ImageOff className="h-6 w-6" />
+                        </div>
+                      )}
+                    </div>
+                    <div className="flex items-center justify-between gap-1 border-t border-border bg-background/90 px-2 py-1.5">
+                      <span className="truncate text-[10px] text-muted-foreground" title={asset.title ?? ""}>
+                        {asset.title ?? "creative"}
+                      </span>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="h-6 shrink-0 px-2 text-[10px]"
+                        disabled={assetActionBusyId === asset.id}
+                        onClick={() => void onUnarchive(asset)}
+                        title="Restore to Asset Library"
+                      >
+                        Restore
+                      </Button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         )}
       </Card>
