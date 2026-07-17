@@ -160,7 +160,31 @@ export const publishAssetToBlotato = createServerFn({ method: "POST" })
       const patch = result.scheduled
         ? { publish_status: "scheduled", scheduled_at: result.scheduledAt ?? data.scheduled_at ?? null, publish_error: null }
         : { publish_status: "published", published_at: new Date().toISOString(), publish_error: null };
-      await supabase.from("studio_assets").update(patch).eq("id", data.asset_id);
+      // Blotato already accepted the submission by this point. If the DB
+      // update fails, the asset would silently stay as "not_connected" while
+      // the post is genuinely live — the exact bug from 2026-07-17. Retry
+      // once, then log loudly via logStudioFailure so it's never invisible.
+      const applyPatch = async () =>
+        supabase.from("studio_assets").update(patch).eq("id", data.asset_id);
+      let updErr = (await applyPatch()).error;
+      if (updErr) {
+        await new Promise((r) => setTimeout(r, 400));
+        updErr = (await applyPatch()).error;
+      }
+      if (updErr) {
+        const { logStudioFailure } = await import("@/lib/studio/ai-gateway.server");
+        logStudioFailure(
+          "publishers",
+          "publishAssetToBlotato:status-update-failed",
+          updErr as unknown as Error,
+          {
+            asset_id: data.asset_id,
+            blotatoPostId: result.blotatoPostId,
+            scheduled: result.scheduled,
+            patch,
+          },
+        );
+      }
       await supabase.from("studio_publish_log").insert({
         post_id: (asset as { post_id: string | null }).post_id,
         action: result.scheduled ? "blotato_schedule" : "blotato_publish",
