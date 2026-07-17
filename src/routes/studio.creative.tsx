@@ -4164,10 +4164,15 @@ function CreativeStudioPage() {
                     <div className="flex flex-wrap items-center gap-1.5">
                       <Badge variant="outline" className="gap-1">
                         <ImageIcon className="h-3 w-3" />
-                        {destinationLabel(asset, asset.creative_type ? TYPE_LABEL[asset.creative_type] : "Image")}
+                        {destinationLabel(asset, asset.creative_type ? TYPE_LABEL[asset.creative_type] : (!assetHasContent(asset) ? "Clean render" : "Image"))}
                       </Badge>
                       <ReviewBadge status={asset.review_status ?? "pending"} />
                       <PublishBadge status={asset.publish_status} scheduledAt={asset.scheduled_at} publishedAt={asset.published_at} error={asset.publish_error} />
+                      {asset.created_at && (
+                        <span className="text-[10px] text-muted-foreground" title={new Date(asset.created_at).toLocaleString()}>
+                          Generated {batchLabel(asset.created_at)}
+                        </span>
+                      )}
                     </div>
                     <p className="line-clamp-2 text-xs text-muted-foreground">
                       {asset.prompt ?? asset.title ?? "Untitled"}
