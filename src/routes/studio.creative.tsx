@@ -1171,14 +1171,61 @@ function CreativeStudioPage() {
     [selectedAccounts],
   );
 
-  /** Read-only preview: which concept each checked account will use. */
+  /**
+   * Phase 2/3 — synthetic "website destination" accounts (Home Page + checked
+   * Landing Pages). Rendered at 1920×1080 via the `website_hero` PLATFORM_OUTPUTS
+   * entry. Each carries destination_kind/_key so Phase 3's naming lights up.
+   */
+  const destinationAccountList = useMemo<PlatformAccount[]>(() => {
+    const out: PlatformAccount[] = [];
+    if (homePageSelected) {
+      out.push({
+        key: "website_home_page",
+        platform: "Website",
+        accountType: "Business",
+        accountLabel: "Home Page",
+        variant: "Home Page",
+        format: "website_hero",
+        defaultValue: "",
+        hashtagKey: "website_hero",
+        imagePref: ["website_hero"],
+        destinationKind: "home_page",
+      });
+    }
+    for (const slug of selectedLandingPages) {
+      const lp = LP_OFFERS[slug];
+      if (!lp) continue;
+      out.push({
+        key: `website_lp_${slug}`,
+        platform: "Website",
+        accountType: "Business",
+        accountLabel: `${lp.eyebrow} Landing Page`,
+        variant: `${lp.eyebrow} Landing Page`,
+        format: "website_hero",
+        defaultValue: "",
+        hashtagKey: "website_hero",
+        imagePref: ["website_hero"],
+        destinationKind: "landing_page",
+        destinationKey: slug,
+      });
+    }
+    return out;
+  }, [homePageSelected, selectedLandingPages]);
+
+  /** Full generation batch = checked social accounts + checked destinations. */
+  const combinedGenList = useMemo(
+    () => [...checkedAccountList, ...destinationAccountList],
+    [checkedAccountList, destinationAccountList],
+  );
+
+  /** Read-only preview: which concept each entry in the batch will use. */
   const accountConceptPreview = useMemo(() => {
     const assigned = assignConceptsToAccounts(
-      checkedAccountList.length,
+      combinedGenList.length,
       plan?.concepts ?? [],
     );
-    return checkedAccountList.map((a, i) => ({ account: a, concept: assigned[i] }));
-  }, [checkedAccountList, plan?.concepts]);
+    return combinedGenList.map((a, i) => ({ account: a, concept: assigned[i] }));
+  }, [combinedGenList, plan?.concepts]);
 
   /**
    * Per-account credit estimate, keyed by account.key. Only checked accounts
@@ -1249,9 +1296,9 @@ function CreativeStudioPage() {
     const checkedAccounts =
       accountsOverride && accountsOverride.length > 0
         ? accountsOverride
-        : PLATFORM_ACCOUNTS.filter((a) => selectedAccounts.has(a.key));
+        : combinedGenList;
     if (checkedAccounts.length === 0) {
-      toast.error("Pick at least one account to generate for.");
+      toast.error("Pick at least one account or destination to generate for.");
       return;
     }
     const campaignGroup =
@@ -1361,6 +1408,9 @@ function CreativeStudioPage() {
           include_headline: includeHeadline,
           include_cta: includeCTA,
           include_address: includeAddress,
+          // Phase 2/3 — destination tagging for synthetic website accounts.
+          destination_kind: acct.destinationKind,
+          destination_key: acct.destinationKey,
           // Batch-diverged copy (guaranteed distinct headlines across siblings).
           hero_copy: copyByIndex.get(i),
           visual_brief: vb
@@ -2666,7 +2716,7 @@ function CreativeStudioPage() {
             </div>
           </div>
 
-          {checkedAccountList.length > 0 && (
+          {combinedGenList.length > 0 && (
             <div className="space-y-1.5">
               <Label className="text-sm text-muted-foreground">
                 Concept preview (auto-assigned, one per account)
@@ -2876,7 +2926,11 @@ function CreativeStudioPage() {
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
 
             <p className="text-xs text-muted-foreground">
-              {checkedAccountList.length} account{checkedAccountList.length === 1 ? "" : "s"} —{" "}
+              {checkedAccountList.length} account{checkedAccountList.length === 1 ? "" : "s"}
+              {destinationAccountList.length > 0 && (
+                <> + {destinationAccountList.length} website destination{destinationAccountList.length === 1 ? "" : "s"}</>
+              )}
+              {" — "}
               <span className="text-foreground">
                 ~{batchCreditEstimate.total.toFixed(2)} credits est.
               </span>
@@ -2903,7 +2957,7 @@ function CreativeStudioPage() {
               disabled={
                 campaignRunning ||
                 logoReady === false ||
-                checkedAccountList.length === 0
+                combinedGenList.length === 0
               }
               className="shrink-0"
             >

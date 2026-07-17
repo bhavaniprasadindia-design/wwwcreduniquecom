@@ -43,6 +43,13 @@ export interface PlatformAccount {
    * image filename for this row (the first available wins).
    */
   imagePref: string[];
+  /**
+   * Destination tagging (Phase 2/3) — set only on synthetic "website destination"
+   * accounts (Home Page, Landing Pages). These flow onto the generated asset's
+   * metadata so the Campaign Managing block labels them correctly.
+   */
+  destinationKind?: "home_page" | "landing_page";
+  destinationKey?: string;
 }
 
 /** Placeholder shown (and written into a CSV cell) when a handle is blank. */
