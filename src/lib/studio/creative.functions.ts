@@ -136,6 +136,9 @@ export interface CreativeVariantMeta {
   account_label?: string | null;
   /** Network display name ("Facebook", "WhatsApp", …) for the account. */
   network?: string | null;
+  /** Phase 3 — destination-aware naming. See GenerateInput.destination_kind/_key. */
+  destination_kind?: "home_page" | "landing_page" | null;
+  destination_key?: string | null;
 }
 
 
