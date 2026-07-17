@@ -28,6 +28,8 @@ export interface BrandProfile {
   id: string;
   logo_path: string | null;
   logo_white_path: string | null;
+  logo_horizontal_path: string | null;
+  logo_white_horizontal_path: string | null;
   watermark_path: string | null;
   qr_path: string | null;
   colors: BrandColors;
