@@ -38,7 +38,7 @@ import {
   CREATIVE_ASPECTS,
   type CreativeAsset,
 } from "@/lib/studio/creative.functions";
-import { getBlotatoStatus, publishAssetToBlotato } from "@/lib/studio/publishers/blotato.functions";
+import { getBlotatoStatus, publishAssetToBlotato, listBlotatoAccountsFn } from "@/lib/studio/publishers/blotato.functions";
 import { getBrandProfile } from "@/lib/studio/brand.functions";
 import { listPlatformConnections } from "@/lib/studio/connections.functions";
 import type { WizardPlatform } from "@/lib/studio/connections/platforms";
