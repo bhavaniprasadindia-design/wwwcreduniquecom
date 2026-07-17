@@ -2053,25 +2053,55 @@ function CreativeStudioPage() {
   const [scheduleFor, setScheduleFor] = useState<AssetWithUrl[] | null>(null);
   const [scheduleAt, setScheduleAt] = useState<string>("");
   const [publishBusy, setPublishBusy] = useState(false);
+  type BlotatoAccountLite = { id: string; platform: string; fullname: string | null; username: string | null };
+  const [blotatoAccounts, setBlotatoAccounts] = useState<BlotatoAccountLite[]>([]);
+  const TARGET_LS_KEY = "studio.blotato.selectedTargets";
+  const [selectedTargets, setSelectedTargets] = useState<Set<string>>(() => {
+    if (typeof window === "undefined") return new Set();
+    try {
+      const raw = window.localStorage.getItem(TARGET_LS_KEY);
+      if (!raw) return new Set();
+      const arr = JSON.parse(raw);
+      return new Set(Array.isArray(arr) ? arr.filter((x) => typeof x === "string") : []);
+    } catch { return new Set(); }
+  });
+  const blotatoAccountsFn = useServerFn(listBlotatoAccountsFn);
 
   useEffect(() => {
     let cancelled = false;
     void (async () => {
       try {
         const r = await blotatoStatusFn();
-        if (!cancelled) setBlotatoConfigured(!!r.configured);
+        if (cancelled) return;
+        const configured = !!r.configured;
+        setBlotatoConfigured(configured);
+        if (configured) {
+          try {
+            const a = await blotatoAccountsFn();
+            if (!cancelled && a.configured) setBlotatoAccounts(a.accounts as BlotatoAccountLite[]);
+          } catch { /* keep list empty; UI shows guidance */ }
+        }
       } catch {
         if (!cancelled) setBlotatoConfigured(false);
       }
     })();
-    return () => {
-      cancelled = true;
-    };
-  }, [blotatoStatusFn]);
+    return () => { cancelled = true; };
+  }, [blotatoStatusFn, blotatoAccountsFn]);
+
+  const persistTargets = (next: Set<string>) => {
+    setSelectedTargets(new Set(next));
+    try { window.localStorage.setItem(TARGET_LS_KEY, JSON.stringify(Array.from(next))); } catch { /* ignore */ }
+  };
+  const toggleTarget = (id: string) => {
+    const next = new Set(selectedTargets);
+    if (next.has(id)) next.delete(id); else next.add(id);
+    persistTargets(next);
+  };
 
   const publishDisabledReason = (asset: AssetWithUrl): string | null => {
     if (!blotatoConfigured) return "Connect Blotato in Settings to activate publishing";
     if (asset.review_status !== "approved") return "Approve this creative first";
+    if (selectedTargets.size === 0) return "Pick at least one target account below";
     return null;
   };
 
@@ -2080,6 +2110,7 @@ function CreativeStudioPage() {
     if (rows.length === 0) return "Nothing selected";
     if (!rows.some((a) => a.review_status === "approved"))
       return "None of the selected creatives are approved yet";
+    if (selectedTargets.size === 0) return "Pick at least one target account below";
     return null;
   };
 
@@ -2093,11 +2124,17 @@ function CreativeStudioPage() {
       toast.error("Only approved creatives can be published.");
       return;
     }
+    const targetIds = Array.from(selectedTargets);
+    if (targetIds.length === 0) {
+      toast.error("Pick at least one target account under Publish targets before publishing.");
+      return;
+    }
     setPublishBusy(true);
     const verb = scheduledAt ? "Scheduling" : "Publishing";
-    const t = toast.loading(`${verb} ${eligible.length} creative(s)…`);
+    const t = toast.loading(`${verb} ${eligible.length} creative(s) → ${targetIds.length} account(s)…`);
     let ok = 0;
     let fail = 0;
+    let lastErr = "";
     try {
       for (const asset of eligible) {
         try {
@@ -2105,16 +2142,19 @@ function CreativeStudioPage() {
             data: {
               asset_id: asset.id,
               scheduled_at: scheduledAt,
-              target_account_ids: [], // TODO(blotato): pipe real account ids once endpoint is confirmed
+              target_account_ids: targetIds,
             },
           });
           ok += 1;
-        } catch {
+        } catch (e) {
           fail += 1;
+          lastErr = errorMessage(e, "Blotato rejected the request");
+          // Surface each failure individually so the owner sees every reason
+          toast.error(`${asset.title?.slice(0, 60) ?? asset.id}: ${lastErr}`);
         }
       }
       if (fail === 0) toast.success(`${verb.slice(0, -3)}ed ${ok} creative(s)`, { id: t });
-      else toast.error(`Done: ${ok} ok, ${fail} failed`, { id: t });
+      else toast.error(`Done: ${ok} ok, ${fail} failed. Last error: ${lastErr}`, { id: t });
       await loadAssets();
     } finally {
       setPublishBusy(false);
