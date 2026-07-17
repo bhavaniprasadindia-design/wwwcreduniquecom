@@ -31,6 +31,8 @@ function hydrate(row: Record<string, unknown> | null): BrandProfile {
     id: (r.id as string) ?? "",
     logo_path: (r.logo_path as string) ?? null,
     logo_white_path: (r.logo_white_path as string) ?? null,
+    logo_horizontal_path: (r.logo_horizontal_path as string) ?? null,
+    logo_white_horizontal_path: (r.logo_white_horizontal_path as string) ?? null,
     watermark_path: (r.watermark_path as string) ?? null,
     qr_path: (r.qr_path as string) ?? null,
     colors: { ...d.colors, ...((r.colors as Partial<BrandColors>) ?? {}) },
