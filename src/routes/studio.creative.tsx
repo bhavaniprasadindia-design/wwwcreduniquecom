@@ -454,9 +454,11 @@ function ReviewBadge({ status }: { status: "pending" | "approved" | "rejected" }
 function PublishBadge({
   status,
   scheduledAt,
+  error,
 }: {
   status: string | null | undefined;
   scheduledAt?: string | null;
+  error?: string | null;
 }) {
   const s = status ?? "not_connected";
   if (s === "published") {
@@ -478,8 +480,12 @@ function PublishBadge({
   }
   if (s === "failed") {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-red-600 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">
-        <AlertTriangle className="h-3 w-3" /> Publish failed
+      <span
+        className="inline-flex max-w-[220px] items-center gap-1 truncate rounded-full bg-red-600 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white"
+        title={error ? `Publish failed: ${error}` : "Publish failed"}
+      >
+        <AlertTriangle className="h-3 w-3 shrink-0" />
+        <span className="truncate">{error ? `Failed: ${error}` : "Publish failed"}</span>
       </span>
     );
   }
