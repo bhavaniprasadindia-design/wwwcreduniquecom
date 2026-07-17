@@ -1171,14 +1171,61 @@ function CreativeStudioPage() {
     [selectedAccounts],
   );
 
-  /** Read-only preview: which concept each checked account will use. */
+  /**
+   * Phase 2/3 — synthetic "website destination" accounts (Home Page + checked
+   * Landing Pages). Rendered at 1920×1080 via the `website_hero` PLATFORM_OUTPUTS
+   * entry. Each carries destination_kind/_key so Phase 3's naming lights up.
+   */
+  const destinationAccountList = useMemo<PlatformAccount[]>(() => {
+    const out: PlatformAccount[] = [];
+    if (homePageSelected) {
+      out.push({
+        key: "website_home_page",
+        platform: "Website",
+        accountType: "Business",
+        accountLabel: "Home Page",
+        variant: "Home Page",
+        format: "website_hero",
+        defaultValue: "",
+        hashtagKey: "website_hero",
+        imagePref: ["website_hero"],
+        destinationKind: "home_page",
+      });
+    }
+    for (const slug of selectedLandingPages) {
+      const lp = LP_OFFERS[slug];
+      if (!lp) continue;
+      out.push({
+        key: `website_lp_${slug}`,
+        platform: "Website",
+        accountType: "Business",
+        accountLabel: `${lp.eyebrow} Landing Page`,
+        variant: `${lp.eyebrow} Landing Page`,
+        format: "website_hero",
+        defaultValue: "",
+        hashtagKey: "website_hero",
+        imagePref: ["website_hero"],
+        destinationKind: "landing_page",
+        destinationKey: slug,
+      });
+    }
+    return out;
+  }, [homePageSelected, selectedLandingPages]);
+
+  /** Full generation batch = checked social accounts + checked destinations. */
+  const combinedGenList = useMemo(
+    () => [...checkedAccountList, ...destinationAccountList],
+    [checkedAccountList, destinationAccountList],
+  );
+
+  /** Read-only preview: which concept each entry in the batch will use. */
   const accountConceptPreview = useMemo(() => {
     const assigned = assignConceptsToAccounts(
-      checkedAccountList.length,
+      combinedGenList.length,
       plan?.concepts ?? [],
     );
-    return checkedAccountList.map((a, i) => ({ account: a, concept: assigned[i] }));
-  }, [checkedAccountList, plan?.concepts]);
+    return combinedGenList.map((a, i) => ({ account: a, concept: assigned[i] }));
+  }, [combinedGenList, plan?.concepts]);
 
   /**
    * Per-account credit estimate, keyed by account.key. Only checked accounts
