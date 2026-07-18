@@ -144,6 +144,27 @@ export const publishAssetToBlotato = createServerFn({ method: "POST" })
       ? `${resolved}\n\n${hashtagList.join(" ")}`
       : resolved;
 
+    // Build per-Blotato-platform captions from the publishing_package so
+    // LinkedIn, X, IG, and Facebook each get the tailored copy the AI already
+    // generated (Pain / Solution / CTA per platform norms), instead of one
+    // shared caption. Falls back to `finalCaption` when a target platform
+    // has no distinct entry in the package.
+    const CAPTION_KEY_BY_BLOTATO_PLATFORM = {
+      twitter: "twitter",
+      linkedin: "linkedin_post",
+      facebook: "facebook_post",
+      instagram: "instagram_post",
+      threads: "instagram_post",
+      bluesky: "twitter",
+    } as const;
+    const captionsByPlatform: Record<string, string> = {};
+    for (const [blotatoPlatform, key] of Object.entries(CAPTION_KEY_BY_BLOTATO_PLATFORM)) {
+      const text = captionFor(pkg, key).trim();
+      if (!text) continue;
+      const tags = (pkg?.hashtags?.[key] ?? []) as string[];
+      captionsByPlatform[blotatoPlatform] = tags.length ? `${text}\n\n${tags.join(" ")}` : text;
+    }
+
     try {
       const result = await publishToBlotato(
         {
@@ -152,6 +173,7 @@ export const publishAssetToBlotato = createServerFn({ method: "POST" })
           mimeType: (asset as { mime_type: string | null }).mime_type ?? null,
           title: (asset as { title: string | null }).title ?? null,
           caption: finalCaption,
+          captionsByPlatform,
         },
         data.target_account_ids,
         data.scheduled_at ?? null,
