@@ -2696,7 +2696,7 @@ function CreativeStudioPage() {
     try {
       for (const asset of eligible) {
         try {
-          await publishFn({
+          const res = await publishFn({
             data: {
               asset_id: asset.id,
               scheduled_at: scheduledAt,
@@ -2704,10 +2704,36 @@ function CreativeStudioPage() {
             },
           });
           ok += 1;
+          // Optimistically reflect the new status on the card so the badge
+          // flips to "Published"/"Scheduled" immediately (loadAssets below
+          // will re-confirm from the DB — but we no longer depend on it).
+          const nowIso = new Date().toISOString();
+          setAssets((prev) =>
+            prev.map((a) =>
+              a.id === asset.id
+                ? {
+                    ...a,
+                    publish_status: res?.scheduled ? "scheduled" : "published",
+                    scheduled_at: res?.scheduled ? (res.scheduledAt ?? scheduledAt) : a.scheduled_at,
+                    published_at: res?.scheduled ? a.published_at : nowIso,
+                    publish_error: null,
+                  }
+                : a,
+            ),
+          );
+          logActivity(asset.id, scheduledAt ? "scheduled" : "published", {
+            target_account_ids: targetIds,
+            scheduled_at: scheduledAt,
+          });
         } catch (e) {
           fail += 1;
           lastErr = errorMessage(e, "Blotato rejected the request");
-          // Surface each failure individually so the owner sees every reason
+          setAssets((prev) =>
+            prev.map((a) =>
+              a.id === asset.id ? { ...a, publish_status: "failed", publish_error: lastErr } : a,
+            ),
+          );
+          logActivity(asset.id, "publish_failed", { error: lastErr });
           toast.error(`${asset.title?.slice(0, 60) ?? asset.id}: ${lastErr}`);
         }
       }
@@ -2719,9 +2745,27 @@ function CreativeStudioPage() {
     }
   };
 
+  // Shared confirmation gate for every publish path (single card, bulk-
+  // selected, publish-all, and batch-level). Lists the exact creatives and
+  // target accounts so nothing goes out silently.
+  const [publishConfirm, setPublishConfirm] = useState<
+    { rows: AssetWithUrl[]; scheduledAt: string | null; label: string } | null
+  >(null);
+  const askPublish = (rows: AssetWithUrl[], scheduledAt: string | null, label = "Publish") => {
+    const eligible = rows.filter((a) => a.review_status === "approved");
+    if (eligible.length === 0) {
+      toast.error("Only approved creatives can be published.");
+      return;
+    }
+    if (selectedTargets.size === 0) {
+      toast.error("Pick at least one target account under Publish targets below.");
+      return;
+    }
+    setPublishConfirm({ rows: eligible, scheduledAt, label });
+  };
+
   const onPublishNow = (asset: AssetWithUrl) => {
-    if (!confirm("Publish now to Blotato?")) return;
-    void runPublish([asset], null);
+    askPublish([asset], null, "Publish");
   };
   const onOpenSchedule = (rows: AssetWithUrl[]) => {
     setScheduleFor(rows);
