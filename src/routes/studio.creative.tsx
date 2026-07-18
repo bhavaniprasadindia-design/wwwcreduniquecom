@@ -11,7 +11,7 @@ import {
   Trash2,
   Image as ImageIcon,
   Film,
-  Link2,
+  
   FolderDown,
   Wand2,
   ChevronDown,
