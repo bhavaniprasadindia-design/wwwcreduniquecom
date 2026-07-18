@@ -84,6 +84,7 @@ import {
   logAssetActivity,
   logAssetActivityBulk,
   getAssetActivity,
+  getLatestActivityBulk,
   type AssetActivityEntry,
 } from "@/lib/studio/activity-log.functions";
 import {
