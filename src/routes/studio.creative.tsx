@@ -4563,22 +4563,63 @@ function CreativeStudioPage() {
                             </p>
                           </div>
                         </CollapsibleTrigger>
-                        <Button
-                          size="sm"
-                          className="h-8 gap-1.5 text-xs"
-                          disabled={zipping}
-                          onClick={() =>
-                            void downloadCampaignZip(entry.name, entry.concepts, entry.created_at)
-                          }
-                          title="Download the whole batch as one organized ZIP (one Excel posting guide + images + SUMMARY.md)"
-                        >
-                          {zipping ? (
-                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                          ) : (
-                            <PackageOpen className="h-3.5 w-3.5" />
-                          )}
-                          Download batch
-                        </Button>
+                        {(() => {
+                          const batchRows = conceptList.flatMap(([, r]) => r);
+                          const notApproved = batchRows.filter((a) => a.review_status !== "approved");
+                          const approvedRows = batchRows.filter((a) => a.review_status === "approved");
+                          const publishReason = bulkPublishDisabledReason(approvedRows);
+                          return (
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="h-8 gap-1.5 border-emerald-300 text-xs text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800"
+                                disabled={bulkBusy || zipping || notApproved.length === 0}
+                                onClick={() =>
+                                  runBulkReview(notApproved, "approved", "Approve")
+                                }
+                                title={
+                                  notApproved.length === 0
+                                    ? "Every creative in this batch is already approved"
+                                    : `Approve the ${notApproved.length} not-yet-approved creative(s) in this batch`
+                                }
+                              >
+                                <ThumbsUp className="h-3.5 w-3.5" />
+                                Approve batch
+                                {notApproved.length > 0 ? ` (${notApproved.length})` : ""}
+                              </Button>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="h-8 gap-1.5 text-xs"
+                                disabled={
+                                  bulkBusy || zipping || publishBusy || approvedRows.length === 0 || !!publishReason
+                                }
+                                onClick={() => askPublish(approvedRows, null, `Publish "${entry.name}" batch`)}
+                                title={publishReason ?? `Publish every approved creative in "${entry.name}"`}
+                              >
+                                <Send className="h-3.5 w-3.5" />
+                                Publish batch ({approvedRows.length})
+                              </Button>
+                              <Button
+                                size="sm"
+                                className="h-8 gap-1.5 text-xs"
+                                disabled={zipping}
+                                onClick={() =>
+                                  void downloadCampaignZip(entry.name, entry.concepts, entry.created_at)
+                                }
+                                title="Download the whole batch as one organized ZIP (Excel posting guide + images + SUMMARY.md)"
+                              >
+                                {zipping ? (
+                                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                ) : (
+                                  <PackageOpen className="h-3.5 w-3.5" />
+                                )}
+                                Download batch
+                              </Button>
+                            </div>
+                          );
+                        })()}
                       </div>
                       <CollapsibleContent>
                         <div className="flex flex-wrap gap-1.5 border-t border-border p-3">
