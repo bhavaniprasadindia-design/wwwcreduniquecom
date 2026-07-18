@@ -4825,31 +4825,10 @@ function CreativeStudioPage() {
 
 
 
-                  {/* Link to package */}
-                  <div className="flex items-center gap-1.5">
-                    <Link2 className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                    <Select
-                      value={asset.post_id ?? "none"}
-                      onValueChange={(v) => void onChangeLink(asset, v === "none" ? "" : v)}
-                    >
-                      <SelectTrigger className="h-8 text-xs">
-                        <SelectValue placeholder="Link to draft" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="none">Unlinked</SelectItem>
-                        {posts.map((p) => (
-                          <SelectItem key={p.id} value={p.id}>
-                            {p.title}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  {asset.post_id && (
-                    <p className="truncate text-[10px] text-muted-foreground">
-                      In package: {postTitle(asset.post_id)}
-                    </p>
-                  )}
+                  {/* Legacy "Link to draft" campaign selector removed —
+                      creative-to-draft linking is no longer part of the
+                      Creative Studio workflow. */}
+
 
                   <div className="mt-auto flex flex-wrap gap-1.5 pt-1">
                     <Button
