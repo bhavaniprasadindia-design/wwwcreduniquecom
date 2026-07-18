@@ -408,6 +408,7 @@ export async function generatePublishingPackage(
     return {
       title: sanitizeProse(clampStr(raw.title, 80, fallback.title), fallback.title),
       captions,
+      captions_te,
       hashtags,
       seo_keywords: seo.length ? seo : fallback.seo_keywords,
       alt_text: sanitizeProse(
