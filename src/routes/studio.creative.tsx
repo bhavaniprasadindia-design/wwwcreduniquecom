@@ -324,7 +324,7 @@ function accountMatchScore(intended: PlatformAccount | undefined, account: Blota
   const defaultHandle = intended.defaultValue.toLowerCase();
   const strongTokens = new Set<string>();
   const weakTokens = new Set<string>();
-  for (const token of defaultHandle.split(/[^a-z0-9]+/).filter((t) => t.length >= 4)) tokens.add(token);
+  for (const token of defaultHandle.split(/[^a-z0-9]+/).filter((t) => t.length >= 4)) strongTokens.add(token);
   if (intended.accountType === "Business") {
     strongTokens.add("credunique");
     weakTokens.add("company");
