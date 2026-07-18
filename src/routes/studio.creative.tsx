@@ -98,6 +98,7 @@ import {
 
 import { DirectorApprovalPanel } from "@/components/studio/DirectorApprovalPanel";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
@@ -2742,7 +2743,6 @@ function CreativeStudioPage() {
   const [scheduleFor, setScheduleFor] = useState<AssetWithUrl[] | null>(null);
   const [scheduleAt, setScheduleAt] = useState<string>("");
   const [publishBusy, setPublishBusy] = useState(false);
-  type BlotatoAccountLite = { id: string; platform: string; fullname: string | null; username: string | null };
   const [blotatoAccounts, setBlotatoAccounts] = useState<BlotatoAccountLite[]>([]);
   const TARGET_LS_KEY = "studio.blotato.selectedTargets";
   const [selectedTargets, setSelectedTargets] = useState<Set<string>>(() => {
@@ -2790,7 +2790,8 @@ function CreativeStudioPage() {
   const publishDisabledReason = (asset: AssetWithUrl): string | null => {
     if (!blotatoConfigured) return "Connect Blotato in Settings to activate publishing";
     if (asset.review_status !== "approved") return "Approve this creative first";
-    if (selectedTargets.size === 0) return "Pick at least one target account below";
+    const destination = resolvePublishDestination(asset, blotatoAccounts);
+    if (destination.error) return destination.error;
     return null;
   };
 
@@ -2799,33 +2800,32 @@ function CreativeStudioPage() {
     if (rows.length === 0) return "Nothing selected";
     if (!rows.some((a) => a.review_status === "approved"))
       return "None of the selected creatives are approved yet";
-    if (selectedTargets.size === 0) return "Pick at least one target account below";
+    if (!rows.some((a) => !resolvePublishDestination(a, blotatoAccounts).error)) {
+      return "No selected creative has a connected platform-matched publish account";
+    }
     return null;
   };
 
-  const runPublish = async (rows: AssetWithUrl[], scheduledAt: string | null) => {
+  const runPublish = async (items: PublishReviewItem[], scheduledAt: string | null) => {
     if (!blotatoConfigured) {
       toast.error("Blotato is not connected yet.");
       return;
     }
-    const eligible = rows.filter((a) => a.review_status === "approved");
+    const eligible = items.filter((item) => item.asset.review_status === "approved" && item.account && !item.error);
     if (eligible.length === 0) {
-      toast.error("Only approved creatives can be published.");
-      return;
-    }
-    const targetIds = Array.from(selectedTargets);
-    if (targetIds.length === 0) {
-      toast.error("Pick at least one target account under Publish targets before publishing.");
+      toast.error("No platform-matched creatives selected for publishing.");
       return;
     }
     setPublishBusy(true);
     const verb = scheduledAt ? "Scheduling" : "Publishing";
-    const t = toast.loading(`${verb} ${eligible.length} creative(s) → ${targetIds.length} account(s)…`);
+    const t = toast.loading(`${verb} ${eligible.length} creative(s) to their intended platform account…`);
     let ok = 0;
     let fail = 0;
     let lastErr = "";
     try {
-      for (const asset of eligible) {
+      for (const item of eligible) {
+        const asset = item.asset;
+        const targetIds = item.account ? [item.account.id] : [];
         try {
           const res = await publishFn({
             data: {
@@ -2880,7 +2880,7 @@ function CreativeStudioPage() {
   // selected, publish-all, and batch-level). Lists the exact creatives and
   // target accounts so nothing goes out silently.
   const [publishConfirm, setPublishConfirm] = useState<
-    { rows: AssetWithUrl[]; scheduledAt: string | null; label: string } | null
+    { items: PublishReviewItem[]; checkedIds: Set<string>; scheduledAt: string | null; label: string } | null
   >(null);
   const askPublish = (rows: AssetWithUrl[], scheduledAt: string | null, label = "Publish") => {
     const eligible = rows.filter((a) => a.review_status === "approved");
@@ -2888,11 +2888,18 @@ function CreativeStudioPage() {
       toast.error("Only approved creatives can be published.");
       return;
     }
-    if (selectedTargets.size === 0) {
-      toast.error("Pick at least one target account under Publish targets below.");
+    const items = eligible.map((asset) => resolvePublishDestination(asset, blotatoAccounts));
+    const readyItems = items.filter((item) => item.account && !item.error);
+    if (readyItems.length === 0) {
+      toast.error(items[0]?.error ?? "No selected creative has a connected platform-matched publish account.");
       return;
     }
-    setPublishConfirm({ rows: eligible, scheduledAt, label });
+    setPublishConfirm({
+      items,
+      checkedIds: new Set(readyItems.map((item) => item.asset.id)),
+      scheduledAt,
+      label,
+    });
   };
 
   const onPublishNow = (asset: AssetWithUrl) => {
@@ -2917,11 +2924,11 @@ function CreativeStudioPage() {
     }
     const rows = scheduleFor;
     setScheduleFor(null);
-    await runPublish(rows, iso);
+    askPublish(rows, iso, "Schedule");
   };
 
-  const publishSelected = () => void runPublish(selectedAssets, null);
-  const publishAll = () => void runPublish(filteredApproved, null);
+  const publishSelected = () => askPublish(selectedAssets, null, "Publish selected");
+  const publishAll = () => askPublish(filteredApproved, null, "Publish all shown");
   const scheduleSelected = () => onOpenSchedule(selectedAssets);
   const scheduleAllBulk = () => onOpenSchedule(filteredApproved);
 
