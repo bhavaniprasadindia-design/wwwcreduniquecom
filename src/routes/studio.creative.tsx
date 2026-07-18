@@ -76,6 +76,7 @@ import {
 } from "@/lib/studio/creative/art-director.functions";
 import { CREATIVE_CONCEPTS, CONCEPT_FAMILIES, conceptMedium, conceptByValue } from "@/lib/studio/creative/concepts";
 import { generateHeroCopyBatchFn } from "@/lib/studio/creative/copy.functions";
+import { getTopicSuggestions, type TopicSuggestions } from "@/lib/studio/suggestions.functions";
 import { ShieldCheck, ImageOff, Layers, AlertTriangle, Zap, MapPin, Archive as ArchiveIcon } from "lucide-react";
 import { StudioPageHeader } from "@/components/studio/StudioPageHeader";
 import { LP_OFFERS } from "@/lib/lp/offers";
