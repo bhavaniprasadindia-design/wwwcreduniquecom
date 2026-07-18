@@ -67,7 +67,7 @@ export const publishAssetToBlotato = createServerFn({ method: "POST" })
     const { supabase, userId } = context;
     await assertAdmin(supabase as never, userId);
 
-    const { publishToBlotato, isBlotatoConfigured, BlotatoPublishFailure } = await import("./blotato.server");
+    const { publishToBlotato, isBlotatoConfigured, BlotatoPublishFailure, listBlotatoAccounts } = await import("./blotato.server");
 
     if (!isBlotatoConfigured()) {
       const msg = "Blotato is not connected yet. Add BLOTATO_API_KEY in Settings.";
@@ -128,6 +128,74 @@ export const publishAssetToBlotato = createServerFn({ method: "POST" })
     const accountKey = metadata?.account_key ?? null;
     const acct = accountKey ? PLATFORM_ACCOUNTS.find((a) => a.key === accountKey) : undefined;
     const captionKey = acct?.hashtagKey ?? metadata?.platform ?? "";
+    const formatToBlotatoPlatform: Record<string, string | null> = {
+      instagram_post: "instagram",
+      instagram_story: "instagram",
+      facebook_post: "facebook",
+      linkedin_post: "linkedin",
+      x_post: "twitter",
+      youtube_thumbnail: "youtube",
+      pinterest_pin: "pinterest",
+      whatsapp_square: null,
+      whatsapp_vertical: null,
+      whatsapp_status: null,
+      website_hero: null,
+    };
+    const intendedFormat = acct?.format ?? metadata?.platform ?? null;
+    const intendedPlatform = typeof intendedFormat === "string" && intendedFormat.trim()
+      ? formatToBlotatoPlatform[intendedFormat.trim()] ?? null
+      : null;
+    if (!intendedPlatform) {
+      throw new Error("This creative does not have an automatic publishing platform. Publish it manually or regenerate it for Facebook, Instagram, LinkedIn, or X.");
+    }
+    const liveAccounts = await listBlotatoAccounts();
+    const allowedTargetIds = data.target_account_ids.filter((id) => {
+      const account = liveAccounts.find((a) => a.id === id);
+      return account?.platform === intendedPlatform;
+    });
+    if (allowedTargetIds.length !== 1) {
+      throw new Error(
+        allowedTargetIds.length === 0
+          ? `No ${intendedPlatform} account was selected for this ${captionKey || "platform"} creative.`
+          : `This creative can publish to only one ${intendedPlatform} account. Review the destination and try again.`,
+      );
+    }
+    const samePlatformAccounts = liveAccounts.filter((account) => account.platform === intendedPlatform);
+    if (acct && samePlatformAccounts.length > 1) {
+      const scoreAccount = (account: { fullname: string | null; username: string | null }) => {
+        const haystack = `${account.fullname ?? ""} ${account.username ?? ""}`.toLowerCase();
+        const strongTokens = new Set<string>();
+        const weakTokens = new Set<string>();
+        for (const token of acct.defaultValue.toLowerCase().split(/[^a-z0-9]+/).filter((t) => t.length >= 4)) {
+          strongTokens.add(token);
+        }
+        if (acct.accountType === "Business") {
+          strongTokens.add("credunique");
+          weakTokens.add("company");
+          weakTokens.add("business");
+          weakTokens.add("page");
+        } else {
+          strongTokens.add("bhavani");
+          strongTokens.add("prasad");
+          weakTokens.add("personal");
+        }
+        let score = 0;
+        for (const token of strongTokens) if (haystack.includes(token)) score += 10;
+        for (const token of weakTokens) if (haystack.includes(token)) score += 2;
+        return score;
+      };
+      const scored = samePlatformAccounts
+        .map((account) => ({ account, score: scoreAccount(account) }))
+        .sort((a, b) => b.score - a.score);
+      const selectedScore = scored.find((entry) => entry.account.id === allowedTargetIds[0])?.score ?? 0;
+      const topScore = scored[0]?.score ?? 0;
+      const topScoreCount = scored.filter((entry) => entry.score === topScore).length;
+      if (selectedScore === 0 || selectedScore < topScore || topScoreCount > 1) {
+        throw new Error(
+          `Selected ${intendedPlatform} account does not clearly match this ${acct.accountLabel} creative. Review the destination and try again.`,
+        );
+      }
+    }
     let resolved = captionFor(pkg, captionKey).trim();
     const hashtagList = (pkg?.hashtags?.[captionKey] ?? []) as string[];
     if (!resolved) {
@@ -175,7 +243,7 @@ export const publishAssetToBlotato = createServerFn({ method: "POST" })
           caption: finalCaption,
           captionsByPlatform,
         },
-        data.target_account_ids,
+        allowedTargetIds,
         data.scheduled_at ?? null,
       );
 
@@ -215,7 +283,8 @@ export const publishAssetToBlotato = createServerFn({ method: "POST" })
         actor: userId,
         detail: asJson({
           asset_id: data.asset_id,
-          target_account_ids: data.target_account_ids,
+          target_account_ids: allowedTargetIds,
+          intended_platform: intendedPlatform,
           scheduled_at: data.scheduled_at ?? null,
           blotatoPostId: result.blotatoPostId,
           outcomes: result.outcomes,
@@ -245,7 +314,9 @@ export const publishAssetToBlotato = createServerFn({ method: "POST" })
         actor: userId,
         detail: asJson({
           asset_id: data.asset_id,
-          target_account_ids: data.target_account_ids,
+          target_account_ids: allowedTargetIds,
+          requested_target_account_ids: data.target_account_ids,
+          intended_platform: intendedPlatform,
           scheduled_at: data.scheduled_at ?? null,
           error: msg,
           ...diagnostic,
