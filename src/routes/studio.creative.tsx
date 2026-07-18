@@ -813,9 +813,19 @@ function CreativeStudioPage() {
       )
       .order("created_at", { ascending: false });
     if (error) toast.error(error.message);
-    setAssets(await signAssets((data ?? []) as unknown as CreativeAsset[]));
+    const signed = await signAssets((data ?? []) as unknown as CreativeAsset[]);
+    setAssets(signed);
     setLoading(false);
+    // Prefetch latest activity per asset so every card can render an
+    // always-visible "Last: …" line without waiting for a tap/hover.
+    const ids = signed.map((a) => a.id);
+    if (ids.length) {
+      void getLatestActivityBulkFn({ data: { asset_ids: ids } })
+        .then((map) => setLatestByAsset(map))
+        .catch(() => {});
+    }
   };
+
   const loadGallery = async () => {
     const { data, error } = await supabase
       .from("studio_website_gallery")
