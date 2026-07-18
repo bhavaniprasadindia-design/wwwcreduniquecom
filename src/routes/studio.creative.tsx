@@ -729,10 +729,44 @@ function CreativeStudioPage() {
   const planFn = useServerFn(planCampaign);
   const briefFn = useServerFn(directCampaignBriefs);
   const copyBatchFn = useServerFn(generateHeroCopyBatchFn);
+  const suggestionsFn = useServerFn(getTopicSuggestions);
 
   // Creative-Director campaign flow: natural-language brief → editable AI plan
   // → multi-concept campaign generation.
   const [brief, setBrief] = useState("");
+  // Suggested-topic chips (product-grouped, refreshed on demand only). Cached
+  // in localStorage so a page reload doesn't spend another AI call, and so the
+  // chips are visible immediately on return. The user always clicks "Refresh"
+  // to regenerate; nothing runs automatically on mount or on a timer.
+  const SUGGESTIONS_LS_KEY = "studio.creative.topicSuggestions.v1";
+  const [suggestions, setSuggestions] = useState<TopicSuggestions | null>(() => {
+    if (typeof window === "undefined") return null;
+    try {
+      const raw = window.localStorage.getItem(SUGGESTIONS_LS_KEY);
+      return raw ? (JSON.parse(raw) as TopicSuggestions) : null;
+    } catch {
+      return null;
+    }
+  });
+  const [suggestionsProduct, setSuggestionsProduct] = useState<string>(LOAN_TOPICS[0].value);
+  const [suggestionsLoading, setSuggestionsLoading] = useState(false);
+  const refreshSuggestions = async () => {
+    setSuggestionsLoading(true);
+    try {
+      const res = await suggestionsFn();
+      setSuggestions(res);
+      try {
+        window.localStorage.setItem(SUGGESTIONS_LS_KEY, JSON.stringify(res));
+      } catch {
+        // localStorage full or unavailable — ignore, in-memory state still works.
+      }
+      toast.success("Suggestions refreshed");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Failed to refresh suggestions");
+    } finally {
+      setSuggestionsLoading(false);
+    }
+  };
   const [planning, setPlanning] = useState(false);
   const [plan, setPlan] = useState<CampaignPlan | null>(null);
   const [campaignRunning, setCampaignRunning] = useState(false);
