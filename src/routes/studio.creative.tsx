@@ -3077,6 +3077,82 @@ function CreativeStudioPage() {
             </button>
           ))}
         </div>
+
+        {/* Suggested topics — product-grouped chips sourced from live web signals
+            (Trend Research pipeline) and filtered against the 30-day content
+            memory. Manual refresh only; clicking a chip populates the brief so
+            the user can review/edit before generating. */}
+        <div className="space-y-2 rounded-md border border-border/60 bg-muted/20 p-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <Sparkles className="h-3.5 w-3.5 text-primary" />
+            <span className="text-xs font-medium">Suggested topics</span>
+            <span className="text-[11px] text-muted-foreground">
+              — fresh angles from live web signals, excluding the last 30 days
+            </span>
+            <div className="ml-auto flex items-center gap-2">
+              <Select value={suggestionsProduct} onValueChange={setSuggestionsProduct}>
+                <SelectTrigger className="h-7 w-[180px] text-xs">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {LOAN_TOPICS.map((t) => (
+                    <SelectItem key={t.value} value={t.value} className="text-xs">
+                      {t.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => void refreshSuggestions()}
+                disabled={suggestionsLoading || planning || campaignRunning}
+                className="h-7 gap-1.5 text-xs"
+              >
+                {suggestionsLoading ? (
+                  <Loader2 className="h-3 w-3 animate-spin" />
+                ) : (
+                  <RefreshCw className="h-3 w-3" />
+                )}
+                {suggestions ? "Refresh" : "Load suggestions"}
+              </Button>
+            </div>
+          </div>
+          {suggestions ? (
+            (() => {
+              const ideas = suggestions.byProduct[suggestionsProduct] ?? [];
+              if (ideas.length === 0) {
+                return (
+                  <p className="text-[11px] text-muted-foreground">
+                    No suggestions available for this product — try Refresh.
+                  </p>
+                );
+              }
+              return (
+                <div className="flex flex-wrap gap-1.5">
+                  {ideas.map((idea, i) => (
+                    <button
+                      key={`${suggestionsProduct}-${i}`}
+                      type="button"
+                      onClick={() => setBrief(idea)}
+                      disabled={planning || campaignRunning}
+                      title={idea}
+                      className="max-w-full rounded-full border border-primary/30 bg-background px-2.5 py-1 text-left text-[11px] text-foreground transition-colors hover:border-primary hover:bg-primary/5 disabled:opacity-50"
+                    >
+                      {idea.length > 80 ? `${idea.slice(0, 80)}…` : idea}
+                    </button>
+                  ))}
+                </div>
+              );
+            })()
+          ) : (
+            <p className="text-[11px] text-muted-foreground">
+              Click <span className="font-medium">Load suggestions</span> to pull 5 fresh topic ideas per loan product. Nothing runs automatically — this uses one grounded AI call.
+            </p>
+          )}
+        </div>
+
         <div className="flex items-center justify-between gap-3">
           <p className="text-xs text-muted-foreground">
             The Director drafts an editable plan — you approve or tweak it before anything is generated.
