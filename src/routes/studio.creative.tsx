@@ -4585,12 +4585,7 @@ function CreativeStudioPage() {
                 key={asset.id}
                 className={`flex flex-col overflow-hidden ${checked ? "ring-2 ring-primary" : ""}`}
               >
-                <HoverCard openDelay={250} closeDelay={80}>
-                <HoverCardTrigger asChild>
-                <div
-                  className="relative flex aspect-square items-center justify-center bg-muted"
-                  onMouseEnter={() => prefetchHistory(asset.id)}
-                >
+                <div className="relative flex aspect-square items-center justify-center bg-muted">
                   <label
                     className="absolute left-2 top-2 z-10 flex h-6 w-6 cursor-pointer items-center justify-center rounded bg-background/80 shadow-sm"
                     title="Select this creative"
@@ -4602,6 +4597,43 @@ function CreativeStudioPage() {
                       onChange={() => toggleSelect(asset.id)}
                     />
                   </label>
+                  {/* Tap-based activity popover — works on touch AND mouse.
+                      Replaces the previous HoverCard which was invisible on
+                      mobile. Prefetches on open so the log lazy-loads once. */}
+                  <Popover
+                    open={activityPopoverFor === asset.id}
+                    onOpenChange={(open) => {
+                      if (open) {
+                        prefetchHistory(asset.id);
+                        setActivityPopoverFor(asset.id);
+                      } else if (activityPopoverFor === asset.id) {
+                        setActivityPopoverFor(null);
+                      }
+                    }}
+                  >
+                    <PopoverTrigger asChild>
+                      <button
+                        type="button"
+                        className="absolute right-2 top-2 z-10 flex h-7 w-7 items-center justify-center rounded bg-background/80 text-muted-foreground shadow-sm hover:text-foreground"
+                        aria-label="Show activity history"
+                        title="Show activity history"
+                      >
+                        <HistoryIcon className="h-4 w-4" />
+                      </button>
+                    </PopoverTrigger>
+                    <PopoverContent
+                      side="top"
+                      align="end"
+                      className={
+                        Array.isArray(historyByAsset[asset.id]) &&
+                        (historyByAsset[asset.id] as AssetActivityEntry[]).length > 3
+                          ? "w-96 p-4"
+                          : "w-72 p-3"
+                      }
+                    >
+                      <AssetActivityHover entries={historyByAsset[asset.id]} />
+                    </PopoverContent>
+                  </Popover>
                   {asset.url ? (
                     isVideo ? (
                       <video src={asset.url} controls className="h-full w-full object-contain" />
@@ -4621,20 +4653,7 @@ function CreativeStudioPage() {
                     </div>
                   )}
                 </div>
-                </HoverCardTrigger>
-                <HoverCardContent
-                  side="top"
-                  align="start"
-                  className={
-                    (Array.isArray(historyByAsset[asset.id]) &&
-                      (historyByAsset[asset.id] as AssetActivityEntry[]).length > 3)
-                      ? "w-96 p-4"
-                      : "w-64 p-3"
-                  }
-                >
-                  <AssetActivityHover entries={historyByAsset[asset.id]} />
-                </HoverCardContent>
-                </HoverCard>
+
 
                 <div className="flex flex-1 flex-col gap-2 p-3">
                   <div className="flex flex-wrap items-center gap-1.5">
