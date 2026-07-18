@@ -47,31 +47,6 @@ function asJson(value: unknown): Json {
   return JSON.parse(JSON.stringify(value)) as Json;
 }
 
-const FORMAT_TO_BLOTATO_PLATFORM: Record<string, string | null> = {
-  instagram_post: "instagram",
-  instagram_story: "instagram",
-  facebook_post: "facebook",
-  linkedin_post: "linkedin",
-  x_post: "twitter",
-  youtube_thumbnail: "youtube",
-  pinterest_pin: "pinterest",
-  whatsapp_square: null,
-  whatsapp_vertical: null,
-  whatsapp_status: null,
-  website_hero: null,
-};
-
-function intendedPlatformFromMetadata(metadata: {
-  account_key?: string | null;
-  platform?: string | null;
-} | null): string | null {
-  const platform = metadata?.platform;
-  if (typeof platform === "string" && platform.trim()) {
-    return FORMAT_TO_BLOTATO_PLATFORM[platform.trim()] ?? null;
-  }
-  return null;
-}
-
 /**
  * Publish a single asset now, or schedule it for a future time. When Blotato
  * is not yet connected this returns a clear error and marks the asset as
@@ -153,10 +128,23 @@ export const publishAssetToBlotato = createServerFn({ method: "POST" })
     const accountKey = metadata?.account_key ?? null;
     const acct = accountKey ? PLATFORM_ACCOUNTS.find((a) => a.key === accountKey) : undefined;
     const captionKey = acct?.hashtagKey ?? metadata?.platform ?? "";
-    const intendedPlatform = intendedPlatformFromMetadata({
-      account_key: accountKey,
-      platform: acct?.format ?? metadata?.platform ?? null,
-    });
+    const formatToBlotatoPlatform: Record<string, string | null> = {
+      instagram_post: "instagram",
+      instagram_story: "instagram",
+      facebook_post: "facebook",
+      linkedin_post: "linkedin",
+      x_post: "twitter",
+      youtube_thumbnail: "youtube",
+      pinterest_pin: "pinterest",
+      whatsapp_square: null,
+      whatsapp_vertical: null,
+      whatsapp_status: null,
+      website_hero: null,
+    };
+    const intendedFormat = acct?.format ?? metadata?.platform ?? null;
+    const intendedPlatform = typeof intendedFormat === "string" && intendedFormat.trim()
+      ? formatToBlotatoPlatform[intendedFormat.trim()] ?? null
+      : null;
     if (!intendedPlatform) {
       throw new Error("This creative does not have an automatic publishing platform. Publish it manually or regenerate it for Facebook, Instagram, LinkedIn, or X.");
     }
