@@ -91,7 +91,7 @@ export function PublishingPackagePanel({ pkg }: { pkg: PublishingPackage }) {
           {Object.keys(captions).length > 0 && (
             <div className="rounded-md border bg-muted/30 p-2">
               <span className="mb-1 block text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-                Captions (per platform)
+                Captions — English (per platform)
               </span>
               <div className="flex flex-col gap-1.5">
                 {Object.entries(captions).map(([platform, text]) => {
@@ -109,9 +109,48 @@ export function PublishingPackagePanel({ pkg }: { pkg: PublishingPackage }) {
                         type="button"
                         className="mt-0.5 text-muted-foreground hover:text-foreground"
                         onClick={() => void copy(`cap-${platform}`, text)}
-                        aria-label={`Copy ${label} caption`}
+                        aria-label={`Copy ${label} English caption`}
                       >
                         {copied === `cap-${platform}` ? (
+                          <Check className="h-3 w-3 text-green-600" />
+                        ) : (
+                          <Copy className="h-3 w-3" />
+                        )}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {Object.keys(captionsTe).length > 0 && (
+            <div className="rounded-md border border-primary/20 bg-primary/[0.04] p-2">
+              <span className="mb-1 block text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                Captions — Telugu (per platform)
+              </span>
+              <div className="flex flex-col gap-1.5">
+                {Object.entries(captionsTe).map(([platform, text]) => {
+                  if (!text?.trim()) return null;
+                  const label = HASHTAG_RULES[platform]?.label ?? platform;
+                  return (
+                    <div key={platform} className="flex items-start gap-1.5">
+                      <Badge variant="outline" className="shrink-0 text-[9px]">
+                        {label}
+                      </Badge>
+                      <p
+                        lang="te"
+                        className="flex-1 whitespace-pre-wrap break-words text-[11px] text-foreground/80"
+                      >
+                        {text}
+                      </p>
+                      <button
+                        type="button"
+                        className="mt-0.5 text-muted-foreground hover:text-foreground"
+                        onClick={() => void copy(`cap-te-${platform}`, text)}
+                        aria-label={`Copy ${label} Telugu caption`}
+                      >
+                        {copied === `cap-te-${platform}` ? (
                           <Check className="h-3 w-3 text-green-600" />
                         ) : (
                           <Copy className="h-3 w-3" />
