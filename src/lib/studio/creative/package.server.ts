@@ -355,17 +355,30 @@ export async function generatePublishingPackage(
       timeoutMs: PKG_TIMEOUT_MS,
     })) as Record<string, unknown>;
 
-    // Captions: keep only known platform keys, backfill any missing from fallback.
+    // Captions (English): keep only known platform keys, backfill missing from fallback.
     const rawCaptions = (raw.captions && typeof raw.captions === "object"
       ? (raw.captions as Record<string, unknown>)
       : {}) as Record<string, unknown>;
     const captions: Record<string, string> = {};
     CAPTION_PLATFORM_KEYS.forEach((key) => {
-      const raw = clampMultiline(rawCaptions[key], 600, fallback.captions[key]);
-      // Strip any place-name leaks; fall back to safe brand-derived caption
-      // if the sanitizer breaks the sentence.
-      captions[key] = sanitizeProse(raw, fallback.captions[key], 12);
+      const rawStr = clampMultiline(rawCaptions[key], 600, fallback.captions[key]);
+      captions[key] = sanitizeProse(rawStr, fallback.captions[key], 12);
     });
+
+    // Captions (Telugu): optional, per-platform. Fall back to English if a
+    // key is missing so the panel always has something to display. Telugu
+    // text passes through sanitizeProse (which only strips English place
+    // names) untouched.
+    const rawCaptionsTe = (raw.captions_te && typeof raw.captions_te === "object"
+      ? (raw.captions_te as Record<string, unknown>)
+      : {}) as Record<string, unknown>;
+    const captions_te: Record<string, string> = {};
+    CAPTION_PLATFORM_KEYS.forEach((key) => {
+      const enFallback = captions[key];
+      const rawStr = clampMultiline(rawCaptionsTe[key], 600, enFallback);
+      captions_te[key] = sanitizeProse(rawStr, enFallback, 4);
+    });
+
 
     // Rebuild hashtags safely: only approved-style tags, brand tag first, capped.
     const rawHashtags = (raw.hashtags && typeof raw.hashtags === "object"
