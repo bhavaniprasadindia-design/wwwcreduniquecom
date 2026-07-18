@@ -198,11 +198,17 @@ export interface PublishingPackage {
   title: string;
   /**
    * platform value → genuinely distinct, platform-native, ready-to-paste
-   * caption (already includes the website link/CTA and a light cross-platform
-   * follow mention). Same keying pattern as `hashtags`. A legacy single-string
+   * English caption. Same keying pattern as `hashtags`. A legacy single-string
    * `caption` may still exist on old stored assets — read via `captionFor()`.
    */
   captions: Record<string, string>;
+  /**
+   * Optional per-platform Telugu caption (natural Telugu script). Displayed
+   * alongside the English caption for reuse (WhatsApp forwards, manual reposts).
+   * Publishing to the image itself still uses the English caption — Telugu is
+   * a reference block, never overrides the primary caption.
+   */
+  captions_te?: Record<string, string>;
   /** platform value → ordered hashtag list (already capped per HASHTAG_RULES). */
   hashtags: Record<string, string[]>;
   seo_keywords: string[];

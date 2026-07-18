@@ -297,16 +297,19 @@ export async function generatePublishingPackage(
   const captionKeysJson = CAPTION_PLATFORM_KEYS.map((k) => `"${k}"`).join(", ");
 
   const system = [
-    "You are a senior social-media marketing strategist for CredUnique, a premium India-first financial advisory brand (Strategic Loan Guidance, Business Banking Solutions & Financial Advisory). CredUnique is NOT a lender.",
-    "Produce a COMPLETE publishing package for ONE marketing creative. Calm, confident, advisory — never pushy or hypey.",
+    "You are a senior social-media marketing strategist for CredUnique, a premium India-first financial advisory brand (Strategic Loan Guidance, Business Banking Solutions & Financial Advisory). CredUnique is NOT a lender — we are advisors who match business owners and salaried professionals to the right lender from a 60+ bank/NBFC panel.",
+    "BRAND DIFFERENTIATORS (weave ONE naturally per caption — never list them together, never all at once): 8+ years of advisory experience; access to 60+ banks and NBFCs; NO cold calls, ever; success-fee model — you only pay when a loan is actually disbursed; advisory-first (never pushy).",
+    "Produce a COMPLETE publishing package for ONE marketing creative. Calm, confident, advisory — never pushy, never hypey, never salesy.",
     "Return STRICT JSON only with this exact shape:",
-    '{"title": string, "captions": { "<platform>": string }, "hashtags": { "<platform>": string[] }, "seo_keywords": string[], "alt_text": string, "cta": string, "suggested_publish_time": string, "youtube_thumbnail_title": string, "pinterest_title": string, "pinterest_description": string}',
-    `CAPTIONS — write a GENUINELY DISTINCT, platform-native caption for EACH of these keys: ${captionKeysJson}. They must NOT be the same text reworded slightly; vary tone, length and style per platform per the rules below:`,
+    '{"title": string, "captions": { "<platform>": string }, "captions_te": { "<platform>": string }, "hashtags": { "<platform>": string[] }, "seo_keywords": string[], "alt_text": string, "cta": string, "suggested_publish_time": string, "youtube_thumbnail_title": string, "pinterest_title": string, "pinterest_description": string}',
+    `CAPTIONS (English) — write a GENUINELY DISTINCT, platform-native English caption for EACH of these keys: ${captionKeysJson}. They must NOT be the same text reworded slightly; vary tone, length and style per platform per the rules below:`,
     captionRules,
-    "SPECIFICITY IS MANDATORY: each caption must read as if it were written FOR THIS EXACT creative — reference the concrete concept, headline, support line and topic below. Describe what a viewer is actually seeing/feeling in this specific creative, or the concrete moment/decision it speaks to. Do NOT write a generic template with the product name swapped in.",
-    "AVOID: hollow openers ('In today's fast-paced world…', 'Are you struggling with…', 'Unlock your…'), stock phrasing, feature lists, adjective piles, and any sentence that would apply equally to a different loan/product creative.",
-    "PREFER: one specific insight, question, observation or micro-story tied to this creative's angle; concrete nouns over abstractions; plain language over buzzwords. Value-first, then a soft CTA at the end.",
+    "MANDATORY CAPTION STRUCTURE per caption (adapted to each platform's tone/length, NOT literal labels): (1) a SPECIFIC pain point a real customer of THIS loan product actually faces — describe the concrete situation in plain words (e.g. 'six lenders quoted six different rates on the same file', 'the top-up you were promised got stuck in verification for weeks', 'salary slips are clean but the score dropped 40 points after one missed EMI two years ago'). No vague hooks. (2) CredUnique's fix, tied to ONE concrete differentiator from the list above — reference it in natural prose, not as a bullet list. (3) A clear, low-pressure CTA (check eligibility, get a call back, DM us, visit the website — vary it).",
+    "SPECIFICITY IS MANDATORY: read the BRIEF, HEADLINE, SUPPORT LINE and TOPIC below and write copy that could ONLY belong to this specific creative and product. Reference concrete numbers, lender behaviour, document realities, real decision moments. Do NOT write copy that would fit any other loan product with a name swap.",
+    "BANNED PATTERNS (auto-reject and rewrite if you catch yourself using them): hollow openers ('In today's fast-paced world…', 'Are you struggling with…', 'Unlock your…', 'Dreams come true when…'); day-of-the-week filler ('Today is Saturday and…', 'This Monday morning…'); vague generic promises ('high conversion', 'best rates', 'smooth process'); feature-brochure lists; adjective piles; any sentence that would apply equally to a different loan/product creative.",
+    "PREFER: one concrete observation from real advisory conversations; plain Indian-English words; short sentences; specific numbers over adjectives; a single insight per caption. Value-first, soft CTA at the end.",
     "DO NOT insert any 'follow us on <other platform>' / 'catch our updates on <other platform>' / cross-platform promo lines. Never mention or link to another social platform inside a caption.",
+    `CAPTIONS (Telugu) — write a Telugu version of EACH platform caption in the "captions_te" object, using the SAME platform keys: ${captionKeysJson}. Rules: write in natural Telugu script (NOT transliteration, NOT Roman-Telugu). Keep the same 3-part structure (specific pain → CredUnique fix with one differentiator → CTA). Financial terms like "EMI", "credit score", "top-up", "NBFC", "OD limit", "LAP", "GST" MAY stay in English inside the Telugu sentence — that's how real Telugu-speaking business owners talk. Match the platform's tone/length exactly the way the English version does. Do NOT machine-translate the English — write it as if a bilingual Telugu-first copywriter drafted it fresh for a Telugu-speaking audience. Brand name "CredUnique" stays in English.`,
     "HASHTAG RULES — generate a dedicated set PER platform, respecting these counts:",
     rulesText,
     `Always include ${BRAND_HASHTAG} in every non-empty hashtag set.`,
@@ -316,15 +319,15 @@ export async function generatePublishingPackage(
     NO_LOCATION_RULE,
     "Field rules:",
     "- title: MAX ~80 chars, benefit-led, no ending period.",
-    "- each caption: MAX ~600 chars (X far shorter). Line breaks allowed inside the string.",
-    "- seo_keywords: 5–8 lowercase search phrases.",
-    "- alt_text: MAX ~120 chars, factual description of the creative for accessibility/SEO.",
+    "- each caption (both languages): MAX ~600 chars (X far shorter). Line breaks allowed inside the string.",
+    "- seo_keywords: 5–8 lowercase English search phrases.",
+    "- alt_text: MAX ~120 chars, factual English description of the creative for accessibility/SEO.",
     `- cta: choose the single best option from: ${ctaLib.join(" | ")}.`,
     "- suggested_publish_time: a concise IST recommendation (day window + time).",
     "- youtube_thumbnail_title: MAX ~40 chars, punchy.",
     "- pinterest_title: MAX ~100 chars keyword-rich. pinterest_description: MAX ~300 chars keyword-rich.",
     `- COMPLIANCE: never imply ${COMPLIANCE_FORBIDDEN.slice(0, 5).join(", ")} or guaranteed outcomes. Position as ${COMPLIANCE_POSITIONING.slice(0, 4).join(", ")}.`,
-    "- Correct spelling/grammar. No emojis inside title/alt_text. Hashtag arrays contain '#Tag' strings only.",
+    "- Correct spelling/grammar in BOTH languages. No emojis inside title/alt_text. Hashtag arrays contain '#Tag' strings only.",
   ].join("\n");
 
   const user = [
@@ -352,17 +355,30 @@ export async function generatePublishingPackage(
       timeoutMs: PKG_TIMEOUT_MS,
     })) as Record<string, unknown>;
 
-    // Captions: keep only known platform keys, backfill any missing from fallback.
+    // Captions (English): keep only known platform keys, backfill missing from fallback.
     const rawCaptions = (raw.captions && typeof raw.captions === "object"
       ? (raw.captions as Record<string, unknown>)
       : {}) as Record<string, unknown>;
     const captions: Record<string, string> = {};
     CAPTION_PLATFORM_KEYS.forEach((key) => {
-      const raw = clampMultiline(rawCaptions[key], 600, fallback.captions[key]);
-      // Strip any place-name leaks; fall back to safe brand-derived caption
-      // if the sanitizer breaks the sentence.
-      captions[key] = sanitizeProse(raw, fallback.captions[key], 12);
+      const rawStr = clampMultiline(rawCaptions[key], 600, fallback.captions[key]);
+      captions[key] = sanitizeProse(rawStr, fallback.captions[key], 12);
     });
+
+    // Captions (Telugu): optional, per-platform. Fall back to English if a
+    // key is missing so the panel always has something to display. Telugu
+    // text passes through sanitizeProse (which only strips English place
+    // names) untouched.
+    const rawCaptionsTe = (raw.captions_te && typeof raw.captions_te === "object"
+      ? (raw.captions_te as Record<string, unknown>)
+      : {}) as Record<string, unknown>;
+    const captions_te: Record<string, string> = {};
+    CAPTION_PLATFORM_KEYS.forEach((key) => {
+      const enFallback = captions[key];
+      const rawStr = clampMultiline(rawCaptionsTe[key], 600, enFallback);
+      captions_te[key] = sanitizeProse(rawStr, enFallback, 4);
+    });
+
 
     // Rebuild hashtags safely: only approved-style tags, brand tag first, capped.
     const rawHashtags = (raw.hashtags && typeof raw.hashtags === "object"
@@ -392,6 +408,7 @@ export async function generatePublishingPackage(
     return {
       title: sanitizeProse(clampStr(raw.title, 80, fallback.title), fallback.title),
       captions,
+      captions_te,
       hashtags,
       seo_keywords: seo.length ? seo : fallback.seo_keywords,
       alt_text: sanitizeProse(
