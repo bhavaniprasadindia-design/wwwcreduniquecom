@@ -420,11 +420,14 @@ export async function publishToBlotato(
       }
     }
 
+    const perPlatformCaption =
+      (captionsByPlatform[account.platform] ?? "").toString().trim();
+    const text = perPlatformCaption || fallbackCaption;
     const body: PublishBody = {
       post: {
         accountId,
         content: {
-          text: caption,
+          text,
           mediaUrls,
           platform: account.platform,
         },
