@@ -3890,12 +3890,12 @@ function CreativeStudioPage() {
                 const approveScopedSelected = () => runBulkReview(scopedSelected, "approved", "Approve");
                 const rejectScopedSelected = () => runBulkReview(scopedSelected, "rejected", "Reject");
                 const regenerateScopedSelected = () => runBulkRegenerate(scopedSelected);
-                const publishScopedSelected = () => void runPublish(scopedSelected, null);
+                const publishScopedSelected = () => askPublish(scopedSelected, null, "Publish selected");
                 const scheduleScopedSelected = () => onOpenSchedule(scopedSelected);
                 const approveScopedAll = () => runBulkReview(scopedApproved, "approved", "Approve");
                 const rejectScopedAll = () => runBulkReview(scopedApproved, "rejected", "Reject");
                 const regenerateScopedAll = () => runBulkRegenerate(scopedApproved);
-                const publishScopedAll = () => void runPublish(scopedApproved, null);
+                const publishScopedAll = () => askPublish(scopedApproved, null, "Publish all shown");
                 const scheduleScopedAllBulk = () => onOpenSchedule(scopedApproved);
                 // Phase-C6 bulk equivalents of per-card Archive / Move to Library.
                 // Metadata-only patches — the underlying image and its storage
