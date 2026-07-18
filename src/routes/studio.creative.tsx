@@ -2931,6 +2931,8 @@ function CreativeStudioPage() {
   const publishAll = () => askPublish(filteredApproved, null, "Publish all shown");
   const scheduleSelected = () => onOpenSchedule(selectedAssets);
   const scheduleAllBulk = () => onOpenSchedule(filteredApproved);
+  const publishReviewItems = publishConfirm?.items ?? [];
+  const publishCheckedIds = publishConfirm?.checkedIds ?? new Set<string>();
 
 
   return (
@@ -5492,8 +5494,8 @@ function CreativeStudioPage() {
                   Each creative is locked to its intended platform. Review the exact destination before publishing.
                 </p>
                 <div className="max-h-80 space-y-2 overflow-y-auto overflow-x-hidden pr-1">
-                  {publishConfirm?.items.map((item) => {
-                    const checked = publishConfirm.checkedIds.has(item.asset.id);
+                  {publishReviewItems.map((item) => {
+                    const checked = publishCheckedIds.has(item.asset.id);
                     const ready = Boolean(item.account && !item.error);
                     const title = item.asset.title ?? item.asset.id.slice(0, 8);
                     const destination = item.account
@@ -5507,7 +5509,7 @@ function CreativeStudioPage() {
                         </p>
                       </div>
                     );
-                    if ((publishConfirm.items.length ?? 0) === 1) {
+                    if (publishReviewItems.length === 1) {
                       return (
                         <div key={item.asset.id} className="flex items-start gap-3 rounded-md border border-border bg-muted/20 p-3">
                           <Send className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
@@ -5555,7 +5557,7 @@ function CreativeStudioPage() {
           <AlertDialogFooter>
             <AlertDialogCancel disabled={publishBusy}>Cancel</AlertDialogCancel>
             <AlertDialogAction
-              disabled={publishBusy || (publishConfirm?.checkedIds.size ?? 0) === 0}
+              disabled={publishBusy || publishCheckedIds.size === 0}
               onClick={() => {
                 const pending = publishConfirm;
                 setPublishConfirm(null);
