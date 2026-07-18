@@ -4196,10 +4196,7 @@ function CreativeStudioPage() {
                 size="sm"
                 className="h-8 gap-1.5 text-xs"
                 disabled={bulkBusy || zipping || publishBusy || !!bulkPublishDisabledReason(scopedApproved)}
-                onClick={() => {
-                  if (confirm(`Publish all ${scopedApproved.filter((a) => a.review_status === "approved").length} approved creative(s) now via Blotato?`))
-                    publishScopedAll();
-                }}
+                onClick={() => publishScopedAll()}
                 title={bulkPublishDisabledReason(scopedApproved) ?? "Publish every approved creative in the filtered set"}
               >
                 <Send className="h-3.5 w-3.5" />
