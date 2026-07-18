@@ -3876,11 +3876,8 @@ function CreativeStudioPage() {
         }}
       />
 
-      {/* Publish targets — real Blotato account picker. Without at least one
-          checked target the Publish/Schedule buttons stay disabled and the
-          server function is never called (that was the source of every silent
-          "Publish failed": target_account_ids: [] made Blotato reject with
-          "No Blotato target accounts were selected."). */}
+      {/* Publish targets — Blotato account reference. Actual publishing is
+          platform-locked per creative using metadata.platform/account_key. */}
       {blotatoConfigured && (
         <Card className="p-0">
           <button
@@ -3891,7 +3888,7 @@ function CreativeStudioPage() {
             <ChevronDown className={`h-4 w-4 transition-transform ${publishTargetsOpen ? "rotate-180" : ""}`} />
             <span>Publish targets</span>
             <span className="text-xs font-normal text-muted-foreground">
-              Blotato-connected accounts — {selectedTargets.size} selected
+              Blotato-connected accounts — publish is platform-locked per creative
             </span>
           </button>
           {publishTargetsOpen && (
@@ -3901,7 +3898,7 @@ function CreativeStudioPage() {
                   <div className="text-xs font-semibold text-slate-800">
                     Publish targets{" "}
                     <span className="font-normal text-muted-foreground">
-                      ({selectedTargets.size} selected)
+                      (reference only)
                     </span>
                   </div>
                   {blotatoAccounts.length > 0 && (
