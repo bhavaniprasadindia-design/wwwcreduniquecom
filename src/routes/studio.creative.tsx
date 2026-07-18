@@ -84,6 +84,7 @@ import {
   logAssetActivity,
   logAssetActivityBulk,
   getAssetActivity,
+  getLatestActivityBulk,
   type AssetActivityEntry,
 } from "@/lib/studio/activity-log.functions";
 import {
@@ -131,10 +132,10 @@ import {
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
 import {
-  HoverCard,
-  HoverCardContent,
-  HoverCardTrigger,
-} from "@/components/ui/hover-card";
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { buildBatchXlsx } from "@/lib/studio/creative/xlsx";
 import {
   readPostedDates,
@@ -715,9 +716,18 @@ function CreativeStudioPage() {
   const [historyByAsset, setHistoryByAsset] = useState<
     Record<string, AssetActivityEntry[] | "loading">
   >({});
+  // Latest single activity entry per asset, prefetched in bulk on load so each
+  // card renders an always-visible "Last: …" line (mobile-friendly — no
+  // hover/tap needed for the newest state).
+  const [latestByAsset, setLatestByAsset] = useState<Record<string, AssetActivityEntry>>({});
+  // Which card's activity popover is open. Tap-based so it works on touch
+  // devices (HoverCard did not).
+  const [activityPopoverFor, setActivityPopoverFor] = useState<string | null>(null);
   const logActivityFn = useServerFn(logAssetActivity);
   const logActivityBulkFn = useServerFn(logAssetActivityBulk);
   const getActivityFn = useServerFn(getAssetActivity);
+  const getLatestActivityBulkFn = useServerFn(getLatestActivityBulk);
+
   const logActivity = (asset_id: string, action: string, details?: Record<string, unknown>) => {
     // Fire-and-forget; a logging failure must never block user actions.
     void logActivityFn({ data: { asset_id, action, details } }).catch(() => {});
@@ -812,9 +822,19 @@ function CreativeStudioPage() {
       )
       .order("created_at", { ascending: false });
     if (error) toast.error(error.message);
-    setAssets(await signAssets((data ?? []) as unknown as CreativeAsset[]));
+    const signed = await signAssets((data ?? []) as unknown as CreativeAsset[]);
+    setAssets(signed);
     setLoading(false);
+    // Prefetch latest activity per asset so every card can render an
+    // always-visible "Last: …" line without waiting for a tap/hover.
+    const ids = signed.map((a) => a.id);
+    if (ids.length) {
+      void getLatestActivityBulkFn({ data: { asset_ids: ids } })
+        .then((map) => setLatestByAsset(map))
+        .catch(() => {});
+    }
   };
+
   const loadGallery = async () => {
     const { data, error } = await supabase
       .from("studio_website_gallery")
@@ -1809,6 +1829,12 @@ function CreativeStudioPage() {
     const HALT_AFTER_SAME = 3;
     const holdsByCategory = new Map<string, number>();
     let haltedCategory: string | null = null;
+    // Which accounts still haven't been generated when the loop exits. Kept in
+    // sync as each wave completes so the halt/skip toast can name them —
+    // previously the loop broke on halt and those accounts silently vanished
+    // from the batch with no image and no visible reason. Confusable with a
+    // silent drop (see 7-selected/6-generated bug report).
+    let remainingAfterLoop: typeof checkedAccounts = [...checkedAccounts];
 
     for (let start = 0; start < checkedAccounts.length; start += CONCURRENCY) {
       const wave = [];
@@ -1843,6 +1869,7 @@ function CreativeStudioPage() {
           ok += 1;
         }
       }
+      remainingAfterLoop = checkedAccounts.slice(start + wave.length);
       if (haltedCategory) break;
     }
 
@@ -1851,11 +1878,18 @@ function CreativeStudioPage() {
     setCampaignStage(null);
     if (haltedCategory) {
       const label = FAILURE_CATEGORY_LABEL[haltedCategory] ?? haltedCategory;
+      const skippedNames = remainingAfterLoop
+        .map((a) => `${a.platform} ${a.accountLabel}`)
+        .join(", ");
+      const skippedNote = remainingAfterLoop.length
+        ? ` Skipped ${remainingAfterLoop.length} account(s) to save credits: ${skippedNames}. Re-run those individually once the check is passing.`
+        : "";
       toast.error(
-        `Halted: ${HALT_AFTER_SAME} creatives failed the same check (${label}). Review before continuing so you don't spend more credits on generations that will fail the same way.`,
-        { duration: 12000 },
+        `Halted: ${HALT_AFTER_SAME} creatives failed the same check (${label}).${skippedNote}`,
+        { duration: 14000 },
       );
     }
+
     if (ok > 0) {
       toast.success(
         `Generated ${ok} account creative${ok === 1 ? "" : "s"} — see the library below.`,
@@ -2488,8 +2522,12 @@ function CreativeStudioPage() {
         });
       }
       toast.success(`${verb}d ${rows.length} creative(s)`, { id: t });
-      clearSelection();
+      // NOTE: intentionally DO NOT clear the selection here. The common flow
+      // is "Approve Selected" → "Publish Selected" against the same items.
+      // Clearing after approve caused Publish Selected to silently no-op
+      // (nothing selected → nothing published). Users can clear manually.
       await loadAssets();
+
     } catch (e) {
       toast.error(errorMessage(e), { id: t });
     } finally {
@@ -4565,12 +4603,7 @@ function CreativeStudioPage() {
                 key={asset.id}
                 className={`flex flex-col overflow-hidden ${checked ? "ring-2 ring-primary" : ""}`}
               >
-                <HoverCard openDelay={250} closeDelay={80}>
-                <HoverCardTrigger asChild>
-                <div
-                  className="relative flex aspect-square items-center justify-center bg-muted"
-                  onMouseEnter={() => prefetchHistory(asset.id)}
-                >
+                <div className="relative flex aspect-square items-center justify-center bg-muted">
                   <label
                     className="absolute left-2 top-2 z-10 flex h-6 w-6 cursor-pointer items-center justify-center rounded bg-background/80 shadow-sm"
                     title="Select this creative"
@@ -4582,6 +4615,43 @@ function CreativeStudioPage() {
                       onChange={() => toggleSelect(asset.id)}
                     />
                   </label>
+                  {/* Tap-based activity popover — works on touch AND mouse.
+                      Replaces the previous HoverCard which was invisible on
+                      mobile. Prefetches on open so the log lazy-loads once. */}
+                  <Popover
+                    open={activityPopoverFor === asset.id}
+                    onOpenChange={(open) => {
+                      if (open) {
+                        prefetchHistory(asset.id);
+                        setActivityPopoverFor(asset.id);
+                      } else if (activityPopoverFor === asset.id) {
+                        setActivityPopoverFor(null);
+                      }
+                    }}
+                  >
+                    <PopoverTrigger asChild>
+                      <button
+                        type="button"
+                        className="absolute right-2 top-2 z-10 flex h-7 w-7 items-center justify-center rounded bg-background/80 text-muted-foreground shadow-sm hover:text-foreground"
+                        aria-label="Show activity history"
+                        title="Show activity history"
+                      >
+                        <HistoryIcon className="h-4 w-4" />
+                      </button>
+                    </PopoverTrigger>
+                    <PopoverContent
+                      side="top"
+                      align="end"
+                      className={
+                        Array.isArray(historyByAsset[asset.id]) &&
+                        (historyByAsset[asset.id] as AssetActivityEntry[]).length > 3
+                          ? "w-96 p-4"
+                          : "w-72 p-3"
+                      }
+                    >
+                      <AssetActivityHover entries={historyByAsset[asset.id]} />
+                    </PopoverContent>
+                  </Popover>
                   {asset.url ? (
                     isVideo ? (
                       <video src={asset.url} controls className="h-full w-full object-contain" />
@@ -4601,20 +4671,7 @@ function CreativeStudioPage() {
                     </div>
                   )}
                 </div>
-                </HoverCardTrigger>
-                <HoverCardContent
-                  side="top"
-                  align="start"
-                  className={
-                    (Array.isArray(historyByAsset[asset.id]) &&
-                      (historyByAsset[asset.id] as AssetActivityEntry[]).length > 3)
-                      ? "w-96 p-4"
-                      : "w-64 p-3"
-                  }
-                >
-                  <AssetActivityHover entries={historyByAsset[asset.id]} />
-                </HoverCardContent>
-                </HoverCard>
+
 
                 <div className="flex flex-1 flex-col gap-2 p-3">
                   <div className="flex flex-wrap items-center gap-1.5">
@@ -4643,6 +4700,22 @@ function CreativeStudioPage() {
                       </span>
                     ) : null}
                   </div>
+
+                  {latestByAsset[asset.id] && (
+                    <p
+                      className="text-[11px] text-muted-foreground"
+                      title={new Date(latestByAsset[asset.id]!.created_at).toLocaleString()}
+                    >
+                      <span className="font-medium text-foreground">Last:</span>{" "}
+                      {ACTIVITY_LABELS[latestByAsset[asset.id]!.action] ?? latestByAsset[asset.id]!.action}
+                      {" · "}
+                      {new Date(latestByAsset[asset.id]!.created_at).toLocaleString(undefined, {
+                        dateStyle: "medium",
+                        timeStyle: "short",
+                      })}
+                    </p>
+                  )}
+
 
                   <p className="line-clamp-2 text-xs text-muted-foreground">
                     {asset.prompt ?? asset.original_name ?? asset.title ?? "Untitled"}

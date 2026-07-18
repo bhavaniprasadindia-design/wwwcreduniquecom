@@ -78,3 +78,32 @@ export const getAssetActivity = createServerFn({ method: "GET" })
     if (error) throw new Error(error.message);
     return (rows ?? []) as AssetActivityEntry[];
   });
+
+/**
+ * Latest activity entry per asset for a list of asset ids. Used to render the
+ * always-visible "Last: …" line on each library card without paying an N+1
+ * server call. Returns a map of asset_id → newest entry (or omitted when the
+ * asset has no activity yet).
+ */
+export const getLatestActivityBulk = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { asset_ids: string[] }) => input)
+  .handler(async ({ data, context }) => {
+    if (!data.asset_ids.length) return {} as Record<string, AssetActivityEntry>;
+    // Pull recent rows for the requested assets, newest first, then keep the
+    // first row we see per asset id. `limit(500)` bounds the payload; a single
+    // library page never renders more than ~200 cards.
+    const { data: rows, error } = await context.supabase
+      .from("studio_asset_activity_log")
+      .select("id, asset_id, action, details, created_at")
+      .in("asset_id", data.asset_ids)
+      .order("created_at", { ascending: false })
+      .limit(500);
+    if (error) throw new Error(error.message);
+    const out: Record<string, AssetActivityEntry> = {};
+    for (const r of (rows ?? []) as AssetActivityEntry[]) {
+      if (!(r.asset_id in out)) out[r.asset_id] = r;
+    }
+    return out;
+  });
+
