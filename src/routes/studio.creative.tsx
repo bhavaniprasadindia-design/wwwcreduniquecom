@@ -2721,7 +2721,7 @@ function CreativeStudioPage() {
                 : a,
             ),
           );
-          logActivity(asset.id, scheduledAt ? "scheduled" : "published", {
+          logActivity(asset.id, scheduledAt ? "publish_scheduled" : "published", {
             target_account_ids: targetIds,
             scheduled_at: scheduledAt,
           });
