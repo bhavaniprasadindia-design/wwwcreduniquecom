@@ -5364,7 +5364,7 @@ function CreativeStudioPage() {
         open={!!publishConfirm}
         onOpenChange={(v) => !v && setPublishConfirm(null)}
       >
-        <AlertDialogContent className="max-w-md">
+        <AlertDialogContent className="max-w-lg">
           <AlertDialogHeader>
             <AlertDialogTitle>
               {publishConfirm?.label ?? "Publish"} — confirm?
@@ -5376,10 +5376,10 @@ function CreativeStudioPage() {
                     {publishConfirm?.rows.length ?? 0} creative
                     {(publishConfirm?.rows.length ?? 0) === 1 ? "" : "s"}:
                   </p>
-                  <ul className="mt-1 max-h-40 list-disc space-y-0.5 overflow-auto pl-5 text-muted-foreground">
+                  <ul className="mt-1 max-h-40 list-disc space-y-0.5 overflow-y-auto overflow-x-hidden break-words pl-5 text-muted-foreground">
                     {publishConfirm?.rows.slice(0, 20).map((a) => (
-                      <li key={a.id} className="truncate">
-                        {a.title?.slice(0, 80) ?? a.id.slice(0, 8)}
+                      <li key={a.id} className="whitespace-normal break-words">
+                        {a.title ?? a.id.slice(0, 8)}
                       </li>
                     ))}
                     {(publishConfirm?.rows.length ?? 0) > 20 && (

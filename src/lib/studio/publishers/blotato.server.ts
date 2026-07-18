@@ -77,8 +77,15 @@ export interface BlotatoAssetInput {
   url: string | null;
   mimeType: string | null;
   title: string | null;
-  /** Ready-to-post caption. Required by Blotato even for media posts. */
+  /** Fallback ready-to-post caption used when no per-platform caption is
+   *  supplied for the target platform. */
   caption?: string | null;
+  /** Per-Blotato-platform caption ("twitter" | "linkedin" | "facebook" |
+   *  "instagram" | "threads" | "bluesky" → text). When present, the fan-out
+   *  picks the caption matching each target account's platform so LinkedIn,
+   *  X, IG, and Facebook each get genuinely distinct copy instead of one
+   *  shared string. Missing keys fall back to `caption`. */
+  captionsByPlatform?: Partial<Record<BlotatoPlatform, string>> | null;
 }
 
 export interface BlotatoPublishOutcome {
@@ -353,7 +360,8 @@ export async function publishToBlotato(
   const accounts = await listBlotatoAccounts();
   const byId = new Map(accounts.map((a) => [a.id, a] as const));
 
-  const caption = (asset.caption ?? asset.title ?? "").toString();
+  const fallbackCaption = (asset.caption ?? asset.title ?? "").toString();
+  const captionsByPlatform = asset.captionsByPlatform ?? {};
   const mediaUrls = asset.url ? [asset.url] : [];
   const mediaDiagnostics = mediaUrls.length
     ? await Promise.all(mediaUrls.map(assertMediaUrlReachable))
@@ -412,11 +420,14 @@ export async function publishToBlotato(
       }
     }
 
+    const perPlatformCaption =
+      (captionsByPlatform[account.platform] ?? "").toString().trim();
+    const text = perPlatformCaption || fallbackCaption;
     const body: PublishBody = {
       post: {
         accountId,
         content: {
-          text: caption,
+          text,
           mediaUrls,
           platform: account.platform,
         },
