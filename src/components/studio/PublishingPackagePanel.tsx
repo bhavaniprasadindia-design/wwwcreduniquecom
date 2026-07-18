@@ -33,6 +33,9 @@ export function PublishingPackagePanel({ pkg }: { pkg: PublishingPackage }) {
           ? legacy
           : {};
 
+  const captionsTe: Record<string, string> =
+    pkg.captions_te && Object.keys(pkg.captions_te).length > 0 ? pkg.captions_te : {};
+
   const copy = async (key: string, text: string) => {
     try {
       await navigator.clipboard.writeText(text);
