@@ -4683,6 +4683,22 @@ function CreativeStudioPage() {
                     ) : null}
                   </div>
 
+                  {latestByAsset[asset.id] && (
+                    <p
+                      className="text-[11px] text-muted-foreground"
+                      title={new Date(latestByAsset[asset.id]!.created_at).toLocaleString()}
+                    >
+                      <span className="font-medium text-foreground">Last:</span>{" "}
+                      {ACTIVITY_LABELS[latestByAsset[asset.id]!.action] ?? latestByAsset[asset.id]!.action}
+                      {" · "}
+                      {new Date(latestByAsset[asset.id]!.created_at).toLocaleString(undefined, {
+                        dateStyle: "medium",
+                        timeStyle: "short",
+                      })}
+                    </p>
+                  )}
+
+
                   <p className="line-clamp-2 text-xs text-muted-foreground">
                     {asset.prompt ?? asset.original_name ?? asset.title ?? "Untitled"}
                   </p>
