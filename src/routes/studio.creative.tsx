@@ -716,9 +716,18 @@ function CreativeStudioPage() {
   const [historyByAsset, setHistoryByAsset] = useState<
     Record<string, AssetActivityEntry[] | "loading">
   >({});
+  // Latest single activity entry per asset, prefetched in bulk on load so each
+  // card renders an always-visible "Last: …" line (mobile-friendly — no
+  // hover/tap needed for the newest state).
+  const [latestByAsset, setLatestByAsset] = useState<Record<string, AssetActivityEntry>>({});
+  // Which card's activity popover is open. Tap-based so it works on touch
+  // devices (HoverCard did not).
+  const [activityPopoverFor, setActivityPopoverFor] = useState<string | null>(null);
   const logActivityFn = useServerFn(logAssetActivity);
   const logActivityBulkFn = useServerFn(logAssetActivityBulk);
   const getActivityFn = useServerFn(getAssetActivity);
+  const getLatestActivityBulkFn = useServerFn(getLatestActivityBulk);
+
   const logActivity = (asset_id: string, action: string, details?: Record<string, unknown>) => {
     // Fire-and-forget; a logging failure must never block user actions.
     void logActivityFn({ data: { asset_id, action, details } }).catch(() => {});
