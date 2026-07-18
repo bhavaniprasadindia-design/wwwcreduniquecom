@@ -198,6 +198,27 @@ const FORMAT_TO_PLATFORM: Record<string, WizardPlatform | null> = {
   whatsapp_status: null,
 };
 
+const FORMAT_TO_BLOTATO_PLATFORM: Record<string, string | null> = {
+  instagram_post: "instagram",
+  instagram_story: "instagram",
+  facebook_post: "facebook",
+  linkedin_post: "linkedin",
+  x_post: "twitter",
+  youtube_thumbnail: "youtube",
+  pinterest_pin: "pinterest",
+  whatsapp_square: null,
+  whatsapp_vertical: null,
+  whatsapp_status: null,
+  website_hero: null,
+};
+
+const AUTO_PUBLISH_BLOTATO_PLATFORMS = new Set([
+  "facebook",
+  "instagram",
+  "linkedin",
+  "twitter",
+]);
+
 type PlatformConnState = "connected" | "disconnected" | "manual";
 
 const IMAGE_EXT = ["jpg", "jpeg", "png", "webp"];
@@ -212,6 +233,15 @@ interface PostOption {
 }
 interface AssetWithUrl extends CreativeAsset {
   url: string | null;
+}
+
+type BlotatoAccountLite = { id: string; platform: string; fullname: string | null; username: string | null };
+
+interface PublishReviewItem {
+  asset: AssetWithUrl;
+  platform: string | null;
+  account: BlotatoAccountLite | null;
+  error: string | null;
 }
 
 function fileExt(name: string) {
@@ -254,6 +284,107 @@ function accountForAsset(asset: AssetWithUrl): PlatformAccount | undefined {
   const key = asset.metadata?.account_key;
   if (!key) return undefined;
   return PLATFORM_ACCOUNTS.find((a) => a.key === key);
+}
+
+function intendedFormatForAsset(asset: AssetWithUrl): string | null {
+  const acct = accountForAsset(asset);
+  if (acct?.format) return acct.format;
+  const raw = asset.metadata?.platform;
+  return typeof raw === "string" && raw.trim() ? raw.trim() : null;
+}
+
+function intendedBlotatoPlatform(asset: AssetWithUrl): string | null {
+  const format = intendedFormatForAsset(asset);
+  return format ? (FORMAT_TO_BLOTATO_PLATFORM[format] ?? null) : null;
+}
+
+function blotatoPlatformNice(platform: string | null | undefined): string {
+  if (!platform) return "Manual";
+  const labels: Record<string, string> = {
+    facebook: "Facebook",
+    instagram: "Instagram",
+    linkedin: "LinkedIn",
+    twitter: "X",
+    youtube: "YouTube",
+    pinterest: "Pinterest",
+    threads: "Threads",
+    bluesky: "Bluesky",
+  };
+  return labels[platform] ?? platform;
+}
+
+function blotatoAccountLabel(account: BlotatoAccountLite): string {
+  return account.fullname || account.username || account.id;
+}
+
+function accountMatchScore(intended: PlatformAccount | undefined, account: BlotatoAccountLite): number {
+  if (!intended) return 0;
+  const haystack = `${account.fullname ?? ""} ${account.username ?? ""}`.toLowerCase();
+  const defaultHandle = intended.defaultValue.toLowerCase();
+  const tokens = new Set<string>();
+  for (const token of defaultHandle.split(/[^a-z0-9]+/).filter((t) => t.length >= 4)) tokens.add(token);
+  tokens.add(intended.accountType.toLowerCase());
+  tokens.add(intended.accountLabel.toLowerCase());
+  if (intended.accountType === "Business") {
+    tokens.add("credunique");
+    tokens.add("company");
+    tokens.add("business");
+    tokens.add("page");
+  } else {
+    tokens.add("bhavani");
+    tokens.add("prasad");
+    tokens.add("personal");
+  }
+  let score = 0;
+  for (const token of tokens) {
+    if (token && haystack.includes(token)) score += token.length >= 8 ? 3 : 1;
+  }
+  return score;
+}
+
+function resolvePublishDestination(asset: AssetWithUrl, accounts: BlotatoAccountLite[]): PublishReviewItem {
+  const format = intendedFormatForAsset(asset);
+  const platform = intendedBlotatoPlatform(asset);
+  if (!platform) {
+    return {
+      asset,
+      platform: null,
+      account: null,
+      error: `${platformNice(format)} is manual-only and has no automatic publish destination.`,
+    };
+  }
+  if (!AUTO_PUBLISH_BLOTATO_PLATFORMS.has(platform)) {
+    return {
+      asset,
+      platform,
+      account: null,
+      error: `${blotatoPlatformNice(platform)} publishing needs extra platform fields and is not enabled here yet.`,
+    };
+  }
+  const matches = accounts.filter((a) => a.platform.toLowerCase() === platform);
+  if (matches.length === 0) {
+    return {
+      asset,
+      platform,
+      account: null,
+      error: `No connected ${blotatoPlatformNice(platform)} account is available.`,
+    };
+  }
+  if (matches.length === 1) return { asset, platform, account: matches[0], error: null };
+
+  const intendedAccount = accountForAsset(asset);
+  const scored = matches
+    .map((account) => ({ account, score: accountMatchScore(intendedAccount, account) }))
+    .sort((a, b) => b.score - a.score);
+  if (scored[0]?.score && scored[0].score > (scored[1]?.score ?? 0)) {
+    return { asset, platform, account: scored[0].account, error: null };
+  }
+  return {
+    asset,
+    platform,
+    account: null,
+    error: `Multiple ${blotatoPlatformNice(platform)} accounts are connected, but the intended account could not be inferred safely.`,
+  };
 }
 
 /**
