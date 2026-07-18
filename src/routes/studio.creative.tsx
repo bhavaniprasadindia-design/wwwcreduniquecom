@@ -5357,6 +5357,74 @@ function CreativeStudioPage() {
         )}
       </Card>
 
+      {/* Publish confirmation — lists every creative + every target account
+          for single, bulk-selected, batch, and publish-all paths so nothing
+          goes out silently. Works identically on touch and desktop. */}
+      <AlertDialog
+        open={!!publishConfirm}
+        onOpenChange={(v) => !v && setPublishConfirm(null)}
+      >
+        <AlertDialogContent className="max-w-md">
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {publishConfirm?.label ?? "Publish"} — confirm?
+            </AlertDialogTitle>
+            <AlertDialogDescription asChild>
+              <div className="space-y-3 text-xs">
+                <div>
+                  <p className="font-medium text-foreground">
+                    {publishConfirm?.rows.length ?? 0} creative
+                    {(publishConfirm?.rows.length ?? 0) === 1 ? "" : "s"}:
+                  </p>
+                  <ul className="mt-1 max-h-40 list-disc space-y-0.5 overflow-auto pl-5 text-muted-foreground">
+                    {publishConfirm?.rows.slice(0, 20).map((a) => (
+                      <li key={a.id} className="truncate">
+                        {a.title?.slice(0, 80) ?? a.id.slice(0, 8)}
+                      </li>
+                    ))}
+                    {(publishConfirm?.rows.length ?? 0) > 20 && (
+                      <li className="italic">
+                        …and {(publishConfirm?.rows.length ?? 0) - 20} more
+                      </li>
+                    )}
+                  </ul>
+                </div>
+                <div>
+                  <p className="font-medium text-foreground">
+                    Target accounts ({selectedTargets.size}):
+                  </p>
+                  <p className="mt-1 text-muted-foreground">
+                    {blotatoAccounts
+                      .filter((acct) => selectedTargets.has(acct.id))
+                      .map((acct) => `${acct.platform}: ${acct.name || acct.username || acct.id}`)
+                      .join(", ") || "—"}
+                  </p>
+                </div>
+                {publishConfirm?.scheduledAt && (
+                  <p className="text-muted-foreground">
+                    Scheduled for {new Date(publishConfirm.scheduledAt).toLocaleString()}
+                  </p>
+                )}
+              </div>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={publishBusy}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={publishBusy}
+              onClick={() => {
+                const pending = publishConfirm;
+                setPublishConfirm(null);
+                if (pending) void runPublish(pending.rows, pending.scheduledAt);
+              }}
+            >
+              <Send className="mr-1.5 h-3.5 w-3.5" />
+              {publishConfirm?.scheduledAt ? "Schedule" : "Publish now"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
       {/* Blotato schedule picker — one dialog reused for per-card + bulk. */}
       <Dialog open={!!scheduleFor} onOpenChange={(v) => !v && setScheduleFor(null)}>
         <DialogContent className="max-w-sm">
