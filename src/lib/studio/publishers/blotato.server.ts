@@ -360,7 +360,8 @@ export async function publishToBlotato(
   const accounts = await listBlotatoAccounts();
   const byId = new Map(accounts.map((a) => [a.id, a] as const));
 
-  const caption = (asset.caption ?? asset.title ?? "").toString();
+  const fallbackCaption = (asset.caption ?? asset.title ?? "").toString();
+  const captionsByPlatform = asset.captionsByPlatform ?? {};
   const mediaUrls = asset.url ? [asset.url] : [];
   const mediaDiagnostics = mediaUrls.length
     ? await Promise.all(mediaUrls.map(assertMediaUrlReachable))
