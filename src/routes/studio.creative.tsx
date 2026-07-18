@@ -5364,7 +5364,7 @@ function CreativeStudioPage() {
         open={!!publishConfirm}
         onOpenChange={(v) => !v && setPublishConfirm(null)}
       >
-        <AlertDialogContent className="max-w-md">
+        <AlertDialogContent className="max-w-lg">
           <AlertDialogHeader>
             <AlertDialogTitle>
               {publishConfirm?.label ?? "Publish"} — confirm?
