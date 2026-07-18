@@ -2508,8 +2508,12 @@ function CreativeStudioPage() {
         });
       }
       toast.success(`${verb}d ${rows.length} creative(s)`, { id: t });
-      clearSelection();
+      // NOTE: intentionally DO NOT clear the selection here. The common flow
+      // is "Approve Selected" → "Publish Selected" against the same items.
+      // Clearing after approve caused Publish Selected to silently no-op
+      // (nothing selected → nothing published). Users can clear manually.
       await loadAssets();
+
     } catch (e) {
       toast.error(errorMessage(e), { id: t });
     } finally {
