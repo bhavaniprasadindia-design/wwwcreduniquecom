@@ -5474,48 +5474,75 @@ function CreativeStudioPage() {
         )}
       </Card>
 
-      {/* Publish confirmation — lists every creative + every target account
-          for single, bulk-selected, batch, and publish-all paths so nothing
-          goes out silently. Works identically on touch and desktop. */}
+      {/* Publish confirmation — resolves each creative to its own intended
+          platform/account. Global Publish targets are informational only; the
+          creative metadata is the source of truth. */}
       <AlertDialog
         open={!!publishConfirm}
         onOpenChange={(v) => !v && setPublishConfirm(null)}
       >
-        <AlertDialogContent className="max-w-lg">
+        <AlertDialogContent className="max-w-2xl">
           <AlertDialogHeader>
             <AlertDialogTitle>
               {publishConfirm?.label ?? "Publish"} — confirm?
             </AlertDialogTitle>
             <AlertDialogDescription asChild>
               <div className="space-y-3 text-xs">
-                <div>
-                  <p className="font-medium text-foreground">
-                    {publishConfirm?.rows.length ?? 0} creative
-                    {(publishConfirm?.rows.length ?? 0) === 1 ? "" : "s"}:
-                  </p>
-                  <ul className="mt-1 max-h-40 list-disc space-y-0.5 overflow-y-auto overflow-x-hidden break-words pl-5 text-muted-foreground">
-                    {publishConfirm?.rows.slice(0, 20).map((a) => (
-                      <li key={a.id} className="whitespace-normal break-words">
-                        {a.title ?? a.id.slice(0, 8)}
-                      </li>
-                    ))}
-                    {(publishConfirm?.rows.length ?? 0) > 20 && (
-                      <li className="italic">
-                        …and {(publishConfirm?.rows.length ?? 0) - 20} more
-                      </li>
-                    )}
-                  </ul>
-                </div>
-                <div>
-                  <p className="font-medium text-foreground">
-                    Target accounts ({selectedTargets.size}):
-                  </p>
-                  <p className="mt-1 text-muted-foreground">
-                    {blotatoAccounts
-                      .filter((acct) => selectedTargets.has(acct.id))
-                      .map((acct) => `${acct.platform}: ${acct.fullname || acct.username || acct.id}`)
-                      .join(", ") || "—"}
-                  </p>
+                <p className="text-muted-foreground">
+                  Each creative is locked to its intended platform. Review the exact destination before publishing.
+                </p>
+                <div className="max-h-80 space-y-2 overflow-y-auto overflow-x-hidden pr-1">
+                  {publishConfirm?.items.map((item) => {
+                    const checked = publishConfirm.checkedIds.has(item.asset.id);
+                    const ready = Boolean(item.account && !item.error);
+                    const title = item.asset.title ?? item.asset.id.slice(0, 8);
+                    const destination = item.account
+                      ? `${blotatoPlatformNice(item.platform)} → ${blotatoAccountLabel(item.account)}`
+                      : item.error ?? "No destination";
+                    const body = (
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate font-medium text-foreground" title={title}>{title}</p>
+                        <p className={ready ? "mt-0.5 break-words text-muted-foreground" : "mt-0.5 break-words text-destructive"}>
+                          {destination}
+                        </p>
+                      </div>
+                    );
+                    if ((publishConfirm.items.length ?? 0) === 1) {
+                      return (
+                        <div key={item.asset.id} className="flex items-start gap-3 rounded-md border border-border bg-muted/20 p-3">
+                          <Send className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
+                          {body}
+                        </div>
+                      );
+                    }
+                    return (
+                      <label
+                        key={item.asset.id}
+                        className={`flex items-start gap-3 rounded-md border p-3 ${
+                          ready
+                            ? "cursor-pointer border-border bg-background hover:bg-muted/30"
+                            : "cursor-not-allowed border-border bg-muted/20 opacity-70"
+                        }`}
+                      >
+                        <Checkbox
+                          checked={checked}
+                          disabled={!ready || publishBusy}
+                          onCheckedChange={(nextChecked) => {
+                            const on = nextChecked === true;
+                            setPublishConfirm((prev) => {
+                              if (!prev) return prev;
+                              const next = new Set(prev.checkedIds);
+                              if (on) next.add(item.asset.id);
+                              else next.delete(item.asset.id);
+                              return { ...prev, checkedIds: next };
+                            });
+                          }}
+                          className="mt-0.5"
+                        />
+                        {body}
+                      </label>
+                    );
+                  })}
                 </div>
                 {publishConfirm?.scheduledAt && (
                   <p className="text-muted-foreground">
@@ -5528,11 +5555,14 @@ function CreativeStudioPage() {
           <AlertDialogFooter>
             <AlertDialogCancel disabled={publishBusy}>Cancel</AlertDialogCancel>
             <AlertDialogAction
-              disabled={publishBusy}
+              disabled={publishBusy || (publishConfirm?.checkedIds.size ?? 0) === 0}
               onClick={() => {
                 const pending = publishConfirm;
                 setPublishConfirm(null);
-                if (pending) void runPublish(pending.rows, pending.scheduledAt);
+                if (pending) {
+                  const selected = pending.items.filter((item) => pending.checkedIds.has(item.asset.id));
+                  void runPublish(selected, pending.scheduledAt);
+                }
               }}
             >
               <Send className="mr-1.5 h-3.5 w-3.5" />
