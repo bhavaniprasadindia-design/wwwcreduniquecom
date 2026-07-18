@@ -1829,6 +1829,12 @@ function CreativeStudioPage() {
     const HALT_AFTER_SAME = 3;
     const holdsByCategory = new Map<string, number>();
     let haltedCategory: string | null = null;
+    // Which accounts still haven't been generated when the loop exits. Kept in
+    // sync as each wave completes so the halt/skip toast can name them —
+    // previously the loop broke on halt and those accounts silently vanished
+    // from the batch with no image and no visible reason. Confusable with a
+    // silent drop (see 7-selected/6-generated bug report).
+    let remainingAfterLoop: typeof checkedAccounts = [...checkedAccounts];
 
     for (let start = 0; start < checkedAccounts.length; start += CONCURRENCY) {
       const wave = [];
@@ -1863,6 +1869,7 @@ function CreativeStudioPage() {
           ok += 1;
         }
       }
+      remainingAfterLoop = checkedAccounts.slice(start + wave.length);
       if (haltedCategory) break;
     }
 
@@ -1871,11 +1878,18 @@ function CreativeStudioPage() {
     setCampaignStage(null);
     if (haltedCategory) {
       const label = FAILURE_CATEGORY_LABEL[haltedCategory] ?? haltedCategory;
+      const skippedNames = remainingAfterLoop
+        .map((a) => `${a.platform} ${a.accountLabel}`)
+        .join(", ");
+      const skippedNote = remainingAfterLoop.length
+        ? ` Skipped ${remainingAfterLoop.length} account(s) to save credits: ${skippedNames}. Re-run those individually once the check is passing.`
+        : "";
       toast.error(
-        `Halted: ${HALT_AFTER_SAME} creatives failed the same check (${label}). Review before continuing so you don't spend more credits on generations that will fail the same way.`,
-        { duration: 12000 },
+        `Halted: ${HALT_AFTER_SAME} creatives failed the same check (${label}).${skippedNote}`,
+        { duration: 14000 },
       );
     }
+
     if (ok > 0) {
       toast.success(
         `Generated ${ok} account creative${ok === 1 ? "" : "s"} — see the library below.`,
