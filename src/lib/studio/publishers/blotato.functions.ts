@@ -47,6 +47,31 @@ function asJson(value: unknown): Json {
   return JSON.parse(JSON.stringify(value)) as Json;
 }
 
+const FORMAT_TO_BLOTATO_PLATFORM: Record<string, string | null> = {
+  instagram_post: "instagram",
+  instagram_story: "instagram",
+  facebook_post: "facebook",
+  linkedin_post: "linkedin",
+  x_post: "twitter",
+  youtube_thumbnail: "youtube",
+  pinterest_pin: "pinterest",
+  whatsapp_square: null,
+  whatsapp_vertical: null,
+  whatsapp_status: null,
+  website_hero: null,
+};
+
+function intendedPlatformFromMetadata(metadata: {
+  account_key?: string | null;
+  platform?: string | null;
+} | null): string | null {
+  const platform = metadata?.platform;
+  if (typeof platform === "string" && platform.trim()) {
+    return FORMAT_TO_BLOTATO_PLATFORM[platform.trim()] ?? null;
+  }
+  return null;
+}
+
 /**
  * Publish a single asset now, or schedule it for a future time. When Blotato
  * is not yet connected this returns a clear error and marks the asset as
@@ -67,7 +92,7 @@ export const publishAssetToBlotato = createServerFn({ method: "POST" })
     const { supabase, userId } = context;
     await assertAdmin(supabase as never, userId);
 
-    const { publishToBlotato, isBlotatoConfigured, BlotatoPublishFailure } = await import("./blotato.server");
+    const { publishToBlotato, isBlotatoConfigured, BlotatoPublishFailure, listBlotatoAccounts } = await import("./blotato.server");
 
     if (!isBlotatoConfigured()) {
       const msg = "Blotato is not connected yet. Add BLOTATO_API_KEY in Settings.";
@@ -128,6 +153,25 @@ export const publishAssetToBlotato = createServerFn({ method: "POST" })
     const accountKey = metadata?.account_key ?? null;
     const acct = accountKey ? PLATFORM_ACCOUNTS.find((a) => a.key === accountKey) : undefined;
     const captionKey = acct?.hashtagKey ?? metadata?.platform ?? "";
+    const intendedPlatform = intendedPlatformFromMetadata({
+      account_key: accountKey,
+      platform: acct?.format ?? metadata?.platform ?? null,
+    });
+    if (!intendedPlatform) {
+      throw new Error("This creative does not have an automatic publishing platform. Publish it manually or regenerate it for Facebook, Instagram, LinkedIn, or X.");
+    }
+    const liveAccounts = await listBlotatoAccounts();
+    const allowedTargetIds = data.target_account_ids.filter((id) => {
+      const account = liveAccounts.find((a) => a.id === id);
+      return account?.platform === intendedPlatform;
+    });
+    if (allowedTargetIds.length !== 1) {
+      throw new Error(
+        allowedTargetIds.length === 0
+          ? `No ${intendedPlatform} account was selected for this ${captionKey || "platform"} creative.`
+          : `This creative can publish to only one ${intendedPlatform} account. Review the destination and try again.`,
+      );
+    }
     let resolved = captionFor(pkg, captionKey).trim();
     const hashtagList = (pkg?.hashtags?.[captionKey] ?? []) as string[];
     if (!resolved) {
@@ -175,7 +219,7 @@ export const publishAssetToBlotato = createServerFn({ method: "POST" })
           caption: finalCaption,
           captionsByPlatform,
         },
-        data.target_account_ids,
+        allowedTargetIds,
         data.scheduled_at ?? null,
       );
 
@@ -215,7 +259,8 @@ export const publishAssetToBlotato = createServerFn({ method: "POST" })
         actor: userId,
         detail: asJson({
           asset_id: data.asset_id,
-          target_account_ids: data.target_account_ids,
+          target_account_ids: allowedTargetIds,
+          intended_platform: intendedPlatform,
           scheduled_at: data.scheduled_at ?? null,
           blotatoPostId: result.blotatoPostId,
           outcomes: result.outcomes,
@@ -245,7 +290,9 @@ export const publishAssetToBlotato = createServerFn({ method: "POST" })
         actor: userId,
         detail: asJson({
           asset_id: data.asset_id,
-          target_account_ids: data.target_account_ids,
+          target_account_ids: allowedTargetIds,
+          requested_target_account_ids: data.target_account_ids,
+          intended_platform: intendedPlatform,
           scheduled_at: data.scheduled_at ?? null,
           error: msg,
           ...diagnostic,
