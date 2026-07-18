@@ -160,6 +160,42 @@ export const publishAssetToBlotato = createServerFn({ method: "POST" })
           : `This creative can publish to only one ${intendedPlatform} account. Review the destination and try again.`,
       );
     }
+    const samePlatformAccounts = liveAccounts.filter((account) => account.platform === intendedPlatform);
+    if (acct && samePlatformAccounts.length > 1) {
+      const scoreAccount = (account: { fullname: string | null; username: string | null }) => {
+        const haystack = `${account.fullname ?? ""} ${account.username ?? ""}`.toLowerCase();
+        const strongTokens = new Set<string>();
+        const weakTokens = new Set<string>();
+        for (const token of acct.defaultValue.toLowerCase().split(/[^a-z0-9]+/).filter((t) => t.length >= 4)) {
+          strongTokens.add(token);
+        }
+        if (acct.accountType === "Business") {
+          strongTokens.add("credunique");
+          weakTokens.add("company");
+          weakTokens.add("business");
+          weakTokens.add("page");
+        } else {
+          strongTokens.add("bhavani");
+          strongTokens.add("prasad");
+          weakTokens.add("personal");
+        }
+        let score = 0;
+        for (const token of strongTokens) if (haystack.includes(token)) score += 10;
+        for (const token of weakTokens) if (haystack.includes(token)) score += 2;
+        return score;
+      };
+      const scored = samePlatformAccounts
+        .map((account) => ({ account, score: scoreAccount(account) }))
+        .sort((a, b) => b.score - a.score);
+      const selectedScore = scored.find((entry) => entry.account.id === allowedTargetIds[0])?.score ?? 0;
+      const topScore = scored[0]?.score ?? 0;
+      const topScoreCount = scored.filter((entry) => entry.score === topScore).length;
+      if (selectedScore === 0 || selectedScore < topScore || topScoreCount > 1) {
+        throw new Error(
+          `Selected ${intendedPlatform} account does not clearly match this ${acct.accountLabel} creative. Review the destination and try again.`,
+        );
+      }
+    }
     let resolved = captionFor(pkg, captionKey).trim();
     const hashtagList = (pkg?.hashtags?.[captionKey] ?? []) as string[];
     if (!resolved) {
