@@ -5396,7 +5396,7 @@ function CreativeStudioPage() {
                   <p className="mt-1 text-muted-foreground">
                     {blotatoAccounts
                       .filter((acct) => selectedTargets.has(acct.id))
-                      .map((acct) => `${acct.platform}: ${acct.name || acct.username || acct.id}`)
+                      .map((acct) => `${acct.platform}: ${acct.fullname || acct.username || acct.id}`)
                       .join(", ") || "—"}
                   </p>
                 </div>
