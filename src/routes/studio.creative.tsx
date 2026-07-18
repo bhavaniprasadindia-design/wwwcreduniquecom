@@ -818,7 +818,13 @@ function CreativeStudioPage() {
     const { data, error } = await supabase
       .from("studio_assets")
       .select(
-        "id, asset_type, creative_type, source, storage_path, mime_type, width, height, size_bytes, aspect, prompt, title, original_name, post_id, created_at, director_score, director_pass, director_status, director_report, director_reviewed_at, metadata",
+        // Status fields (review_status, publish_status, scheduled_at,
+        // published_at, publish_error) are REQUIRED — without them the
+        // Publish/Approved badges revert to "pending"/"Not published"
+        // after every refetch, and bulk Publish silently disables because
+        // every row is no longer "approved". Root cause of the 2026-07-18
+        // "publish succeeded but card says Not Published" bug.
+        "id, asset_type, creative_type, source, storage_path, mime_type, width, height, size_bytes, aspect, prompt, title, original_name, post_id, created_at, director_score, director_pass, director_status, director_report, director_reviewed_at, review_status, publish_status, scheduled_at, published_at, publish_error, metadata",
       )
       .order("created_at", { ascending: false });
     if (error) toast.error(error.message);
@@ -2690,7 +2696,7 @@ function CreativeStudioPage() {
     try {
       for (const asset of eligible) {
         try {
-          await publishFn({
+          const res = await publishFn({
             data: {
               asset_id: asset.id,
               scheduled_at: scheduledAt,
@@ -2698,10 +2704,36 @@ function CreativeStudioPage() {
             },
           });
           ok += 1;
+          // Optimistically reflect the new status on the card so the badge
+          // flips to "Published"/"Scheduled" immediately (loadAssets below
+          // will re-confirm from the DB — but we no longer depend on it).
+          const nowIso = new Date().toISOString();
+          setAssets((prev) =>
+            prev.map((a) =>
+              a.id === asset.id
+                ? {
+                    ...a,
+                    publish_status: res?.scheduled ? "scheduled" : "published",
+                    scheduled_at: res?.scheduled ? (res.scheduledAt ?? scheduledAt) : a.scheduled_at,
+                    published_at: res?.scheduled ? a.published_at : nowIso,
+                    publish_error: null,
+                  }
+                : a,
+            ),
+          );
+          logActivity(asset.id, scheduledAt ? "publish_scheduled" : "published", {
+            target_account_ids: targetIds,
+            scheduled_at: scheduledAt,
+          });
         } catch (e) {
           fail += 1;
           lastErr = errorMessage(e, "Blotato rejected the request");
-          // Surface each failure individually so the owner sees every reason
+          setAssets((prev) =>
+            prev.map((a) =>
+              a.id === asset.id ? { ...a, publish_status: "failed", publish_error: lastErr } : a,
+            ),
+          );
+          logActivity(asset.id, "publish_failed", { error: lastErr });
           toast.error(`${asset.title?.slice(0, 60) ?? asset.id}: ${lastErr}`);
         }
       }
@@ -2713,9 +2745,27 @@ function CreativeStudioPage() {
     }
   };
 
+  // Shared confirmation gate for every publish path (single card, bulk-
+  // selected, publish-all, and batch-level). Lists the exact creatives and
+  // target accounts so nothing goes out silently.
+  const [publishConfirm, setPublishConfirm] = useState<
+    { rows: AssetWithUrl[]; scheduledAt: string | null; label: string } | null
+  >(null);
+  const askPublish = (rows: AssetWithUrl[], scheduledAt: string | null, label = "Publish") => {
+    const eligible = rows.filter((a) => a.review_status === "approved");
+    if (eligible.length === 0) {
+      toast.error("Only approved creatives can be published.");
+      return;
+    }
+    if (selectedTargets.size === 0) {
+      toast.error("Pick at least one target account under Publish targets below.");
+      return;
+    }
+    setPublishConfirm({ rows: eligible, scheduledAt, label });
+  };
+
   const onPublishNow = (asset: AssetWithUrl) => {
-    if (!confirm("Publish now to Blotato?")) return;
-    void runPublish([asset], null);
+    askPublish([asset], null, "Publish");
   };
   const onOpenSchedule = (rows: AssetWithUrl[]) => {
     setScheduleFor(rows);
@@ -3840,12 +3890,12 @@ function CreativeStudioPage() {
                 const approveScopedSelected = () => runBulkReview(scopedSelected, "approved", "Approve");
                 const rejectScopedSelected = () => runBulkReview(scopedSelected, "rejected", "Reject");
                 const regenerateScopedSelected = () => runBulkRegenerate(scopedSelected);
-                const publishScopedSelected = () => void runPublish(scopedSelected, null);
+                const publishScopedSelected = () => askPublish(scopedSelected, null, "Publish selected");
                 const scheduleScopedSelected = () => onOpenSchedule(scopedSelected);
                 const approveScopedAll = () => runBulkReview(scopedApproved, "approved", "Approve");
                 const rejectScopedAll = () => runBulkReview(scopedApproved, "rejected", "Reject");
                 const regenerateScopedAll = () => runBulkRegenerate(scopedApproved);
-                const publishScopedAll = () => void runPublish(scopedApproved, null);
+                const publishScopedAll = () => askPublish(scopedApproved, null, "Publish all shown");
                 const scheduleScopedAllBulk = () => onOpenSchedule(scopedApproved);
                 // Phase-C6 bulk equivalents of per-card Archive / Move to Library.
                 // Metadata-only patches — the underlying image and its storage
@@ -4146,10 +4196,7 @@ function CreativeStudioPage() {
                 size="sm"
                 className="h-8 gap-1.5 text-xs"
                 disabled={bulkBusy || zipping || publishBusy || !!bulkPublishDisabledReason(scopedApproved)}
-                onClick={() => {
-                  if (confirm(`Publish all ${scopedApproved.filter((a) => a.review_status === "approved").length} approved creative(s) now via Blotato?`))
-                    publishScopedAll();
-                }}
+                onClick={() => publishScopedAll()}
                 title={bulkPublishDisabledReason(scopedApproved) ?? "Publish every approved creative in the filtered set"}
               >
                 <Send className="h-3.5 w-3.5" />
@@ -4516,22 +4563,63 @@ function CreativeStudioPage() {
                             </p>
                           </div>
                         </CollapsibleTrigger>
-                        <Button
-                          size="sm"
-                          className="h-8 gap-1.5 text-xs"
-                          disabled={zipping}
-                          onClick={() =>
-                            void downloadCampaignZip(entry.name, entry.concepts, entry.created_at)
-                          }
-                          title="Download the whole batch as one organized ZIP (one Excel posting guide + images + SUMMARY.md)"
-                        >
-                          {zipping ? (
-                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                          ) : (
-                            <PackageOpen className="h-3.5 w-3.5" />
-                          )}
-                          Download batch
-                        </Button>
+                        {(() => {
+                          const batchRows = conceptList.flatMap(([, r]) => r);
+                          const notApproved = batchRows.filter((a) => a.review_status !== "approved");
+                          const approvedRows = batchRows.filter((a) => a.review_status === "approved");
+                          const publishReason = bulkPublishDisabledReason(approvedRows);
+                          return (
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="h-8 gap-1.5 border-emerald-300 text-xs text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800"
+                                disabled={bulkBusy || zipping || notApproved.length === 0}
+                                onClick={() =>
+                                  runBulkReview(notApproved, "approved", "Approve")
+                                }
+                                title={
+                                  notApproved.length === 0
+                                    ? "Every creative in this batch is already approved"
+                                    : `Approve the ${notApproved.length} not-yet-approved creative(s) in this batch`
+                                }
+                              >
+                                <ThumbsUp className="h-3.5 w-3.5" />
+                                Approve batch
+                                {notApproved.length > 0 ? ` (${notApproved.length})` : ""}
+                              </Button>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="h-8 gap-1.5 text-xs"
+                                disabled={
+                                  bulkBusy || zipping || publishBusy || approvedRows.length === 0 || !!publishReason
+                                }
+                                onClick={() => askPublish(approvedRows, null, `Publish "${entry.name}" batch`)}
+                                title={publishReason ?? `Publish every approved creative in "${entry.name}"`}
+                              >
+                                <Send className="h-3.5 w-3.5" />
+                                Publish batch ({approvedRows.length})
+                              </Button>
+                              <Button
+                                size="sm"
+                                className="h-8 gap-1.5 text-xs"
+                                disabled={zipping}
+                                onClick={() =>
+                                  void downloadCampaignZip(entry.name, entry.concepts, entry.created_at)
+                                }
+                                title="Download the whole batch as one organized ZIP (Excel posting guide + images + SUMMARY.md)"
+                              >
+                                {zipping ? (
+                                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                ) : (
+                                  <PackageOpen className="h-3.5 w-3.5" />
+                                )}
+                                Download batch
+                              </Button>
+                            </div>
+                          );
+                        })()}
                       </div>
                       <CollapsibleContent>
                         <div className="flex flex-wrap gap-1.5 border-t border-border p-3">
@@ -5268,6 +5356,74 @@ function CreativeStudioPage() {
           </div>
         )}
       </Card>
+
+      {/* Publish confirmation — lists every creative + every target account
+          for single, bulk-selected, batch, and publish-all paths so nothing
+          goes out silently. Works identically on touch and desktop. */}
+      <AlertDialog
+        open={!!publishConfirm}
+        onOpenChange={(v) => !v && setPublishConfirm(null)}
+      >
+        <AlertDialogContent className="max-w-md">
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {publishConfirm?.label ?? "Publish"} — confirm?
+            </AlertDialogTitle>
+            <AlertDialogDescription asChild>
+              <div className="space-y-3 text-xs">
+                <div>
+                  <p className="font-medium text-foreground">
+                    {publishConfirm?.rows.length ?? 0} creative
+                    {(publishConfirm?.rows.length ?? 0) === 1 ? "" : "s"}:
+                  </p>
+                  <ul className="mt-1 max-h-40 list-disc space-y-0.5 overflow-auto pl-5 text-muted-foreground">
+                    {publishConfirm?.rows.slice(0, 20).map((a) => (
+                      <li key={a.id} className="truncate">
+                        {a.title?.slice(0, 80) ?? a.id.slice(0, 8)}
+                      </li>
+                    ))}
+                    {(publishConfirm?.rows.length ?? 0) > 20 && (
+                      <li className="italic">
+                        …and {(publishConfirm?.rows.length ?? 0) - 20} more
+                      </li>
+                    )}
+                  </ul>
+                </div>
+                <div>
+                  <p className="font-medium text-foreground">
+                    Target accounts ({selectedTargets.size}):
+                  </p>
+                  <p className="mt-1 text-muted-foreground">
+                    {blotatoAccounts
+                      .filter((acct) => selectedTargets.has(acct.id))
+                      .map((acct) => `${acct.platform}: ${acct.fullname || acct.username || acct.id}`)
+                      .join(", ") || "—"}
+                  </p>
+                </div>
+                {publishConfirm?.scheduledAt && (
+                  <p className="text-muted-foreground">
+                    Scheduled for {new Date(publishConfirm.scheduledAt).toLocaleString()}
+                  </p>
+                )}
+              </div>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={publishBusy}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={publishBusy}
+              onClick={() => {
+                const pending = publishConfirm;
+                setPublishConfirm(null);
+                if (pending) void runPublish(pending.rows, pending.scheduledAt);
+              }}
+            >
+              <Send className="mr-1.5 h-3.5 w-3.5" />
+              {publishConfirm?.scheduledAt ? "Schedule" : "Publish now"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Blotato schedule picker — one dialog reused for per-card + bulk. */}
       <Dialog open={!!scheduleFor} onOpenChange={(v) => !v && setScheduleFor(null)}>
