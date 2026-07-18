@@ -322,24 +322,22 @@ function accountMatchScore(intended: PlatformAccount | undefined, account: Blota
   if (!intended) return 0;
   const haystack = `${account.fullname ?? ""} ${account.username ?? ""}`.toLowerCase();
   const defaultHandle = intended.defaultValue.toLowerCase();
-  const tokens = new Set<string>();
+  const strongTokens = new Set<string>();
+  const weakTokens = new Set<string>();
   for (const token of defaultHandle.split(/[^a-z0-9]+/).filter((t) => t.length >= 4)) tokens.add(token);
-  tokens.add(intended.accountType.toLowerCase());
-  tokens.add(intended.accountLabel.toLowerCase());
   if (intended.accountType === "Business") {
-    tokens.add("credunique");
-    tokens.add("company");
-    tokens.add("business");
-    tokens.add("page");
+    strongTokens.add("credunique");
+    weakTokens.add("company");
+    weakTokens.add("business");
+    weakTokens.add("page");
   } else {
-    tokens.add("bhavani");
-    tokens.add("prasad");
-    tokens.add("personal");
+    strongTokens.add("bhavani");
+    strongTokens.add("prasad");
+    weakTokens.add("personal");
   }
   let score = 0;
-  for (const token of tokens) {
-    if (token && haystack.includes(token)) score += token.length >= 8 ? 3 : 1;
-  }
+  for (const token of strongTokens) if (haystack.includes(token)) score += 10;
+  for (const token of weakTokens) if (haystack.includes(token)) score += 2;
   return score;
 }
 
