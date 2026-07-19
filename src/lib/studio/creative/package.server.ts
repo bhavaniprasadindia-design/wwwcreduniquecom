@@ -101,6 +101,23 @@ function clampMultiline(text: unknown, max: number, fallback: string): string {
   return text.trim().replace(/[ \t]+/g, " ").slice(0, max);
 }
 
+/**
+ * Word-boundary trim with ellipsis, used to keep the X (Twitter) caption
+ * under Blotato/Meta's hard 280-character post limit. We cap the caption at
+ * a lower budget than 280 so the appended hashtags (avg ~50 chars total for
+ * 2–3 approved tags) still fit within the platform limit. A defensive final
+ * clamp on the assembled `caption + \n\n + hashtags` string runs in the
+ * Blotato publisher (`blotato.functions.ts`) as a safety net.
+ */
+export function clampTweetCaption(text: string, max = 220): string {
+  const t = (text || "").trim().replace(/\s+/g, " ");
+  if (t.length <= max) return t;
+  const cut = t.slice(0, max - 1);
+  const lastSpace = cut.lastIndexOf(" ");
+  const stem = lastSpace > max * 0.5 ? cut.slice(0, lastSpace) : cut;
+  return `${stem.replace(/[.,;:!?\-–—]+$/, "")}…`;
+}
+
 function asStringArray(v: unknown): string[] {
   if (!Array.isArray(v)) return [];
   return v.filter((x): x is string => typeof x === "string" && x.trim().length > 0);
