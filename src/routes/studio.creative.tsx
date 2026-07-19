@@ -4060,7 +4060,7 @@ function CreativeStudioPage() {
                 </div>
                 {numImages > 1 && (
                   <p className="mt-0.5 text-[10px] text-muted-foreground">
-                    "Number of images" applies per destination: each URL selected
+                    "Variations per format" applies per destination: each URL selected
                     above will render {numImages} distinct hero variations.
                   </p>
                 )}
