@@ -254,57 +254,96 @@ function boxBlur1D(src: Float32Array, w: number, h: number, r: number, horizonta
 }
 
 // Module-level cache so each mark is downloaded/decoded at most once per isolate.
-const markCache = new Map<string, RGBA | null>();
+// Keyed by `${path}::${OVERLAY_LOGIC_VERSION}` so any logic change (trim,
+// sizing, etc.) automatically invalidates stale RGBA left in a warm isolate.
+const markCache = new Map<string, { raw: RGBA | null; trimmed: RGBA | null }>();
 
-async function downloadMark(path: string): Promise<RGBA | null> {
-  if (markCache.has(path)) return markCache.get(path) ?? null;
+async function downloadMark(path: string): Promise<{ raw: RGBA | null; trimmed: RGBA | null }> {
+  const key = `${path}::${OVERLAY_LOGIC_VERSION}`;
+  const hit = markCache.get(key);
+  if (hit) return hit;
   try {
     const { data, error } = await supabaseAdmin.storage.from(STORAGE_BUCKET).download(path);
     if (error || !data) {
       console.error("[overlay] failed to download logo mark:", path, error?.message);
-      markCache.set(path, null);
-      return null;
+      const miss = { raw: null, trimmed: null };
+      markCache.set(key, miss);
+      return miss;
     }
     const buf = new Uint8Array(await data.arrayBuffer());
-    const rgba = trimAlpha(decodeRGBA(buf));
-    markCache.set(path, rgba);
-    return rgba;
+    const raw = decodeRGBA(buf);
+    const trimmed = trimAlpha(raw);
+    const entry = { raw, trimmed };
+    markCache.set(key, entry);
+    return entry;
   } catch (e) {
     console.error("[overlay] logo mark decode failed:", path, (e as Error).message);
-    markCache.set(path, null);
-    return null;
+    const miss = { raw: null, trimmed: null };
+    markCache.set(key, miss);
+    return miss;
   }
 }
 
-/** Load both brand marks (navy + white) from the singleton brand profile. */
-async function loadMarks(): Promise<{ navy: RGBA | null; white: RGBA | null }> {
+interface LoadedMark {
+  trimmed: RGBA;
+  origW: number;
+  origH: number;
+}
+
+interface Marks {
+  navyStacked: LoadedMark | null;
+  whiteStacked: LoadedMark | null;
+  navyHorizontal: LoadedMark | null;
+  whiteHorizontal: LoadedMark | null;
+}
+
+function toLoaded(entry: { raw: RGBA | null; trimmed: RGBA | null }): LoadedMark | null {
+  if (!entry.trimmed || !entry.raw) return null;
+  return { trimmed: entry.trimmed, origW: entry.raw.w, origH: entry.raw.h };
+}
+
+/** Load all four brand marks (navy/white × stacked/horizontal). */
+async function loadMarks(): Promise<Marks> {
   const { data, error } = await supabaseAdmin
     .from("studio_brand_profile")
-    .select("logo_path, logo_white_path")
+    .select("logo_path, logo_white_path, logo_horizontal_path, logo_white_horizontal_path")
     .limit(1)
     .maybeSingle();
   if (error || !data) {
     if (error) console.error("[overlay] failed to load brand profile:", error.message);
-    return { navy: null, white: null };
+    return { navyStacked: null, whiteStacked: null, navyHorizontal: null, whiteHorizontal: null };
   }
-  const navyPath = (data as { logo_path: string | null }).logo_path;
-  const whitePath = (data as { logo_white_path: string | null }).logo_white_path;
-  const [navy, white] = await Promise.all([
-    navyPath ? downloadMark(navyPath) : Promise.resolve(null),
-    whitePath ? downloadMark(whitePath) : Promise.resolve(null),
+  const row = data as {
+    logo_path: string | null;
+    logo_white_path: string | null;
+    logo_horizontal_path: string | null;
+    logo_white_horizontal_path: string | null;
+  };
+  const [ns, ws, nh, wh] = await Promise.all([
+    row.logo_path ? downloadMark(row.logo_path) : Promise.resolve({ raw: null, trimmed: null }),
+    row.logo_white_path ? downloadMark(row.logo_white_path) : Promise.resolve({ raw: null, trimmed: null }),
+    row.logo_horizontal_path ? downloadMark(row.logo_horizontal_path) : Promise.resolve({ raw: null, trimmed: null }),
+    row.logo_white_horizontal_path ? downloadMark(row.logo_white_horizontal_path) : Promise.resolve({ raw: null, trimmed: null }),
   ]);
-  return { navy, white };
+  return {
+    navyStacked: toLoaded(ns),
+    whiteStacked: toLoaded(ws),
+    navyHorizontal: toLoaded(nh),
+    whiteHorizontal: toLoaded(wh),
+  };
 }
 
 /**
  * Composite the official CredUnique logo onto a generated PNG, choosing the
- * flatter corner and the contrasting mark colour. On any failure the original
- * bytes are returned unchanged so generation never hard-fails on this step.
+ * flatter corner, contrasting mark colour, AND the lockup (stacked vs
+ * horizontal) that best fits the creative's aspect ratio.
  */
 export async function applyBrandLogo(baseBytes: Uint8Array): Promise<Uint8Array> {
   try {
-    const { navy, white } = await loadMarks();
-    if (!navy && !white) return baseBytes; // nothing to place — leave photo as-is.
+    const marks = await loadMarks();
+    const anyMark =
+      marks.navyStacked ?? marks.whiteStacked ?? marks.navyHorizontal ?? marks.whiteHorizontal;
+    if (!anyMark) return baseBytes;
 
     const base = decodeRGBA(baseBytes);
 
@@ -316,7 +355,6 @@ export async function applyBrandLogo(baseBytes: Uint8Array): Promise<Uint8Array>
       const rh = Math.round(base.h * REGION_H_RATIO);
       const left = sampleRegion(base, 0, 0, rw, rh);
       const right = sampleRegion(base, base.w - rw, 0, rw, rh);
-      // Lower variance = flatter = better. Ties default to top-left.
       if (right.variance + VARIANCE_TIE < left.variance) {
         corner = "top-right";
         cornerLuma = right.mean;
@@ -326,40 +364,67 @@ export async function applyBrandLogo(baseBytes: Uint8Array): Promise<Uint8Array>
       }
     } catch (e) {
       console.error("[overlay] corner sampling failed, defaulting top-left:", (e as Error).message);
-      corner = "top-left";
-      cornerLuma = 128;
     }
 
-    // --- Pick the mark. If both exist, contrast against the corner brightness;
-    //     otherwise use whichever single asset is available. ---
-    let mark: RGBA;
-    if (navy && white) {
-      mark = cornerLuma < DARK_LUMA_THRESHOLD ? white : navy;
-    } else {
-      mark = (navy ?? white) as RGBA;
-    }
+    // --- Pick lockup (stacked vs horizontal) based on creative aspect ratio.
+    //     Landscape → horizontal wordmark fits a wide/short corner naturally.
+    //     Square / portrait → stacked mark. Fall back to whatever exists. ---
+    const isLandscape = base.w > base.h * 1.1;
+    const wantHorizontal = isLandscape;
+    const preferDark = cornerLuma < DARK_LUMA_THRESHOLD; // dark bg → white mark
+    const preferWhite = preferDark;
 
-    // --- Sizing: scale off the SHORTER side so the mark is proportionate on
-    //     square, portrait AND landscape formats, then clamp for extremes. ---
+    const pickOrder: (LoadedMark | null)[] = wantHorizontal
+      ? preferWhite
+        ? [marks.whiteHorizontal, marks.navyHorizontal, marks.whiteStacked, marks.navyStacked]
+        : [marks.navyHorizontal, marks.whiteHorizontal, marks.navyStacked, marks.whiteStacked]
+      : preferWhite
+        ? [marks.whiteStacked, marks.navyStacked, marks.whiteHorizontal, marks.navyHorizontal]
+        : [marks.navyStacked, marks.whiteStacked, marks.navyHorizontal, marks.whiteHorizontal];
+
+    const chosen = pickOrder.find((m): m is LoadedMark => m !== null)!;
+    const usingHorizontal =
+      chosen === marks.navyHorizontal || chosen === marks.whiteHorizontal;
+    const usingWhite = chosen === marks.whiteStacked || chosen === marks.whiteHorizontal;
+    const mark = chosen.trimmed;
+
+    // --- Sizing: scale off the SHORTER side; horizontal lockups get a
+    //     slightly larger ratio because they are visually shorter. ---
     const shortSide = Math.min(base.w, base.h);
+    const ratio = usingHorizontal ? BADGE_WIDTH_RATIO_HORIZONTAL : BADGE_WIDTH_RATIO;
     const targetW = Math.max(
       BADGE_MIN_WIDTH,
-      Math.min(BADGE_MAX_WIDTH, Math.round(shortSide * BADGE_WIDTH_RATIO)),
+      Math.min(BADGE_MAX_WIDTH, Math.round(shortSide * ratio)),
     );
     const targetH = Math.round((targetW * mark.h) / mark.w);
+
+    console.log(
+      "[overlay]",
+      JSON.stringify({
+        v: OVERLAY_LOGIC_VERSION,
+        base: `${base.w}x${base.h}`,
+        lockup: usingHorizontal ? "horizontal" : "stacked",
+        color: usingWhite ? "white" : "navy",
+        corner,
+        cornerLuma: Math.round(cornerLuma),
+        markOrig: `${chosen.origW}x${chosen.origH}`,
+        markTrimmed: `${mark.w}x${mark.h}`,
+        ratio,
+        targetW,
+        targetH,
+      }),
+    );
+
     const scaled = downscale(mark, targetW, targetH);
     const margin = Math.round(base.w * BADGE_MARGIN_RATIO);
 
     const ox = corner === "top-right" ? base.w - margin - targetW : margin;
     const oy = margin;
 
-    // --- Soft drop shadow behind the mark (no solid box). ---
     const blur = Math.max(1.5, targetW * SHADOW_BLUR_RATIO);
     const shadowOffset = Math.max(1, Math.round(targetW * SHADOW_OFFSET_RATIO));
     const { shadow, pad } = makeShadow(scaled, blur, SHADOW_ALPHA);
     over(base, shadow, ox - pad + shadowOffset, oy - pad + shadowOffset);
-
-    // --- The transparent mark itself, directly on the photo. ---
     over(base, scaled, ox, oy);
 
     const encoded = UPNG.encode([base.data.buffer as ArrayBuffer], base.w, base.h, 0);
@@ -369,3 +434,4 @@ export async function applyBrandLogo(baseBytes: Uint8Array): Promise<Uint8Array>
     return baseBytes;
   }
 }
+
