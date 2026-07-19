@@ -100,7 +100,7 @@ ${productKeys.map((k) => `  "${k}": ["idea 1", "idea 2", "idea 3", "idea 4", "id
       const ideas = arr
         .map(asStr)
         .filter(Boolean)
-        .map((s) => s.replace(/\s+/g, " ").slice(0, 180))
+        .map((s) => s.replace(/\s+/g, " ").replace(/[.。]+$/g, "").slice(0, 70))
         .slice(0, 5);
       byProduct[key] = ideas;
     }
