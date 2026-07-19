@@ -420,6 +420,35 @@ export async function publishToBlotato(
         continue;
       }
     }
+    // LinkedIn: pageId is optional. When the caller marks this creative as a
+    // Business/Company Page post, look up the nested LinkedIn Page (same
+    // subaccounts shape as Facebook Pages) and attach its id so the post
+    // lands on the Company Page instead of the personal profile. Without the
+    // flag we omit pageId → personal profile (LinkedIn API default).
+    if (account.platform === "linkedin" && options?.linkedinAsPage) {
+      try {
+        const subs = await listBlotatoSubaccounts(accountId);
+        const page = subs[0];
+        if (!page) {
+          outcomes.push({
+            accountId,
+            platform: account.platform,
+            ok: false,
+            error: "LinkedIn Company Page publishing requires a Page nested under this LinkedIn account in Blotato. Connect the Page in Blotato Settings → Social Accounts.",
+          });
+          continue;
+        }
+        target.pageId = page.id;
+      } catch (e) {
+        outcomes.push({
+          accountId,
+          platform: account.platform,
+          ok: false,
+          error: `Failed to list LinkedIn Pages: ${(e as Error).message}`,
+        });
+        continue;
+      }
+    }
 
     const perPlatformCaption =
       (captionsByPlatform[account.platform] ?? "").toString().trim();
