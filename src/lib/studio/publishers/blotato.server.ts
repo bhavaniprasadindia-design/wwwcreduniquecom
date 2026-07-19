@@ -341,6 +341,7 @@ export async function publishToBlotato(
   asset: BlotatoAssetInput,
   targetAccountIds: string[],
   scheduledAt?: string | null,
+  options?: { linkedinAsPage?: boolean },
 ): Promise<BlotatoPublishResult> {
   if (!isBlotatoConfigured()) {
     throw new Error(
