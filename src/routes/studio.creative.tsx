@@ -61,8 +61,10 @@ import {
 } from "@/lib/studio/creative/objectives";
 import {
   LOAN_TOPICS,
+  LOAN_TOPIC_GROUP_LABEL,
   CREATIVE_TEMPLATES,
   PLATFORM_FORMATS,
+  type LoanTopicGroup,
 } from "@/lib/studio/brand";
 import {
   DIRECTOR_STATUS,
@@ -117,7 +119,9 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
+  SelectLabel,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
@@ -849,6 +853,7 @@ function CreativeStudioPage() {
     }
   });
   const [suggestionsProduct, setSuggestionsProduct] = useState<string>(LOAN_TOPICS[0].value);
+  const [suggestionsProductQuery, setSuggestionsProductQuery] = useState("");
   useEffect(() => {
     setSelectedCustomTopicId(null);
   }, [suggestionsProduct]);
@@ -3197,19 +3202,40 @@ function CreativeStudioPage() {
                     ) : (
                       <RefreshCw className="h-3 w-3" />
                     )}
-                    {suggestions ? "Refresh" : "Load"}
+                    Chaitanya
                   </Button>
                 </div>
+                <Input
+                  value={suggestionsProductQuery}
+                  onChange={(e) => setSuggestionsProductQuery(e.target.value)}
+                  placeholder="Search products…"
+                  className="h-7 text-xs"
+                />
                 <Select value={suggestionsProduct} onValueChange={setSuggestionsProduct}>
                   <SelectTrigger className="h-7 w-full text-xs">
                     <SelectValue />
                   </SelectTrigger>
-                  <SelectContent>
-                    {LOAN_TOPICS.map((t) => (
-                      <SelectItem key={t.value} value={t.value} className="text-xs">
-                        {t.label}
-                      </SelectItem>
-                    ))}
+                  <SelectContent className="max-h-[320px]">
+                    {(["retail", "business"] as LoanTopicGroup[]).map((grp) => {
+                      const q = suggestionsProductQuery.trim().toLowerCase();
+                      const items = LOAN_TOPICS
+                        .filter((t) => t.group === grp)
+                        .filter((t) => !q || t.label.toLowerCase().includes(q))
+                        .sort((a, b) => a.label.localeCompare(b.label));
+                      if (items.length === 0) return null;
+                      return (
+                        <SelectGroup key={grp}>
+                          <SelectLabel className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                            {LOAN_TOPIC_GROUP_LABEL[grp]}
+                          </SelectLabel>
+                          {items.map((t) => (
+                            <SelectItem key={t.value} value={t.value} className="text-xs">
+                              {t.label}
+                            </SelectItem>
+                          ))}
+                        </SelectGroup>
+                      );
+                    })}
                   </SelectContent>
                 </Select>
                 {(() => {
