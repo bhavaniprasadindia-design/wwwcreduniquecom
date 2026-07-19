@@ -335,19 +335,44 @@ function fitOneLineWithEllipsis(
   startSize: number,
   maxW: number,
   minSize: number,
+  diagnosticLabel?: string,
 ): { size: number; text: string } {
   const size = fitOneLine(font, text, startSize, maxW, minSize);
-  if (measure(font, text, size) <= maxW) return { size, text };
+  const logDiagnostic = (finalText: string) => {
+    if (!diagnosticLabel) return;
+    console.info("CU_RENDER_ELLIPSIS_DIAG", {
+      version: "83bf2d5-ellipsis-diagnostic",
+      label: diagnosticLabel,
+      inputText: text,
+      startSize,
+      minSize,
+      computedSize: size,
+      maxW,
+      inputW: Math.round(measure(font, text, size)),
+      finalText,
+      finalW: Math.round(measure(font, finalText, size)),
+      changed: finalText !== text,
+    });
+  };
+  if (measure(font, text, size) <= maxW) {
+    logDiagnostic(text);
+    return { size, text };
+  }
   const words = text.trim().split(/\s+/);
   // Word-boundary trim first
   for (let n = words.length - 1; n >= 1; n--) {
     const candidate = words.slice(0, n).join(" ") + "…";
-    if (measure(font, candidate, size) <= maxW) return { size, text: candidate };
+    if (measure(font, candidate, size) <= maxW) {
+      logDiagnostic(candidate);
+      return { size, text: candidate };
+    }
   }
   // Fallback: single-word too wide — trim characters.
   let s = words[0] ?? text;
   while (s.length > 1 && measure(font, s + "…", size) > maxW) s = s.slice(0, -1);
-  return { size, text: s + "…" };
+  const finalText = s + "…";
+  logDiagnostic(finalText);
+  return { size, text: finalText };
 }
 
 /**
@@ -543,7 +568,7 @@ function renderHero(
   const subFloor = Math.round(subIdeal * subCfg.minFactor);
   const drawSubline = include.headline && !!copy.subline;
   const subFit = drawSubline
-    ? fitOneLineWithEllipsis(montMedium, copy.subline, subIdeal, innerW, subFloor)
+    ? fitOneLineWithEllipsis(montMedium, copy.subline, subIdeal, innerW, subFloor, "subline")
     : { size: 0, text: "" };
   const subSize = subFit.size;
   const sublineText = subFit.text;

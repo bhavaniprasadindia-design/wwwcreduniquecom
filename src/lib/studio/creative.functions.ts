@@ -890,6 +890,7 @@ export const generateCreative = createServerFn({ method: "POST" })
           prompt: data.prompt,
           source: "ai",
           asset_type: "image",
+          metadata: masterMeta,
           ...directorFields,
         })
         .eq("id", data.replace_asset_id)
