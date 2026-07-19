@@ -1174,7 +1174,32 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      studio_website_gallery_public: {
+        Row: {
+          added_at: string | null
+          asset_id: string | null
+          id: string | null
+        }
+        Insert: {
+          added_at?: string | null
+          asset_id?: string | null
+          id?: string | null
+        }
+        Update: {
+          added_at?: string | null
+          asset_id?: string | null
+          id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "studio_website_gallery_asset_id_fkey"
+            columns: ["asset_id"]
+            isOneToOne: true
+            referencedRelation: "studio_assets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Functions: {
       delete_email: {
