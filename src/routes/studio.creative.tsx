@@ -745,6 +745,8 @@ function CreativeStudioPage() {
   const [cpAngle, setCpAngle] = useState("");
   const [cpAudience, setCpAudience] = useState("");
   const [cpNotes, setCpNotes] = useState("");
+  const [vaniExpandOpen, setVaniExpandOpen] = useState(false);
+  const [vaniEmphasis, setVaniEmphasis] = useState("");
 
   // Custom user-added topic chips, grouped per loan product. Persisted in the
   // database (studio_custom_topics) so they are shared across all team members
@@ -3182,9 +3184,16 @@ function CreativeStudioPage() {
               size="icon"
               variant="ghost"
               className="h-7 w-7"
-              title="Vani"
+              title="Vani — expand or draft the brief"
               disabled={planning || campaignRunning}
-              onClick={() => setCreatePromptOpen(true)}
+              onClick={() => {
+                if (brief.trim().length > 0) {
+                  setVaniEmphasis("");
+                  setVaniExpandOpen(true);
+                } else {
+                  setCreatePromptOpen(true);
+                }
+              }}
             >
               <Wand2 className="h-3.5 w-3.5" />
             </Button>
