@@ -3026,8 +3026,8 @@ function CreativeStudioPage() {
 
 
       <StudioPageHeader
-        title="Creative Studio"
-        description="Describe a campaign in plain English. The AI Creative Director plans it, generates multiple on-brand concepts across every platform, and gives you captions, hashtags and CTAs — ready to download."
+        title="Vaikunta Studio"
+        description="Hare Krishna Hare Krishna Krishna Krishna Hare Hare | Hare Rama Hare Rama Rama Rama Hare Hare"
         action={
           <>
             <input
@@ -3069,10 +3069,7 @@ function CreativeStudioPage() {
           className="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-semibold text-foreground transition-colors hover:bg-muted/30"
         >
           <ChevronDown className={`h-4 w-4 transition-transform ${genBlockOpen ? "rotate-180" : ""}`} />
-          <span>Campaign Generation</span>
-          <span className="text-xs font-normal text-muted-foreground">
-            Brief → plan → concepts → creatives
-          </span>
+          <span>Udbhava</span>
         </button>
         {genBlockOpen && (
           <div className="space-y-6 border-t border-border p-4 sm:p-5">
@@ -3081,7 +3078,7 @@ function CreativeStudioPage() {
       <Card className="space-y-4 p-4 sm:p-5">
         <div className="flex items-center gap-2">
           <Wand2 className="h-4 w-4 text-primary" />
-          <h2 className="text-sm font-semibold">Creative Brief</h2>
+          <h2 className="text-sm font-semibold">Nirmana</h2>
           <Badge variant="outline" className="ml-auto gap-1 text-[10px]">
             <ShieldCheck className="h-3 w-3" /> Brand Lock
           </Badge>
@@ -3094,16 +3091,7 @@ function CreativeStudioPage() {
               <span className="font-medium">{groundedReport.title}</span>
             </span>
           </div>
-        ) : (
-          <p className="text-xs text-muted-foreground">
-            Tip: start from Trend Research to auto-fill this brief with your audience, key message
-            and SEO keywords.
-          </p>
-        )}
-        <p className="text-xs text-muted-foreground">
-          Talk to it like a Creative Director. Describe the campaign, audience, mood and platforms
-          in your own words — no forms required.
-        </p>
+        ) : null}
 
         <div className="rounded-xl border-2 border-border bg-background shadow-md ring-1 ring-black/[0.02] transition-all focus-within:border-primary/60 focus-within:shadow-lg focus-within:ring-2 focus-within:ring-primary/20">
           <Textarea
@@ -3189,7 +3177,7 @@ function CreativeStudioPage() {
                 className="h-7 gap-1.5 text-xs"
               >
                 <Wand2 className="h-3 w-3" />
-                Create prompt
+                Vani
               </Button>
             </DialogTrigger>
             <DialogContent className="max-w-xl">
@@ -3275,7 +3263,7 @@ function CreativeStudioPage() {
                   ) : (
                     <Wand2 className="mr-2 h-4 w-4" />
                   )}
-                  {createPromptLoading ? "Creating…" : "Create prompt"}
+                  {createPromptLoading ? "Creating…" : "Vani"}
                 </Button>
               </DialogFooter>
             </DialogContent>
@@ -3291,10 +3279,7 @@ function CreativeStudioPage() {
         <div className="space-y-2 rounded-md border border-border/60 bg-muted/20 p-3">
           <div className="flex flex-wrap items-center gap-2">
             <Sparkles className="h-3.5 w-3.5 text-primary" />
-            <span className="text-xs font-medium">Suggested topics</span>
-            <span className="text-[11px] text-muted-foreground">
-              — fresh angles from live web signals, excluding the last 30 days
-            </span>
+            <span className="text-xs font-medium">Darshan</span>
             <div className="ml-auto flex items-center gap-2">
               <Select value={suggestionsProduct} onValueChange={setSuggestionsProduct}>
                 <SelectTrigger className="h-7 w-[180px] text-xs">
@@ -3517,7 +3502,7 @@ function CreativeStudioPage() {
             ) : (
               <Wand2 className="mr-2 h-4 w-4" />
             )}
-            {planning ? "Analyzing…" : plan ? "Re-analyze brief" : "Analyze brief"}
+            {planning ? "Analyzing…" : "Haribol"}
           </Button>
         </div>
 
@@ -4063,7 +4048,7 @@ function CreativeStudioPage() {
               ) : (
                 <Sparkles className="mr-2 h-4 w-4" />
               )}
-              {campaignRunning ? "Generating campaign…" : "Generate Campaign"}
+              {campaignRunning ? "Generating campaign…" : "Srishti"}
             </Button>
           </div>
         </Card>
@@ -4080,18 +4065,10 @@ function CreativeStudioPage() {
             className="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-medium text-foreground transition-colors hover:bg-muted/30"
           >
             <ChevronDown className={`h-4 w-4 transition-transform ${adSizesOpen ? "rotate-180" : ""}`} />
-            <span>Ad Campaign Sizes</span>
-            <span className="text-xs font-normal text-muted-foreground">
-              Meta + LinkedIn paid placements — {adSizesSelected.size} selected
-            </span>
+            <span>Vistara</span>
           </button>
           {adSizesOpen && (
             <div className="space-y-4 border-t border-border p-4 sm:p-5">
-              <p className="text-xs text-muted-foreground">
-                Independent of the Accounts section above. Nothing here generates
-                unless you tick it. Each preset renders at the native ad size for
-                the placement it names.
-              </p>
               <div className="grid gap-3 sm:grid-cols-2">
                 {(["meta", "linkedin"] as const).map((group) => {
                   const presets = AD_CAMPAIGN_PRESETS.filter((p) => p.group === group);
@@ -4207,8 +4184,8 @@ function CreativeStudioPage() {
                       {campaignRunning
                         ? "Generating…"
                         : totalImages > 0
-                          ? `Generate Ad Sizes (~${totalCredits.toFixed(2)} cr)`
-                          : "Generate Ad Sizes"}
+                          ? `Rachana (~${totalCredits.toFixed(2)} cr)`
+                          : "Rachana"}
                     </Button>
                   </div>
                 );
@@ -4351,10 +4328,7 @@ function CreativeStudioPage() {
             className="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-medium text-foreground transition-colors hover:bg-muted/30"
           >
             <ChevronDown className={`h-4 w-4 transition-transform ${publishTargetsOpen ? "rotate-180" : ""}`} />
-            <span>Publish targets</span>
-            <span className="text-xs font-normal text-muted-foreground">
-              Blotato-connected accounts — publish is platform-locked per creative
-            </span>
+            <span>Prasara</span>
           </button>
           {publishTargetsOpen && (
             <div className="border-t border-border p-4 sm:p-5">
@@ -4436,10 +4410,7 @@ function CreativeStudioPage() {
           className="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-semibold text-foreground transition-colors hover:bg-muted/30"
         >
           <ChevronDown className={`h-4 w-4 transition-transform ${manageBlockOpen ? "rotate-180" : ""}`} />
-          <span>Campaign Managing</span>
-          <span className="text-xs font-normal text-muted-foreground">
-            Approve, publish, download and manage generated creatives
-          </span>
+          <span>Paripalana</span>
         </button>
         {manageBlockOpen && (
           <div className="space-y-6 border-t border-border p-4 sm:p-5">
@@ -5682,10 +5653,7 @@ function CreativeStudioPage() {
                 className={`h-4 w-4 transition-transform ${galleryBlockOpen ? "rotate-180" : ""}`}
               />
               <Images className="h-4 w-4" />
-              <span>Website Gallery</span>
-              <span className="text-xs font-normal text-muted-foreground">
-                {galleryAssets.length} image{galleryAssets.length === 1 ? "" : "s"} on homepage
-              </span>
+              <span>Darpana</span>
             </button>
             {galleryBlockOpen && (
               <div className="border-t border-border p-4 sm:p-5">
@@ -5818,10 +5786,7 @@ function CreativeStudioPage() {
           className="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-semibold text-foreground transition-colors hover:bg-muted/30"
         >
           <ChevronDown className={`h-4 w-4 transition-transform ${libraryBlockOpen ? "rotate-180" : ""}`} />
-          <span>Media Library</span>
-          <span className="text-xs font-normal text-muted-foreground">
-            {archivedAssets.length} archived creative{archivedAssets.length === 1 ? "" : "s"}
-          </span>
+          <span>Kosha</span>
         </button>
         {libraryBlockOpen && (
           <div className="border-t border-border p-4 sm:p-5">
