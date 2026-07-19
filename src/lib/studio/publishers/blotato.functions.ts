@@ -254,8 +254,28 @@ export const publishAssetToBlotato = createServerFn({ method: "POST" })
     for (const [blotatoPlatform, key] of Object.entries(CAPTION_KEY_BY_BLOTATO_PLATFORM)) {
       const text = useTelugu ? teFor(key) : captionFor(pkg, key).trim();
       if (!text) continue;
-      const tags = (pkg?.hashtags?.[key] ?? []) as string[];
-      captionsByPlatform[blotatoPlatform] = tags.length ? `${text}\n\n${tags.join(" ")}` : text;
+      const rawTags = (pkg?.hashtags?.[key] ?? []) as string[];
+      // Defensive per-platform post-processing. Even though package.server.ts
+      // caps hashtags via HASHTAG_RULES and clamps the X caption, older
+      // publishing_packages persisted before those caps may still have >5 IG
+      // tags or >280-char X strings. Enforce again here so a legacy asset
+      // cannot trigger Blotato 422s at publish time.
+      let tags = rawTags;
+      if (blotatoPlatform === "instagram" || blotatoPlatform === "threads") {
+        tags = rawTags.slice(0, 5);
+      }
+      let assembled = tags.length ? `${text}\n\n${tags.join(" ")}` : text;
+      if (blotatoPlatform === "twitter" || blotatoPlatform === "bluesky") {
+        // Hard 280-char cap for X (Bluesky = 300 but 280 is safe for both).
+        const MAX_TWEET = 280;
+        if (assembled.length > MAX_TWEET) {
+          const cut = assembled.slice(0, MAX_TWEET - 1);
+          const lastSpace = cut.lastIndexOf(" ");
+          const stem = lastSpace > MAX_TWEET * 0.5 ? cut.slice(0, lastSpace) : cut;
+          assembled = `${stem.replace(/[.,;:!?\-–—]+$/, "")}…`;
+        }
+      }
+      captionsByPlatform[blotatoPlatform] = assembled;
     }
 
     try {
