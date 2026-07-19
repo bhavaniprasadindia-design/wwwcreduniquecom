@@ -61,8 +61,10 @@ import {
 } from "@/lib/studio/creative/objectives";
 import {
   LOAN_TOPICS,
+  LOAN_TOPIC_GROUP_LABEL,
   CREATIVE_TEMPLATES,
   PLATFORM_FORMATS,
+  type LoanTopicGroup,
 } from "@/lib/studio/brand";
 import {
   DIRECTOR_STATUS,
