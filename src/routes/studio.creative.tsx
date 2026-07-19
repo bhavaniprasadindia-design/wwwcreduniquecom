@@ -6001,7 +6001,7 @@ function CreativeStudioPage() {
                 setPublishConfirm(null);
                 if (pending) {
                   const selected = pending.items.filter((item) => pending.checkedIds.has(item.asset.id));
-                  void runPublish(selected, pending.scheduledAt);
+                  void runPublish(selected, pending.scheduledAt, pending.languageById);
                 }
               }}
             >
