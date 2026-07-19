@@ -20,8 +20,9 @@ export const getWebsiteGallery = createServerFn({ method: "GET" }).handler(
   async (): Promise<GalleryImage[]> => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
+    // Read from the public view which excludes internal identifiers (added_by).
     const { data: gallery, error: gErr } = await supabaseAdmin
-      .from("studio_website_gallery")
+      .from("studio_website_gallery_public" as never)
       .select("asset_id, added_at")
       .order("added_at", { ascending: false })
       .limit(10);
