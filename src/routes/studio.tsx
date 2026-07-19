@@ -70,13 +70,6 @@ function StudioLayout() {
 
           <RasaPicker />
 
-          <Link
-            to="/"
-            className="hidden items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground sm:flex"
-          >
-            <ExternalLink className="h-3.5 w-3.5" />
-            View site
-          </Link>
           <span className="hidden text-xs text-muted-foreground md:inline">
             {user.email}
           </span>
