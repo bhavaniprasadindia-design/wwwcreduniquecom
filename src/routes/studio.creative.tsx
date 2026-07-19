@@ -965,6 +965,9 @@ function CreativeStudioPage() {
   // has manually edited the field. Once true, stop auto-adjusting from
   // account / ad-size selection changes so we don't fight their manual value.
   const [numImagesTouched, setNumImagesTouched] = useState<boolean>(false);
+  // Tracks the campaign_group id of the most-recent runCampaign so the UI can
+  // scope a "This run" results section, separate from older gallery items.
+  const [lastRunGroup, setLastRunGroup] = useState<string | null>(null);
   // Phase 2 — Concept Picker starts COLLAPSED by default.
   const [conceptPickerOpen, setConceptPickerOpen] = useState<boolean>(false);
   // Phase 2 — website destinations added to the Destinations list. These
