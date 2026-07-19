@@ -746,26 +746,30 @@ function CreativeStudioPage() {
   const [cpAudience, setCpAudience] = useState("");
   const [cpNotes, setCpNotes] = useState("");
 
-  // Custom user-added topic chips, grouped per loan product. Persisted in
-  // localStorage so they survive reloads and are unaffected by the AI refresh.
-  const CUSTOM_TOPICS_LS_KEY = "studio.creative.customTopics.v1";
-  const [customTopics, setCustomTopics] = useState<Record<string, string[]>>(() => {
-    if (typeof window === "undefined") return {};
-    try {
-      const raw = window.localStorage.getItem(CUSTOM_TOPICS_LS_KEY);
-      return raw ? (JSON.parse(raw) as Record<string, string[]>) : {};
-    } catch {
-      return {};
+  // Custom user-added topic chips, grouped per loan product. Persisted in the
+  // database (studio_custom_topics) so they are shared across all team members
+  // and survive across devices/browsers.
+  const [customTopicRows, setCustomTopicRows] = useState<CustomTopic[]>([]);
+  const customTopics = useMemo(() => {
+    const grouped: Record<string, { id: string; topic: string }[]> = {};
+    for (const row of customTopicRows) {
+      (grouped[row.product_line] ??= []).push({ id: row.id, topic: row.topic });
     }
-  });
-  const persistCustomTopics = (next: Record<string, string[]>) => {
-    setCustomTopics(next);
-    try {
-      window.localStorage.setItem(CUSTOM_TOPICS_LS_KEY, JSON.stringify(next));
-    } catch {
-      // ignore
-    }
-  };
+    return grouped;
+  }, [customTopicRows]);
+  useEffect(() => {
+    let cancelled = false;
+    listCustomTopicsFn()
+      .then((rows) => {
+        if (!cancelled) setCustomTopicRows(rows);
+      })
+      .catch(() => {
+        // silent — chips just stay empty until refresh
+      });
+    return () => {
+      cancelled = false;
+    };
+  }, []);
   const [addTopicOpen, setAddTopicOpen] = useState(false);
   const [newCustomTopic, setNewCustomTopic] = useState("");
 
