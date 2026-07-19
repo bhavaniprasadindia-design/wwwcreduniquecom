@@ -366,6 +366,18 @@ function resolvePublishDestination(asset: AssetWithUrl, accounts: BlotatoAccount
       error: `${platformNice(format)} is manual-only and has no automatic publish destination.`,
     };
   }
+  // Facebook Personal profiles cannot be posted to by any third-party API
+  // (Meta platform restriction). Route to Excel/manual only — never to the
+  // Facebook Page, which would duplicate the Page-intended creative.
+  const intendedAccountEarly = accountForAsset(asset);
+  if (intendedAccountEarly?.key === "facebook_personal") {
+    return {
+      asset,
+      platform: "facebook",
+      account: null,
+      error: "Facebook Personal is manual-only (Meta restriction). Use the Excel batch export to post this to your personal profile.",
+    };
+  }
   if (!AUTO_PUBLISH_BLOTATO_PLATFORMS.has(platform)) {
     return {
       asset,
