@@ -26,6 +26,8 @@ import {
   ImagePlus,
   Images,
   History as HistoryIcon,
+  Plus,
+  X as XIcon,
 } from "lucide-react";
 import JSZip from "jszip";
 import { toast } from "sonner";
