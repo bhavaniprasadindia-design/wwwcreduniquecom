@@ -794,6 +794,9 @@ function CreativeStudioPage() {
     }
   });
   const [suggestionsProduct, setSuggestionsProduct] = useState<string>(LOAN_TOPICS[0].value);
+  useEffect(() => {
+    setSelectedCustomTopicId(null);
+  }, [suggestionsProduct]);
   const [suggestionsLoading, setSuggestionsLoading] = useState(false);
   const refreshSuggestions = async () => {
     setSuggestionsLoading(true);
