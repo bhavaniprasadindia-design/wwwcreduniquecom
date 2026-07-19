@@ -325,6 +325,32 @@ function fitOneLine(font: Font, text: string, startSize: number, maxW: number, m
 }
 
 /**
+ * Shrink text to fit `maxW` at `startSize..minSize`; if still overflowing at the
+ * floor, hard-truncate on a word boundary with an ellipsis so the rendered line
+ * NEVER exceeds `maxW` and NEVER wraps. Returns the final font size + text.
+ */
+function fitOneLineWithEllipsis(
+  font: Font,
+  text: string,
+  startSize: number,
+  maxW: number,
+  minSize: number,
+): { size: number; text: string } {
+  const size = fitOneLine(font, text, startSize, maxW, minSize);
+  if (measure(font, text, size) <= maxW) return { size, text };
+  const words = text.trim().split(/\s+/);
+  // Word-boundary trim first
+  for (let n = words.length - 1; n >= 1; n--) {
+    const candidate = words.slice(0, n).join(" ") + "…";
+    if (measure(font, candidate, size) <= maxW) return { size, text: candidate };
+  }
+  // Fallback: single-word too wide — trim characters.
+  let s = words[0] ?? text;
+  while (s.length > 1 && measure(font, s + "…", size) > maxW) s = s.slice(0, -1);
+  return { size, text: s + "…" };
+}
+
+/**
  * Split a headline into up to two lines. Honours explicit break markers
  * ("\n" or " / "); otherwise auto-splits near the middle on a word boundary.
  */
