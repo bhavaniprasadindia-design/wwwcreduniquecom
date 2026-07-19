@@ -736,6 +736,39 @@ function CreativeStudioPage() {
   const briefFn = useServerFn(directCampaignBriefs);
   const copyBatchFn = useServerFn(generateHeroCopyBatchFn);
   const suggestionsFn = useServerFn(getTopicSuggestions);
+  const buildBriefFn = useServerFn(buildBriefFromInputs);
+
+  // "Create prompt" quick-input dialog state. User provides a few fields; AI
+  // expands them into a full brief that then feeds the existing Analyze step.
+  const [createPromptOpen, setCreatePromptOpen] = useState(false);
+  const [createPromptLoading, setCreatePromptLoading] = useState(false);
+  const [cpProduct, setCpProduct] = useState("");
+  const [cpAngle, setCpAngle] = useState("");
+  const [cpAudience, setCpAudience] = useState("");
+  const [cpNotes, setCpNotes] = useState("");
+
+  // Custom user-added topic chips, grouped per loan product. Persisted in
+  // localStorage so they survive reloads and are unaffected by the AI refresh.
+  const CUSTOM_TOPICS_LS_KEY = "studio.creative.customTopics.v1";
+  const [customTopics, setCustomTopics] = useState<Record<string, string[]>>(() => {
+    if (typeof window === "undefined") return {};
+    try {
+      const raw = window.localStorage.getItem(CUSTOM_TOPICS_LS_KEY);
+      return raw ? (JSON.parse(raw) as Record<string, string[]>) : {};
+    } catch {
+      return {};
+    }
+  });
+  const persistCustomTopics = (next: Record<string, string[]>) => {
+    setCustomTopics(next);
+    try {
+      window.localStorage.setItem(CUSTOM_TOPICS_LS_KEY, JSON.stringify(next));
+    } catch {
+      // ignore
+    }
+  };
+  const [addTopicOpen, setAddTopicOpen] = useState(false);
+  const [newCustomTopic, setNewCustomTopic] = useState("");
 
   // Creative-Director campaign flow: natural-language brief → editable AI plan
   // → multi-concept campaign generation.
