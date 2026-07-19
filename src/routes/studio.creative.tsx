@@ -750,6 +750,7 @@ function CreativeStudioPage() {
   // database (studio_custom_topics) so they are shared across all team members
   // and survive across devices/browsers.
   const [customTopicRows, setCustomTopicRows] = useState<CustomTopic[]>([]);
+  const [selectedCustomTopicId, setSelectedCustomTopicId] = useState<string | null>(null);
   const customTopics = useMemo(() => {
     const grouped: Record<string, { id: string; topic: string }[]> = {};
     for (const row of customTopicRows) {
