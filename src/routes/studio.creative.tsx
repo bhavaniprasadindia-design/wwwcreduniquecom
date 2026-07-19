@@ -745,6 +745,8 @@ function CreativeStudioPage() {
   const [cpAngle, setCpAngle] = useState("");
   const [cpAudience, setCpAudience] = useState("");
   const [cpNotes, setCpNotes] = useState("");
+  const [vaniExpandOpen, setVaniExpandOpen] = useState(false);
+  const [vaniEmphasis, setVaniEmphasis] = useState("");
 
   // Custom user-added topic chips, grouped per loan product. Persisted in the
   // database (studio_custom_topics) so they are shared across all team members
@@ -3028,7 +3030,7 @@ function CreativeStudioPage() {
 
       <StudioPageHeader
         title="Vaikunta Studio"
-        description="Hare Krishna Hare Krishna Krishna Krishna Hare Hare, Hare Rama Hare Rama Rama Rama Hare Hare"
+        description={undefined}
         action={
           <>
             <input
@@ -3057,6 +3059,19 @@ function CreativeStudioPage() {
           </>
         }
       />
+
+      {/* Mantra banner — single-line invocation strip tinted with the current Rasa accent. */}
+      <div className="-mt-2 mb-4 overflow-hidden rounded-lg border border-[var(--accent)]/25 bg-[var(--accent)]/10 px-4 py-2">
+        <p
+          className="whitespace-nowrap overflow-hidden text-ellipsis text-center italic tracking-wide text-[var(--accent)]"
+          style={{ fontSize: "clamp(10px, 1.4vw, 14px)" }}
+          title="Hare Krishna Hare Krishna Krishna Krishna Hare Hare, Hare Rama Hare Rama Rama Rama Hare Hare"
+        >
+          Hare Krishna Hare Krishna Krishna Krishna Hare Hare, Hare Rama Hare Rama Rama Rama Hare Hare
+        </p>
+      </div>
+
+
 
 
       {/* Phase 1 redesign — top-level block: Campaign Generation.
@@ -3169,9 +3184,16 @@ function CreativeStudioPage() {
               size="icon"
               variant="ghost"
               className="h-7 w-7"
-              title="Vani"
+              title="Vani — expand or draft the brief"
               disabled={planning || campaignRunning}
-              onClick={() => setCreatePromptOpen(true)}
+              onClick={() => {
+                if (brief.trim().length > 0) {
+                  setVaniEmphasis("");
+                  setVaniExpandOpen(true);
+                } else {
+                  setCreatePromptOpen(true);
+                }
+              }}
             >
               <Wand2 className="h-3.5 w-3.5" />
             </Button>
@@ -3349,6 +3371,70 @@ function CreativeStudioPage() {
             </DialogFooter>
           </DialogContent>
         </Dialog>
+
+        <Dialog open={vaniExpandOpen} onOpenChange={setVaniExpandOpen}>
+          <DialogContent className="max-w-lg">
+            <DialogHeader>
+              <DialogTitle>Vani — expand the current brief</DialogTitle>
+              <DialogDescription>
+                Vani will take what's already in Nirmana and sharpen it into a fuller brief. Add an optional emphasis, or leave blank to just expand as-is.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-3">
+              <div className="rounded-md border border-border bg-muted/40 p-3 text-xs text-muted-foreground">
+                <div className="mb-1 font-medium text-foreground">Seed (from Nirmana)</div>
+                <div className="line-clamp-4 whitespace-pre-wrap">{brief}</div>
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs">Anything specific to emphasise? (optional)</Label>
+                <Textarea
+                  rows={2}
+                  value={vaniEmphasis}
+                  onChange={(e) => setVaniEmphasis(e.target.value)}
+                  placeholder="e.g. keep it Instagram-first, festive tone, focus on IT professionals"
+                />
+              </div>
+            </div>
+            <DialogFooter>
+              <Button
+                variant="outline"
+                onClick={() => setVaniExpandOpen(false)}
+                disabled={createPromptLoading}
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={async () => {
+                  setCreatePromptLoading(true);
+                  try {
+                    const res = await buildBriefFn({
+                      data: {
+                        seed: brief.trim(),
+                        emphasis: vaniEmphasis.trim(),
+                      },
+                    });
+                    setBrief(res.brief);
+                    setVaniExpandOpen(false);
+                    toast.success("Brief expanded — review, then Analyze.");
+                  } catch (e) {
+                    toast.error(e instanceof Error ? e.message : "Failed to expand brief");
+                  } finally {
+                    setCreatePromptLoading(false);
+                  }
+                }}
+                disabled={createPromptLoading}
+              >
+                {createPromptLoading ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                  <Wand2 className="mr-2 h-4 w-4" />
+                )}
+                {createPromptLoading ? "Expanding…" : "Expand with Vani"}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
 
         <div className="flex items-center justify-end gap-3">
           <Button
