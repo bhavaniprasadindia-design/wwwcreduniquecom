@@ -170,8 +170,8 @@ export function composeHeroCopy(
   const safeHeadline = sanitizePlaceLeak(sanitizeLabelLeak(fields.headline));
   const safeSupport = sanitizePlaceLeak(sanitizeLabelLeak(fields.support));
   return {
-    headline: clamp(safeHeadline, 70, fb.headline),
-    subline: clamp(safeSupport, 90, fb.subline),
+    headline: clamp(safeHeadline, 60, fb.headline),
+    subline: clamp(safeSupport, 70, fb.subline),
     cta: snapCta(typeof fields.cta === "string" ? fields.cta : undefined, ctaLib),
     phone: fb.phone,
     email: fb.email,
