@@ -4155,31 +4155,8 @@ function CreativeStudioPage() {
         </Card>
       )}
 
-      {/* Package selector */}
-      <Card className="space-y-3 p-4 sm:p-5">
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-          <div className="space-y-1.5">
-            <Label className="text-sm">Working package (content draft)</Label>
-            <Select value={activePostId || "none"} onValueChange={(v) => setActivePostId(v === "none" ? "" : v)}>
-              <SelectTrigger className="w-full sm:w-[360px]">
-                <SelectValue placeholder="No draft selected — assets stay unlinked" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="none">No draft (unlinked)</SelectItem>
-                {posts.map((p) => (
-                  <SelectItem key={p.id} value={p.id}>
-                    {p.title}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <p className="max-w-sm text-xs text-muted-foreground">
-            New creatives and uploads are permanently linked to this draft:
-            <span className="text-foreground"> Trend → Content → Creatives → Campaign → Published.</span>
-          </p>
-        </div>
-      </Card>
+      {/* Working package (content draft) selector removed — not needed in current workflow.
+          `activePostId` state is still preserved and auto-linked from search params. */}
 
       {/* Phase-C5: Advanced (manual) single-creative + per-platform batch card
           removed entirely. All generation now flows through the main
