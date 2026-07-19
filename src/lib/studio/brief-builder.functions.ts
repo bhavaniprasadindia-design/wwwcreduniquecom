@@ -82,6 +82,11 @@ export const buildBriefFromInputs = createServerFn({ method: "POST" })
       ? (brandRow!.cta_library as string[])
       : [];
 
+    // --- Grounding: Operator lessons learned -----------------------------
+    const { getActiveLessons, lessonsPromptBlock } = await import("./memory.server");
+    const activeLessons = await getActiveLessons();
+    const lessonsBlock = lessonsPromptBlock(activeLessons);
+
     const groundingBlock = [
       "GROUNDING CONTEXT — treat as ground truth. Do NOT contradict.",
       kbServices ? `SERVICES OFFERED:\n${clip(kbServices, 1800)}` : "",
@@ -91,6 +96,7 @@ export const buildBriefFromInputs = createServerFn({ method: "POST" })
         ? `COMPLIANCE:\n${clip(kbCompliance, 800)}`
         : "COMPLIANCE: RBI-compliant, factual, advisory. No guaranteed-approval or guaranteed-outcome claims.",
       kbFaqs ? `RELEVANT FAQs:\n${clip(kbFaqs, 1200)}` : "",
+      lessonsBlock,
     ]
       .filter(Boolean)
       .join("\n\n");
