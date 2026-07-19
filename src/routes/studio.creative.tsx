@@ -4065,18 +4065,10 @@ function CreativeStudioPage() {
             className="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-medium text-foreground transition-colors hover:bg-muted/30"
           >
             <ChevronDown className={`h-4 w-4 transition-transform ${adSizesOpen ? "rotate-180" : ""}`} />
-            <span>Ad Campaign Sizes</span>
-            <span className="text-xs font-normal text-muted-foreground">
-              Meta + LinkedIn paid placements — {adSizesSelected.size} selected
-            </span>
+            <span>Vistara</span>
           </button>
           {adSizesOpen && (
             <div className="space-y-4 border-t border-border p-4 sm:p-5">
-              <p className="text-xs text-muted-foreground">
-                Independent of the Accounts section above. Nothing here generates
-                unless you tick it. Each preset renders at the native ad size for
-                the placement it names.
-              </p>
               <div className="grid gap-3 sm:grid-cols-2">
                 {(["meta", "linkedin"] as const).map((group) => {
                   const presets = AD_CAMPAIGN_PRESETS.filter((p) => p.group === group);
