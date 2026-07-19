@@ -328,7 +328,47 @@ function blotatoPlatformNice(platform: string | null | undefined): string {
   return labels[platform] ?? platform;
 }
 
+/**
+ * Fixed, unambiguous display labels for our configured accounts. Blotato's
+ * raw `fullname`/`username` (e.g. "bhavaniprasadindia") looks like a personal
+ * handle even for connected Business Pages, which is confusing in publish
+ * confirmations. We map the resolved PlatformAccount.key → friendly label.
+ */
+const ACCOUNT_DISPLAY_LABEL: Record<string, string> = {
+  facebook_personal: "Facebook Personal",
+  facebook_business: "Facebook Business (CredUnique Page)",
+  instagram_personal: "Instagram Personal",
+  instagram_business: "Instagram Business (CredUnique)",
+  linkedin_personal: "LinkedIn Personal",
+  linkedin_business: "LinkedIn Company (CredUnique)",
+  x_personal: "X Personal",
+  x_business: "X Business (CredUnique)",
+  youtube_personal: "YouTube Personal",
+  youtube_business: "YouTube Channel (CredUnique)",
+};
+
+/** Best-match PLATFORM_ACCOUNTS entry for a raw Blotato account. */
+function matchPlatformAccount(account: BlotatoAccountLite): PlatformAccount | undefined {
+  const platform = account.platform?.toLowerCase() ?? "";
+  const candidates = PLATFORM_ACCOUNTS.filter((a) => {
+    const prefix = a.key.replace(/_(business|personal)$/, "");
+    // "twitter" (Blotato) ↔ "x_*" (our keys)
+    return prefix === platform || (platform === "twitter" && prefix === "x");
+  });
+  if (candidates.length === 0) return undefined;
+  let best: { acct: PlatformAccount; score: number } | null = null;
+  for (const acct of candidates) {
+    const score = accountMatchScore(acct, account);
+    if (!best || score > best.score) best = { acct, score };
+  }
+  return best && best.score > 0 ? best.acct : undefined;
+}
+
 function blotatoAccountLabel(account: BlotatoAccountLite): string {
+  const matched = matchPlatformAccount(account);
+  if (matched && ACCOUNT_DISPLAY_LABEL[matched.key]) {
+    return ACCOUNT_DISPLAY_LABEL[matched.key];
+  }
   return account.fullname || account.username || account.id;
 }
 
@@ -4324,7 +4364,7 @@ function CreativeStudioPage() {
                   <div className="flex flex-wrap gap-2">
                     {blotatoAccounts.map((a) => {
                       const checked = selectedTargets.has(a.id);
-                      const label = a.fullname || a.username || a.id;
+                      const label = blotatoAccountLabel(a);
                       return (
                         <label
                           key={a.id}
