@@ -26,6 +26,8 @@ import {
   ImagePlus,
   Images,
   History as HistoryIcon,
+  Plus,
+  X as XIcon,
 } from "lucide-react";
 import JSZip from "jszip";
 import { toast } from "sonner";
@@ -77,6 +79,7 @@ import {
 import { CREATIVE_CONCEPTS, CONCEPT_FAMILIES, conceptMedium, conceptByValue } from "@/lib/studio/creative/concepts";
 import { generateHeroCopyBatchFn } from "@/lib/studio/creative/copy.functions";
 import { getTopicSuggestions, type TopicSuggestions } from "@/lib/studio/suggestions.functions";
+import { buildBriefFromInputs } from "@/lib/studio/brief-builder.functions";
 import { ShieldCheck, ImageOff, Layers, AlertTriangle, Zap, MapPin, Archive as ArchiveIcon } from "lucide-react";
 import { StudioPageHeader } from "@/components/studio/StudioPageHeader";
 import { LP_OFFERS } from "@/lib/lp/offers";
@@ -124,10 +127,13 @@ import {
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
 import {
   Collapsible,
   CollapsibleContent,
@@ -730,6 +736,39 @@ function CreativeStudioPage() {
   const briefFn = useServerFn(directCampaignBriefs);
   const copyBatchFn = useServerFn(generateHeroCopyBatchFn);
   const suggestionsFn = useServerFn(getTopicSuggestions);
+  const buildBriefFn = useServerFn(buildBriefFromInputs);
+
+  // "Create prompt" quick-input dialog state. User provides a few fields; AI
+  // expands them into a full brief that then feeds the existing Analyze step.
+  const [createPromptOpen, setCreatePromptOpen] = useState(false);
+  const [createPromptLoading, setCreatePromptLoading] = useState(false);
+  const [cpProduct, setCpProduct] = useState("");
+  const [cpAngle, setCpAngle] = useState("");
+  const [cpAudience, setCpAudience] = useState("");
+  const [cpNotes, setCpNotes] = useState("");
+
+  // Custom user-added topic chips, grouped per loan product. Persisted in
+  // localStorage so they survive reloads and are unaffected by the AI refresh.
+  const CUSTOM_TOPICS_LS_KEY = "studio.creative.customTopics.v1";
+  const [customTopics, setCustomTopics] = useState<Record<string, string[]>>(() => {
+    if (typeof window === "undefined") return {};
+    try {
+      const raw = window.localStorage.getItem(CUSTOM_TOPICS_LS_KEY);
+      return raw ? (JSON.parse(raw) as Record<string, string[]>) : {};
+    } catch {
+      return {};
+    }
+  });
+  const persistCustomTopics = (next: Record<string, string[]>) => {
+    setCustomTopics(next);
+    try {
+      window.localStorage.setItem(CUSTOM_TOPICS_LS_KEY, JSON.stringify(next));
+    } catch {
+      // ignore
+    }
+  };
+  const [addTopicOpen, setAddTopicOpen] = useState(false);
+  const [newCustomTopic, setNewCustomTopic] = useState("");
 
   // Creative-Director campaign flow: natural-language brief → editable AI plan
   // → multi-concept campaign generation.
@@ -3064,7 +3103,109 @@ function CreativeStudioPage() {
           placeholder={'e.g. "A premium Home Loan campaign for young IT professionals in Hyderabad — luxury, trustworthy, modern corporate banking with blue and gold branding. Suitable for Facebook, Instagram, LinkedIn, WhatsApp and Pinterest."'}
           disabled={planning || campaignRunning}
         />
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <Dialog open={createPromptOpen} onOpenChange={setCreatePromptOpen}>
+            <DialogTrigger asChild>
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                disabled={planning || campaignRunning}
+                className="h-7 gap-1.5 text-xs"
+              >
+                <Wand2 className="h-3 w-3" />
+                Create prompt
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="max-w-xl">
+              <DialogHeader>
+                <DialogTitle>Create a brief from quick inputs</DialogTitle>
+                <DialogDescription>
+                  Fill in a few quick fields and AI will draft a full brief into the box. You can edit it before running Analyze.
+                </DialogDescription>
+              </DialogHeader>
+              <div className="space-y-3">
+                <div className="space-y-1.5">
+                  <Label className="text-xs">Product / campaign focus</Label>
+                  <Input
+                    value={cpProduct}
+                    onChange={(e) => setCpProduct(e.target.value)}
+                    placeholder="e.g. Home Loan for salaried IT professionals"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs">Key angle / hook</Label>
+                  <Input
+                    value={cpAngle}
+                    onChange={(e) => setCpAngle(e.target.value)}
+                    placeholder="e.g. Balance transfer at lower EMI, ahead of RBI rate revision"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs">Target audience</Label>
+                  <Input
+                    value={cpAudience}
+                    onChange={(e) => setCpAudience(e.target.value)}
+                    placeholder="e.g. 28–40 yr salaried, Hyderabad, HHI ₹15L+"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs">Extra notes (optional)</Label>
+                  <Textarea
+                    rows={2}
+                    value={cpNotes}
+                    onChange={(e) => setCpNotes(e.target.value)}
+                    placeholder="Mood, platforms, offer detail, etc."
+                  />
+                </div>
+              </div>
+              <DialogFooter>
+                <Button
+                  variant="outline"
+                  onClick={() => setCreatePromptOpen(false)}
+                  disabled={createPromptLoading}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  onClick={async () => {
+                    const hasAny = [cpProduct, cpAngle, cpAudience, cpNotes].some((s) => s.trim());
+                    if (!hasAny) {
+                      toast.error("Fill in at least one field.");
+                      return;
+                    }
+                    setCreatePromptLoading(true);
+                    try {
+                      const res = await buildBriefFn({
+                        data: {
+                          product: cpProduct.trim(),
+                          angle: cpAngle.trim(),
+                          audience: cpAudience.trim(),
+                          notes: cpNotes.trim(),
+                        },
+                      });
+                      setBrief(res.brief);
+                      setCreatePromptOpen(false);
+                      toast.success("Brief created — review, then Analyze.");
+                    } catch (e) {
+                      toast.error(e instanceof Error ? e.message : "Failed to create brief");
+                    } finally {
+                      setCreatePromptLoading(false);
+                    }
+                  }}
+                  disabled={createPromptLoading}
+                >
+                  {createPromptLoading ? (
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  ) : (
+                    <Wand2 className="mr-2 h-4 w-4" />
+                  )}
+                  {createPromptLoading ? "Creating…" : "Create prompt"}
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+          <span className="text-[11px] text-muted-foreground">or pick an example:</span>
           {EXAMPLE_BRIEFS.map((ex) => (
             <button
               key={ex}
@@ -3117,40 +3258,122 @@ function CreativeStudioPage() {
                 )}
                 {suggestions ? "Refresh" : "Load suggestions"}
               </Button>
+              <Dialog open={addTopicOpen} onOpenChange={setAddTopicOpen}>
+                <DialogTrigger asChild>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={planning || campaignRunning}
+                    className="h-7 gap-1.5 text-xs"
+                  >
+                    <Plus className="h-3 w-3" />
+                    Add topic
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="max-w-lg">
+                  <DialogHeader>
+                    <DialogTitle>Add a custom topic</DialogTitle>
+                    <DialogDescription>
+                      Saved under <span className="font-medium">{LOAN_TOPICS.find((t) => t.value === suggestionsProduct)?.label ?? suggestionsProduct}</span>. Persists across refreshes until you remove it.
+                    </DialogDescription>
+                  </DialogHeader>
+                  <Textarea
+                    rows={3}
+                    value={newCustomTopic}
+                    onChange={(e) => setNewCustomTopic(e.target.value)}
+                    placeholder="e.g. RBI repo-rate cut in Dec — reposition Home Loan balance-transfer offer"
+                  />
+                  <DialogFooter>
+                    <Button variant="outline" onClick={() => setAddTopicOpen(false)}>
+                      Cancel
+                    </Button>
+                    <Button
+                      onClick={() => {
+                        const t = newCustomTopic.trim();
+                        if (!t) {
+                          toast.error("Topic cannot be empty.");
+                          return;
+                        }
+                        const list = customTopics[suggestionsProduct] ?? [];
+                        if (list.includes(t)) {
+                          toast.error("This topic is already saved.");
+                          return;
+                        }
+                        persistCustomTopics({
+                          ...customTopics,
+                          [suggestionsProduct]: [t, ...list],
+                        });
+                        setNewCustomTopic("");
+                        setAddTopicOpen(false);
+                        toast.success("Custom topic saved.");
+                      }}
+                    >
+                      Save topic
+                    </Button>
+                  </DialogFooter>
+                </DialogContent>
+              </Dialog>
             </div>
           </div>
-          {suggestions ? (
-            (() => {
-              const ideas = suggestions.byProduct[suggestionsProduct] ?? [];
-              if (ideas.length === 0) {
-                return (
-                  <p className="text-[11px] text-muted-foreground">
-                    No suggestions available for this product — try Refresh.
-                  </p>
-                );
-              }
+          {(() => {
+            const aiIdeas = suggestions?.byProduct[suggestionsProduct] ?? [];
+            const customIdeas = customTopics[suggestionsProduct] ?? [];
+            if (aiIdeas.length === 0 && customIdeas.length === 0) {
               return (
-                <div className="flex flex-wrap gap-1.5">
-                  {ideas.map((idea, i) => (
+                <p className="text-[11px] text-muted-foreground">
+                  Click <span className="font-medium">Load suggestions</span> for 5 AI trend ideas, or <span className="font-medium">Add topic</span> to save your own.
+                </p>
+              );
+            }
+            return (
+              <div className="flex flex-wrap gap-1.5">
+                {customIdeas.map((idea, i) => (
+                  <div
+                    key={`custom-${suggestionsProduct}-${i}`}
+                    className="group inline-flex max-w-full items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-500/5 pl-2.5 pr-1 text-[11px] text-foreground"
+                  >
                     <button
-                      key={`${suggestionsProduct}-${i}`}
                       type="button"
                       onClick={() => setBrief(idea)}
                       disabled={planning || campaignRunning}
                       title={idea}
-                      className="max-w-full rounded-full border border-primary/30 bg-background px-2.5 py-1 text-left text-[11px] text-foreground transition-colors hover:border-primary hover:bg-primary/5 disabled:opacity-50"
+                      className="max-w-[420px] truncate py-1 text-left hover:text-emerald-700 disabled:opacity-50"
                     >
+                      <span className="mr-1 text-emerald-600">★</span>
                       {idea.length > 80 ? `${idea.slice(0, 80)}…` : idea}
                     </button>
-                  ))}
-                </div>
-              );
-            })()
-          ) : (
-            <p className="text-[11px] text-muted-foreground">
-              Click <span className="font-medium">Load suggestions</span> to pull 5 fresh topic ideas per loan product. Nothing runs automatically — this uses one grounded AI call.
-            </p>
-          )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const next = { ...customTopics };
+                        next[suggestionsProduct] = (next[suggestionsProduct] ?? []).filter(
+                          (v) => v !== idea,
+                        );
+                        persistCustomTopics(next);
+                      }}
+                      title="Remove custom topic"
+                      className="rounded-full p-1 text-muted-foreground opacity-60 hover:bg-emerald-500/10 hover:text-destructive hover:opacity-100"
+                    >
+                      <XIcon className="h-3 w-3" />
+                    </button>
+                  </div>
+                ))}
+                {aiIdeas.map((idea, i) => (
+                  <button
+                    key={`${suggestionsProduct}-${i}`}
+                    type="button"
+                    onClick={() => setBrief(idea)}
+                    disabled={planning || campaignRunning}
+                    title={idea}
+                    className="max-w-full rounded-full border border-primary/30 bg-background px-2.5 py-1 text-left text-[11px] text-foreground transition-colors hover:border-primary hover:bg-primary/5 disabled:opacity-50"
+                  >
+                    {idea.length > 80 ? `${idea.slice(0, 80)}…` : idea}
+                  </button>
+                ))}
+              </div>
+            );
+          })()}
         </div>
 
         <div className="flex items-center justify-between gap-3">
