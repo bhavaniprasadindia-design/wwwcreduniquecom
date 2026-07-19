@@ -472,11 +472,15 @@ export async function applyBrandLogo(baseBytes: Uint8Array): Promise<Uint8Array>
       const left = sampleRegion(base, 0, 0, rw, rh);
       const right = sampleRegion(base, base.w - rw, 0, rw, rh);
       const leftScore =
-        left.variance + left.skinFraction * SKIN_PENALTY + left.edgeDensity * EDGE_PENALTY;
+        left.variance +
+        left.skinFraction * SKIN_PENALTY +
+        left.edgeDensity * EDGE_PENALTY +
+        (left.skinFraction > SKIN_VETO_THRESHOLD ? SKIN_VETO_PENALTY : 0);
       const rightScore =
         right.variance +
         right.skinFraction * SKIN_PENALTY +
         right.edgeDensity * EDGE_PENALTY +
+        (right.skinFraction > SKIN_VETO_THRESHOLD ? SKIN_VETO_PENALTY : 0) +
         TOP_LEFT_BIAS;
       console.log(
         "[overlay:corner]",
@@ -487,6 +491,7 @@ export async function applyBrandLogo(baseBytes: Uint8Array): Promise<Uint8Array>
             edgeDensity: +left.edgeDensity.toFixed(3),
             score: Math.round(leftScore),
             faceFlag: left.skinFraction > SKIN_FLAG_THRESHOLD,
+            veto: left.skinFraction > SKIN_VETO_THRESHOLD,
           },
           right: {
             variance: Math.round(right.variance),
@@ -494,6 +499,7 @@ export async function applyBrandLogo(baseBytes: Uint8Array): Promise<Uint8Array>
             edgeDensity: +right.edgeDensity.toFixed(3),
             score: Math.round(rightScore),
             faceFlag: right.skinFraction > SKIN_FLAG_THRESHOLD,
+            veto: right.skinFraction > SKIN_VETO_THRESHOLD,
           },
         }),
       );
