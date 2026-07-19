@@ -30,10 +30,12 @@ const STORAGE_BUCKET = "studio-assets";
  * so the mark stays proportionate on every aspect ratio — a wide/landscape
  * creative no longer gets an oversized logo scaled off its long edge.
  */
-const BADGE_WIDTH_RATIO = 0.24;
+const BADGE_WIDTH_RATIO = 0.35;
 const BADGE_MARGIN_RATIO = 0.045;
-const BADGE_MIN_WIDTH = 240;
-const BADGE_MAX_WIDTH = 960;
+const BADGE_MIN_WIDTH = 320;
+const BADGE_MAX_WIDTH = 1200;
+/** Minimum alpha (0-255) to consider a pixel "visible" when trimming padding. */
+const ALPHA_TRIM_THRESHOLD = 8;
 
 /** Corner sampling region: top 20% height × 22% width. */
 const REGION_W_RATIO = 0.22;
