@@ -12,13 +12,13 @@ export type RasaMode = "auto" | RasaTheme;
 const STORAGE_KEY = "rasa.mode.v1";
 
 export const RASA_LABEL: Record<RasaTheme, string> = {
-  saffron: "Saffron + Indigo",
-  peacock: "Peacock Feather",
+  saffron: "Saffron",
+  peacock: "Peacock",
 };
 
 export const RASA_SWATCH: Record<RasaTheme, { header: string; accent: string; bg: string }> = {
   saffron: { header: "#1E3A5F", accent: "#D97706", bg: "#FAF7F0" },
-  peacock: { header: "#0F5257", accent: "#B8722B", bg: "#FAF7F0" },
+  peacock: { header: "#0F5257", accent: "#B8722B", bg: "#FBF8F2" },
 };
 
 /** ISO week number — used to alternate themes weekly in auto mode. */
@@ -87,7 +87,7 @@ export function applyTheme(theme: RasaTheme): void {
     root.style.setProperty("--accent", "#B8722B");
     root.style.setProperty("--accent-foreground", "#FFFFFF");
     root.style.setProperty("--ring", "#B8722B");
-    root.style.setProperty("--background", "#FAF7F0");
+    root.style.setProperty("--background", "#FBF8F2");
     root.style.setProperty("--secondary", "#EFE9DA");
     root.style.setProperty("--muted", "#EAE2CE");
     root.style.setProperty("--sidebar", "#0F5257");
