@@ -3912,7 +3912,7 @@ function CreativeStudioPage() {
 
           <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-muted/20 p-3">
             <Label className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Number of images
+              Variations per format
             </Label>
             <input
               type="number"
@@ -3935,17 +3935,13 @@ function CreativeStudioPage() {
                 }}
                 disabled={campaignRunning || generating}
                 className="rounded-md border border-input bg-background px-2 py-1 text-[11px] font-medium text-muted-foreground hover:bg-muted"
-                title="Resume auto-suggesting from your account + ad-size selection"
+                title="Reset to the suggested variation count"
               >
                 Reset to suggested ({suggestedNumImages})
               </button>
             )}
             <p className="flex-1 text-xs text-muted-foreground">
-              {numImagesTouched ? (
-                <>Manual override — stays at {numImages} until you change it. Suggested for current selection: {suggestedNumImages}.</>
-              ) : (
-                <>Auto-suggested from your selection (accounts + ad sizes). Edit freely — you can go lower to reuse styles and save cost, or higher for more variety (1–10).</>
-              )}
+              How many distinct images to render <strong>per selected format</strong> (each with a different concept). E.g. 2 formats × 3 variations = 6 images. Range 1–10.
             </p>
           </div>
 
