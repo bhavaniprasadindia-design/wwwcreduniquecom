@@ -548,16 +548,21 @@ function renderHero(
   // Everything floats DIRECTLY above the CTA bar so the top ~70-80% of the
   // photo stays clear of text (which is where subjects' faces usually sit).
 
-  // Headline sizing
+  // Headline sizing — shrink first, then word-boundary ellipsize per line so
+  // no headline line ever overflows innerW even at the minFactor floor.
   const hlCfg = cfg.headline;
-  const hlLines = include.headline ? splitHeadline(copy.headline) : [];
+  const rawHlLines = include.headline ? splitHeadline(copy.headline) : [];
   const hlIdeal = Math.round(base * hlCfg.sizeRatio);
   const hlFloor = Math.round(hlIdeal * hlCfg.minFactor);
   let hlSize = hlIdeal;
-  for (const line of hlLines) {
+  for (const line of rawHlLines) {
     const s = fitOneLine(poppinsBold, line, hlSize, innerW, hlFloor);
     if (s < hlSize) hlSize = s;
   }
+  const hlLines = rawHlLines.map(
+    (line) =>
+      fitOneLineWithEllipsis(poppinsBold, line, hlSize, innerW, hlSize, "headline").text,
+  );
   const hlLineH = Math.round(hlSize * hlCfg.lineH);
   const hlBlockH = hlLines.length * hlLineH;
 
