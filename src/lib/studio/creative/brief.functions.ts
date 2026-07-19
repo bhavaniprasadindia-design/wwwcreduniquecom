@@ -238,10 +238,11 @@ export const planCampaign = createServerFn({ method: "POST" })
         apiKey,
         model: "google/gemini-3-flash-preview",
         system,
-        user: `BRIEF:\n${data.brief}`,
+        user: `BRIEF:\n${data.brief}${data.referenceImage ? "\n\nA reference image is attached. Use it as visual/mood inspiration when choosing concepts, colour mood and visual direction." : ""}`,
         module: "creative",
         operation: "planCampaign",
         timeoutMs: 30_000,
+        userImageUrl: data.referenceImage,
       })) as Record<string, unknown>;
 
       return {
