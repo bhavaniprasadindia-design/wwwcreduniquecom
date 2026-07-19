@@ -2460,6 +2460,8 @@ function CreativeStudioPage() {
         }
 
         const hashtags = (pkg?.hashtags?.[captionKey] ?? []).join(" ");
+        const captionTe =
+          (pkg as { captions_te?: Record<string, string> } | undefined)?.captions_te?.[captionKey] ?? "";
         xlsxRows.push({
           network: acct?.platform ?? platformNice(asset.metadata?.platform),
           account: acct?.accountLabel ?? "—",
@@ -2468,6 +2470,7 @@ function CreativeStudioPage() {
           concept: asset.metadata?.concept || "Concept",
           headline: asset.metadata?.copy?.headline || pkg?.title || "",
           caption: captionFor(pkg, captionKey),
+          captionTe,
           hashtags,
           imageFilename: fname,
         });
