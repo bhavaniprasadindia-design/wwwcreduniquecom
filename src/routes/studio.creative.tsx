@@ -24,6 +24,7 @@ import {
   Send,
   CalendarClock,
   ImagePlus,
+  UploadCloud,
   Images,
   History as HistoryIcon,
   Plus,
@@ -3231,8 +3232,8 @@ function CreativeStudioPage() {
                   toast.error("Please attach an image file.");
                   return;
                 }
-                if (file.size > 5 * 1024 * 1024) {
-                  toast.error("Image must be under 5 MB.");
+                if (file.size > 20 * 1024 * 1024) {
+                  toast.error("Image must be under 20 MB.");
                   return;
                 }
                 const reader = new FileReader();
@@ -3252,7 +3253,7 @@ function CreativeStudioPage() {
               onClick={() => refImageInputRef.current?.click()}
               className="h-7 gap-1.5 text-xs text-muted-foreground hover:text-foreground"
             >
-              <ImagePlus className="h-3.5 w-3.5" />
+              <UploadCloud className="h-3.5 w-3.5" />
               {refImage ? "Replace image" : "Attach reference image"}
             </Button>
           </div>
