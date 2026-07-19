@@ -3,9 +3,8 @@ import {
   createFileRoute,
   Outlet,
   useNavigate,
-  Link,
 } from "@tanstack/react-router";
-import { Loader2, LogOut, Menu, ExternalLink } from "lucide-react";
+import { Loader2, LogOut, Menu } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useStudioAuth } from "@/lib/studio/use-studio-auth";
 import { StudioSidebar } from "@/components/studio/StudioSidebar";
