@@ -58,8 +58,16 @@ export const getTopicSuggestions = createServerFn({ method: "POST" })
     const system = [
       "You are CredUnique's India-first content strategist. CredUnique is an advisory platform for Strategic Loan Guidance, Business Banking Solutions and Financial Advisory across Telangana and pan-India.",
       "Task: propose exactly 5 fresh, distinct content-topic ideas per loan product, tuned to what is happening RIGHT NOW in India (live web search: RBI/banking regulatory updates, seasonal / financial-year / tax-season hooks, current search trends, competitor moves).",
-      "Each idea is ONE short creative-brief line (max ~140 chars) suitable to paste directly into a creative brief field — a concrete angle, not a generic topic. It should imply audience, hook and platform-friendly framing without being a full brief.",
-      "The 5 ideas for a product must cover different angles so a full week of content can be produced without repeating (e.g. regulatory update, seasonal hook, competitor gap, search-trend answer, evergreen advisory).",
+      "STYLE RULES for each idea (STRICT — these are scannable UI chips, not sentences):",
+      "  • Keep it SHORT: aim for under 55 characters, hard max 70. Chips get truncated in the UI.",
+      "  • Plain, punchy language a first-time borrower understands in one glance.",
+      "  • ONE clear angle per chip. No 'concept: elaboration' colon structure. No em-dash sub-clauses.",
+      "  • Avoid jargon and acronyms (RBI, OTS, NPA, EMI, MSME, etc.). Use the plain word instead (e.g. 'settlement' not 'OTS', 'monthly payment' not 'EMI'). 'CIBIL' or 'credit score' is fine when the chip is about credit score impact.",
+      "  • No quotes, no framework names, no regulatory citations, no dates in the chip text.",
+      "  • Write like a punchy social caption line, not a whitepaper title.",
+      "The 5 ideas for a product must cover different angles so a full week of content can be produced without repeating (e.g. regulatory update, seasonal hook, competitor gap, search-trend answer, evergreen advisory) — but the CHIP text stays short and plain regardless of the underlying angle.",
+      "Good examples: 'Restructure before stress hits your credit' · 'Settlements: what they really do to your score' · 'Top-up loan or new loan — which is cheaper?' · 'Hidden fees lenders don't tell you about'.",
+      "Bad examples (DO NOT PRODUCE): 'Pre-emptive restructuring: Acting before the Incipient Stress framework triggers' · 'One-Time Settlement (OTS) myths: Protecting your CIBIL during…'.",
       "Never promise guaranteed approval or a specific sanction outcome. RBI-compliant, factual, advisory tone.",
       "Return ONLY valid minified JSON, no markdown, no commentary.",
     ].join(" ");
