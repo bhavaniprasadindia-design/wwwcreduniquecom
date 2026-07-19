@@ -160,8 +160,12 @@ export interface HashtagRule {
 }
 
 export const HASHTAG_RULES: Record<string, HashtagRule> = {
-  instagram_post: { platform: "instagram_post", label: "Instagram", min: 15, max: 20 },
-  instagram_story: { platform: "instagram_story", label: "Instagram Story", min: 5, max: 10 },
+  // Instagram (feed + story): hard-capped to 5 because Blotato/Meta's IG
+  // publish endpoint rejects any post with more than 5 hashtags (HTTP 422:
+  // "Instagram allows a maximum of 5 hashtags per post."). Both instagram_post
+  // and instagram_story share this limit.
+  instagram_post: { platform: "instagram_post", label: "Instagram", min: 3, max: 5 },
+  instagram_story: { platform: "instagram_story", label: "Instagram Story", min: 3, max: 5 },
   facebook_post: { platform: "facebook_post", label: "Facebook", min: 3, max: 5 },
   linkedin_post: { platform: "linkedin_post", label: "LinkedIn", min: 3, max: 5 },
   twitter: { platform: "twitter", label: "X (Twitter)", min: 2, max: 3 },
