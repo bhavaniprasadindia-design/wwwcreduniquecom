@@ -766,6 +766,8 @@ function CreativeStudioPage() {
   // Creative-Director campaign flow: natural-language brief → editable AI plan
   // → multi-concept campaign generation.
   const [brief, setBrief] = useState("");
+  const [refImage, setRefImage] = useState<{ dataUrl: string; name: string } | null>(null);
+  const refImageInputRef = useRef<HTMLInputElement | null>(null);
   // Suggested-topic chips (product-grouped, refreshed on demand only). Cached
   // in localStorage so a page reload doesn't spend another AI call, and so the
   // chips are visible immediately on return. The user always clicks "Refresh"
