@@ -177,17 +177,28 @@ export function pickStory(): string {
 // Loan-topic → visual intelligence
 // ----------------------------------------------------------------------------
 
+export type LoanTopicGroup = "retail" | "business";
+
 export interface LoanTopic {
   value: string;
   label: string;
+  /** Which banking group this product belongs to (for UI grouping). */
+  group: LoanTopicGroup;
   /** Concrete visual scenes the AI should choose from for this topic. */
   visuals: string[];
 }
 
+export const LOAN_TOPIC_GROUP_LABEL: Record<LoanTopicGroup, string> = {
+  retail: "Retail Banking",
+  business: "Business Banking",
+};
+
 export const LOAN_TOPICS: LoanTopic[] = [
+  // ─── Retail Banking ──────────────────────────────────────────────────────
   {
     value: "general",
     label: "General / Advisory",
+    group: "retail",
     visuals: [
       "an Indian business owner in a professional consultation",
       "a calm advisory meeting in a modern office",
@@ -195,47 +206,31 @@ export const LOAN_TOPICS: LoanTopic[] = [
     ],
   },
   {
-    value: "business_loan",
-    label: "Business Loan",
+    value: "balance_transfer_topup",
+    label: "Balance Transfer & Top-Up",
+    group: "retail",
     visuals: [
-      "a modern Indian manufacturing factory floor",
-      "a confident Indian entrepreneur at their business",
-      "a professional Indian office workspace",
-      "a busy manufacturing or production unit",
+      "an Indian professional reviewing existing loan statements at a modern desk",
+      "a calm advisory meeting comparing EMI options on a laptop",
+      "a homeowner reviewing refinancing paperwork in a bright living room",
+      "a confident Indian couple planning a top-up on their home loan",
     ],
   },
   {
-    value: "working_capital",
-    label: "Working Capital",
+    value: "construction_loan",
+    label: "Construction Loan",
+    group: "retail",
     visuals: [
-      "a well-stocked Indian warehouse with inventory",
-      "stacked inventory and supply chain operations",
-      "cash flow and supplier payment themes in a trading business",
-      "a wholesale trader managing stock",
+      "a modern Indian home under construction with scaffolding",
+      "an architect and homeowner reviewing plans on a construction site",
+      "a partially built residential villa with clear structural progress",
+      "a civil engineer inspecting a construction milestone",
     ],
   },
   {
-    value: "home_loan",
-    label: "Home Loan",
-    visuals: [
-      "a happy Indian family in front of their new home",
-      "a modern Indian residential house",
-      "house keys being handed over",
-      "a family celebrating a new home",
-    ],
-  },
-  {
-    value: "loan_against_property",
-    label: "Loan Against Property",
-    visuals: [
-      "a premium Indian residential property",
-      "a modern commercial building",
-      "a well-maintained property exterior",
-    ],
-  },
-  {
-    value: "professional_loan",
-    label: "Professional Loans",
+    value: "doctor_professional_loan",
+    label: "Doctor / Professional Loan",
+    group: "retail",
     visuals: [
       "an Indian doctor in a modern clinic",
       "a chartered accountant in a professional office",
@@ -244,21 +239,233 @@ export const LOAN_TOPICS: LoanTopic[] = [
     ],
   },
   {
+    value: "education_loan",
+    label: "Education Loan",
+    group: "retail",
+    visuals: [
+      "Indian students on a university campus",
+      "a modern university building",
+      "a focused student preparing to study abroad",
+    ],
+  },
+  {
+    value: "gold_loan",
+    label: "Gold Loan",
+    group: "retail",
+    visuals: [
+      "an Indian family reviewing gold jewellery in a professional branch setting",
+      "a calm valuation counter with a secure, premium interior",
+      "a confident homemaker consulting an advisor about gold-backed funding",
+      "a professional advisor explaining gold loan options to a couple",
+    ],
+  },
+  {
+    value: "home_loan_affordable",
+    label: "Home Loan (Affordable)",
+    group: "retail",
+    visuals: [
+      "a proud first-time Indian homebuyer family in front of a modest new home",
+      "a young Indian couple receiving house keys",
+      "a modest but well-kept Indian residential home in a tier-2 city",
+      "a happy family moving into their first home",
+    ],
+  },
+  {
+    value: "home_loan_prime",
+    label: "Home Loan (Prime)",
+    group: "retail",
+    visuals: [
+      "a modern premium Indian residential house",
+      "an affluent Indian family in front of a contemporary villa",
+      "a premium apartment interior with soft natural light",
+      "house keys being handed over in a premium showroom setting",
+    ],
+  },
+  {
+    value: "lap_affordable",
+    label: "Loan Against Property (Affordable)",
+    group: "retail",
+    visuals: [
+      "a well-maintained mid-segment Indian residential property",
+      "a small Indian shop-cum-residence with the owner outside",
+      "a modest commercial property in a tier-2 city",
+      "an advisor consulting a property owner over documents",
+    ],
+  },
+  {
+    value: "lap_prime",
+    label: "Loan Against Property (Prime)",
+    group: "retail",
+    visuals: [
+      "a premium Indian residential property",
+      "a modern commercial building",
+      "a well-maintained property exterior",
+    ],
+  },
+  {
+    value: "loan_against_securities",
+    label: "Loan Against Securities",
+    group: "retail",
+    visuals: [
+      "an Indian investor reviewing a portfolio on a laptop in a modern office",
+      "a calm wealth-advisory meeting with charts on screen",
+      "a professional discussing mutual fund and share statements with a client",
+      "a confident Indian professional at a premium desk with market data visible",
+    ],
+  },
+  {
+    value: "loan_restructuring",
+    label: "Loan Restructuring",
+    group: "retail",
+    visuals: [
+      "an Indian borrower and advisor calmly reviewing multiple loan statements",
+      "a structured advisory session with restructured EMI plans on paper",
+      "a professional consultation in a modern office focused on repayment planning",
+      "a confident business owner reorganising financial documents with an advisor",
+    ],
+  },
+  {
+    value: "personal_loan",
+    label: "Personal Loan",
+    group: "retail",
+    visuals: [
+      "an Indian salaried professional consulting an advisor in a modern branch",
+      "a young Indian couple planning a personal expense at a bright desk",
+      "a confident individual reviewing loan options on a laptop at home",
+      "a calm advisory conversation about personal financing needs",
+    ],
+  },
+  {
     value: "vehicle_loan",
-    label: "Vehicle Loans",
+    label: "Vehicle Loan",
+    group: "retail",
     visuals: [
       "a premium car in a showroom",
       "a commercial truck or fleet vehicle",
       "a commercial vehicle for business use",
     ],
   },
+
+  // ─── Business Banking ────────────────────────────────────────────────────
   {
-    value: "education_loan",
-    label: "Education Loans",
+    value: "business_banking_solutions",
+    label: "Business Banking Solutions",
+    group: "business",
     visuals: [
-      "Indian students on a university campus",
-      "a modern university building",
-      "a focused student preparing to study abroad",
+      "a modern Indian corporate office with an advisory team in discussion",
+      "a professional business banking consultation in a premium setting",
+      "an Indian entrepreneur reviewing banking dashboards with an advisor",
+      "a calm boardroom meeting focused on business banking strategy",
+    ],
+  },
+  {
+    value: "business_loan_secured",
+    label: "Business Loan (Secured)",
+    group: "business",
+    visuals: [
+      "an Indian business owner in front of their factory or commercial property",
+      "a professional advisory meeting with property documents on the table",
+      "a modern Indian manufacturing unit with the owner in frame",
+      "a confident MSME entrepreneur at a secured business premises",
+    ],
+  },
+  {
+    value: "business_loan_unsecured",
+    label: "Business Loan (Unsecured)",
+    group: "business",
+    visuals: [
+      "a modern Indian office workspace with a confident business owner",
+      "an MSME founder reviewing cash-flow projections on a laptop",
+      "a calm advisory meeting focused on business growth planning",
+      "a professional Indian entrepreneur at a bright modern desk",
+    ],
+  },
+  {
+    value: "cash_credit_overdraft",
+    label: "Cash Credit & Overdraft",
+    group: "business",
+    visuals: [
+      "an Indian business owner reviewing working-capital dashboards on a laptop",
+      "a wholesale trader managing stock and receivables in an organised warehouse",
+      "an advisor explaining an overdraft structure to an MSME owner",
+      "a calm banking-coordination meeting in a modern office",
+    ],
+  },
+  {
+    value: "credit_resolution_readiness",
+    label: "Credit Resolution & Funding Readiness",
+    group: "business",
+    visuals: [
+      "an advisor and business owner calmly reviewing a credit report",
+      "a structured funding-readiness session with documents and a laptop",
+      "a professional consultation focused on profile structuring",
+      "a confident Indian entrepreneur reorganising financial paperwork with guidance",
+    ],
+  },
+  {
+    value: "invoice_discounting",
+    label: "Invoice / Bill Discounting",
+    group: "business",
+    visuals: [
+      "an Indian MSME owner reviewing invoices and receivables in an organised office",
+      "a professional accountant preparing bills for discounting on a laptop",
+      "a warehouse dispatch bay with paperwork being finalised",
+      "a calm advisory meeting focused on receivables financing",
+    ],
+  },
+  {
+    value: "lc_bank_guarantee",
+    label: "Letter of Credit & Bank Guarantee",
+    group: "business",
+    visuals: [
+      "an Indian export-import business owner reviewing trade documents",
+      "a professional trade-finance advisory meeting in a modern office",
+      "a shipping container yard with a confident business owner in frame",
+      "an advisor explaining LC / BG structures to an MSME founder",
+    ],
+  },
+  {
+    value: "msme_working_capital",
+    label: "MSME / Working Capital",
+    group: "business",
+    visuals: [
+      "a well-stocked Indian warehouse with inventory",
+      "stacked inventory and supply chain operations",
+      "cash flow and supplier payment themes in a trading business",
+      "a wholesale trader managing stock",
+    ],
+  },
+  {
+    value: "project_finance",
+    label: "Project Finance",
+    group: "business",
+    visuals: [
+      "an Indian infrastructure or industrial project site with visible progress",
+      "an engineer and business owner reviewing project blueprints",
+      "a modern factory expansion under construction",
+      "a boardroom review of a large project's financial plan",
+    ],
+  },
+  {
+    value: "startup_funding_advisory",
+    label: "Startup Funding Advisory",
+    group: "business",
+    visuals: [
+      "a young Indian startup founder pitching to an advisor in a modern workspace",
+      "a small startup team collaborating in a bright co-working office",
+      "a founder reviewing a pitch deck on a laptop with an advisor",
+      "a calm mentoring session in a modern startup environment",
+    ],
+  },
+  {
+    value: "trade_finance",
+    label: "Trade Finance",
+    group: "business",
+    visuals: [
+      "an Indian export-import entrepreneur at a shipping yard",
+      "trade documents and a globe on a professional advisor's desk",
+      "a modern warehouse with international shipping cartons",
+      "a calm trade-finance consultation between advisor and business owner",
     ],
   },
 ];
