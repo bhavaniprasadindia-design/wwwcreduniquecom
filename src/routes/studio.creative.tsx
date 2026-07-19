@@ -1600,7 +1600,7 @@ function CreativeStudioPage() {
     }
     setPlanning(true);
     try {
-      const p = await planFn({ data: { brief: brief.trim() } });
+      const p = await planFn({ data: { brief: brief.trim(), referenceImage: refImage?.dataUrl } });
       setPlan(p);
       toast.success("Campaign plan ready — edit anything, then generate.");
     } catch (e) {
