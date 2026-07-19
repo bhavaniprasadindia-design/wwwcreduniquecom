@@ -202,7 +202,15 @@ export const publishAssetToBlotato = createServerFn({ method: "POST" })
         );
       }
     }
-    let resolved = captionFor(pkg, captionKey).trim();
+    const useTelugu = data.language === "te";
+    const teCaptions = (pkg as { captions_te?: Record<string, string> } | null)?.captions_te;
+    const teFor = (key: string) => (teCaptions?.[key] ?? "").trim();
+    if (useTelugu && !teFor(captionKey)) {
+      throw new Error(
+        `No Telugu caption is available for this ${captionKey || "platform"} creative. Regenerate the package or publish in English.`,
+      );
+    }
+    let resolved = (useTelugu ? teFor(captionKey) : captionFor(pkg, captionKey).trim());
     const hashtagList = (pkg?.hashtags?.[captionKey] ?? []) as string[];
     if (!resolved) {
       const { logStudioFailure } = await import("@/lib/studio/ai-gateway.server");
@@ -210,7 +218,7 @@ export const publishAssetToBlotato = createServerFn({ method: "POST" })
         "publishers",
         "publishAssetToBlotato:caption-fallback",
         new Error("No publishing_package caption resolved; using safe default."),
-        { asset_id: data.asset_id, captionKey, accountKey, platform: metadata?.platform ?? null },
+        { asset_id: data.asset_id, captionKey, accountKey, platform: metadata?.platform ?? null, language: data.language },
       );
       resolved = "New from Credunique.";
     }
@@ -233,7 +241,7 @@ export const publishAssetToBlotato = createServerFn({ method: "POST" })
     } as const;
     const captionsByPlatform: Record<string, string> = {};
     for (const [blotatoPlatform, key] of Object.entries(CAPTION_KEY_BY_BLOTATO_PLATFORM)) {
-      const text = captionFor(pkg, key).trim();
+      const text = useTelugu ? teFor(key) : captionFor(pkg, key).trim();
       if (!text) continue;
       const tags = (pkg?.hashtags?.[key] ?? []) as string[];
       captionsByPlatform[blotatoPlatform] = tags.length ? `${text}\n\n${tags.join(" ")}` : text;
