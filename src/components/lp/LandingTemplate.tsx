@@ -125,15 +125,7 @@ export function LandingTemplate({ offer }: { offer: LpOffer }) {
           />
           <div className="relative mx-auto grid max-w-6xl gap-10 px-4 py-14 sm:px-6 sm:py-20 lg:grid-cols-[1.1fr_1fr] lg:items-start lg:gap-14">
             <div>
-              <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.22em] text-white/85">
-                <span className="size-1.5 rounded-full bg-[var(--gold)]" />
-                {offer.eyebrow}
-              </span>
-              <h2 className="mt-5 text-balance text-3xl font-bold tracking-tight sm:text-[2.6rem] sm:leading-[1.1]">
-                {offer.heroTitle}
-              </h2>
-              <p className="mt-3 text-lg font-medium text-[var(--gold)]">{offer.heroHighlight}</p>
-              <p className="mt-5 max-w-xl text-primary-foreground/80">{offer.heroDescription}</p>
+              <p className="max-w-xl text-lg text-primary-foreground/85">{offer.heroDescription}</p>
 
               <ul className="mt-8 grid gap-3 sm:grid-cols-2">
                 {offer.trustPoints.map((point) => (
