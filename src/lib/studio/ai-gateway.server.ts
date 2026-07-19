@@ -142,12 +142,24 @@ export async function aiChatJson(opts: {
    * Default off so every other caller is unchanged.
    */
   webSearch?: boolean;
+  /**
+   * Optional reference image (data URL or https URL). When provided, the user
+   * message is sent as multimodal content so the model can see the image
+   * alongside the text prompt.
+   */
+  userImageUrl?: string;
 }): Promise<unknown> {
+  const userContent: unknown = opts.userImageUrl
+    ? [
+        { type: "text", text: opts.user },
+        { type: "image_url", image_url: { url: opts.userImageUrl } },
+      ]
+    : opts.user;
   const body: Record<string, unknown> = {
     model: opts.model,
     messages: [
       { role: "system", content: opts.system },
-      { role: "user", content: opts.user },
+      { role: "user", content: userContent },
     ],
     response_format: { type: "json_object" },
   };
