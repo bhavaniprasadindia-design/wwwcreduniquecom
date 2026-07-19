@@ -45,6 +45,12 @@ import {
 } from "@/lib/studio/creative.functions";
 import { getBlotatoStatus, publishAssetToBlotato, listBlotatoAccountsFn } from "@/lib/studio/publishers/blotato.functions";
 import { getBrandProfile } from "@/lib/studio/brand.functions";
+import {
+  listCustomTopics as listCustomTopicsFn,
+  addCustomTopic as addCustomTopicFn,
+  deleteCustomTopic as deleteCustomTopicFn,
+  type CustomTopic,
+} from "@/lib/studio/custom-topics.functions";
 import { listPlatformConnections } from "@/lib/studio/connections.functions";
 import type { WizardPlatform } from "@/lib/studio/connections/platforms";
 import { PublishingPackagePanel } from "@/components/studio/PublishingPackagePanel";
@@ -740,26 +746,30 @@ function CreativeStudioPage() {
   const [cpAudience, setCpAudience] = useState("");
   const [cpNotes, setCpNotes] = useState("");
 
-  // Custom user-added topic chips, grouped per loan product. Persisted in
-  // localStorage so they survive reloads and are unaffected by the AI refresh.
-  const CUSTOM_TOPICS_LS_KEY = "studio.creative.customTopics.v1";
-  const [customTopics, setCustomTopics] = useState<Record<string, string[]>>(() => {
-    if (typeof window === "undefined") return {};
-    try {
-      const raw = window.localStorage.getItem(CUSTOM_TOPICS_LS_KEY);
-      return raw ? (JSON.parse(raw) as Record<string, string[]>) : {};
-    } catch {
-      return {};
+  // Custom user-added topic chips, grouped per loan product. Persisted in the
+  // database (studio_custom_topics) so they are shared across all team members
+  // and survive across devices/browsers.
+  const [customTopicRows, setCustomTopicRows] = useState<CustomTopic[]>([]);
+  const customTopics = useMemo(() => {
+    const grouped: Record<string, { id: string; topic: string }[]> = {};
+    for (const row of customTopicRows) {
+      (grouped[row.product_line] ??= []).push({ id: row.id, topic: row.topic });
     }
-  });
-  const persistCustomTopics = (next: Record<string, string[]>) => {
-    setCustomTopics(next);
-    try {
-      window.localStorage.setItem(CUSTOM_TOPICS_LS_KEY, JSON.stringify(next));
-    } catch {
-      // ignore
-    }
-  };
+    return grouped;
+  }, [customTopicRows]);
+  useEffect(() => {
+    let cancelled = false;
+    listCustomTopicsFn()
+      .then((rows) => {
+        if (!cancelled) setCustomTopicRows(rows);
+      })
+      .catch(() => {
+        // silent — chips just stay empty until refresh
+      });
+    return () => {
+      cancelled = false;
+    };
+  }, []);
   const [addTopicOpen, setAddTopicOpen] = useState(false);
   const [newCustomTopic, setNewCustomTopic] = useState("");
 
@@ -3338,24 +3348,28 @@ function CreativeStudioPage() {
                       Cancel
                     </Button>
                     <Button
-                      onClick={() => {
+                      onClick={async () => {
                         const t = newCustomTopic.trim();
                         if (!t) {
                           toast.error("Topic cannot be empty.");
                           return;
                         }
                         const list = customTopics[suggestionsProduct] ?? [];
-                        if (list.includes(t)) {
+                        if (list.some((x) => x.topic === t)) {
                           toast.error("This topic is already saved.");
                           return;
                         }
-                        persistCustomTopics({
-                          ...customTopics,
-                          [suggestionsProduct]: [t, ...list],
-                        });
-                        setNewCustomTopic("");
-                        setAddTopicOpen(false);
-                        toast.success("Custom topic saved.");
+                        try {
+                          const row = await addCustomTopicFn({
+                            data: { product_line: suggestionsProduct, topic: t },
+                          });
+                          setCustomTopicRows((prev) => [row, ...prev]);
+                          setNewCustomTopic("");
+                          setAddTopicOpen(false);
+                          toast.success("Custom topic saved.");
+                        } catch (err) {
+                          toast.error(err instanceof Error ? err.message : "Could not save topic.");
+                        }
                       }}
                     >
                       Save topic
@@ -3377,29 +3391,30 @@ function CreativeStudioPage() {
             }
             return (
               <div className="flex flex-wrap gap-1.5">
-                {customIdeas.map((idea, i) => (
+                {customIdeas.map((idea) => (
                   <div
-                    key={`custom-${suggestionsProduct}-${i}`}
+                    key={`custom-${idea.id}`}
                     className="group inline-flex max-w-full items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-500/5 pl-2.5 pr-1 text-[11px] text-foreground"
                   >
                     <button
                       type="button"
-                      onClick={() => setBrief(idea)}
+                      onClick={() => setBrief(idea.topic)}
                       disabled={planning || campaignRunning}
-                      title={idea}
+                      title={idea.topic}
                       className="max-w-[420px] truncate py-1 text-left hover:text-emerald-700 disabled:opacity-50"
                     >
                       <span className="mr-1 text-emerald-600">★</span>
-                      {idea.length > 80 ? `${idea.slice(0, 80)}…` : idea}
+                      {idea.topic.length > 80 ? `${idea.topic.slice(0, 80)}…` : idea.topic}
                     </button>
                     <button
                       type="button"
-                      onClick={() => {
-                        const next = { ...customTopics };
-                        next[suggestionsProduct] = (next[suggestionsProduct] ?? []).filter(
-                          (v) => v !== idea,
-                        );
-                        persistCustomTopics(next);
+                      onClick={async () => {
+                        try {
+                          await deleteCustomTopicFn({ data: { id: idea.id } });
+                          setCustomTopicRows((prev) => prev.filter((r) => r.id !== idea.id));
+                        } catch (err) {
+                          toast.error(err instanceof Error ? err.message : "Could not remove topic.");
+                        }
                       }}
                       title="Remove custom topic"
                       className="rounded-full p-1 text-muted-foreground opacity-60 hover:bg-emerald-500/10 hover:text-destructive hover:opacity-100"
@@ -4140,31 +4155,8 @@ function CreativeStudioPage() {
         </Card>
       )}
 
-      {/* Package selector */}
-      <Card className="space-y-3 p-4 sm:p-5">
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-          <div className="space-y-1.5">
-            <Label className="text-sm">Working package (content draft)</Label>
-            <Select value={activePostId || "none"} onValueChange={(v) => setActivePostId(v === "none" ? "" : v)}>
-              <SelectTrigger className="w-full sm:w-[360px]">
-                <SelectValue placeholder="No draft selected — assets stay unlinked" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="none">No draft (unlinked)</SelectItem>
-                {posts.map((p) => (
-                  <SelectItem key={p.id} value={p.id}>
-                    {p.title}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <p className="max-w-sm text-xs text-muted-foreground">
-            New creatives and uploads are permanently linked to this draft:
-            <span className="text-foreground"> Trend → Content → Creatives → Campaign → Published.</span>
-          </p>
-        </div>
-      </Card>
+      {/* Working package (content draft) selector removed — not needed in current workflow.
+          `activePostId` state is still preserved and auto-linked from search params. */}
 
       {/* Phase-C5: Advanced (manual) single-creative + per-platform batch card
           removed entirely. All generation now flows through the main

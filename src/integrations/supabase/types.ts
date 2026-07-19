@@ -665,6 +665,30 @@ export type Database = {
         }
         Relationships: []
       }
+      studio_custom_topics: {
+        Row: {
+          created_at: string
+          created_by: string
+          id: string
+          product_line: string
+          topic: string
+        }
+        Insert: {
+          created_at?: string
+          created_by: string
+          id?: string
+          product_line: string
+          topic: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          id?: string
+          product_line?: string
+          topic?: string
+        }
+        Relationships: []
+      }
       studio_knowledge_base: {
         Row: {
           content: string
