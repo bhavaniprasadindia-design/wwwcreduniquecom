@@ -45,15 +45,32 @@ const OVERLAY_LOGIC_VERSION = "v3-trim-4variants";
 /** Minimum alpha (0-255) to consider a pixel "visible" when trimming padding. */
 const ALPHA_TRIM_THRESHOLD = 8;
 
-/** Corner sampling region: top 20% height × 22% width. */
-const REGION_W_RATIO = 0.22;
-const REGION_H_RATIO = 0.2;
-/** Coarse sample grid per region (GRID×GRID points). */
-const SAMPLE_GRID = 14;
-/** If corner variances are within this, prefer top-left (stable default). */
-const VARIANCE_TIE = 220;
-/** Below this average luminance (0–255) a corner is "dark" → use the white mark. */
+/**
+ * Corner sampling region: widened from 22%×20% to 30%×28% so a subject's head
+ * that sits slightly inside the frame still lands inside the sample window.
+ */
+const REGION_W_RATIO = 0.3;
+const REGION_H_RATIO = 0.28;
+/** Coarse sample grid per region (GRID×GRID points). Bumped 14→20 for stability. */
+const SAMPLE_GRID = 20;
+/**
+ * Below this average luminance (0–255) a corner is "dark" → use the white mark.
+ */
 const DARK_LUMA_THRESHOLD = 130;
+/**
+ * Face-avoidance scoring weights. The corner-selection score is:
+ *   score = variance
+ *         + skinFraction * SKIN_PENALTY
+ *         + edgeDensity  * EDGE_PENALTY
+ *         + (top-right ? TOP_LEFT_BIAS : 0)
+ * Lower score wins. Skin dominates when a face is present; edge density is
+ * a backup for skin-tone false negatives (e.g. colour-cast portraits).
+ */
+const SKIN_PENALTY = 4000;
+const EDGE_PENALTY = 300;
+const TOP_LEFT_BIAS = 250;
+/** A corner is flagged "face-occupied" for logging if skin fraction exceeds this. */
+const SKIN_FLAG_THRESHOLD = 0.12;
 
 /** Soft drop-shadow tuning (relative to the placed mark width). */
 const SHADOW_BLUR_RATIO = 0.035;
