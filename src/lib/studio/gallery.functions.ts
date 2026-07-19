@@ -20,13 +20,15 @@ export const getWebsiteGallery = createServerFn({ method: "GET" }).handler(
   async (): Promise<GalleryImage[]> => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
+    // Read from the public view which excludes internal identifiers (added_by).
     const { data: gallery, error: gErr } = await supabaseAdmin
-      .from("studio_website_gallery")
+      .from("studio_website_gallery_public" as never)
       .select("asset_id, added_at")
       .order("added_at", { ascending: false })
       .limit(10);
     if (gErr) throw new Error(gErr.message);
-    const ids = (gallery ?? []).map((g) => g.asset_id).filter(Boolean) as string[];
+    const rowsGallery = (gallery ?? []) as Array<{ asset_id: string | null; added_at: string }>;
+    const ids = rowsGallery.map((g) => g.asset_id).filter(Boolean) as string[];
     if (!ids.length) return [];
 
     const { data: assets, error: aErr } = await supabaseAdmin
