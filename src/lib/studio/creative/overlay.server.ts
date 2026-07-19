@@ -258,7 +258,7 @@ async function downloadMark(path: string): Promise<RGBA | null> {
       return null;
     }
     const buf = new Uint8Array(await data.arrayBuffer());
-    const rgba = decodeRGBA(buf);
+    const rgba = trimAlpha(decodeRGBA(buf));
     markCache.set(path, rgba);
     return rgba;
   } catch (e) {
