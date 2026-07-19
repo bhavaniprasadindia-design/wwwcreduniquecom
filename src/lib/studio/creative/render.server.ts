@@ -536,17 +536,20 @@ function renderHero(
   const hlLineH = Math.round(hlSize * hlCfg.lineH);
   const hlBlockH = hlLines.length * hlLineH;
 
-  // Subline
+  // Subline — shrink first; if still overflowing at floor, ellipsize on a word
+  // boundary so it stays on ONE line and NEVER exceeds innerW.
   const subCfg = cfg.subline;
   const subIdeal = Math.round(base * subCfg.sizeRatio);
   const subFloor = Math.round(subIdeal * subCfg.minFactor);
   const drawSubline = include.headline && !!copy.subline;
-  const subSize = drawSubline
-    ? fitOneLine(montMedium, copy.subline, subIdeal, innerW, subFloor)
-    : 0;
+  const subFit = drawSubline
+    ? fitOneLineWithEllipsis(montMedium, copy.subline, subIdeal, innerW, subFloor)
+    : { size: 0, text: "" };
+  const subSize = subFit.size;
+  const sublineText = subFit.text;
   const gapHlSub = drawSubline ? Math.round(base * subCfg.gapAbove) : 0;
 
-  // Contact rows
+  // Contact rows — same shrink-then-ellipsis safety net.
   const csCfg = cfg.contactStack;
   const csIdeal = Math.round(base * csCfg.sizeRatio);
   const csFloor = Math.round(csIdeal * csCfg.minFactor);
@@ -554,14 +557,18 @@ function renderHero(
   const gapAboveContact = Math.round(base * csCfg.gapAboveContact);
   const gapToBar = Math.round(base * csCfg.gapToBar);
 
-  const rows: string[] = include.address
-    ? [copy.website, copy.email].filter((r) => r && r.trim())
+  const rawRows: string[] = include.address
+    ? [copy.website, copy.email].filter((r): r is string => !!r && r.trim().length > 0)
     : [];
   let csSize = csIdeal;
-  for (const r of rows) {
+  for (const r of rawRows) {
     const s = fitOneLine(montMedium, r, csSize, innerW, csFloor);
     if (s < csSize) csSize = s;
   }
+  // Now that csSize is unified, ellipsis-trim any row still wider than innerW.
+  const rows: string[] = rawRows.map(
+    (r) => fitOneLineWithEllipsis(montMedium, r, csSize, innerW, csSize).text,
+  );
   const csBlockH = rows.length ? rows.length * csSize + (rows.length - 1) * rowGap : 0;
 
   // Full floating stack height (headline + optional subline + optional contact rows).
