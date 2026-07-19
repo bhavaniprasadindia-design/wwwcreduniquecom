@@ -27,7 +27,8 @@ export const getWebsiteGallery = createServerFn({ method: "GET" }).handler(
       .order("added_at", { ascending: false })
       .limit(10);
     if (gErr) throw new Error(gErr.message);
-    const ids = (gallery ?? []).map((g) => g.asset_id).filter(Boolean) as string[];
+    const rowsGallery = (gallery ?? []) as Array<{ asset_id: string | null; added_at: string }>;
+    const ids = rowsGallery.map((g) => g.asset_id).filter(Boolean) as string[];
     if (!ids.length) return [];
 
     const { data: assets, error: aErr } = await supabaseAdmin
