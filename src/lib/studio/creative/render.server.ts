@@ -503,11 +503,17 @@ function renderHero(
   const ctaIdeal = Math.round(base * barCfg.ctaRatio);
   const ctaFloor = Math.round(ctaIdeal * barCfg.ctaMinFactor);
   let ctaSize = ctaIdeal;
-  const measureCtaTotal = (s: number) =>
-    measure(poppinsBold, copy.cta, s) +
+  const measureCtaTotal = (s: number, label: string) =>
+    measure(poppinsBold, label, s) +
     Math.round(s * barCfg.arrowGapRatio) +
     Math.round(s * barCfg.arrowLenRatio);
-  while (ctaSize > ctaFloor && measureCtaTotal(ctaSize) > leftColW) ctaSize -= 1;
+  while (ctaSize > ctaFloor && measureCtaTotal(ctaSize, copy.cta) > leftColW) ctaSize -= 1;
+  // Even at floor, ellipsis-trim the label so total width never exceeds leftColW.
+  const ctaArrowW =
+    Math.round(ctaSize * barCfg.arrowGapRatio) + Math.round(ctaSize * barCfg.arrowLenRatio);
+  const ctaLabelMaxW = Math.max(1, leftColW - ctaArrowW);
+  const ctaFit = fitOneLineWithEllipsis(poppinsBold, copy.cta, ctaSize, ctaLabelMaxW, ctaSize);
+  const ctaLabel = ctaFit.text;
 
   const drawBar = include.cta;
   const barH = drawBar ? barPadY * 2 + Math.max(ctaSize, rightRowSize) : 0;
