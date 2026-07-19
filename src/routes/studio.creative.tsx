@@ -1810,20 +1810,6 @@ function CreativeStudioPage() {
     return out;
   }, [selectedAccounts, numImages]);
 
-  // Suggested distinct-concept count = accounts checked + ad-size slots checked
-  // (each carousel preset expands to AD_CAMPAIGN_CAROUSEL_COUNT slots). Clamped
-  // to the field's 1–10 range. This is a pure derived value; the auto-fill
-  // effect below only writes it into `numImages` when the user hasn't manually
-  // overridden the field.
-  const suggestedNumImages = useMemo(() => {
-    let adSlots = 0;
-    for (const preset of AD_CAMPAIGN_PRESETS) {
-      if (!adSizesSelected.has(preset.id)) continue;
-      adSlots += preset.carousel ? AD_CAMPAIGN_CAROUSEL_COUNT : 1;
-    }
-    const total = selectedAccounts.size + adSlots;
-    return Math.max(1, Math.min(10, total || 1));
-  }, [selectedAccounts, adSizesSelected]);
 
   // Field is now "Variations per format". Suggest a small default (1) unless
   // the plan carries multiple concepts, in which case suggest up to 3 so the
