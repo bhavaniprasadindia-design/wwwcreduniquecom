@@ -45,6 +45,12 @@ import {
 } from "@/lib/studio/creative.functions";
 import { getBlotatoStatus, publishAssetToBlotato, listBlotatoAccountsFn } from "@/lib/studio/publishers/blotato.functions";
 import { getBrandProfile } from "@/lib/studio/brand.functions";
+import {
+  listCustomTopics as listCustomTopicsFn,
+  addCustomTopic as addCustomTopicFn,
+  deleteCustomTopic as deleteCustomTopicFn,
+  type CustomTopic,
+} from "@/lib/studio/custom-topics.functions";
 import { listPlatformConnections } from "@/lib/studio/connections.functions";
 import type { WizardPlatform } from "@/lib/studio/connections/platforms";
 import { PublishingPackagePanel } from "@/components/studio/PublishingPackagePanel";
