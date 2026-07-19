@@ -18,10 +18,15 @@ import {
   Palette,
   Compass,
   ChevronDown,
-  Archive,
+  Home,
   type LucideIcon,
 } from "lucide-react";
-import { STUDIO_NAV, type StudioNavItem } from "@/lib/studio/nav";
+import {
+  VAIKUNTA_STUDIO,
+  NITYA_ITEMS,
+  VISHRANTI_ITEMS,
+  type StudioNavItem,
+} from "@/lib/studio/nav";
 import { cn } from "@/lib/utils";
 
 const ICONS: Record<string, LucideIcon> = {
@@ -41,25 +46,23 @@ const ICONS: Record<string, LucideIcon> = {
   Settings2,
   Palette,
   Compass,
+  Home,
 };
 
 export function StudioSidebar({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
 
-  const primary = STUDIO_NAV.filter((i) => i.group === "primary");
-  const archived = STUDIO_NAV.filter((i) => i.group === "archived");
+  // Goloka Abode is COLLAPSED BY DEFAULT on every load. So are its subgroups.
+  const [golokaOpen, setGolokaOpen] = useState(false);
+  const [nityaOpen, setNityaOpen] = useState(false);
+  const [vishrantiOpen, setVishrantiOpen] = useState(false);
 
-  // Open the archived section automatically if the user is currently on one of
-  // its routes, so navigation still makes sense; otherwise keep it collapsed.
-  const onArchivedRoute = archived.some((i) =>
-    i.to === "/studio" ? pathname === "/studio" : pathname.startsWith(i.to),
-  );
-  const [archivedOpen, setArchivedOpen] = useState(onArchivedRoute);
+  const isActive = (to: string) =>
+    to === "/studio" ? pathname === "/studio" : pathname.startsWith(to);
 
-  const renderItem = (item: StudioNavItem) => {
+  const renderItem = (item: StudioNavItem, indent = false) => {
     const Icon = ICONS[item.icon] ?? LayoutDashboard;
-    const active =
-      item.to === "/studio" ? pathname === "/studio" : pathname.startsWith(item.to);
+    const active = isActive(item.to);
     return (
       <Link
         key={item.to}
@@ -67,6 +70,7 @@ export function StudioSidebar({ onNavigate }: { onNavigate?: () => void }) {
         onClick={onNavigate}
         className={cn(
           "group flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors",
+          indent && "ml-3",
           active
             ? "bg-sidebar-primary text-sidebar-primary-foreground"
             : "text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
@@ -90,6 +94,31 @@ export function StudioSidebar({ onNavigate }: { onNavigate?: () => void }) {
     );
   };
 
+  const renderSubgroup = (
+    label: string,
+    open: boolean,
+    setOpen: (v: boolean) => void,
+    items: StudioNavItem[],
+  ) => (
+    <div>
+      <button
+        type="button"
+        onClick={() => setOpen(!open)}
+        className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold uppercase tracking-wide text-sidebar-foreground/60 transition-colors hover:text-sidebar-foreground"
+      >
+        <ChevronDown
+          className={cn("h-3.5 w-3.5 shrink-0 transition-transform", open && "rotate-180")}
+        />
+        <span className="flex-1 text-left">{label}</span>
+      </button>
+      {open && (
+        <div className="mt-0.5 space-y-0.5">
+          {items.map((i) => renderItem(i, true))}
+        </div>
+      )}
+    </div>
+  );
+
   return (
     <nav className="flex h-full flex-col gap-1 p-3">
       <div className="px-2 py-3">
@@ -99,30 +128,36 @@ export function StudioSidebar({ onNavigate }: { onNavigate?: () => void }) {
         </span>
       </div>
 
-      <div className="flex-1 space-y-0.5 overflow-y-auto">
-        {primary.map(renderItem)}
+      <div className="flex-1 space-y-1 overflow-y-auto">
+        {/* Always-visible top-level: Vaikunta Studio */}
+        {renderItem(VAIKUNTA_STUDIO)}
 
-        {archived.length > 0 && (
-          <div className="pt-3">
-            <button
-              type="button"
-              onClick={() => setArchivedOpen((v) => !v)}
-              className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium uppercase tracking-wide text-sidebar-foreground/50 transition-colors hover:text-sidebar-foreground/80"
-            >
-              <Archive className="h-3.5 w-3.5 shrink-0" />
-              <span className="flex-1 text-left">Not in Active Use</span>
-              <ChevronDown
-                className={cn(
-                  "h-4 w-4 shrink-0 transition-transform",
-                  archivedOpen && "rotate-180",
-                )}
-              />
-            </button>
-            {archivedOpen && (
-              <div className="mt-0.5 space-y-0.5">{archived.map(renderItem)}</div>
+        {/* Collapsible top-level: Goloka Abode */}
+        <div className="pt-2">
+          <button
+            type="button"
+            onClick={() => setGolokaOpen((v) => !v)}
+            className={cn(
+              "flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors",
+              "text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
             )}
-          </div>
-        )}
+          >
+            <Home className="h-4 w-4 shrink-0" />
+            <span className="flex-1 text-left">Goloka Abode</span>
+            <ChevronDown
+              className={cn(
+                "h-4 w-4 shrink-0 transition-transform",
+                golokaOpen && "rotate-180",
+              )}
+            />
+          </button>
+          {golokaOpen && (
+            <div className="mt-1 space-y-1 border-l border-sidebar-border/50 pl-1">
+              {renderSubgroup("Nitya", nityaOpen, setNityaOpen, NITYA_ITEMS)}
+              {renderSubgroup("Vishranti", vishrantiOpen, setVishrantiOpen, VISHRANTI_ITEMS)}
+            </div>
+          )}
+        </div>
       </div>
     </nav>
   );
