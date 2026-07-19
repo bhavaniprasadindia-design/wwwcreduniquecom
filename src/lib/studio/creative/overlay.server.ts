@@ -31,9 +31,17 @@ const STORAGE_BUCKET = "studio-assets";
  * creative no longer gets an oversized logo scaled off its long edge.
  */
 const BADGE_WIDTH_RATIO = 0.35;
+/** Horizontal lockup is wider — scale down slightly so wordmark height still reads. */
+const BADGE_WIDTH_RATIO_HORIZONTAL = 0.42;
 const BADGE_MARGIN_RATIO = 0.045;
 const BADGE_MIN_WIDTH = 320;
 const BADGE_MAX_WIDTH = 1200;
+/**
+ * Bump this whenever trim/sizing/decoding logic changes — it's baked into the
+ * markCache key so old decoded RGBA (e.g. pre-trimAlpha) is invalidated
+ * automatically on next generation. No manual restart required.
+ */
+const OVERLAY_LOGIC_VERSION = "v3-trim-4variants";
 /** Minimum alpha (0-255) to consider a pixel "visible" when trimming padding. */
 const ALPHA_TRIM_THRESHOLD = 8;
 
