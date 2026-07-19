@@ -615,8 +615,8 @@ function renderHero(
 
     const barMid = barY + barH / 2;
     const ctaBaseline = barMid + ctaSize * 0.34;
-    const ctaLabelW = measure(poppinsBold, copy.cta, ctaSize);
-    drawText(c, poppinsBold, copy.cta, barX + barPadX, ctaBaseline, ctaSize, WHITE);
+    const ctaLabelW = measure(poppinsBold, ctaLabel, ctaSize);
+    drawText(c, poppinsBold, ctaLabel, barX + barPadX, ctaBaseline, ctaSize, WHITE);
     const arrowX =
       barX + barPadX + Math.round(ctaLabelW) + Math.round(ctaSize * barCfg.arrowGapRatio);
     drawArrow(c, arrowX, Math.round(barMid), Math.round(ctaSize * barCfg.arrowLenRatio), WHITE);
