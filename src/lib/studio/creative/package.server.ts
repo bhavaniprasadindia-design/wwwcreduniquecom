@@ -389,6 +389,7 @@ export async function generatePublishingPackage(
       const rawStr = clampMultiline(rawCaptions[key], 600, fallback.captions[key]);
       captions[key] = sanitizeProse(rawStr, fallback.captions[key], 12);
     });
+    if (captions.twitter) captions.twitter = clampTweetCaption(captions.twitter);
 
     // Captions (Telugu): optional, per-platform. Fall back to English if a
     // key is missing so the panel always has something to display. Telugu
@@ -403,6 +404,7 @@ export async function generatePublishingPackage(
       const rawStr = clampMultiline(rawCaptionsTe[key], 600, enFallback);
       captions_te[key] = sanitizeProse(rawStr, enFallback, 4);
     });
+    if (captions_te.twitter) captions_te.twitter = clampTweetCaption(captions_te.twitter);
 
 
     // Rebuild hashtags safely: only approved-style tags, brand tag first, capped.
