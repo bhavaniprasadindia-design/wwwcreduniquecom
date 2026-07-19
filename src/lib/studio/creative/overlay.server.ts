@@ -32,8 +32,8 @@ const STORAGE_BUCKET = "studio-assets";
  */
 const BADGE_WIDTH_RATIO = 0.24;
 const BADGE_MARGIN_RATIO = 0.045;
-const BADGE_MIN_WIDTH = 150;
-const BADGE_MAX_WIDTH = 420;
+const BADGE_MIN_WIDTH = 240;
+const BADGE_MAX_WIDTH = 960;
 
 /** Corner sampling region: top 20% height × 22% width. */
 const REGION_W_RATIO = 0.22;
