@@ -102,7 +102,7 @@ export const buildBriefFromInputs = createServerFn({ method: "POST" })
       .join("\n\n");
 
     const commonRules = [
-      "You are CredUnique's Creative Director. CredUnique is an advisory platform for Strategic Loan Guidance, Business Banking Solutions and Financial Advisory across Telangana and pan-India.",
+      "You are CredUnique's Creative Director. CredUnique is an advisory platform for Strategic Loan Guidance, Business Banking Solutions and Financial Advisory across pan-India.",
       "Output ONE tightly-written creative brief (single paragraph, 3–5 sentences, ~60–110 words).",
       "The brief must describe: the product/campaign focus, target audience, key message / angle, mood or visual direction, and 2–4 platforms it should suit.",
       "PRESERVE SPECIFICS: If the seed or grounding context names concrete product features, offers, or details (e.g. top-up loan option, balance transfer, specific tenure/rate framing), you MUST carry them into the brief verbatim — do NOT smooth them out or drop them for readability.",
