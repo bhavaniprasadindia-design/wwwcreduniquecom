@@ -3348,24 +3348,28 @@ function CreativeStudioPage() {
                       Cancel
                     </Button>
                     <Button
-                      onClick={() => {
+                      onClick={async () => {
                         const t = newCustomTopic.trim();
                         if (!t) {
                           toast.error("Topic cannot be empty.");
                           return;
                         }
                         const list = customTopics[suggestionsProduct] ?? [];
-                        if (list.includes(t)) {
+                        if (list.some((x) => x.topic === t)) {
                           toast.error("This topic is already saved.");
                           return;
                         }
-                        persistCustomTopics({
-                          ...customTopics,
-                          [suggestionsProduct]: [t, ...list],
-                        });
-                        setNewCustomTopic("");
-                        setAddTopicOpen(false);
-                        toast.success("Custom topic saved.");
+                        try {
+                          const row = await addCustomTopicFn({
+                            data: { product_line: suggestionsProduct, topic: t },
+                          });
+                          setCustomTopicRows((prev) => [row, ...prev]);
+                          setNewCustomTopic("");
+                          setAddTopicOpen(false);
+                          toast.success("Custom topic saved.");
+                        } catch (err) {
+                          toast.error(err instanceof Error ? err.message : "Could not save topic.");
+                        }
                       }}
                     >
                       Save topic
