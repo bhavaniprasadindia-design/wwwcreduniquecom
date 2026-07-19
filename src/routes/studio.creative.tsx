@@ -1715,6 +1715,7 @@ function CreativeStudioPage() {
                 const active = plan?.concepts.some((pc) => pc.value === c.value) ?? false;
                 const medium = conceptMedium(c);
                 const premium = medium === "illustration" || medium === "abstract";
+                const number = CREATIVE_CONCEPTS.findIndex((x) => x.value === c.value) + 1;
                 return (
                   <button
                     key={c.value}
@@ -1729,6 +1730,7 @@ function CreativeStudioPage() {
                         : "border-border bg-background text-foreground hover:border-primary/50"
                     } disabled:opacity-50`}
                   >
+                    <span className="tabular-nums opacity-70">{number}.</span>
                     {c.label}
                     <span
                       className={`ml-1 inline-flex items-center rounded-full border px-1.5 py-0 text-[10px] font-medium ${
