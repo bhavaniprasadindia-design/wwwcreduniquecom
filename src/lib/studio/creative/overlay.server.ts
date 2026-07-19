@@ -30,18 +30,18 @@ const STORAGE_BUCKET = "studio-assets";
  * so the mark stays proportionate on every aspect ratio — a wide/landscape
  * creative no longer gets an oversized logo scaled off its long edge.
  */
-const BADGE_WIDTH_RATIO = 0.285;
+const BADGE_WIDTH_RATIO = 0.23;
 /** Horizontal lockup is wider — scale down slightly so wordmark height still reads. */
 const BADGE_WIDTH_RATIO_HORIZONTAL = 0.345;
 const BADGE_MARGIN_RATIO = 0.045;
-const BADGE_MIN_WIDTH = 320;
+const BADGE_MIN_WIDTH = 260;
 const BADGE_MAX_WIDTH = 1200;
 /**
  * Bump this whenever trim/sizing/decoding logic changes — it's baked into the
  * markCache key so old decoded RGBA (e.g. pre-trimAlpha) is invalidated
  * automatically on next generation. No manual restart required.
  */
-const OVERLAY_LOGIC_VERSION = "v3-trim-4variants";
+const OVERLAY_LOGIC_VERSION = "v4-ycbcr-face-avoid";
 /** Minimum alpha (0-255) to consider a pixel "visible" when trimming padding. */
 const ALPHA_TRIM_THRESHOLD = 8;
 
@@ -63,14 +63,19 @@ const DARK_LUMA_THRESHOLD = 130;
  *         + skinFraction * SKIN_PENALTY
  *         + edgeDensity  * EDGE_PENALTY
  *         + (top-right ? TOP_LEFT_BIAS : 0)
+ *         + (skinFraction > SKIN_VETO_THRESHOLD ? SKIN_VETO_PENALTY : 0)
  * Lower score wins. Skin dominates when a face is present; edge density is
- * a backup for skin-tone false negatives (e.g. colour-cast portraits).
+ * a backup for skin-tone false negatives. The absolute veto ensures even a
+ * corner with high variance elsewhere still loses to a skin-heavy alternative.
  */
-const SKIN_PENALTY = 4000;
-const EDGE_PENALTY = 300;
-const TOP_LEFT_BIAS = 250;
+const SKIN_PENALTY = 12000;
+const EDGE_PENALTY = 400;
+const TOP_LEFT_BIAS = 400;
 /** A corner is flagged "face-occupied" for logging if skin fraction exceeds this. */
-const SKIN_FLAG_THRESHOLD = 0.12;
+const SKIN_FLAG_THRESHOLD = 0.08;
+/** Above this skin fraction, apply an absolute veto (very large penalty). */
+const SKIN_VETO_THRESHOLD = 0.15;
+const SKIN_VETO_PENALTY = 50000;
 
 /** Soft drop-shadow tuning (relative to the placed mark width). */
 const SHADOW_BLUR_RATIO = 0.035;
