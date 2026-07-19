@@ -750,6 +750,7 @@ function CreativeStudioPage() {
   // database (studio_custom_topics) so they are shared across all team members
   // and survive across devices/browsers.
   const [customTopicRows, setCustomTopicRows] = useState<CustomTopic[]>([]);
+  const [selectedCustomTopicId, setSelectedCustomTopicId] = useState<string | null>(null);
   const customTopics = useMemo(() => {
     const grouped: Record<string, { id: string; topic: string }[]> = {};
     for (const row of customTopicRows) {
@@ -793,6 +794,9 @@ function CreativeStudioPage() {
     }
   });
   const [suggestionsProduct, setSuggestionsProduct] = useState<string>(LOAN_TOPICS[0].value);
+  useEffect(() => {
+    setSelectedCustomTopicId(null);
+  }, [suggestionsProduct]);
   const [suggestionsLoading, setSuggestionsLoading] = useState(false);
   const refreshSuggestions = async () => {
     setSuggestionsLoading(true);
@@ -3282,6 +3286,8 @@ function CreativeStudioPage() {
             (Trend Research pipeline) and filtered against the 30-day content
             memory. Manual refresh only; clicking a chip populates the brief so
             the user can review/edit before generating. */}
+        {/* (1) AI-suggested trending chips — refresh-driven, 5 per product,
+            sourced from live web signals & filtered against 30-day memory. */}
         <div className="space-y-2 rounded-md border border-border/60 bg-muted/20 p-3">
           <div className="flex flex-wrap items-center gap-2">
             <Sparkles className="h-3.5 w-3.5 text-primary" />
@@ -3317,112 +3323,19 @@ function CreativeStudioPage() {
                 )}
                 {suggestions ? "Refresh" : "Load suggestions"}
               </Button>
-              <Dialog open={addTopicOpen} onOpenChange={setAddTopicOpen}>
-                <DialogTrigger asChild>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    disabled={planning || campaignRunning}
-                    className="h-7 gap-1.5 text-xs"
-                  >
-                    <Plus className="h-3 w-3" />
-                    Add topic
-                  </Button>
-                </DialogTrigger>
-                <DialogContent className="max-w-lg">
-                  <DialogHeader>
-                    <DialogTitle>Add a custom topic</DialogTitle>
-                    <DialogDescription>
-                      Saved under <span className="font-medium">{LOAN_TOPICS.find((t) => t.value === suggestionsProduct)?.label ?? suggestionsProduct}</span>. Persists across refreshes until you remove it.
-                    </DialogDescription>
-                  </DialogHeader>
-                  <Textarea
-                    rows={3}
-                    value={newCustomTopic}
-                    onChange={(e) => setNewCustomTopic(e.target.value)}
-                    placeholder="e.g. RBI repo-rate cut in Dec — reposition Home Loan balance-transfer offer"
-                  />
-                  <DialogFooter>
-                    <Button variant="outline" onClick={() => setAddTopicOpen(false)}>
-                      Cancel
-                    </Button>
-                    <Button
-                      onClick={async () => {
-                        const t = newCustomTopic.trim();
-                        if (!t) {
-                          toast.error("Topic cannot be empty.");
-                          return;
-                        }
-                        const list = customTopics[suggestionsProduct] ?? [];
-                        if (list.some((x) => x.topic === t)) {
-                          toast.error("This topic is already saved.");
-                          return;
-                        }
-                        try {
-                          const row = await addCustomTopicFn({
-                            data: { product_line: suggestionsProduct, topic: t },
-                          });
-                          setCustomTopicRows((prev) => [row, ...prev]);
-                          setNewCustomTopic("");
-                          setAddTopicOpen(false);
-                          toast.success("Custom topic saved.");
-                        } catch (err) {
-                          toast.error(err instanceof Error ? err.message : "Could not save topic.");
-                        }
-                      }}
-                    >
-                      Save topic
-                    </Button>
-                  </DialogFooter>
-                </DialogContent>
-              </Dialog>
             </div>
           </div>
           {(() => {
             const aiIdeas = suggestions?.byProduct[suggestionsProduct] ?? [];
-            const customIdeas = customTopics[suggestionsProduct] ?? [];
-            if (aiIdeas.length === 0 && customIdeas.length === 0) {
+            if (aiIdeas.length === 0) {
               return (
                 <p className="text-[11px] text-muted-foreground">
-                  Click <span className="font-medium">Load suggestions</span> for 5 AI trend ideas, or <span className="font-medium">Add topic</span> to save your own.
+                  Click <span className="font-medium">Load suggestions</span> for 5 AI trend ideas for this product line.
                 </p>
               );
             }
             return (
               <div className="flex flex-wrap gap-1.5">
-                {customIdeas.map((idea) => (
-                  <div
-                    key={`custom-${idea.id}`}
-                    className="group inline-flex max-w-full items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-500/5 pl-2.5 pr-1 text-[11px] text-foreground"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => setBrief(idea.topic)}
-                      disabled={planning || campaignRunning}
-                      title={idea.topic}
-                      className="max-w-[420px] truncate py-1 text-left hover:text-emerald-700 disabled:opacity-50"
-                    >
-                      <span className="mr-1 text-emerald-600">★</span>
-                      {idea.topic.length > 80 ? `${idea.topic.slice(0, 80)}…` : idea.topic}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        try {
-                          await deleteCustomTopicFn({ data: { id: idea.id } });
-                          setCustomTopicRows((prev) => prev.filter((r) => r.id !== idea.id));
-                        } catch (err) {
-                          toast.error(err instanceof Error ? err.message : "Could not remove topic.");
-                        }
-                      }}
-                      title="Remove custom topic"
-                      className="rounded-full p-1 text-muted-foreground opacity-60 hover:bg-emerald-500/10 hover:text-destructive hover:opacity-100"
-                    >
-                      <XIcon className="h-3 w-3" />
-                    </button>
-                  </div>
-                ))}
                 {aiIdeas.map((idea, i) => (
                   <button
                     key={`${suggestionsProduct}-${i}`}
@@ -3439,6 +3352,156 @@ function CreativeStudioPage() {
             );
           })()}
         </div>
+
+        {/* (2) Custom topics — manually-planned angles saved per product line,
+            shared across the team via studio_custom_topics. Managed here as a
+            proper dropdown with add/delete controls, separate from AI chips. */}
+        {(() => {
+          const productLabel = LOAN_TOPICS.find((t) => t.value === suggestionsProduct)?.label ?? suggestionsProduct;
+          const customIdeas = customTopics[suggestionsProduct] ?? [];
+          const selected = customIdeas.find((c) => c.id === selectedCustomTopicId) ?? null;
+          return (
+            <div className="space-y-2 rounded-md border border-emerald-500/30 bg-emerald-500/5 p-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-emerald-600">★</span>
+                <span className="text-xs font-medium">Custom topics</span>
+                <span className="text-[11px] text-muted-foreground">
+                  — your own saved angles for {productLabel}, shared with the team
+                </span>
+                <div className="ml-auto flex items-center gap-2">
+                  <Select
+                    value={selectedCustomTopicId ?? ""}
+                    onValueChange={(v) => setSelectedCustomTopicId(v || null)}
+                  >
+                    <SelectTrigger className="h-7 w-[260px] text-xs">
+                      <SelectValue
+                        placeholder={
+                          customIdeas.length === 0
+                            ? "No custom topics saved yet"
+                            : `Select from ${customIdeas.length} saved…`
+                        }
+                      />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {customIdeas.map((idea) => (
+                        <SelectItem key={idea.id} value={idea.id} className="text-xs">
+                          {idea.topic.length > 80 ? `${idea.topic.slice(0, 80)}…` : idea.topic}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={!selected || planning || campaignRunning}
+                    onClick={() => {
+                      if (selected) setBrief(selected.topic);
+                    }}
+                    className="h-7 gap-1.5 text-xs"
+                  >
+                    Use in brief
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={!selected}
+                    onClick={async () => {
+                      if (!selected) return;
+                      try {
+                        await deleteCustomTopicFn({ data: { id: selected.id } });
+                        setCustomTopicRows((prev) => prev.filter((r) => r.id !== selected.id));
+                        setSelectedCustomTopicId(null);
+                        toast.success("Custom topic removed.");
+                      } catch (err) {
+                        toast.error(err instanceof Error ? err.message : "Could not remove topic.");
+                      }
+                    }}
+                    className="h-7 gap-1.5 text-xs text-destructive hover:text-destructive"
+                    title="Delete selected custom topic"
+                  >
+                    <XIcon className="h-3 w-3" />
+                    Delete
+                  </Button>
+                  <Dialog open={addTopicOpen} onOpenChange={setAddTopicOpen}>
+                    <DialogTrigger asChild>
+                      <Button
+                        type="button"
+                        size="sm"
+                        disabled={planning || campaignRunning}
+                        className="h-7 gap-1.5 text-xs"
+                      >
+                        <Plus className="h-3 w-3" />
+                        Add topic
+                      </Button>
+                    </DialogTrigger>
+                    <DialogContent className="max-w-lg">
+                      <DialogHeader>
+                        <DialogTitle>Add a custom topic</DialogTitle>
+                        <DialogDescription>
+                          Saved under <span className="font-medium">{productLabel}</span> and shared with the team. Persists until removed.
+                        </DialogDescription>
+                      </DialogHeader>
+                      <Textarea
+                        rows={3}
+                        value={newCustomTopic}
+                        onChange={(e) => setNewCustomTopic(e.target.value)}
+                        placeholder="e.g. RBI repo-rate cut in Dec — reposition Home Loan balance-transfer offer"
+                      />
+                      <DialogFooter>
+                        <Button variant="outline" onClick={() => setAddTopicOpen(false)}>
+                          Cancel
+                        </Button>
+                        <Button
+                          onClick={async () => {
+                            const t = newCustomTopic.trim();
+                            if (!t) {
+                              toast.error("Topic cannot be empty.");
+                              return;
+                            }
+                            const list = customTopics[suggestionsProduct] ?? [];
+                            if (list.some((x) => x.topic === t)) {
+                              toast.error("This topic is already saved.");
+                              return;
+                            }
+                            try {
+                              const row = await addCustomTopicFn({
+                                data: { product_line: suggestionsProduct, topic: t },
+                              });
+                              setCustomTopicRows((prev) => [row, ...prev]);
+                              setSelectedCustomTopicId(row.id);
+                              setNewCustomTopic("");
+                              setAddTopicOpen(false);
+                              toast.success("Custom topic saved.");
+                            } catch (err) {
+                              toast.error(err instanceof Error ? err.message : "Could not save topic.");
+                            }
+                          }}
+                        >
+                          Save topic
+                        </Button>
+                      </DialogFooter>
+                    </DialogContent>
+                  </Dialog>
+                </div>
+              </div>
+              {selected ? (
+                <p className="text-[11px] text-muted-foreground">
+                  <span className="font-medium">Preview:</span> {selected.topic}
+                </p>
+              ) : customIdeas.length === 0 ? (
+                <p className="text-[11px] text-muted-foreground">
+                  No custom topics yet for {productLabel}. Click <span className="font-medium">Add topic</span> to save one.
+                </p>
+              ) : (
+                <p className="text-[11px] text-muted-foreground">
+                  Select a saved topic to preview it, then click <span className="font-medium">Use in brief</span>.
+                </p>
+              )}
+            </div>
+          );
+        })()}
 
         <div className="flex items-center justify-between gap-3">
           <p className="text-xs text-muted-foreground">
