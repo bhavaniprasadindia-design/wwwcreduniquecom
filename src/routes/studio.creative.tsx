@@ -3031,33 +3031,8 @@ function CreativeStudioPage() {
       <StudioPageHeader
         title="Vaikunta Studio"
         description={undefined}
-        action={
-          <>
-            <input
-              ref={calendarInputRef}
-              type="file"
-              accept=".xlsx"
-              multiple
-              className="hidden"
-              onChange={(e) => void onBuildMonthlyCalendar(e.target.files)}
-            />
-            <Button
-              variant="outline"
-              size="sm"
-              className="gap-2"
-              disabled={calendarBusy}
-              onClick={() => calendarInputRef.current?.click()}
-              title="Upload your filled-in Posting Guide(s); builds a calendar of what was actually posted this month from the 'Date Posted' column."
-            >
-              {calendarBusy ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <CalendarDays className="h-4 w-4" />
-              )}
-              Download Monthly Calendar
-            </Button>
-          </>
-        }
+        action={undefined}
+
       />
 
       {/* Mantra banner — single-line invocation strip tinted with the current Rasa accent. */}
