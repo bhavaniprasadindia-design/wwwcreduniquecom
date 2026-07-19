@@ -1789,10 +1789,26 @@ function CreativeStudioPage() {
     return [...map.entries()];
   }, []);
 
-  const checkedAccountList = useMemo(
-    () => PLATFORM_ACCOUNTS.filter((a) => selectedAccounts.has(a.key)),
-    [selectedAccounts],
-  );
+  // "Variations per format": each checked social account is cloned N times
+  // (…_v1, _v2, …) so the batch loop generates N distinct images per format.
+  // Each clone gets its own concept via assignConceptsToAccounts.
+  const checkedAccountList = useMemo(() => {
+    const base = PLATFORM_ACCOUNTS.filter((a) => selectedAccounts.has(a.key));
+    const variations = Math.max(1, Math.min(10, numImages || 1));
+    if (variations === 1) return base;
+    const out: PlatformAccount[] = [];
+    for (const acct of base) {
+      for (let i = 0; i < variations; i++) {
+        out.push({
+          ...acct,
+          key: `${acct.key}_v${i + 1}`,
+          accountLabel: `${acct.accountLabel} #${i + 1}`,
+          variant: `${acct.variant ?? acct.accountLabel} #${i + 1}`,
+        });
+      }
+    }
+    return out;
+  }, [selectedAccounts, numImages]);
 
   // Suggested distinct-concept count = accounts checked + ad-size slots checked
   // (each carousel preset expands to AD_CAMPAIGN_CAROUSEL_COUNT slots). Clamped
