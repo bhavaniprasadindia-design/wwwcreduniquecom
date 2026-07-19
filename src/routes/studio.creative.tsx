@@ -965,6 +965,9 @@ function CreativeStudioPage() {
   // has manually edited the field. Once true, stop auto-adjusting from
   // account / ad-size selection changes so we don't fight their manual value.
   const [numImagesTouched, setNumImagesTouched] = useState<boolean>(false);
+  // Tracks the campaign_group id of the most-recent runCampaign so the UI can
+  // scope a "This run" results section, separate from older gallery items.
+  const [lastRunGroup, setLastRunGroup] = useState<string | null>(null);
   // Phase 2 — Concept Picker starts COLLAPSED by default.
   const [conceptPickerOpen, setConceptPickerOpen] = useState<boolean>(false);
   // Phase 2 — website destinations added to the Destinations list. These
@@ -1501,6 +1504,27 @@ function CreativeStudioPage() {
     setOpenBatches(new Set([campaignGroups[0][0]]));
   }, [campaignGroups]);
 
+  // When a new run finishes, force-open that group so "This run" contents are
+  // visible immediately without the user hunting for the collapsed batch.
+  useEffect(() => {
+    if (!lastRunGroup) return;
+    setOpenBatches((prev) => {
+      if (prev.has(lastRunGroup)) return prev;
+      const next = new Set(prev);
+      next.add(lastRunGroup);
+      return next;
+    });
+  }, [lastRunGroup, campaignGroups]);
+
+  // "This run" scope: assets from the just-created campaign_group only.
+  const thisRunAssets = useMemo(
+    () =>
+      lastRunGroup
+        ? approvedAssets.filter((a) => a.metadata?.campaign_group === lastRunGroup)
+        : [],
+    [lastRunGroup, approvedAssets],
+  );
+
   const toggleBatch = (cg: string) =>
     setOpenBatches((prev) => {
       const next = new Set(prev);
@@ -1789,25 +1813,35 @@ function CreativeStudioPage() {
     return [...map.entries()];
   }, []);
 
-  const checkedAccountList = useMemo(
-    () => PLATFORM_ACCOUNTS.filter((a) => selectedAccounts.has(a.key)),
-    [selectedAccounts],
-  );
-
-  // Suggested distinct-concept count = accounts checked + ad-size slots checked
-  // (each carousel preset expands to AD_CAMPAIGN_CAROUSEL_COUNT slots). Clamped
-  // to the field's 1–10 range. This is a pure derived value; the auto-fill
-  // effect below only writes it into `numImages` when the user hasn't manually
-  // overridden the field.
-  const suggestedNumImages = useMemo(() => {
-    let adSlots = 0;
-    for (const preset of AD_CAMPAIGN_PRESETS) {
-      if (!adSizesSelected.has(preset.id)) continue;
-      adSlots += preset.carousel ? AD_CAMPAIGN_CAROUSEL_COUNT : 1;
+  // "Variations per format": each checked social account is cloned N times
+  // (…_v1, _v2, …) so the batch loop generates N distinct images per format.
+  // Each clone gets its own concept via assignConceptsToAccounts.
+  const checkedAccountList = useMemo(() => {
+    const base = PLATFORM_ACCOUNTS.filter((a) => selectedAccounts.has(a.key));
+    const variations = Math.max(1, Math.min(10, numImages || 1));
+    if (variations === 1) return base;
+    const out: PlatformAccount[] = [];
+    for (const acct of base) {
+      for (let i = 0; i < variations; i++) {
+        out.push({
+          ...acct,
+          key: `${acct.key}_v${i + 1}`,
+          accountLabel: `${acct.accountLabel} #${i + 1}`,
+          variant: `${acct.variant ?? acct.accountLabel} #${i + 1}`,
+        });
+      }
     }
-    const total = selectedAccounts.size + adSlots;
-    return Math.max(1, Math.min(10, total || 1));
-  }, [selectedAccounts, adSizesSelected]);
+    return out;
+  }, [selectedAccounts, numImages]);
+
+
+  // Field is now "Variations per format". Suggest a small default (1) unless
+  // the plan carries multiple concepts, in which case suggest up to 3 so the
+  // user gets meaningful variety without runaway credit spend.
+  const suggestedNumImages = useMemo(() => {
+    const conceptCount = plan?.concepts?.length ?? 0;
+    return Math.max(1, Math.min(3, conceptCount || 1));
+  }, [plan?.concepts]);
 
   // Auto-fill: keep numImages in sync with the suggestion UNTIL the user
   // manually edits the field. After a manual edit, `numImagesTouched` stays
@@ -1971,28 +2005,18 @@ function CreativeStudioPage() {
       typeof crypto !== "undefined" && crypto.randomUUID
         ? crypto.randomUUID()
         : `${Date.now()}`;
+    setLastRunGroup(campaignGroup);
     setCampaignRunning(true);
     setCampaignProgress({ done: 0, total: checkedAccounts.length });
     setCampaignStage("Assigning concepts & writing art-direction briefs…");
     const conceptBrief = campaignConceptBrief(plan);
 
-    // Account-centric: one UNIQUE, family-spread concept per checked account.
-    // Phase 2 — the "Number of images" UI caps how many DISTINCT concepts the
-    // batch renders. Seed the assignment with the first `numImages` concepts,
-    // then cap the deduped result to that same quantity and cycle it across
-    // any surplus accounts. Reuses the existing assignConceptsToAccounts
-    // helper — no changes to the render pipeline.
-    const cap = Math.max(1, Math.min(10, numImages || 1));
-    const seedPool = plan.concepts.slice(0, cap);
-    const rawAssigned = assignConceptsToAccounts(checkedAccounts.length, seedPool);
-    const distinctAll = [...new Map(rawAssigned.map((c) => [c.value, c])).values()];
-    const capped = distinctAll.slice(0, cap);
-    const assigned =
-      capped.length > 0
-        ? checkedAccounts.map((_, i) => capped[i % capped.length])
-        : rawAssigned;
-    // Distinct concepts in this batch — for art-direction briefs + No-Repeat.
-    const distinctConcepts = capped.length > 0 ? capped : [...new Map(assigned.map((c) => [c.value, c])).values()];
+    // Account-centric: assign one concept per checked account, spread across
+    // the plan's concept families so clones of the same format get different
+    // concepts. `numImages` is no longer a cap — it lives on the slot list.
+    const rawAssigned = assignConceptsToAccounts(checkedAccounts.length, plan.concepts ?? []);
+    const assigned = rawAssigned;
+    const distinctConcepts = [...new Map(assigned.map((c) => [c.value, c])).values()];
 
     // Art Director stage: write a divergence-checked shot brief per distinct
     // concept and resolve model routing BEFORE any image is generated. Runs
@@ -2187,6 +2211,7 @@ function CreativeStudioPage() {
   // its own unique concept + image.
   const buildAdSizeAccounts = (): PlatformAccount[] => {
     const out: PlatformAccount[] = [];
+    const variations = Math.max(1, Math.min(10, numImages || 1));
     for (const preset of AD_CAMPAIGN_PRESETS) {
       if (!adSizesSelected.has(preset.id)) continue;
       const count = preset.carousel ? AD_CAMPAIGN_CAROUSEL_COUNT : 1;
@@ -2196,17 +2221,21 @@ function CreativeStudioPage() {
         const slotLabel = preset.carousel
           ? `${preset.label} ${i + 1}/${count}`
           : `${preset.label} ${preset.width}×${preset.height}`;
-        out.push({
-          key: `ad_${preset.id}${suffix}`,
-          platform: netLabel,
-          accountType: "Business",
-          accountLabel: slotLabel,
-          variant: slotLabel,
-          format: preset.underlyingFormat,
-          defaultValue: "",
-          hashtagKey: preset.underlyingFormat,
-          imagePref: [preset.underlyingFormat],
-        });
+        for (let v = 0; v < variations; v++) {
+          const vSuffix = variations > 1 ? `_v${v + 1}` : "";
+          const vLabel = variations > 1 ? `${slotLabel} #${v + 1}` : slotLabel;
+          out.push({
+            key: `ad_${preset.id}${suffix}${vSuffix}`,
+            platform: netLabel,
+            accountType: "Business",
+            accountLabel: vLabel,
+            variant: vLabel,
+            format: preset.underlyingFormat,
+            defaultValue: "",
+            hashtagKey: preset.underlyingFormat,
+            imagePref: [preset.underlyingFormat],
+          });
+        }
       }
     }
     return out;
@@ -3904,7 +3933,7 @@ function CreativeStudioPage() {
 
           <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-muted/20 p-3">
             <Label className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Number of images
+              Variations per format
             </Label>
             <input
               type="number"
@@ -3927,17 +3956,13 @@ function CreativeStudioPage() {
                 }}
                 disabled={campaignRunning || generating}
                 className="rounded-md border border-input bg-background px-2 py-1 text-[11px] font-medium text-muted-foreground hover:bg-muted"
-                title="Resume auto-suggesting from your account + ad-size selection"
+                title="Reset to the suggested variation count"
               >
                 Reset to suggested ({suggestedNumImages})
               </button>
             )}
             <p className="flex-1 text-xs text-muted-foreground">
-              {numImagesTouched ? (
-                <>Manual override — stays at {numImages} until you change it. Suggested for current selection: {suggestedNumImages}.</>
-              ) : (
-                <>Auto-suggested from your selection (accounts + ad sizes). Edit freely — you can go lower to reuse styles and save cost, or higher for more variety (1–10).</>
-              )}
+              How many distinct images to render <strong>per selected format</strong> (each with a different concept). E.g. 2 formats × 3 variations = 6 images. Range 1–10.
             </p>
           </div>
 
@@ -4035,7 +4060,7 @@ function CreativeStudioPage() {
                 </div>
                 {numImages > 1 && (
                   <p className="mt-0.5 text-[10px] text-muted-foreground">
-                    "Number of images" applies per destination: each URL selected
+                    "Variations per format" applies per destination: each URL selected
                     above will render {numImages} distinct hero variations.
                   </p>
                 )}
@@ -5144,6 +5169,27 @@ function CreativeStudioPage() {
         </Card>
       ) : (
         <>
+          {lastRunGroup && thisRunAssets.length > 0 && (
+            <div className="mb-4 rounded-lg border-2 border-primary/60 bg-primary/10 p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
+                  <Sparkles className="h-3.5 w-3.5 text-primary" />
+                  This run — {thisRunAssets.length} new creative{thisRunAssets.length === 1 ? "" : "s"} from your latest generation
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setLastRunGroup(null)}
+                  className="rounded-md border border-input bg-background px-2 py-1 text-[11px] font-medium text-muted-foreground hover:bg-muted"
+                  title="Dismiss the This-run highlight"
+                >
+                  Dismiss
+                </button>
+              </div>
+              <p className="mt-1 text-[11px] text-muted-foreground">
+                These are the only assets from this generation — older results below belong to earlier runs.
+              </p>
+            </div>
+          )}
           {campaignGroups.length > 0 && (
             <div className="mb-4 space-y-3 rounded-lg border border-primary/30 bg-primary/5 p-3">
               <p className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
