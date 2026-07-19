@@ -191,17 +191,28 @@ function luma(r: number, g: number, b: number): number {
 }
 
 /**
- * Rough skin-tone test in RGB. Covers a broad range of human skin under
- * varied lighting without a colour-space conversion (kept cheap for edge).
+ * Skin-tone test in YCbCr colour space. The Cb/Cr chrominance ranges below
+ * cover a broad set of human skin tones under varied lighting and are the
+ * standard first-pass detector in classic face-region heuristics (Chai &
+ * Ngan; Kovac et al.). Cheaper than a full colour-space convert — we compute
+ * only what's needed. Combined with an RGB sanity check to reject clearly
+ * non-skin pixels (deep blacks, extreme saturation).
  */
 function isSkinPixel(r: number, g: number, b: number): boolean {
-  if (r < 60 || g < 30 || b < 15) return false;
+  // RGB sanity: skin is warmer than green/blue and not extremely dark.
+  if (r < 40) return false;
   if (r <= g || r <= b) return false;
+  // YCbCr (BT.601): full-range, offset 128 for chroma.
+  const cb = 128 - 0.168736 * r - 0.331264 * g + 0.5 * b;
+  const cr = 128 + 0.5 * r - 0.418688 * g - 0.081312 * b;
+  // Empirical skin cluster.
+  if (cb < 77 || cb > 127) return false;
+  if (cr < 133 || cr > 173) return false;
+  // Reject grey/desaturated pixels that happen to land in-range.
   const maxC = Math.max(r, g, b);
   const minC = Math.min(r, g, b);
-  if (maxC - minC < 15) return false;
-  if (Math.abs(r - g) < 12) return false;
-  return r - g >= 8 && r - b >= 15;
+  if (maxC - minC < 12) return false;
+  return true;
 }
 
 /**
