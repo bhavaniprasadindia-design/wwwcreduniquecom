@@ -2891,7 +2891,11 @@ function CreativeStudioPage() {
     return null;
   };
 
-  const runPublish = async (items: PublishReviewItem[], scheduledAt: string | null) => {
+  const runPublish = async (
+    items: PublishReviewItem[],
+    scheduledAt: string | null,
+    languageById: Record<string, "en" | "te"> = {},
+  ) => {
     if (!blotatoConfigured) {
       toast.error("Blotato is not connected yet.");
       return;
@@ -2917,6 +2921,7 @@ function CreativeStudioPage() {
               asset_id: asset.id,
               scheduled_at: scheduledAt,
               target_account_ids: targetIds,
+              language: languageById[asset.id] ?? "en",
             },
           });
           ok += 1;
