@@ -5169,6 +5169,27 @@ function CreativeStudioPage() {
         </Card>
       ) : (
         <>
+          {lastRunGroup && thisRunAssets.length > 0 && (
+            <div className="mb-4 rounded-lg border-2 border-primary/60 bg-primary/10 p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
+                  <Sparkles className="h-3.5 w-3.5 text-primary" />
+                  This run — {thisRunAssets.length} new creative{thisRunAssets.length === 1 ? "" : "s"} from your latest generation
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setLastRunGroup(null)}
+                  className="rounded-md border border-input bg-background px-2 py-1 text-[11px] font-medium text-muted-foreground hover:bg-muted"
+                  title="Dismiss the This-run highlight"
+                >
+                  Dismiss
+                </button>
+              </div>
+              <p className="mt-1 text-[11px] text-muted-foreground">
+                These are the only assets from this generation — older results below belong to earlier runs.
+              </p>
+            </div>
+          )}
           {campaignGroups.length > 0 && (
             <div className="mb-4 space-y-3 rounded-lg border border-primary/30 bg-primary/5 p-3">
               <p className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
