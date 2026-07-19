@@ -3118,9 +3118,22 @@ function CreativeStudioPage() {
       <StudioPageHeader
         title="Vaikunta Studio"
         description={undefined}
-        action={undefined}
-
+        action={
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={() => {
+              void loadAssets();
+              toast.success("Punarnava — refreshed");
+            }}
+            title="Punarnava — refresh"
+            aria-label="Punarnava — refresh"
+          >
+            <RefreshCw className="h-4 w-4" />
+          </Button>
+        }
       />
+
 
       {/* Mantra banner — single-line invocation strip tinted with the current Rasa accent. */}
       <div className="-mt-2 mb-4 overflow-hidden rounded-lg border border-[var(--accent)]/25 bg-[var(--accent)]/10 px-4 py-2">
