@@ -3391,29 +3391,30 @@ function CreativeStudioPage() {
             }
             return (
               <div className="flex flex-wrap gap-1.5">
-                {customIdeas.map((idea, i) => (
+                {customIdeas.map((idea) => (
                   <div
-                    key={`custom-${suggestionsProduct}-${i}`}
+                    key={`custom-${idea.id}`}
                     className="group inline-flex max-w-full items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-500/5 pl-2.5 pr-1 text-[11px] text-foreground"
                   >
                     <button
                       type="button"
-                      onClick={() => setBrief(idea)}
+                      onClick={() => setBrief(idea.topic)}
                       disabled={planning || campaignRunning}
-                      title={idea}
+                      title={idea.topic}
                       className="max-w-[420px] truncate py-1 text-left hover:text-emerald-700 disabled:opacity-50"
                     >
                       <span className="mr-1 text-emerald-600">★</span>
-                      {idea.length > 80 ? `${idea.slice(0, 80)}…` : idea}
+                      {idea.topic.length > 80 ? `${idea.topic.slice(0, 80)}…` : idea.topic}
                     </button>
                     <button
                       type="button"
-                      onClick={() => {
-                        const next = { ...customTopics };
-                        next[suggestionsProduct] = (next[suggestionsProduct] ?? []).filter(
-                          (v) => v !== idea,
-                        );
-                        persistCustomTopics(next);
+                      onClick={async () => {
+                        try {
+                          await deleteCustomTopicFn({ data: { id: idea.id } });
+                          setCustomTopicRows((prev) => prev.filter((r) => r.id !== idea.id));
+                        } catch (err) {
+                          toast.error(err instanceof Error ? err.message : "Could not remove topic.");
+                        }
                       }}
                       title="Remove custom topic"
                       className="rounded-full p-1 text-muted-foreground opacity-60 hover:bg-emerald-500/10 hover:text-destructive hover:opacity-100"
