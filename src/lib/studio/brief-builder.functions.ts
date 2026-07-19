@@ -40,7 +40,7 @@ export const buildBriefFromInputs = createServerFn({ method: "POST" })
       "Task: expand the user's quick inputs into ONE tightly-written creative brief (a single paragraph, 3–5 sentences, ~60–110 words).",
       "The brief must describe: the product/campaign focus, target audience, key message / angle, mood or visual direction, and 2–4 platforms it should suit (e.g. Facebook, Instagram, LinkedIn, WhatsApp, Pinterest).",
       "Stay factual and RBI-compliant — never promise guaranteed approval or specific sanction outcomes.",
-      "Output ONLY the brief text — no preamble, no bullet points, no markdown, no quotes around it.",
+      'Return ONLY valid minified JSON of the form {"brief":"..."} — no markdown, no commentary. The brief value is the full paragraph.',
     ].join(" ");
 
     const user = [
@@ -52,15 +52,17 @@ export const buildBriefFromInputs = createServerFn({ method: "POST" })
       .filter(Boolean)
       .join("\n");
 
-    const { aiChatText } = await import("./ai-gateway.server");
-    const brief = await aiChatText({
+    const { aiChatJson } = await import("./ai-gateway.server");
+    const raw = (await aiChatJson({
       apiKey,
       model: "google/gemini-3.5-flash",
       system,
       user,
       module: "brief-builder",
       operation: "buildBriefFromInputs",
-    });
+    })) as { brief?: unknown } | null;
 
-    return { brief: brief.trim().replace(/^["']|["']$/g, "").trim() };
+    const brief = typeof raw?.brief === "string" ? raw.brief.trim() : "";
+    if (!brief) throw new Error("AI did not return a brief. Try again with more detail.");
+    return { brief: brief.replace(/^["']|["']$/g, "").trim() };
   });
