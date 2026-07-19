@@ -4048,7 +4048,7 @@ function CreativeStudioPage() {
               ) : (
                 <Sparkles className="mr-2 h-4 w-4" />
               )}
-              {campaignRunning ? "Generating campaign…" : "Generate Campaign"}
+              {campaignRunning ? "Generating campaign…" : "Srishti"}
             </Button>
           </div>
         </Card>
