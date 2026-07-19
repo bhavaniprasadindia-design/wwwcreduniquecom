@@ -1825,6 +1825,14 @@ function CreativeStudioPage() {
     return Math.max(1, Math.min(10, total || 1));
   }, [selectedAccounts, adSizesSelected]);
 
+  // Field is now "Variations per format". Suggest a small default (1) unless
+  // the plan carries multiple concepts, in which case suggest up to 3 so the
+  // user gets meaningful variety without runaway credit spend.
+  const suggestedNumImages = useMemo(() => {
+    const conceptCount = plan?.concepts?.length ?? 0;
+    return Math.max(1, Math.min(3, conceptCount || 1));
+  }, [plan?.concepts]);
+
   // Auto-fill: keep numImages in sync with the suggestion UNTIL the user
   // manually edits the field. After a manual edit, `numImagesTouched` stays
   // true and this effect no-ops so we don't overwrite their choice.
