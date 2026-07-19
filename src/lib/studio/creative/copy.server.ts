@@ -56,7 +56,15 @@ function snapCta(suggested: string | undefined, library: string[]): string {
 
 function clamp(text: unknown, max: number, fallback: string): string {
   if (typeof text !== "string" || !text.trim()) return fallback;
-  return text.trim().replace(/\s+/g, " ").slice(0, max);
+  const normalized = text.trim().replace(/\s+/g, " ");
+  if (normalized.length <= max) return normalized;
+  // Word-boundary aware truncation with ellipsis so downstream renderers
+  // never receive mid-word slices like "trusted loan solu".
+  const hardCut = normalized.slice(0, max);
+  const lastSpace = hardCut.lastIndexOf(" ");
+  const safeCut =
+    lastSpace > Math.floor(max * 0.6) ? hardCut.slice(0, lastSpace) : hardCut;
+  return safeCut.replace(/[\s.,;:!?-]+$/, "") + "…";
 }
 
 /**
