@@ -2891,7 +2891,11 @@ function CreativeStudioPage() {
     return null;
   };
 
-  const runPublish = async (items: PublishReviewItem[], scheduledAt: string | null) => {
+  const runPublish = async (
+    items: PublishReviewItem[],
+    scheduledAt: string | null,
+    languageById: Record<string, "en" | "te"> = {},
+  ) => {
     if (!blotatoConfigured) {
       toast.error("Blotato is not connected yet.");
       return;
@@ -2917,6 +2921,7 @@ function CreativeStudioPage() {
               asset_id: asset.id,
               scheduled_at: scheduledAt,
               target_account_ids: targetIds,
+              language: languageById[asset.id] ?? "en",
             },
           });
           ok += 1;
@@ -2965,8 +2970,26 @@ function CreativeStudioPage() {
   // selected, publish-all, and batch-level). Lists the exact creatives and
   // target accounts so nothing goes out silently.
   const [publishConfirm, setPublishConfirm] = useState<
-    { items: PublishReviewItem[]; checkedIds: Set<string>; scheduledAt: string | null; label: string } | null
+    {
+      items: PublishReviewItem[];
+      checkedIds: Set<string>;
+      // Per-creative language choice. Defaults to English every time the
+      // dialog opens (not persisted across dialog opens by design).
+      languageById: Record<string, "en" | "te">;
+      scheduledAt: string | null;
+      label: string;
+    } | null
   >(null);
+  const teluguAvailableFor = (item: PublishReviewItem): boolean => {
+    const pkg = item.asset.metadata?.publishing_package as
+      | { captions_te?: Record<string, string> }
+      | null
+      | undefined;
+    const acct = accountForAsset(item.asset);
+    const captionKey = acct?.hashtagKey ?? item.asset.metadata?.platform ?? "";
+    const text = pkg?.captions_te?.[captionKey];
+    return typeof text === "string" && text.trim().length > 0;
+  };
   const askPublish = (rows: AssetWithUrl[], scheduledAt: string | null, label = "Publish") => {
     const eligible = rows.filter((a) => a.review_status === "approved");
     if (eligible.length === 0) {
@@ -2982,6 +3005,7 @@ function CreativeStudioPage() {
     setPublishConfirm({
       items,
       checkedIds: new Set(readyItems.map((item) => item.asset.id)),
+      languageById: Object.fromEntries(items.map((i) => [i.asset.id, "en" as const])),
       scheduledAt,
       label,
     });
@@ -5854,12 +5878,73 @@ function CreativeStudioPage() {
                     const destination = item.account
                       ? `${blotatoPlatformNice(item.platform)} → ${blotatoAccountLabel(item.account)}`
                       : item.error ?? "No destination";
+                    const teAvailable = teluguAvailableFor(item);
+                    const lang =
+                      publishConfirm?.languageById[item.asset.id] ?? "en";
+                    const setLang = (next: "en" | "te") => {
+                      setPublishConfirm((prev) =>
+                        prev
+                          ? {
+                              ...prev,
+                              languageById: {
+                                ...prev.languageById,
+                                [item.asset.id]: next,
+                              },
+                            }
+                          : prev,
+                      );
+                    };
+                    const languageToggle = (
+                      <div
+                        className="mt-2 inline-flex overflow-hidden rounded-md border border-border text-[11px]"
+                        onClick={(e) => e.preventDefault()}
+                      >
+                        <button
+                          type="button"
+                          disabled={!ready || publishBusy}
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            setLang("en");
+                          }}
+                          className={`px-2 py-0.5 ${
+                            lang === "en"
+                              ? "bg-primary text-primary-foreground"
+                              : "bg-background text-foreground hover:bg-muted/40"
+                          } disabled:cursor-not-allowed disabled:opacity-50`}
+                        >
+                          English
+                        </button>
+                        <button
+                          type="button"
+                          disabled={!ready || publishBusy || !teAvailable}
+                          title={
+                            !teAvailable
+                              ? "No Telugu caption available for this platform"
+                              : undefined
+                          }
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            if (teAvailable) setLang("te");
+                          }}
+                          className={`border-l border-border px-2 py-0.5 ${
+                            lang === "te"
+                              ? "bg-primary text-primary-foreground"
+                              : "bg-background text-foreground hover:bg-muted/40"
+                          } disabled:cursor-not-allowed disabled:opacity-50`}
+                        >
+                          Telugu
+                        </button>
+                      </div>
+                    );
                     const body = (
                       <div className="min-w-0 flex-1">
                         <p className="truncate font-medium text-foreground" title={title}>{title}</p>
                         <p className={ready ? "mt-0.5 break-words text-muted-foreground" : "mt-0.5 break-words text-destructive"}>
                           {destination}
                         </p>
+                        {ready && languageToggle}
                       </div>
                     );
                     if (publishReviewItems.length === 1) {
@@ -5916,7 +6001,7 @@ function CreativeStudioPage() {
                 setPublishConfirm(null);
                 if (pending) {
                   const selected = pending.items.filter((item) => pending.checkedIds.has(item.asset.id));
-                  void runPublish(selected, pending.scheduledAt);
+                  void runPublish(selected, pending.scheduledAt, pending.languageById);
                 }
               }}
             >
