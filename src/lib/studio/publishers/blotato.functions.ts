@@ -60,6 +60,12 @@ export const publishAssetToBlotato = createServerFn({ method: "POST" })
         asset_id: z.string().uuid(),
         scheduled_at: z.string().datetime().nullable().optional(),
         target_account_ids: z.array(z.string().min(1)).default([]),
+        // Per-publish-action language choice. Defaults to English so every
+        // existing call site (including old clients) keeps its current
+        // behavior. When 'te', the caption text is sourced from
+        // pkg.captions_te instead of pkg.captions — everything else
+        // (image, hashtags, target account, scheduling) is unchanged.
+        language: z.enum(["en", "te"]).default("en"),
       })
       .parse(data),
   )
