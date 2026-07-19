@@ -4364,7 +4364,7 @@ function CreativeStudioPage() {
                   <div className="flex flex-wrap gap-2">
                     {blotatoAccounts.map((a) => {
                       const checked = selectedTargets.has(a.id);
-                      const label = a.fullname || a.username || a.id;
+                      const label = blotatoAccountLabel(a);
                       return (
                         <label
                           key={a.id}
