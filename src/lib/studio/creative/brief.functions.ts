@@ -176,6 +176,11 @@ function fallbackPlan(brief: string): CampaignPlan {
 
 const PlanInput = z.object({
   brief: z.string().trim().min(3, "Describe the campaign you want.").max(2000),
+  referenceImage: z
+    .string()
+    .trim()
+    .max(8_000_000, "Reference image is too large.")
+    .optional(),
 });
 
 export const planCampaign = createServerFn({ method: "POST" })
