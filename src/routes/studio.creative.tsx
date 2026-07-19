@@ -513,13 +513,6 @@ function assignConceptsToAccounts(
   return out;
 }
 
-/** Human, self-explanatory example briefs shown under the Creative Brief box. */
-const EXAMPLE_BRIEFS = [
-  "Generate a Home Loan awareness campaign targeting salaried IT professionals in Hyderabad. Premium, trustworthy, blue & gold. For Instagram, Facebook, LinkedIn and WhatsApp.",
-  "Create a Referral Partner recruitment campaign for Chartered Accountants, builders and financial consultants — recurring income and long-term partnership.",
-  "Design a Diwali Home Loan offer campaign — festive, warm, premium. Instagram, WhatsApp and Facebook.",
-  "Create a customer success story campaign for an MSME owner who grew their business with our guidance.",
-];
 
 /** Nice file name for a creative inside a campaign ZIP folder. */
 function zipFileName(asset: AssetWithUrl): string {
