@@ -266,16 +266,41 @@ interface LoadedMark {
   origH: number;
 }
 
+/**
+ * LRU cap: at most this many decoded/trimmed variants are retained across
+ * requests in a warm isolate. In practice only ONE variant is chosen per
+ * generation, so a cap of 1 keeps steady-state resident memory to a single
+ * trimmed logo RGBA — even if the chosen variant shifts between requests
+ * (e.g. alternating landscape and portrait creatives). Negative-result
+ * entries (null) are tiny and share the same cap for simplicity.
+ */
+const MARK_CACHE_MAX = 1;
 const markCache = new Map<string, LoadedMark | null>();
+
+function cacheSet(key: string, value: LoadedMark | null): void {
+  if (markCache.has(key)) markCache.delete(key);
+  markCache.set(key, value);
+  while (markCache.size > MARK_CACHE_MAX) {
+    const oldest = markCache.keys().next().value;
+    if (oldest === undefined) break;
+    markCache.delete(oldest);
+  }
+}
 
 async function downloadMark(path: string): Promise<LoadedMark | null> {
   const key = `${path}::${OVERLAY_LOGIC_VERSION}`;
-  if (markCache.has(key)) return markCache.get(key) ?? null;
+  if (markCache.has(key)) {
+    const hit = markCache.get(key) ?? null;
+    // Touch for LRU ordering.
+    markCache.delete(key);
+    markCache.set(key, hit);
+    return hit;
+  }
   try {
     const { data, error } = await supabaseAdmin.storage.from(STORAGE_BUCKET).download(path);
     if (error || !data) {
       console.error("[overlay] failed to download logo mark:", path, error?.message);
-      markCache.set(key, null);
+      cacheSet(key, null);
       return null;
     }
     const buf = new Uint8Array(await data.arrayBuffer());
@@ -283,16 +308,16 @@ async function downloadMark(path: string): Promise<LoadedMark | null> {
     const origW = raw.w;
     const origH = raw.h;
     const trimmed = trimAlpha(raw);
-    // `raw` is intentionally NOT retained after this point. When trimAlpha
-    // trimmed anything, trimmed.data is a fresh, smaller buffer and the raw
-    // buffer becomes unreachable on return. When no trim was needed, trimmed
-    // aliases raw — one buffer either way. `buf` is also unreferenced.
+    // `raw` and `buf` are intentionally NOT retained past this point. When
+    // trimAlpha trimmed anything, trimmed.data is a fresh smaller buffer and
+    // raw becomes unreachable on return. When no trim was needed, trimmed
+    // aliases raw — one buffer either way.
     const loaded: LoadedMark = { trimmed, origW, origH };
-    markCache.set(key, loaded);
+    cacheSet(key, loaded);
     return loaded;
   } catch (e) {
     console.error("[overlay] logo mark decode failed:", path, (e as Error).message);
-    markCache.set(key, null);
+    cacheSet(key, null);
     return null;
   }
 }
