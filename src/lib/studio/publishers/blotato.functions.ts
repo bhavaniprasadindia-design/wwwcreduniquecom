@@ -290,6 +290,7 @@ export const publishAssetToBlotato = createServerFn({ method: "POST" })
         },
         allowedTargetIds,
         data.scheduled_at ?? null,
+        { linkedinAsPage: accountKey === "linkedin_business" },
       );
 
       const patch = result.scheduled
