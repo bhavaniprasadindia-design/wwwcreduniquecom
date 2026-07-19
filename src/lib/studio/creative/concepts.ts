@@ -802,6 +802,222 @@ export const CREATIVE_CONCEPTS: CreativeConcept[] = [
     composition: "shield motif upper-centre, calm base for text",
     scrimAccent: [80, 148, 168], // deep teal-silver
   },
+  // ── Premium Exclusivity (Dark & Gold) ───────────────────────────────
+  {
+    value: "premium_exclusivity_dark",
+    label: "Premium Exclusivity Dark",
+    family: "premium_exclusivity",
+    photoStyle:
+      "an ultra-premium dark aesthetic — a confident Indian high-net-worth professional in a deep charcoal suit against a near-black interior, restrained gold highlights on architectural detailing, luxurious and understated",
+    mood: "exclusive, refined, considered",
+    camera: "tight three-quarter portrait, 85mm, very shallow depth of field",
+    lighting: "single soft key light with deep controlled shadows",
+    composition: "subject offset right, wide negative black space left for text",
+    scrimAccent: [178, 138, 62], // muted gold
+  },
+  {
+    value: "gold_minimal_statement",
+    label: "Gold Minimal Statement",
+    family: "premium_exclusivity",
+    photoStyle:
+      "an abstract high-end minimal composition — a single brushed-gold horizontal band on a deep obsidian gradient, quiet and confident, luxury financial positioning (ABSTRACT, no text)",
+    mood: "premium, minimal, statement",
+    camera: "abstract flat composition",
+    lighting: "soft rim glow along the gold band",
+    composition: "gold band across upper third, vast calm dark base for headline",
+    scrimAccent: [190, 150, 70],
+  },
+  {
+    value: "private_wealth_desk",
+    label: "Private Wealth Desk",
+    family: "premium_exclusivity",
+    photoStyle:
+      "a private banking / wealth advisory desk moment — a distinguished Indian client and advisor across a dark walnut desk in a discreet cabin, leather chairs, brass details, moody and confidential",
+    mood: "discreet, trusted, elite",
+    camera: "over-the-shoulder from the client's side, 50mm",
+    lighting: "warm low-key desk lamp with pooled light",
+    composition: "advisor centred across the desk, dark upper frame",
+    scrimAccent: [120, 90, 50],
+  },
+
+  // ── Speed & Digital Simplicity ──────────────────────────────────────
+  {
+    value: "instant_digital_approval",
+    label: "Instant Digital Approval",
+    family: "speed_digital",
+    photoStyle:
+      "a young Indian professional smiling while looking at a smartphone screen (screen glow only, no legible UI), bright modern cafe or co-working backdrop, energetic and effortless",
+    mood: "instant, effortless, delighted",
+    camera: "close-up, 50mm, phone tilted toward camera slightly",
+    lighting: "bright natural window light with soft phone glow on face",
+    composition: "phone and hands lower-left, headline space upper-right",
+  },
+  {
+    value: "speed_simplicity_motion",
+    label: "Speed & Simplicity",
+    family: "speed_digital",
+    photoStyle:
+      "a dynamic phone-in-hand hero shot — an Indian entrepreneur mid-stride on a bright urban walkway, subtle motion blur in the background, phone held up naturally (screen glow only, no UI text)",
+    mood: "fast, modern, in-motion",
+    camera: "low three-quarter, 35mm, subtle panning blur behind",
+    lighting: "clean bright daylight with soft rim highlight",
+    composition: "subject right of centre, motion-blurred street left, calm sky above",
+  },
+  {
+    value: "one_tap_fintech",
+    label: "One-Tap Fintech Moment",
+    family: "speed_digital",
+    photoStyle:
+      "a close-up of an Indian user's thumb tapping a smartphone in a clean bright environment, soft bokeh, minimal props, feels like a modern fintech product shot (screen glow only, no legible UI)",
+    mood: "simple, immediate, modern",
+    camera: "macro over-the-shoulder, 60mm, tight on phone and thumb",
+    lighting: "bright soft box light on hand and device",
+    composition: "device centred, generous calm space above for headline",
+  },
+
+  // ── Guiding Hands & Steady Support ──────────────────────────────────
+  {
+    value: "guiding_hands_advisory",
+    label: "Guiding Hands",
+    family: "protective_guidance",
+    photoStyle:
+      "an Indian advisor's hands gently guiding a client's hands across a document on a warm wooden desk (faces cropped out or soft-focused), signalling patient guidance and support (NOT insurance protection)",
+    mood: "guiding, patient, supportive",
+    camera: "top-down close-up, 50mm on hands and paper",
+    lighting: "warm soft window light from the side",
+    composition: "hands and document centred, calm space around the frame",
+  },
+  {
+    value: "steady_support_walk",
+    label: "Steady Support",
+    family: "protective_guidance",
+    photoStyle:
+      "an Indian advisor walking beside a client along a bright office corridor, side-by-side and unhurried, gesturing gently as if explaining — communicates advisory support and guidance, not any guarantee",
+    mood: "reassuring, side-by-side, unhurried",
+    camera: "medium tracking shot from the side, 35mm",
+    lighting: "even bright corridor daylight",
+    composition: "two figures in mid-frame walking left-to-right, calm background",
+  },
+  {
+    value: "advisor_shoulder_moment",
+    label: "Advisor's Steady Hand",
+    family: "protective_guidance",
+    photoStyle:
+      "a warm advisory moment — an Indian advisor placing a steady, reassuring hand near a client's shoulder while reviewing a plan on a laptop (screen glow only, no UI), sincere expressions, framed as guidance and support",
+    mood: "sincere, supportive, human",
+    camera: "medium two-shot, 50mm, slight over-the-shoulder",
+    lighting: "soft warm interior light",
+    composition: "two subjects together right-of-centre, calm neutral wall left",
+  },
+
+  // ── Cultural & Festive Moments ──────────────────────────────────────
+  {
+    value: "diwali_family_home",
+    label: "Diwali Family Home",
+    family: "festive_cultural",
+    photoStyle:
+      "an Indian family celebrating Diwali at home — mother and children lighting diyas near a decorated entrance with a rangoli, warm marigold and gold tones, joyful and intimate (no text, no logos on props)",
+    mood: "warm, joyful, familial",
+    camera: "medium wide, 35mm at diya level",
+    lighting: "warm diya glow with soft ambient interior light",
+    composition: "diyas and rangoli lower-frame, family softly grouped behind, calm dark upper area",
+    scrimAccent: [200, 140, 60], // marigold/gold
+  },
+  {
+    value: "akshaya_tritiya_gold",
+    label: "Akshaya Tritiya Auspicious Moment",
+    family: "festive_cultural",
+    photoStyle:
+      "an auspicious Akshaya Tritiya-style moment — an Indian couple in traditional attire admiring a small tray of gold coins and jewellery on a silk cloth in a warm home setting, culturally respectful and elegant",
+    mood: "auspicious, hopeful, celebratory",
+    camera: "medium close-up, 50mm, slight top-down over the tray",
+    lighting: "warm golden hour indoor light",
+    composition: "tray centred lower, couple softly framing it, calm silk backdrop",
+    scrimAccent: [190, 150, 70],
+  },
+  {
+    value: "ugadi_new_beginning",
+    label: "Ugadi New Beginning",
+    family: "festive_cultural",
+    photoStyle:
+      "a South Indian family sharing an Ugadi meal or exchanging blessings in a decorated home with mango leaves at the doorway, warm daylight, sincere and hopeful (no text, no logos)",
+    mood: "hopeful, cultural, renewing",
+    camera: "medium wide, 35mm at seated eye-level",
+    lighting: "bright warm morning light through a window",
+    composition: "family grouped left, decorated doorway right, calm floor area foreground",
+    scrimAccent: [170, 130, 70],
+  },
+
+  // ── Tier-2/3 & Semi-Urban India ─────────────────────────────────────
+  {
+    value: "small_town_branch_visit",
+    label: "Small Town Branch Visit",
+    family: "rural_semi_urban",
+    photoStyle:
+      "an Indian shopkeeper from a Tier-2 town visiting a small local branch or advisory office, modest storefront visible outside, warm sincere expression, authentic non-metro setting",
+    mood: "grounded, sincere, accessible",
+    camera: "medium shot, 35mm at eye-level",
+    lighting: "bright natural daylight through the branch window",
+    composition: "client seated left, advisor implied right, calm wall space above",
+  },
+  {
+    value: "semi_urban_family_advisory",
+    label: "Semi-Urban Family Advisory",
+    family: "rural_semi_urban",
+    photoStyle:
+      "a semi-urban Indian family sitting with an advisor at their own home — modest well-kept living room, ceiling fan, framed family photos on the wall, papers on a low table, warm and respectful",
+    mood: "trusted, familial, respectful",
+    camera: "wide medium, 28mm at seated level",
+    lighting: "soft daylight through a window with warm indoor tones",
+    composition: "family on a sofa left, advisor across a low table right, calm background",
+  },
+  {
+    value: "farmer_entrepreneur_field",
+    label: "Farmer Entrepreneur",
+    family: "rural_semi_urban",
+    photoStyle:
+      "an Indian farmer-entrepreneur standing beside a small tractor or a modest agri-processing unit at the edge of a village, checking notes in a diary, aspirational yet clearly rural India",
+    mood: "aspirational, hardworking, rooted",
+    camera: "wide environmental portrait, 35mm at chest-level",
+    lighting: "warm late-afternoon golden sunlight",
+    composition: "subject right, fields and equipment left, calm sky upper third",
+    scrimAccent: [170, 140, 90],
+  },
+
+  // ── Carousel Narrative Openers ──────────────────────────────────────
+  {
+    value: "opening_question_stare",
+    label: "Opening Question Stare",
+    family: "carousel_narrative",
+    photoStyle:
+      "a dramatic first-slide portrait of an Indian professional looking directly at the camera with a thoughtful, questioning expression, plain dark backdrop, cinematic and stopping-power visual (designed as slide 1 of a carousel)",
+    mood: "curious, arresting, thought-provoking",
+    camera: "tight portrait, 85mm, eyes exactly at the golden ratio",
+    lighting: "single soft key light, controlled shadows",
+    composition: "face upper-half, huge calm lower area for a bold hook headline",
+  },
+  {
+    value: "before_and_after_moment",
+    label: "Before-and-After Setup",
+    family: "carousel_narrative",
+    photoStyle:
+      "a narrative opening frame — an Indian small-business owner mid-thought in front of their shop or office, before-scene energy, real and slightly reflective (built for slide 1 of a story-style carousel)",
+    mood: "reflective, story-driven, honest",
+    camera: "medium three-quarter, 50mm at eye-level",
+    lighting: "soft directional daylight from one side",
+    composition: "subject left of centre, calm shopfront right, generous headline space above",
+  },
+  {
+    value: "pointing_finger_hook",
+    label: "Story Hook Gesture",
+    family: "carousel_narrative",
+    photoStyle:
+      "a dynamic hook frame — an Indian advisor mid-gesture as if starting a story, hand raised slightly toward the viewer, expressive face, plain minimal backdrop (designed as slide 1 of a carousel)",
+    mood: "engaging, direct, narrative",
+    camera: "medium close-up, 50mm, slight low angle for authority",
+    lighting: "clean bright key light with soft fill",
+    composition: "subject right, wide clean area left for slide-1 hook copy",
+  },
 ];
 
 const CONCEPT_MAP: Record<string, CreativeConcept> = Object.fromEntries(
