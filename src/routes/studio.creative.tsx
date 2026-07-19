@@ -3634,7 +3634,7 @@ function CreativeStudioPage() {
               >
                 <ChevronDown className={`h-4 w-4 transition-transform ${conceptPickerOpen ? "rotate-180" : ""}`} />
                 <Label className="cursor-pointer text-sm">
-                  Creative Style Library{" "}
+                  Leela — Creative Style Library{" "}
                   <span className="text-muted-foreground">({conceptMediumSummary} selected)</span>
                 </Label>
               </button>
