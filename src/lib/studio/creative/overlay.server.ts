@@ -447,7 +447,7 @@ export async function applyBrandLogo(baseBytes: Uint8Array): Promise<Uint8Array>
 
     let base: RGBA | null = decodeRGBA(baseBytes);
 
-    // --- Choose corner (flatter/less busy) and read its brightness. ---
+    // --- Choose corner (flatter, no face, low edge density) and read its brightness. ---
     let corner: Corner = "top-left";
     let cornerLuma = 128;
     try {
@@ -455,7 +455,33 @@ export async function applyBrandLogo(baseBytes: Uint8Array): Promise<Uint8Array>
       const rh = Math.round(base.h * REGION_H_RATIO);
       const left = sampleRegion(base, 0, 0, rw, rh);
       const right = sampleRegion(base, base.w - rw, 0, rw, rh);
-      if (right.variance + VARIANCE_TIE < left.variance) {
+      const leftScore =
+        left.variance + left.skinFraction * SKIN_PENALTY + left.edgeDensity * EDGE_PENALTY;
+      const rightScore =
+        right.variance +
+        right.skinFraction * SKIN_PENALTY +
+        right.edgeDensity * EDGE_PENALTY +
+        TOP_LEFT_BIAS;
+      console.log(
+        "[overlay:corner]",
+        JSON.stringify({
+          left: {
+            variance: Math.round(left.variance),
+            skinFraction: +left.skinFraction.toFixed(3),
+            edgeDensity: +left.edgeDensity.toFixed(3),
+            score: Math.round(leftScore),
+            faceFlag: left.skinFraction > SKIN_FLAG_THRESHOLD,
+          },
+          right: {
+            variance: Math.round(right.variance),
+            skinFraction: +right.skinFraction.toFixed(3),
+            edgeDensity: +right.edgeDensity.toFixed(3),
+            score: Math.round(rightScore),
+            faceFlag: right.skinFraction > SKIN_FLAG_THRESHOLD,
+          },
+        }),
+      );
+      if (rightScore < leftScore) {
         corner = "top-right";
         cornerLuma = right.mean;
       } else {
@@ -465,6 +491,7 @@ export async function applyBrandLogo(baseBytes: Uint8Array): Promise<Uint8Array>
     } catch (e) {
       console.error("[overlay] corner sampling failed, defaulting top-left:", (e as Error).message);
     }
+
 
     // --- Decide which single variant we want, THEN download only that one.
     //     Falls back through the other three only if the preferred variant
