@@ -242,6 +242,7 @@ function fallbackPackage(
   CAPTION_PLATFORMS.forEach((p, i) => {
     captions[p.key] = fallbackCaptionFor(p, i, ctx, base, cta);
   });
+  if (captions.twitter) captions.twitter = clampTweetCaption(captions.twitter);
 
   const hashtags: Record<string, string[]> = {};
   for (const p of hashtagPlatformsFor(ctx.platforms)) {
