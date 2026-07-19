@@ -56,7 +56,7 @@ type StudioSupabase = SupabaseClient<Database>;
 const STORAGE_BUCKET = "studio-assets";
 
 export const CREATIVE_TYPES = [
-  { value: "social_image", label: "Social media image", defaultAspect: "square" },
+  { value: "social_image", label: "Image", defaultAspect: "square" },
   { value: "carousel", label: "Carousel slide", defaultAspect: "square" },
   { value: "infographic", label: "Infographic", defaultAspect: "portrait" },
   { value: "educational", label: "Educational creative", defaultAspect: "square" },
