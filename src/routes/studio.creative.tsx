@@ -5878,12 +5878,73 @@ function CreativeStudioPage() {
                     const destination = item.account
                       ? `${blotatoPlatformNice(item.platform)} → ${blotatoAccountLabel(item.account)}`
                       : item.error ?? "No destination";
+                    const teAvailable = teluguAvailableFor(item);
+                    const lang =
+                      publishConfirm?.languageById[item.asset.id] ?? "en";
+                    const setLang = (next: "en" | "te") => {
+                      setPublishConfirm((prev) =>
+                        prev
+                          ? {
+                              ...prev,
+                              languageById: {
+                                ...prev.languageById,
+                                [item.asset.id]: next,
+                              },
+                            }
+                          : prev,
+                      );
+                    };
+                    const languageToggle = (
+                      <div
+                        className="mt-2 inline-flex overflow-hidden rounded-md border border-border text-[11px]"
+                        onClick={(e) => e.preventDefault()}
+                      >
+                        <button
+                          type="button"
+                          disabled={!ready || publishBusy}
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            setLang("en");
+                          }}
+                          className={`px-2 py-0.5 ${
+                            lang === "en"
+                              ? "bg-primary text-primary-foreground"
+                              : "bg-background text-foreground hover:bg-muted/40"
+                          } disabled:cursor-not-allowed disabled:opacity-50`}
+                        >
+                          English
+                        </button>
+                        <button
+                          type="button"
+                          disabled={!ready || publishBusy || !teAvailable}
+                          title={
+                            !teAvailable
+                              ? "No Telugu caption available for this platform"
+                              : undefined
+                          }
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            if (teAvailable) setLang("te");
+                          }}
+                          className={`border-l border-border px-2 py-0.5 ${
+                            lang === "te"
+                              ? "bg-primary text-primary-foreground"
+                              : "bg-background text-foreground hover:bg-muted/40"
+                          } disabled:cursor-not-allowed disabled:opacity-50`}
+                        >
+                          Telugu
+                        </button>
+                      </div>
+                    );
                     const body = (
                       <div className="min-w-0 flex-1">
                         <p className="truncate font-medium text-foreground" title={title}>{title}</p>
                         <p className={ready ? "mt-0.5 break-words text-muted-foreground" : "mt-0.5 break-words text-destructive"}>
                           {destination}
                         </p>
+                        {ready && languageToggle}
                       </div>
                     );
                     if (publishReviewItems.length === 1) {
