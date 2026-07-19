@@ -254,56 +254,57 @@ function boxBlur1D(src: Float32Array, w: number, h: number, r: number, horizonta
 }
 
 // Module-level cache so each mark is downloaded/decoded at most once per isolate.
-// Keyed by `${path}::${OVERLAY_LOGIC_VERSION}` so any logic change (trim,
-// sizing, etc.) automatically invalidates stale RGBA left in a warm isolate.
-const markCache = new Map<string, { raw: RGBA | null; trimmed: RGBA | null }>();
-
-async function downloadMark(path: string): Promise<{ raw: RGBA | null; trimmed: RGBA | null }> {
-  const key = `${path}::${OVERLAY_LOGIC_VERSION}`;
-  const hit = markCache.get(key);
-  if (hit) return hit;
-  try {
-    const { data, error } = await supabaseAdmin.storage.from(STORAGE_BUCKET).download(path);
-    if (error || !data) {
-      console.error("[overlay] failed to download logo mark:", path, error?.message);
-      const miss = { raw: null, trimmed: null };
-      markCache.set(key, miss);
-      return miss;
-    }
-    const buf = new Uint8Array(await data.arrayBuffer());
-    const raw = decodeRGBA(buf);
-    const trimmed = trimAlpha(raw);
-    const entry = { raw, trimmed };
-    markCache.set(key, entry);
-    return entry;
-  } catch (e) {
-    console.error("[overlay] logo mark decode failed:", path, (e as Error).message);
-    const miss = { raw: null, trimmed: null };
-    markCache.set(key, miss);
-    return miss;
-  }
-}
-
+// We ONLY keep the trimmed RGBA (the raw buffer goes out of scope after trim
+// and is GC-eligible immediately) — the previous version retained both raw and
+// trimmed for every cached variant, which stacked with the base-image RGBA
+// pushed the isolate over Cloudflare's 128 MB cap → 502 "Worker exceeded
+// memory limit". Keyed by `${path}::${OVERLAY_LOGIC_VERSION}` so trim/sizing
+// changes automatically invalidate stale RGBA left in a warm isolate.
 interface LoadedMark {
   trimmed: RGBA;
   origW: number;
   origH: number;
 }
 
-interface Marks {
-  navyStacked: LoadedMark | null;
-  whiteStacked: LoadedMark | null;
-  navyHorizontal: LoadedMark | null;
-  whiteHorizontal: LoadedMark | null;
+const markCache = new Map<string, LoadedMark | null>();
+
+async function downloadMark(path: string): Promise<LoadedMark | null> {
+  const key = `${path}::${OVERLAY_LOGIC_VERSION}`;
+  if (markCache.has(key)) return markCache.get(key) ?? null;
+  try {
+    const { data, error } = await supabaseAdmin.storage.from(STORAGE_BUCKET).download(path);
+    if (error || !data) {
+      console.error("[overlay] failed to download logo mark:", path, error?.message);
+      markCache.set(key, null);
+      return null;
+    }
+    const buf = new Uint8Array(await data.arrayBuffer());
+    const raw = decodeRGBA(buf);
+    const origW = raw.w;
+    const origH = raw.h;
+    const trimmed = trimAlpha(raw);
+    // `raw` is intentionally NOT retained after this point. When trimAlpha
+    // trimmed anything, trimmed.data is a fresh, smaller buffer and the raw
+    // buffer becomes unreachable on return. When no trim was needed, trimmed
+    // aliases raw — one buffer either way. `buf` is also unreferenced.
+    const loaded: LoadedMark = { trimmed, origW, origH };
+    markCache.set(key, loaded);
+    return loaded;
+  } catch (e) {
+    console.error("[overlay] logo mark decode failed:", path, (e as Error).message);
+    markCache.set(key, null);
+    return null;
+  }
 }
 
-function toLoaded(entry: { raw: RGBA | null; trimmed: RGBA | null }): LoadedMark | null {
-  if (!entry.trimmed || !entry.raw) return null;
-  return { trimmed: entry.trimmed, origW: entry.raw.w, origH: entry.raw.h };
+interface BrandLogoPaths {
+  navyStacked: string | null;
+  whiteStacked: string | null;
+  navyHorizontal: string | null;
+  whiteHorizontal: string | null;
 }
 
-/** Load all four brand marks (navy/white × stacked/horizontal). */
-async function loadMarks(): Promise<Marks> {
+async function loadBrandLogoPaths(): Promise<BrandLogoPaths | null> {
   const { data, error } = await supabaseAdmin
     .from("studio_brand_profile")
     .select("logo_path, logo_white_path, logo_horizontal_path, logo_white_horizontal_path")
@@ -311,7 +312,7 @@ async function loadMarks(): Promise<Marks> {
     .maybeSingle();
   if (error || !data) {
     if (error) console.error("[overlay] failed to load brand profile:", error.message);
-    return { navyStacked: null, whiteStacked: null, navyHorizontal: null, whiteHorizontal: null };
+    return null;
   }
   const row = data as {
     logo_path: string | null;
@@ -319,33 +320,51 @@ async function loadMarks(): Promise<Marks> {
     logo_horizontal_path: string | null;
     logo_white_horizontal_path: string | null;
   };
-  const [ns, ws, nh, wh] = await Promise.all([
-    row.logo_path ? downloadMark(row.logo_path) : Promise.resolve({ raw: null, trimmed: null }),
-    row.logo_white_path ? downloadMark(row.logo_white_path) : Promise.resolve({ raw: null, trimmed: null }),
-    row.logo_horizontal_path ? downloadMark(row.logo_horizontal_path) : Promise.resolve({ raw: null, trimmed: null }),
-    row.logo_white_horizontal_path ? downloadMark(row.logo_white_horizontal_path) : Promise.resolve({ raw: null, trimmed: null }),
-  ]);
   return {
-    navyStacked: toLoaded(ns),
-    whiteStacked: toLoaded(ws),
-    navyHorizontal: toLoaded(nh),
-    whiteHorizontal: toLoaded(wh),
+    navyStacked: row.logo_path,
+    whiteStacked: row.logo_white_path,
+    navyHorizontal: row.logo_horizontal_path,
+    whiteHorizontal: row.logo_white_horizontal_path,
   };
+}
+
+type VariantKey = "navyStacked" | "whiteStacked" | "navyHorizontal" | "whiteHorizontal";
+
+function variantOrder(wantHorizontal: boolean, preferWhite: boolean): VariantKey[] {
+  if (wantHorizontal) {
+    return preferWhite
+      ? ["whiteHorizontal", "navyHorizontal", "whiteStacked", "navyStacked"]
+      : ["navyHorizontal", "whiteHorizontal", "navyStacked", "whiteStacked"];
+  }
+  return preferWhite
+    ? ["whiteStacked", "navyStacked", "whiteHorizontal", "navyHorizontal"]
+    : ["navyStacked", "whiteStacked", "navyHorizontal", "whiteHorizontal"];
 }
 
 /**
  * Composite the official CredUnique logo onto a generated PNG, choosing the
  * flatter corner, contrasting mark colour, AND the lockup (stacked vs
  * horizontal) that best fits the creative's aspect ratio.
+ *
+ * Memory: only the ONE logo variant actually needed is downloaded and decoded.
+ * The base RGBA struct is dereferenced before PNG re-encode so peak resident
+ * memory during overlay is roughly (base RGBA) + (one trimmed logo RGBA) +
+ * (encoded PNG), instead of (base RGBA) + (4× raw + 4× trimmed logo RGBA).
  */
 export async function applyBrandLogo(baseBytes: Uint8Array): Promise<Uint8Array> {
   try {
-    const marks = await loadMarks();
-    const anyMark =
-      marks.navyStacked ?? marks.whiteStacked ?? marks.navyHorizontal ?? marks.whiteHorizontal;
-    if (!anyMark) return baseBytes;
+    const brand = await loadBrandLogoPaths();
+    if (!brand) return baseBytes;
+    if (
+      !brand.navyStacked &&
+      !brand.whiteStacked &&
+      !brand.navyHorizontal &&
+      !brand.whiteHorizontal
+    ) {
+      return baseBytes;
+    }
 
-    const base = decodeRGBA(baseBytes);
+    let base: RGBA | null = decodeRGBA(baseBytes);
 
     // --- Choose corner (flatter/less busy) and read its brightness. ---
     let corner: Corner = "top-left";
@@ -366,26 +385,32 @@ export async function applyBrandLogo(baseBytes: Uint8Array): Promise<Uint8Array>
       console.error("[overlay] corner sampling failed, defaulting top-left:", (e as Error).message);
     }
 
-    // --- Pick lockup (stacked vs horizontal) based on creative aspect ratio.
-    //     Landscape → horizontal wordmark fits a wide/short corner naturally.
-    //     Square / portrait → stacked mark. Fall back to whatever exists. ---
+    // --- Decide which single variant we want, THEN download only that one.
+    //     Falls back through the other three only if the preferred variant
+    //     is missing or fails to decode. ---
     const isLandscape = base.w > base.h * 1.1;
     const wantHorizontal = isLandscape;
-    const preferDark = cornerLuma < DARK_LUMA_THRESHOLD; // dark bg → white mark
-    const preferWhite = preferDark;
+    const preferWhite = cornerLuma < DARK_LUMA_THRESHOLD;
 
-    const pickOrder: (LoadedMark | null)[] = wantHorizontal
-      ? preferWhite
-        ? [marks.whiteHorizontal, marks.navyHorizontal, marks.whiteStacked, marks.navyStacked]
-        : [marks.navyHorizontal, marks.whiteHorizontal, marks.navyStacked, marks.whiteStacked]
-      : preferWhite
-        ? [marks.whiteStacked, marks.navyStacked, marks.whiteHorizontal, marks.navyHorizontal]
-        : [marks.navyStacked, marks.whiteStacked, marks.navyHorizontal, marks.whiteHorizontal];
+    let chosen: LoadedMark | null = null;
+    let chosenKey: VariantKey | null = null;
+    for (const key of variantOrder(wantHorizontal, preferWhite)) {
+      const path = brand[key];
+      if (!path) continue;
+      // eslint-disable-next-line no-await-in-loop -- fallback must be sequential
+      const loaded = await downloadMark(path);
+      if (loaded) {
+        chosen = loaded;
+        chosenKey = key;
+        break;
+      }
+    }
+    if (!chosen || !chosenKey) return baseBytes;
 
-    const chosen = pickOrder.find((m): m is LoadedMark => m !== null)!;
     const usingHorizontal =
-      chosen === marks.navyHorizontal || chosen === marks.whiteHorizontal;
-    const usingWhite = chosen === marks.whiteStacked || chosen === marks.whiteHorizontal;
+      chosenKey === "navyHorizontal" || chosenKey === "whiteHorizontal";
+    const usingWhite =
+      chosenKey === "whiteStacked" || chosenKey === "whiteHorizontal";
     const mark = chosen.trimmed;
 
     // --- Sizing: scale off the SHORTER side; horizontal lockups get a
@@ -427,7 +452,14 @@ export async function applyBrandLogo(baseBytes: Uint8Array): Promise<Uint8Array>
     over(base, shadow, ox - pad + shadowOffset, oy - pad + shadowOffset);
     over(base, scaled, ox, oy);
 
-    const encoded = UPNG.encode([base.data.buffer as ArrayBuffer], base.w, base.h, 0);
+    const baseW = base.w;
+    const baseH = base.h;
+    const baseBuffer = base.data.buffer as ArrayBuffer;
+    // Drop the RGBA struct reference before re-encode so any transient state
+    // in the encoder is the only large allocation still live.
+    base = null;
+
+    const encoded = UPNG.encode([baseBuffer], baseW, baseH, 0);
     return new Uint8Array(encoded);
   } catch (e) {
     console.error("[overlay] logo overlay failed, returning original:", (e as Error).message);
