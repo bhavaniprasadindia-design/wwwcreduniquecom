@@ -2197,6 +2197,7 @@ function CreativeStudioPage() {
   // its own unique concept + image.
   const buildAdSizeAccounts = (): PlatformAccount[] => {
     const out: PlatformAccount[] = [];
+    const variations = Math.max(1, Math.min(10, numImages || 1));
     for (const preset of AD_CAMPAIGN_PRESETS) {
       if (!adSizesSelected.has(preset.id)) continue;
       const count = preset.carousel ? AD_CAMPAIGN_CAROUSEL_COUNT : 1;
@@ -2206,17 +2207,21 @@ function CreativeStudioPage() {
         const slotLabel = preset.carousel
           ? `${preset.label} ${i + 1}/${count}`
           : `${preset.label} ${preset.width}×${preset.height}`;
-        out.push({
-          key: `ad_${preset.id}${suffix}`,
-          platform: netLabel,
-          accountType: "Business",
-          accountLabel: slotLabel,
-          variant: slotLabel,
-          format: preset.underlyingFormat,
-          defaultValue: "",
-          hashtagKey: preset.underlyingFormat,
-          imagePref: [preset.underlyingFormat],
-        });
+        for (let v = 0; v < variations; v++) {
+          const vSuffix = variations > 1 ? `_v${v + 1}` : "";
+          const vLabel = variations > 1 ? `${slotLabel} #${v + 1}` : slotLabel;
+          out.push({
+            key: `ad_${preset.id}${suffix}${vSuffix}`,
+            platform: netLabel,
+            accountType: "Business",
+            accountLabel: vLabel,
+            variant: vLabel,
+            format: preset.underlyingFormat,
+            defaultValue: "",
+            hashtagKey: preset.underlyingFormat,
+            imagePref: [preset.underlyingFormat],
+          });
+        }
       }
     }
     return out;
