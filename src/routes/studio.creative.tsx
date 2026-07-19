@@ -3026,8 +3026,8 @@ function CreativeStudioPage() {
 
 
       <StudioPageHeader
-        title="Creative Studio"
-        description="Describe a campaign in plain English. The AI Creative Director plans it, generates multiple on-brand concepts across every platform, and gives you captions, hashtags and CTAs — ready to download."
+        title="Vaikunta Studio"
+        description="Hare Krishna Hare Krishna Krishna Krishna Hare Hare | Hare Rama Hare Rama Rama Rama Hare Hare"
         action={
           <>
             <input
@@ -3069,10 +3069,7 @@ function CreativeStudioPage() {
           className="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-semibold text-foreground transition-colors hover:bg-muted/30"
         >
           <ChevronDown className={`h-4 w-4 transition-transform ${genBlockOpen ? "rotate-180" : ""}`} />
-          <span>Campaign Generation</span>
-          <span className="text-xs font-normal text-muted-foreground">
-            Brief → plan → concepts → creatives
-          </span>
+          <span>Udbhava</span>
         </button>
         {genBlockOpen && (
           <div className="space-y-6 border-t border-border p-4 sm:p-5">
@@ -3081,7 +3078,7 @@ function CreativeStudioPage() {
       <Card className="space-y-4 p-4 sm:p-5">
         <div className="flex items-center gap-2">
           <Wand2 className="h-4 w-4 text-primary" />
-          <h2 className="text-sm font-semibold">Creative Brief</h2>
+          <h2 className="text-sm font-semibold">Nirmana</h2>
           <Badge variant="outline" className="ml-auto gap-1 text-[10px]">
             <ShieldCheck className="h-3 w-3" /> Brand Lock
           </Badge>
@@ -3094,16 +3091,7 @@ function CreativeStudioPage() {
               <span className="font-medium">{groundedReport.title}</span>
             </span>
           </div>
-        ) : (
-          <p className="text-xs text-muted-foreground">
-            Tip: start from Trend Research to auto-fill this brief with your audience, key message
-            and SEO keywords.
-          </p>
-        )}
-        <p className="text-xs text-muted-foreground">
-          Talk to it like a Creative Director. Describe the campaign, audience, mood and platforms
-          in your own words — no forms required.
-        </p>
+        ) : null}
 
         <div className="rounded-xl border-2 border-border bg-background shadow-md ring-1 ring-black/[0.02] transition-all focus-within:border-primary/60 focus-within:shadow-lg focus-within:ring-2 focus-within:ring-primary/20">
           <Textarea
