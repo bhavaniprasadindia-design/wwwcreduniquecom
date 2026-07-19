@@ -3372,6 +3372,70 @@ function CreativeStudioPage() {
           </DialogContent>
         </Dialog>
 
+        <Dialog open={vaniExpandOpen} onOpenChange={setVaniExpandOpen}>
+          <DialogContent className="max-w-lg">
+            <DialogHeader>
+              <DialogTitle>Vani — expand the current brief</DialogTitle>
+              <DialogDescription>
+                Vani will take what's already in Nirmana and sharpen it into a fuller brief. Add an optional emphasis, or leave blank to just expand as-is.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-3">
+              <div className="rounded-md border border-border bg-muted/40 p-3 text-xs text-muted-foreground">
+                <div className="mb-1 font-medium text-foreground">Seed (from Nirmana)</div>
+                <div className="line-clamp-4 whitespace-pre-wrap">{brief}</div>
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs">Anything specific to emphasise? (optional)</Label>
+                <Textarea
+                  rows={2}
+                  value={vaniEmphasis}
+                  onChange={(e) => setVaniEmphasis(e.target.value)}
+                  placeholder="e.g. keep it Instagram-first, festive tone, focus on IT professionals"
+                />
+              </div>
+            </div>
+            <DialogFooter>
+              <Button
+                variant="outline"
+                onClick={() => setVaniExpandOpen(false)}
+                disabled={createPromptLoading}
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={async () => {
+                  setCreatePromptLoading(true);
+                  try {
+                    const res = await buildBriefFn({
+                      data: {
+                        seed: brief.trim(),
+                        emphasis: vaniEmphasis.trim(),
+                      },
+                    });
+                    setBrief(res.brief);
+                    setVaniExpandOpen(false);
+                    toast.success("Brief expanded — review, then Analyze.");
+                  } catch (e) {
+                    toast.error(e instanceof Error ? e.message : "Failed to expand brief");
+                  } finally {
+                    setCreatePromptLoading(false);
+                  }
+                }}
+                disabled={createPromptLoading}
+              >
+                {createPromptLoading ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                  <Wand2 className="mr-2 h-4 w-4" />
+                )}
+                {createPromptLoading ? "Expanding…" : "Expand with Vani"}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+
         <div className="flex items-center justify-end gap-3">
           <Button
             onClick={() => void onAnalyze()}
