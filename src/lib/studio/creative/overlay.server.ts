@@ -30,10 +30,12 @@ const STORAGE_BUCKET = "studio-assets";
  * so the mark stays proportionate on every aspect ratio — a wide/landscape
  * creative no longer gets an oversized logo scaled off its long edge.
  */
-const BADGE_WIDTH_RATIO = 0.24;
+const BADGE_WIDTH_RATIO = 0.35;
 const BADGE_MARGIN_RATIO = 0.045;
-const BADGE_MIN_WIDTH = 240;
-const BADGE_MAX_WIDTH = 960;
+const BADGE_MIN_WIDTH = 320;
+const BADGE_MAX_WIDTH = 1200;
+/** Minimum alpha (0-255) to consider a pixel "visible" when trimming padding. */
+const ALPHA_TRIM_THRESHOLD = 8;
 
 /** Corner sampling region: top 20% height × 22% width. */
 const REGION_W_RATIO = 0.22;
@@ -62,6 +64,36 @@ function decodeRGBA(buf: Uint8Array): RGBA {
   const img = UPNG.decode(buf);
   const rgba = new Uint8Array(UPNG.toRGBA8(img)[0]);
   return { w: img.width, h: img.height, data: rgba };
+}
+
+/**
+ * Trim fully-transparent padding around a mark so the placed logo's pixels
+ * actually fill the computed target width. Uploaded transparent PNGs often
+ * have significant empty canvas around the visible glyph.
+ */
+function trimAlpha(src: RGBA, threshold = ALPHA_TRIM_THRESHOLD): RGBA {
+  const { w, h, data } = src;
+  let minX = w, minY = h, maxX = -1, maxY = -1;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if (data[(y * w + x) * 4 + 3] > threshold) {
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+      }
+    }
+  }
+  if (maxX < 0) return src;
+  const nw = maxX - minX + 1;
+  const nh = maxY - minY + 1;
+  if (nw === w && nh === h) return src;
+  const out = new Uint8Array(nw * nh * 4);
+  for (let y = 0; y < nh; y++) {
+    const srcRow = ((y + minY) * w + minX) * 4;
+    out.set(data.subarray(srcRow, srcRow + nw * 4), y * nw * 4);
+  }
+  return { w: nw, h: nh, data: out };
 }
 
 /** High-quality box-average downscale (alpha-premultiplied to avoid halos). */
@@ -226,7 +258,7 @@ async function downloadMark(path: string): Promise<RGBA | null> {
       return null;
     }
     const buf = new Uint8Array(await data.arrayBuffer());
-    const rgba = decodeRGBA(buf);
+    const rgba = trimAlpha(decodeRGBA(buf));
     markCache.set(path, rgba);
     return rgba;
   } catch (e) {
