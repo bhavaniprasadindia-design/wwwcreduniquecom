@@ -3083,7 +3083,7 @@ function CreativeStudioPage() {
           { id: "udbhava" as const, label: "Udbhava" },
           { id: "paripalana" as const, label: "Paripalana" },
           { id: "darpana" as const, label: "Darpana" },
-          { id: "kosha" as const, label: "Kosha" },
+          { id: "kosha" as const, label: "Koshalaya" },
         ]).map((t) => (
           <button
             key={t.id}
@@ -5735,7 +5735,7 @@ function CreativeStudioPage() {
           className="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-semibold text-foreground transition-colors hover:bg-muted/30"
         >
           <ChevronDown className={`h-4 w-4 transition-transform ${libraryBlockOpen ? "rotate-180" : ""}`} />
-          <span>Kosha</span>
+          <span>Koshalaya</span>
         </button>
         {libraryBlockOpen && (
           <div className="border-t border-border p-4 sm:p-5">
