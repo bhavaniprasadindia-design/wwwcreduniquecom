@@ -3648,7 +3648,7 @@ function CreativeStudioPage() {
                 <DialogContent className="max-h-[85vh] max-w-3xl overflow-y-auto">
                   <DialogHeader>
                     <DialogTitle>
-                      Creative Style Library ({conceptMediumSummary} selected)
+                      Leela — Creative Style Library ({conceptMediumSummary} selected)
                     </DialogTitle>
                   </DialogHeader>
                   <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
