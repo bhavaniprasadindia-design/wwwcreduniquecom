@@ -853,6 +853,7 @@ function CreativeStudioPage() {
     }
   });
   const [suggestionsProduct, setSuggestionsProduct] = useState<string>(LOAN_TOPICS[0].value);
+  const [suggestionsProductQuery, setSuggestionsProductQuery] = useState("");
   useEffect(() => {
     setSelectedCustomTopicId(null);
   }, [suggestionsProduct]);
