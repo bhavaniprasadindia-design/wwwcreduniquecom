@@ -71,6 +71,12 @@ export const CONCEPT_FAMILIES: Record<string, string> = {
   celebration: "Celebration & Festive",
   trust: "Trust & Security",
   product: "Product & Asset",
+  premium_exclusivity: "Premium Exclusivity (Dark & Gold)",
+  speed_digital: "Speed & Digital Simplicity",
+  protective_guidance: "Guiding Hands & Steady Support",
+  festive_cultural: "Cultural & Festive Moments",
+  rural_semi_urban: "Tier-2/3 & Semi-Urban India",
+  carousel_narrative: "Carousel Narrative Openers",
 };
 
 export const CREATIVE_CONCEPTS: CreativeConcept[] = [
