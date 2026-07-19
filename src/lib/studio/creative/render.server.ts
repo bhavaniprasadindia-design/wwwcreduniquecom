@@ -426,7 +426,7 @@ const HERO_CONFIG = {
   subline: {
     sizeRatio: 0.028,
     gapAbove: 0.018, // gap between headline block and subline
-    minFactor: 0.75,
+    minFactor: 0.55,
   },
 
   contactStack: {
