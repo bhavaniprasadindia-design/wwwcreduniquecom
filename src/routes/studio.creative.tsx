@@ -3103,7 +3103,109 @@ function CreativeStudioPage() {
           placeholder={'e.g. "A premium Home Loan campaign for young IT professionals in Hyderabad — luxury, trustworthy, modern corporate banking with blue and gold branding. Suitable for Facebook, Instagram, LinkedIn, WhatsApp and Pinterest."'}
           disabled={planning || campaignRunning}
         />
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <Dialog open={createPromptOpen} onOpenChange={setCreatePromptOpen}>
+            <DialogTrigger asChild>
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                disabled={planning || campaignRunning}
+                className="h-7 gap-1.5 text-xs"
+              >
+                <Wand2 className="h-3 w-3" />
+                Create prompt
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="max-w-xl">
+              <DialogHeader>
+                <DialogTitle>Create a brief from quick inputs</DialogTitle>
+                <DialogDescription>
+                  Fill in a few quick fields and AI will draft a full brief into the box. You can edit it before running Analyze.
+                </DialogDescription>
+              </DialogHeader>
+              <div className="space-y-3">
+                <div className="space-y-1.5">
+                  <Label className="text-xs">Product / campaign focus</Label>
+                  <Input
+                    value={cpProduct}
+                    onChange={(e) => setCpProduct(e.target.value)}
+                    placeholder="e.g. Home Loan for salaried IT professionals"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs">Key angle / hook</Label>
+                  <Input
+                    value={cpAngle}
+                    onChange={(e) => setCpAngle(e.target.value)}
+                    placeholder="e.g. Balance transfer at lower EMI, ahead of RBI rate revision"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs">Target audience</Label>
+                  <Input
+                    value={cpAudience}
+                    onChange={(e) => setCpAudience(e.target.value)}
+                    placeholder="e.g. 28–40 yr salaried, Hyderabad, HHI ₹15L+"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs">Extra notes (optional)</Label>
+                  <Textarea
+                    rows={2}
+                    value={cpNotes}
+                    onChange={(e) => setCpNotes(e.target.value)}
+                    placeholder="Mood, platforms, offer detail, etc."
+                  />
+                </div>
+              </div>
+              <DialogFooter>
+                <Button
+                  variant="outline"
+                  onClick={() => setCreatePromptOpen(false)}
+                  disabled={createPromptLoading}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  onClick={async () => {
+                    const hasAny = [cpProduct, cpAngle, cpAudience, cpNotes].some((s) => s.trim());
+                    if (!hasAny) {
+                      toast.error("Fill in at least one field.");
+                      return;
+                    }
+                    setCreatePromptLoading(true);
+                    try {
+                      const res = await buildBriefFn({
+                        data: {
+                          product: cpProduct.trim(),
+                          angle: cpAngle.trim(),
+                          audience: cpAudience.trim(),
+                          notes: cpNotes.trim(),
+                        },
+                      });
+                      setBrief(res.brief);
+                      setCreatePromptOpen(false);
+                      toast.success("Brief created — review, then Analyze.");
+                    } catch (e) {
+                      toast.error(e instanceof Error ? e.message : "Failed to create brief");
+                    } finally {
+                      setCreatePromptLoading(false);
+                    }
+                  }}
+                  disabled={createPromptLoading}
+                >
+                  {createPromptLoading ? (
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  ) : (
+                    <Wand2 className="mr-2 h-4 w-4" />
+                  )}
+                  {createPromptLoading ? "Creating…" : "Create prompt"}
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+          <span className="text-[11px] text-muted-foreground">or pick an example:</span>
           {EXAMPLE_BRIEFS.map((ex) => (
             <button
               key={ex}
