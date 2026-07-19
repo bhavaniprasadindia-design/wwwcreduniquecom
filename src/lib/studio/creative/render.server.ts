@@ -595,7 +595,7 @@ function renderHero(
   // ---------- Draw floating subline ----------
   if (drawSubline) {
     const subColor = pickTextColor(c, inset, sublineTop, innerW, subSize);
-    drawText(c, montMedium, copy.subline, inset, sublineTop + subSize * 0.82, subSize, subColor);
+    drawText(c, montMedium, sublineText, inset, sublineTop + subSize * 0.82, subSize, subColor);
   }
 
   // ---------- Draw floating contact stack ----------
