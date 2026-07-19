@@ -3502,7 +3502,7 @@ function CreativeStudioPage() {
             ) : (
               <Wand2 className="mr-2 h-4 w-4" />
             )}
-            {planning ? "Analyzing…" : plan ? "Re-analyze brief" : "Analyze brief"}
+            {planning ? "Analyzing…" : "Haribol"}
           </Button>
         </div>
 
@@ -4328,10 +4328,7 @@ function CreativeStudioPage() {
             className="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-medium text-foreground transition-colors hover:bg-muted/30"
           >
             <ChevronDown className={`h-4 w-4 transition-transform ${publishTargetsOpen ? "rotate-180" : ""}`} />
-            <span>Publish targets</span>
-            <span className="text-xs font-normal text-muted-foreground">
-              Blotato-connected accounts — publish is platform-locked per creative
-            </span>
+            <span>Prasara</span>
           </button>
           {publishTargetsOpen && (
             <div className="border-t border-border p-4 sm:p-5">
@@ -4413,10 +4410,7 @@ function CreativeStudioPage() {
           className="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-semibold text-foreground transition-colors hover:bg-muted/30"
         >
           <ChevronDown className={`h-4 w-4 transition-transform ${manageBlockOpen ? "rotate-180" : ""}`} />
-          <span>Campaign Managing</span>
-          <span className="text-xs font-normal text-muted-foreground">
-            Approve, publish, download and manage generated creatives
-          </span>
+          <span>Paripalana</span>
         </button>
         {manageBlockOpen && (
           <div className="space-y-6 border-t border-border p-4 sm:p-5">
