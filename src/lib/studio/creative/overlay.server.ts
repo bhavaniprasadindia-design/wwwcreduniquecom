@@ -66,6 +66,36 @@ function decodeRGBA(buf: Uint8Array): RGBA {
   return { w: img.width, h: img.height, data: rgba };
 }
 
+/**
+ * Trim fully-transparent padding around a mark so the placed logo's pixels
+ * actually fill the computed target width. Uploaded transparent PNGs often
+ * have significant empty canvas around the visible glyph.
+ */
+function trimAlpha(src: RGBA, threshold = ALPHA_TRIM_THRESHOLD): RGBA {
+  const { w, h, data } = src;
+  let minX = w, minY = h, maxX = -1, maxY = -1;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if (data[(y * w + x) * 4 + 3] > threshold) {
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+      }
+    }
+  }
+  if (maxX < 0) return src;
+  const nw = maxX - minX + 1;
+  const nh = maxY - minY + 1;
+  if (nw === w && nh === h) return src;
+  const out = new Uint8Array(nw * nh * 4);
+  for (let y = 0; y < nh; y++) {
+    const srcRow = ((y + minY) * w + minX) * 4;
+    out.set(data.subarray(srcRow, srcRow + nw * 4), y * nw * 4);
+  }
+  return { w: nw, h: nh, data: out };
+}
+
 /** High-quality box-average downscale (alpha-premultiplied to avoid halos). */
 function downscale(src: RGBA, tw: number, th: number): RGBA {
   const { w: sw, h: sh, data: s } = src;
