@@ -325,6 +325,32 @@ function fitOneLine(font: Font, text: string, startSize: number, maxW: number, m
 }
 
 /**
+ * Shrink text to fit `maxW` at `startSize..minSize`; if still overflowing at the
+ * floor, hard-truncate on a word boundary with an ellipsis so the rendered line
+ * NEVER exceeds `maxW` and NEVER wraps. Returns the final font size + text.
+ */
+function fitOneLineWithEllipsis(
+  font: Font,
+  text: string,
+  startSize: number,
+  maxW: number,
+  minSize: number,
+): { size: number; text: string } {
+  const size = fitOneLine(font, text, startSize, maxW, minSize);
+  if (measure(font, text, size) <= maxW) return { size, text };
+  const words = text.trim().split(/\s+/);
+  // Word-boundary trim first
+  for (let n = words.length - 1; n >= 1; n--) {
+    const candidate = words.slice(0, n).join(" ") + "…";
+    if (measure(font, candidate, size) <= maxW) return { size, text: candidate };
+  }
+  // Fallback: single-word too wide — trim characters.
+  let s = words[0] ?? text;
+  while (s.length > 1 && measure(font, s + "…", size) > maxW) s = s.slice(0, -1);
+  return { size, text: s + "…" };
+}
+
+/**
  * Split a headline into up to two lines. Honours explicit break markers
  * ("\n" or " / "); otherwise auto-splits near the middle on a word boundary.
  */
@@ -400,7 +426,7 @@ const HERO_CONFIG = {
   subline: {
     sizeRatio: 0.028,
     gapAbove: 0.018, // gap between headline block and subline
-    minFactor: 0.75,
+    minFactor: 0.55,
   },
 
   contactStack: {
@@ -477,11 +503,17 @@ function renderHero(
   const ctaIdeal = Math.round(base * barCfg.ctaRatio);
   const ctaFloor = Math.round(ctaIdeal * barCfg.ctaMinFactor);
   let ctaSize = ctaIdeal;
-  const measureCtaTotal = (s: number) =>
-    measure(poppinsBold, copy.cta, s) +
+  const measureCtaTotal = (s: number, label: string) =>
+    measure(poppinsBold, label, s) +
     Math.round(s * barCfg.arrowGapRatio) +
     Math.round(s * barCfg.arrowLenRatio);
-  while (ctaSize > ctaFloor && measureCtaTotal(ctaSize) > leftColW) ctaSize -= 1;
+  while (ctaSize > ctaFloor && measureCtaTotal(ctaSize, copy.cta) > leftColW) ctaSize -= 1;
+  // Even at floor, ellipsis-trim the label so total width never exceeds leftColW.
+  const ctaArrowW =
+    Math.round(ctaSize * barCfg.arrowGapRatio) + Math.round(ctaSize * barCfg.arrowLenRatio);
+  const ctaLabelMaxW = Math.max(1, leftColW - ctaArrowW);
+  const ctaFit = fitOneLineWithEllipsis(poppinsBold, copy.cta, ctaSize, ctaLabelMaxW, ctaSize);
+  const ctaLabel = ctaFit.text;
 
   const drawBar = include.cta;
   const barH = drawBar ? barPadY * 2 + Math.max(ctaSize, rightRowSize) : 0;
@@ -504,17 +536,20 @@ function renderHero(
   const hlLineH = Math.round(hlSize * hlCfg.lineH);
   const hlBlockH = hlLines.length * hlLineH;
 
-  // Subline
+  // Subline — shrink first; if still overflowing at floor, ellipsize on a word
+  // boundary so it stays on ONE line and NEVER exceeds innerW.
   const subCfg = cfg.subline;
   const subIdeal = Math.round(base * subCfg.sizeRatio);
   const subFloor = Math.round(subIdeal * subCfg.minFactor);
   const drawSubline = include.headline && !!copy.subline;
-  const subSize = drawSubline
-    ? fitOneLine(montMedium, copy.subline, subIdeal, innerW, subFloor)
-    : 0;
+  const subFit = drawSubline
+    ? fitOneLineWithEllipsis(montMedium, copy.subline, subIdeal, innerW, subFloor)
+    : { size: 0, text: "" };
+  const subSize = subFit.size;
+  const sublineText = subFit.text;
   const gapHlSub = drawSubline ? Math.round(base * subCfg.gapAbove) : 0;
 
-  // Contact rows
+  // Contact rows — same shrink-then-ellipsis safety net.
   const csCfg = cfg.contactStack;
   const csIdeal = Math.round(base * csCfg.sizeRatio);
   const csFloor = Math.round(csIdeal * csCfg.minFactor);
@@ -522,14 +557,18 @@ function renderHero(
   const gapAboveContact = Math.round(base * csCfg.gapAboveContact);
   const gapToBar = Math.round(base * csCfg.gapToBar);
 
-  const rows: string[] = include.address
-    ? [copy.website, copy.email].filter((r) => r && r.trim())
+  const rawRows: string[] = include.address
+    ? [copy.website, copy.email].filter((r): r is string => !!r && r.trim().length > 0)
     : [];
   let csSize = csIdeal;
-  for (const r of rows) {
+  for (const r of rawRows) {
     const s = fitOneLine(montMedium, r, csSize, innerW, csFloor);
     if (s < csSize) csSize = s;
   }
+  // Now that csSize is unified, ellipsis-trim any row still wider than innerW.
+  const rows: string[] = rawRows.map(
+    (r) => fitOneLineWithEllipsis(montMedium, r, csSize, innerW, csSize).text,
+  );
   const csBlockH = rows.length ? rows.length * csSize + (rows.length - 1) * rowGap : 0;
 
   // Full floating stack height (headline + optional subline + optional contact rows).
@@ -556,7 +595,7 @@ function renderHero(
   // ---------- Draw floating subline ----------
   if (drawSubline) {
     const subColor = pickTextColor(c, inset, sublineTop, innerW, subSize);
-    drawText(c, montMedium, copy.subline, inset, sublineTop + subSize * 0.82, subSize, subColor);
+    drawText(c, montMedium, sublineText, inset, sublineTop + subSize * 0.82, subSize, subColor);
   }
 
   // ---------- Draw floating contact stack ----------
@@ -576,8 +615,8 @@ function renderHero(
 
     const barMid = barY + barH / 2;
     const ctaBaseline = barMid + ctaSize * 0.34;
-    const ctaLabelW = measure(poppinsBold, copy.cta, ctaSize);
-    drawText(c, poppinsBold, copy.cta, barX + barPadX, ctaBaseline, ctaSize, WHITE);
+    const ctaLabelW = measure(poppinsBold, ctaLabel, ctaSize);
+    drawText(c, poppinsBold, ctaLabel, barX + barPadX, ctaBaseline, ctaSize, WHITE);
     const arrowX =
       barX + barPadX + Math.round(ctaLabelW) + Math.round(ctaSize * barCfg.arrowGapRatio);
     drawArrow(c, arrowX, Math.round(barMid), Math.round(ctaSize * barCfg.arrowLenRatio), WHITE);
