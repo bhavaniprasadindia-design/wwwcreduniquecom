@@ -4184,8 +4184,8 @@ function CreativeStudioPage() {
                       {campaignRunning
                         ? "Generating…"
                         : totalImages > 0
-                          ? `Generate Ad Sizes (~${totalCredits.toFixed(2)} cr)`
-                          : "Generate Ad Sizes"}
+                          ? `Rachana (~${totalCredits.toFixed(2)} cr)`
+                          : "Rachana"}
                     </Button>
                   </div>
                 );
@@ -5653,10 +5653,7 @@ function CreativeStudioPage() {
                 className={`h-4 w-4 transition-transform ${galleryBlockOpen ? "rotate-180" : ""}`}
               />
               <Images className="h-4 w-4" />
-              <span>Website Gallery</span>
-              <span className="text-xs font-normal text-muted-foreground">
-                {galleryAssets.length} image{galleryAssets.length === 1 ? "" : "s"} on homepage
-              </span>
+              <span>Darpana</span>
             </button>
             {galleryBlockOpen && (
               <div className="border-t border-border p-4 sm:p-5">
@@ -5789,10 +5786,7 @@ function CreativeStudioPage() {
           className="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-semibold text-foreground transition-colors hover:bg-muted/30"
         >
           <ChevronDown className={`h-4 w-4 transition-transform ${libraryBlockOpen ? "rotate-180" : ""}`} />
-          <span>Media Library</span>
-          <span className="text-xs font-normal text-muted-foreground">
-            {archivedAssets.length} archived creative{archivedAssets.length === 1 ? "" : "s"}
-          </span>
+          <span>Kosha</span>
         </button>
         {libraryBlockOpen && (
           <div className="border-t border-border p-4 sm:p-5">
