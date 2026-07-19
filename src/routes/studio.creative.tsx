@@ -3058,6 +3058,19 @@ function CreativeStudioPage() {
         }
       />
 
+      {/* Mantra banner — single-line invocation strip tinted with the current Rasa accent. */}
+      <div className="-mt-2 mb-4 overflow-hidden rounded-lg border border-[var(--accent)]/25 bg-[var(--accent)]/10 px-4 py-2">
+        <p
+          className="whitespace-nowrap overflow-hidden text-ellipsis text-center italic tracking-wide text-[var(--accent)]"
+          style={{ fontSize: "clamp(10px, 1.4vw, 14px)" }}
+          title="Hare Krishna Hare Krishna Krishna Krishna Hare Hare, Hare Rama Hare Rama Rama Rama Hare Hare"
+        >
+          Hare Krishna Hare Krishna Krishna Krishna Hare Hare, Hare Rama Hare Rama Rama Rama Hare Hare
+        </p>
+      </div>
+
+
+
 
       {/* Phase 1 redesign — top-level block: Campaign Generation.
           Wraps everything used to CREATE content (brief → plan → concept →
