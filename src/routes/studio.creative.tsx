@@ -3177,7 +3177,7 @@ function CreativeStudioPage() {
                 className="h-7 gap-1.5 text-xs"
               >
                 <Wand2 className="h-3 w-3" />
-                Create prompt
+                Vani
               </Button>
             </DialogTrigger>
             <DialogContent className="max-w-xl">
@@ -3263,7 +3263,7 @@ function CreativeStudioPage() {
                   ) : (
                     <Wand2 className="mr-2 h-4 w-4" />
                   )}
-                  {createPromptLoading ? "Creating…" : "Create prompt"}
+                  {createPromptLoading ? "Creating…" : "Vani"}
                 </Button>
               </DialogFooter>
             </DialogContent>
@@ -3279,10 +3279,7 @@ function CreativeStudioPage() {
         <div className="space-y-2 rounded-md border border-border/60 bg-muted/20 p-3">
           <div className="flex flex-wrap items-center gap-2">
             <Sparkles className="h-3.5 w-3.5 text-primary" />
-            <span className="text-xs font-medium">Suggested topics</span>
-            <span className="text-[11px] text-muted-foreground">
-              — fresh angles from live web signals, excluding the last 30 days
-            </span>
+            <span className="text-xs font-medium">Darshan</span>
             <div className="ml-auto flex items-center gap-2">
               <Select value={suggestionsProduct} onValueChange={setSuggestionsProduct}>
                 <SelectTrigger className="h-7 w-[180px] text-xs">
