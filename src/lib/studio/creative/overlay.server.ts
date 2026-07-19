@@ -186,28 +186,67 @@ function luma(r: number, g: number, b: number): number {
 }
 
 /**
+ * Rough skin-tone test in RGB. Covers a broad range of human skin under
+ * varied lighting without a colour-space conversion (kept cheap for edge).
+ */
+function isSkinPixel(r: number, g: number, b: number): boolean {
+  if (r < 60 || g < 30 || b < 15) return false;
+  if (r <= g || r <= b) return false;
+  const maxC = Math.max(r, g, b);
+  const minC = Math.min(r, g, b);
+  if (maxC - minC < 15) return false;
+  if (Math.abs(r - g) < 12) return false;
+  return r - g >= 8 && r - b >= 15;
+}
+
+/**
  * Sample a rectangular region of the photo on a coarse grid and return the
- * average luminance and luminance variance (a cheap busyness/flatness measure).
+ * average luminance, luminance variance (busyness), skin-tone fraction, and
+ * edge density (fraction of adjacent-sample luma deltas above a threshold).
  */
 function sampleRegion(img: RGBA, x0: number, y0: number, rw: number, rh: number) {
-  const lumas: number[] = [];
+  const grid = SAMPLE_GRID;
+  const lumas = new Float32Array(grid * grid);
   let sum = 0;
-  for (let gy = 0; gy < SAMPLE_GRID; gy++) {
-    for (let gx = 0; gx < SAMPLE_GRID; gx++) {
-      const px = Math.min(img.w - 1, Math.round(x0 + ((gx + 0.5) / SAMPLE_GRID) * rw));
-      const py = Math.min(img.h - 1, Math.round(y0 + ((gy + 0.5) / SAMPLE_GRID) * rh));
+  let skin = 0;
+  for (let gy = 0; gy < grid; gy++) {
+    for (let gx = 0; gx < grid; gx++) {
+      const px = Math.min(img.w - 1, Math.round(x0 + ((gx + 0.5) / grid) * rw));
+      const py = Math.min(img.h - 1, Math.round(y0 + ((gy + 0.5) / grid) * rh));
       const i = (py * img.w + px) * 4;
-      const l = luma(img.data[i], img.data[i + 1], img.data[i + 2]);
-      lumas.push(l);
+      const r = img.data[i], g = img.data[i + 1], b = img.data[i + 2];
+      const l = luma(r, g, b);
+      lumas[gy * grid + gx] = l;
       sum += l;
+      if (isSkinPixel(r, g, b)) skin++;
     }
   }
-  const mean = sum / lumas.length;
+  const n = grid * grid;
+  const mean = sum / n;
   let varAcc = 0;
-  for (const l of lumas) varAcc += (l - mean) * (l - mean);
-  const variance = varAcc / lumas.length;
-  return { mean, variance };
+  for (let i = 0; i < n; i++) varAcc += (lumas[i] - mean) * (lumas[i] - mean);
+  const variance = varAcc / n;
+  // Edge density: neighbour luma delta > 25 counts as an edge sample.
+  let edges = 0;
+  let edgeChecks = 0;
+  for (let gy = 0; gy < grid; gy++) {
+    for (let gx = 0; gx < grid; gx++) {
+      const c = lumas[gy * grid + gx];
+      if (gx + 1 < grid) {
+        edgeChecks++;
+        if (Math.abs(c - lumas[gy * grid + gx + 1]) > 25) edges++;
+      }
+      if (gy + 1 < grid) {
+        edgeChecks++;
+        if (Math.abs(c - lumas[(gy + 1) * grid + gx]) > 25) edges++;
+      }
+    }
+  }
+  const edgeDensity = edgeChecks > 0 ? edges / edgeChecks : 0;
+  const skinFraction = skin / n;
+  return { mean, variance, skinFraction, edgeDensity };
 }
+
 
 /**
  * Build a blurred, semi-transparent dark drop shadow from a mark's alpha.
@@ -408,7 +447,7 @@ export async function applyBrandLogo(baseBytes: Uint8Array): Promise<Uint8Array>
 
     let base: RGBA | null = decodeRGBA(baseBytes);
 
-    // --- Choose corner (flatter/less busy) and read its brightness. ---
+    // --- Choose corner (flatter, no face, low edge density) and read its brightness. ---
     let corner: Corner = "top-left";
     let cornerLuma = 128;
     try {
@@ -416,7 +455,33 @@ export async function applyBrandLogo(baseBytes: Uint8Array): Promise<Uint8Array>
       const rh = Math.round(base.h * REGION_H_RATIO);
       const left = sampleRegion(base, 0, 0, rw, rh);
       const right = sampleRegion(base, base.w - rw, 0, rw, rh);
-      if (right.variance + VARIANCE_TIE < left.variance) {
+      const leftScore =
+        left.variance + left.skinFraction * SKIN_PENALTY + left.edgeDensity * EDGE_PENALTY;
+      const rightScore =
+        right.variance +
+        right.skinFraction * SKIN_PENALTY +
+        right.edgeDensity * EDGE_PENALTY +
+        TOP_LEFT_BIAS;
+      console.log(
+        "[overlay:corner]",
+        JSON.stringify({
+          left: {
+            variance: Math.round(left.variance),
+            skinFraction: +left.skinFraction.toFixed(3),
+            edgeDensity: +left.edgeDensity.toFixed(3),
+            score: Math.round(leftScore),
+            faceFlag: left.skinFraction > SKIN_FLAG_THRESHOLD,
+          },
+          right: {
+            variance: Math.round(right.variance),
+            skinFraction: +right.skinFraction.toFixed(3),
+            edgeDensity: +right.edgeDensity.toFixed(3),
+            score: Math.round(rightScore),
+            faceFlag: right.skinFraction > SKIN_FLAG_THRESHOLD,
+          },
+        }),
+      );
+      if (rightScore < leftScore) {
         corner = "top-right";
         cornerLuma = right.mean;
       } else {
@@ -426,6 +491,7 @@ export async function applyBrandLogo(baseBytes: Uint8Array): Promise<Uint8Array>
     } catch (e) {
       console.error("[overlay] corner sampling failed, defaulting top-left:", (e as Error).message);
     }
+
 
     // --- Decide which single variant we want, THEN download only that one.
     //     Falls back through the other three only if the preferred variant
