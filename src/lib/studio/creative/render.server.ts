@@ -523,7 +523,7 @@ function renderHero(
   const gapToBar = Math.round(base * csCfg.gapToBar);
 
   const rows: string[] = include.address
-    ? [copy.website, copy.email, copy.address].filter((r) => r && r.trim())
+    ? [copy.website, copy.email].filter((r) => r && r.trim())
     : [];
   let csSize = csIdeal;
   for (const r of rows) {

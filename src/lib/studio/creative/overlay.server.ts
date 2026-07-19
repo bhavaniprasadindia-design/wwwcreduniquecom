@@ -30,9 +30,9 @@ const STORAGE_BUCKET = "studio-assets";
  * so the mark stays proportionate on every aspect ratio — a wide/landscape
  * creative no longer gets an oversized logo scaled off its long edge.
  */
-const BADGE_WIDTH_RATIO = 0.35;
+const BADGE_WIDTH_RATIO = 0.285;
 /** Horizontal lockup is wider — scale down slightly so wordmark height still reads. */
-const BADGE_WIDTH_RATIO_HORIZONTAL = 0.42;
+const BADGE_WIDTH_RATIO_HORIZONTAL = 0.345;
 const BADGE_MARGIN_RATIO = 0.045;
 const BADGE_MIN_WIDTH = 320;
 const BADGE_MAX_WIDTH = 1200;
