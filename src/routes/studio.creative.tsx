@@ -3788,7 +3788,7 @@ function CreativeStudioPage() {
                                     {p.label}
                                     {p.carousel && (
                                       <span className="ml-1 rounded bg-destructive/10 px-1 py-0.5 text-[10px] font-medium text-destructive">
-                                        2–10 distinct images · higher cost
+                                        {AD_CAMPAIGN_CAROUSEL_COUNT} distinct images · higher cost
                                       </span>
                                     )}
                                   </span>
@@ -3797,8 +3797,11 @@ function CreativeStudioPage() {
                                   )}
                                 </span>
                               </span>
-                              <span className="shrink-0 opacity-70">
-                                {p.width}×{p.height}
+                              <span className="flex shrink-0 flex-col items-end gap-0.5 opacity-80">
+                                <span className="text-[11px]">{p.width}×{p.height}</span>
+                                <span className="text-[10px] text-muted-foreground">
+                                  ~{((p.carousel ? AD_CAMPAIGN_CAROUSEL_COUNT : 1) * CREDIT_PER_GEMINI).toFixed(2)} cr
+                                </span>
                               </span>
                             </label>
                           );
@@ -3815,25 +3818,51 @@ function CreativeStudioPage() {
                   Cost is roughly {AD_CAMPAIGN_CAROUSEL_COUNT}× a single Meta placement.
                 </div>
               )}
-              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
-                <p className="text-xs text-muted-foreground">
-                  {adSizesSelected.size === 0
-                    ? "Tick at least one preset to enable generation."
-                    : `${adSizesSelected.size} ad-size preset${adSizesSelected.size === 1 ? "" : "s"} selected.`}
-                </p>
-                <Button
-                  onClick={() => void runAdSizes()}
-                  disabled={campaignRunning || logoReady === false || adSizesSelected.size === 0}
-                  className="shrink-0"
-                >
-                  {campaignRunning ? (
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  ) : (
-                    <Sparkles className="mr-2 h-4 w-4" />
-                  )}
-                  {campaignRunning ? "Generating…" : "Generate Ad Sizes"}
-                </Button>
-              </div>
+              {(() => {
+                const totalImages = AD_CAMPAIGN_PRESETS.reduce(
+                  (sum, p) =>
+                    adSizesSelected.has(p.id)
+                      ? sum + (p.carousel ? AD_CAMPAIGN_CAROUSEL_COUNT : 1)
+                      : sum,
+                  0,
+                );
+                const totalCredits = totalImages * CREDIT_PER_GEMINI;
+                return (
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
+                    <div className="flex flex-col gap-0.5">
+                      <p className="text-xs text-muted-foreground">
+                        {adSizesSelected.size === 0
+                          ? "Tick at least one preset to enable generation."
+                          : `${adSizesSelected.size} preset${adSizesSelected.size === 1 ? "" : "s"} · ${totalImages} image${totalImages === 1 ? "" : "s"}`}
+                      </p>
+                      {totalImages > 0 && (
+                        <p className="text-[11px] font-medium text-foreground">
+                          ~{totalCredits.toFixed(2)} credits est.
+                          <span className="ml-1 font-normal text-muted-foreground">
+                            (upper bound; photo concepts cost less)
+                          </span>
+                        </p>
+                      )}
+                    </div>
+                    <Button
+                      onClick={() => void runAdSizes()}
+                      disabled={campaignRunning || logoReady === false || adSizesSelected.size === 0}
+                      className="shrink-0"
+                    >
+                      {campaignRunning ? (
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      ) : (
+                        <Sparkles className="mr-2 h-4 w-4" />
+                      )}
+                      {campaignRunning
+                        ? "Generating…"
+                        : totalImages > 0
+                          ? `Generate Ad Sizes (~${totalCredits.toFixed(2)} cr)`
+                          : "Generate Ad Sizes"}
+                    </Button>
+                  </div>
+                );
+              })()}
             </div>
           )}
         </Card>
