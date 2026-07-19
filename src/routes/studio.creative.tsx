@@ -1981,18 +1981,18 @@ function CreativeStudioPage() {
       typeof crypto !== "undefined" && crypto.randomUUID
         ? crypto.randomUUID()
         : `${Date.now()}`;
+    setLastRunGroup(campaignGroup);
     setCampaignRunning(true);
     setCampaignProgress({ done: 0, total: checkedAccounts.length });
     setCampaignStage("Assigning concepts & writing art-direction briefs…");
     const conceptBrief = campaignConceptBrief(plan);
 
-    // Account-centric: one UNIQUE, family-spread concept per checked account.
-    // Phase 2 — the "Number of images" UI caps how many DISTINCT concepts the
-    // batch renders. Seed the assignment with the first `numImages` concepts,
-    // then cap the deduped result to that same quantity and cycle it across
-    // any surplus accounts. Reuses the existing assignConceptsToAccounts
-    // helper — no changes to the render pipeline.
-    const cap = Math.max(1, Math.min(10, numImages || 1));
+    // Account-centric: assign one concept per checked account, spread across
+    // the plan's concept families so clones of the same format get different
+    // concepts. `numImages` is no longer a cap — it lives on the slot list.
+    const rawAssigned = assignConceptsToAccounts(checkedAccounts.length, plan.concepts ?? []);
+    const assigned = rawAssigned;
+    const distinctConcepts = [...new Map(assigned.map((c) => [c.value, c])).values()];
     const seedPool = plan.concepts.slice(0, cap);
     const rawAssigned = assignConceptsToAccounts(checkedAccounts.length, seedPool);
     const distinctAll = [...new Map(rawAssigned.map((c) => [c.value, c])).values()];
