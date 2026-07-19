@@ -2965,8 +2965,26 @@ function CreativeStudioPage() {
   // selected, publish-all, and batch-level). Lists the exact creatives and
   // target accounts so nothing goes out silently.
   const [publishConfirm, setPublishConfirm] = useState<
-    { items: PublishReviewItem[]; checkedIds: Set<string>; scheduledAt: string | null; label: string } | null
+    {
+      items: PublishReviewItem[];
+      checkedIds: Set<string>;
+      // Per-creative language choice. Defaults to English every time the
+      // dialog opens (not persisted across dialog opens by design).
+      languageById: Record<string, "en" | "te">;
+      scheduledAt: string | null;
+      label: string;
+    } | null
   >(null);
+  const teluguAvailableFor = (item: PublishReviewItem): boolean => {
+    const pkg = item.asset.metadata?.publishing_package as
+      | { captions_te?: Record<string, string> }
+      | null
+      | undefined;
+    const acct = accountForAsset(item.asset);
+    const captionKey = acct?.hashtagKey ?? item.asset.metadata?.platform ?? "";
+    const text = pkg?.captions_te?.[captionKey];
+    return typeof text === "string" && text.trim().length > 0;
+  };
   const askPublish = (rows: AssetWithUrl[], scheduledAt: string | null, label = "Publish") => {
     const eligible = rows.filter((a) => a.review_status === "approved");
     if (eligible.length === 0) {
@@ -2982,6 +3000,7 @@ function CreativeStudioPage() {
     setPublishConfirm({
       items,
       checkedIds: new Set(readyItems.map((item) => item.asset.id)),
+      languageById: Object.fromEntries(items.map((i) => [i.asset.id, "en" as const])),
       scheduledAt,
       label,
     });
