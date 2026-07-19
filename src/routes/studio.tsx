@@ -9,6 +9,7 @@ import { Loader2, LogOut, Menu, ExternalLink } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useStudioAuth } from "@/lib/studio/use-studio-auth";
 import { StudioSidebar } from "@/components/studio/StudioSidebar";
+import { RasaPicker } from "@/components/studio/RasaPicker";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "@/components/ui/sheet";
 import { Toaster } from "@/components/ui/sonner";
@@ -66,6 +67,8 @@ function StudioLayout() {
           </Sheet>
 
           <div className="flex-1" />
+
+          <RasaPicker />
 
           <Link
             to="/"
