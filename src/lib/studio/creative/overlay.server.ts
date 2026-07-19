@@ -30,18 +30,18 @@ const STORAGE_BUCKET = "studio-assets";
  * so the mark stays proportionate on every aspect ratio — a wide/landscape
  * creative no longer gets an oversized logo scaled off its long edge.
  */
-const BADGE_WIDTH_RATIO = 0.285;
+const BADGE_WIDTH_RATIO = 0.23;
 /** Horizontal lockup is wider — scale down slightly so wordmark height still reads. */
 const BADGE_WIDTH_RATIO_HORIZONTAL = 0.345;
 const BADGE_MARGIN_RATIO = 0.045;
-const BADGE_MIN_WIDTH = 320;
+const BADGE_MIN_WIDTH = 260;
 const BADGE_MAX_WIDTH = 1200;
 /**
  * Bump this whenever trim/sizing/decoding logic changes — it's baked into the
  * markCache key so old decoded RGBA (e.g. pre-trimAlpha) is invalidated
  * automatically on next generation. No manual restart required.
  */
-const OVERLAY_LOGIC_VERSION = "v3-trim-4variants";
+const OVERLAY_LOGIC_VERSION = "v4-ycbcr-face-avoid";
 /** Minimum alpha (0-255) to consider a pixel "visible" when trimming padding. */
 const ALPHA_TRIM_THRESHOLD = 8;
 
@@ -63,14 +63,19 @@ const DARK_LUMA_THRESHOLD = 130;
  *         + skinFraction * SKIN_PENALTY
  *         + edgeDensity  * EDGE_PENALTY
  *         + (top-right ? TOP_LEFT_BIAS : 0)
+ *         + (skinFraction > SKIN_VETO_THRESHOLD ? SKIN_VETO_PENALTY : 0)
  * Lower score wins. Skin dominates when a face is present; edge density is
- * a backup for skin-tone false negatives (e.g. colour-cast portraits).
+ * a backup for skin-tone false negatives. The absolute veto ensures even a
+ * corner with high variance elsewhere still loses to a skin-heavy alternative.
  */
-const SKIN_PENALTY = 4000;
-const EDGE_PENALTY = 300;
-const TOP_LEFT_BIAS = 250;
+const SKIN_PENALTY = 12000;
+const EDGE_PENALTY = 400;
+const TOP_LEFT_BIAS = 400;
 /** A corner is flagged "face-occupied" for logging if skin fraction exceeds this. */
-const SKIN_FLAG_THRESHOLD = 0.12;
+const SKIN_FLAG_THRESHOLD = 0.08;
+/** Above this skin fraction, apply an absolute veto (very large penalty). */
+const SKIN_VETO_THRESHOLD = 0.15;
+const SKIN_VETO_PENALTY = 50000;
 
 /** Soft drop-shadow tuning (relative to the placed mark width). */
 const SHADOW_BLUR_RATIO = 0.035;
@@ -186,17 +191,28 @@ function luma(r: number, g: number, b: number): number {
 }
 
 /**
- * Rough skin-tone test in RGB. Covers a broad range of human skin under
- * varied lighting without a colour-space conversion (kept cheap for edge).
+ * Skin-tone test in YCbCr colour space. The Cb/Cr chrominance ranges below
+ * cover a broad set of human skin tones under varied lighting and are the
+ * standard first-pass detector in classic face-region heuristics (Chai &
+ * Ngan; Kovac et al.). Cheaper than a full colour-space convert — we compute
+ * only what's needed. Combined with an RGB sanity check to reject clearly
+ * non-skin pixels (deep blacks, extreme saturation).
  */
 function isSkinPixel(r: number, g: number, b: number): boolean {
-  if (r < 60 || g < 30 || b < 15) return false;
+  // RGB sanity: skin is warmer than green/blue and not extremely dark.
+  if (r < 40) return false;
   if (r <= g || r <= b) return false;
+  // YCbCr (BT.601): full-range, offset 128 for chroma.
+  const cb = 128 - 0.168736 * r - 0.331264 * g + 0.5 * b;
+  const cr = 128 + 0.5 * r - 0.418688 * g - 0.081312 * b;
+  // Empirical skin cluster.
+  if (cb < 77 || cb > 127) return false;
+  if (cr < 133 || cr > 173) return false;
+  // Reject grey/desaturated pixels that happen to land in-range.
   const maxC = Math.max(r, g, b);
   const minC = Math.min(r, g, b);
-  if (maxC - minC < 15) return false;
-  if (Math.abs(r - g) < 12) return false;
-  return r - g >= 8 && r - b >= 15;
+  if (maxC - minC < 12) return false;
+  return true;
 }
 
 /**
@@ -456,11 +472,15 @@ export async function applyBrandLogo(baseBytes: Uint8Array): Promise<Uint8Array>
       const left = sampleRegion(base, 0, 0, rw, rh);
       const right = sampleRegion(base, base.w - rw, 0, rw, rh);
       const leftScore =
-        left.variance + left.skinFraction * SKIN_PENALTY + left.edgeDensity * EDGE_PENALTY;
+        left.variance +
+        left.skinFraction * SKIN_PENALTY +
+        left.edgeDensity * EDGE_PENALTY +
+        (left.skinFraction > SKIN_VETO_THRESHOLD ? SKIN_VETO_PENALTY : 0);
       const rightScore =
         right.variance +
         right.skinFraction * SKIN_PENALTY +
         right.edgeDensity * EDGE_PENALTY +
+        (right.skinFraction > SKIN_VETO_THRESHOLD ? SKIN_VETO_PENALTY : 0) +
         TOP_LEFT_BIAS;
       console.log(
         "[overlay:corner]",
@@ -471,6 +491,7 @@ export async function applyBrandLogo(baseBytes: Uint8Array): Promise<Uint8Array>
             edgeDensity: +left.edgeDensity.toFixed(3),
             score: Math.round(leftScore),
             faceFlag: left.skinFraction > SKIN_FLAG_THRESHOLD,
+            veto: left.skinFraction > SKIN_VETO_THRESHOLD,
           },
           right: {
             variance: Math.round(right.variance),
@@ -478,6 +499,7 @@ export async function applyBrandLogo(baseBytes: Uint8Array): Promise<Uint8Array>
             edgeDensity: +right.edgeDensity.toFixed(3),
             score: Math.round(rightScore),
             faceFlag: right.skinFraction > SKIN_FLAG_THRESHOLD,
+            veto: right.skinFraction > SKIN_VETO_THRESHOLD,
           },
         }),
       );
