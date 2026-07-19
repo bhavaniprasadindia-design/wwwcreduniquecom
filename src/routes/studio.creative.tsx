@@ -885,8 +885,9 @@ function CreativeStudioPage() {
   // Phase 1 redesign — top-level collapsible blocks. Generation starts open
   // (entry point), Managing + Library start collapsed.
   const [genBlockOpen, setGenBlockOpen] = useState(true);
-  const [manageBlockOpen, setManageBlockOpen] = useState(false);
-  const [libraryBlockOpen, setLibraryBlockOpen] = useState(false);
+  const [manageBlockOpen, setManageBlockOpen] = useState(true);
+  const [libraryBlockOpen, setLibraryBlockOpen] = useState(true);
+  const [activeTab, setActiveTab] = useState<"udbhava" | "paripalana" | "darpana" | "kosha">("udbhava");
   // Media Library multi-select (independent of the main library's `selectedIds`
   // so restoring archived cards doesn't collide with the top-level toolbar).
   const [archivedSelectedIds, setArchivedSelectedIds] = useState<Set<string>>(new Set());
@@ -3062,6 +3063,29 @@ function CreativeStudioPage() {
           Wraps everything used to CREATE content (brief → plan → concept →
           accounts → Ad Campaign Sizes → Publish targets → Advanced batch).
           Collapse strip stays visible; contents unchanged. */}
+      <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {([
+          { id: "udbhava" as const, label: "Udbhava" },
+          { id: "paripalana" as const, label: "Paripalana" },
+          { id: "darpana" as const, label: "Darpana" },
+          { id: "kosha" as const, label: "Kosha" },
+        ]).map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            onClick={() => setActiveTab(t.id)}
+            className={`rounded-lg border px-4 py-3 text-sm font-semibold transition-colors ${
+              activeTab === t.id
+                ? "border-primary bg-primary text-primary-foreground"
+                : "border-border bg-card text-foreground hover:bg-muted/40"
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      {activeTab === "udbhava" && (
       <Card className="p-0">
         <button
           type="button"
@@ -3079,9 +3103,82 @@ function CreativeStudioPage() {
         <div className="flex items-center gap-2">
           <Wand2 className="h-4 w-4 text-primary" />
           <h2 className="text-sm font-semibold">Nirmana</h2>
-          <Badge variant="outline" className="ml-auto gap-1 text-[10px]">
-            <ShieldCheck className="h-3 w-3" /> Brand Lock
-          </Badge>
+          <div className="ml-auto flex items-center gap-1">
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button type="button" size="icon" variant="ghost" className="h-7 w-7" title="Darshan">
+                  <Sparkles className="h-3.5 w-3.5" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent align="end" className="w-[320px] space-y-2 p-3">
+                <div className="flex items-center gap-2">
+                  <Sparkles className="h-3.5 w-3.5 text-primary" />
+                  <span className="text-xs font-medium">Darshan</span>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => void refreshSuggestions()}
+                    disabled={suggestionsLoading || planning || campaignRunning}
+                    className="ml-auto h-7 gap-1.5 text-xs"
+                  >
+                    {suggestionsLoading ? (
+                      <Loader2 className="h-3 w-3 animate-spin" />
+                    ) : (
+                      <RefreshCw className="h-3 w-3" />
+                    )}
+                    {suggestions ? "Refresh" : "Load"}
+                  </Button>
+                </div>
+                <Select value={suggestionsProduct} onValueChange={setSuggestionsProduct}>
+                  <SelectTrigger className="h-7 w-full text-xs">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {LOAN_TOPICS.map((t) => (
+                      <SelectItem key={t.value} value={t.value} className="text-xs">
+                        {t.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {(() => {
+                  const aiIdeas = suggestions?.byProduct[suggestionsProduct] ?? [];
+                  if (aiIdeas.length === 0) return null;
+                  return (
+                    <div className="flex flex-wrap gap-1.5">
+                      {aiIdeas.map((idea, i) => (
+                        <button
+                          key={`${suggestionsProduct}-${i}`}
+                          type="button"
+                          onClick={() => setBrief(idea)}
+                          disabled={planning || campaignRunning}
+                          title={idea}
+                          className="max-w-full rounded-full border border-primary/30 bg-background px-2.5 py-1 text-left text-[11px] text-foreground transition-colors hover:border-primary hover:bg-primary/5 disabled:opacity-50"
+                        >
+                          {idea.length > 60 ? `${idea.slice(0, 60)}…` : idea}
+                        </button>
+                      ))}
+                    </div>
+                  );
+                })()}
+              </PopoverContent>
+            </Popover>
+            <Button
+              type="button"
+              size="icon"
+              variant="ghost"
+              className="h-7 w-7"
+              title="Vani"
+              disabled={planning || campaignRunning}
+              onClick={() => setCreatePromptOpen(true)}
+            >
+              <Wand2 className="h-3.5 w-3.5" />
+            </Button>
+            <Badge variant="outline" className="gap-1 text-[10px]">
+              <ShieldCheck className="h-3 w-3" /> Brand Lock
+            </Badge>
+          </div>
         </div>
         {groundedReport ? (
           <div className="flex items-center gap-2 rounded-md border border-primary/30 bg-primary/5 px-3 py-2">
@@ -3098,7 +3195,7 @@ function CreativeStudioPage() {
             rows={4}
             value={brief}
             onChange={(e) => setBrief(e.target.value)}
-            placeholder={'e.g. "A premium Home Loan campaign for young IT professionals in Hyderabad — luxury, trustworthy, modern corporate banking with blue and gold branding. Suitable for Facebook, Instagram, LinkedIn, WhatsApp and Pinterest."'}
+            placeholder=""
             disabled={planning || campaignRunning}
             className="min-h-[110px] resize-none border-0 bg-transparent text-sm shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
           />
@@ -3161,337 +3258,99 @@ function CreativeStudioPage() {
               <ImagePlus className="h-3.5 w-3.5" />
               {refImage ? "Replace image" : "Attach reference image"}
             </Button>
-            <span className="ml-auto text-[10px] text-muted-foreground">
-              Optional — helps guide mood & visual direction
-            </span>
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-1.5">
-          <Dialog open={createPromptOpen} onOpenChange={setCreatePromptOpen}>
-            <DialogTrigger asChild>
-              <Button
-                type="button"
-                size="sm"
-                variant="secondary"
-                disabled={planning || campaignRunning}
-                className="h-7 gap-1.5 text-xs"
-              >
-                <Wand2 className="h-3 w-3" />
-                Vani
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="max-w-xl">
-              <DialogHeader>
-                <DialogTitle>Create a brief from quick inputs</DialogTitle>
-                <DialogDescription>
-                  Fill in a few quick fields and AI will draft a full brief into the box. You can edit it before running Analyze.
-                </DialogDescription>
-              </DialogHeader>
-              <div className="space-y-3">
-                <div className="space-y-1.5">
-                  <Label className="text-xs">Product / campaign focus</Label>
-                  <Input
-                    value={cpProduct}
-                    onChange={(e) => setCpProduct(e.target.value)}
-                    placeholder="e.g. Home Loan for salaried IT professionals"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label className="text-xs">Key angle / hook</Label>
-                  <Input
-                    value={cpAngle}
-                    onChange={(e) => setCpAngle(e.target.value)}
-                    placeholder="e.g. Balance transfer at lower EMI, ahead of RBI rate revision"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label className="text-xs">Target audience</Label>
-                  <Input
-                    value={cpAudience}
-                    onChange={(e) => setCpAudience(e.target.value)}
-                    placeholder="e.g. 28–40 yr salaried, Hyderabad, HHI ₹15L+"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label className="text-xs">Extra notes (optional)</Label>
-                  <Textarea
-                    rows={2}
-                    value={cpNotes}
-                    onChange={(e) => setCpNotes(e.target.value)}
-                    placeholder="Mood, platforms, offer detail, etc."
-                  />
-                </div>
+        <Dialog open={createPromptOpen} onOpenChange={setCreatePromptOpen}>
+          <DialogContent className="max-w-xl">
+            <DialogHeader>
+              <DialogTitle>Create a brief from quick inputs</DialogTitle>
+              <DialogDescription>
+                Fill in a few quick fields and AI will draft a full brief into the box. You can edit it before running Analyze.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-3">
+              <div className="space-y-1.5">
+                <Label className="text-xs">Product / campaign focus</Label>
+                <Input
+                  value={cpProduct}
+                  onChange={(e) => setCpProduct(e.target.value)}
+                  placeholder="e.g. Home Loan for salaried IT professionals"
+                />
               </div>
-              <DialogFooter>
-                <Button
-                  variant="outline"
-                  onClick={() => setCreatePromptOpen(false)}
-                  disabled={createPromptLoading}
-                >
-                  Cancel
-                </Button>
-                <Button
-                  onClick={async () => {
-                    const hasAny = [cpProduct, cpAngle, cpAudience, cpNotes].some((s) => s.trim());
-                    if (!hasAny) {
-                      toast.error("Fill in at least one field.");
-                      return;
-                    }
-                    setCreatePromptLoading(true);
-                    try {
-                      const res = await buildBriefFn({
-                        data: {
-                          product: cpProduct.trim(),
-                          angle: cpAngle.trim(),
-                          audience: cpAudience.trim(),
-                          notes: cpNotes.trim(),
-                        },
-                      });
-                      setBrief(res.brief);
-                      setCreatePromptOpen(false);
-                      toast.success("Brief created — review, then Analyze.");
-                    } catch (e) {
-                      toast.error(e instanceof Error ? e.message : "Failed to create brief");
-                    } finally {
-                      setCreatePromptLoading(false);
-                    }
-                  }}
-                  disabled={createPromptLoading}
-                >
-                  {createPromptLoading ? (
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  ) : (
-                    <Wand2 className="mr-2 h-4 w-4" />
-                  )}
-                  {createPromptLoading ? "Creating…" : "Vani"}
-                </Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
-        </div>
-
-        {/* Suggested topics — product-grouped chips sourced from live web signals
-            (Trend Research pipeline) and filtered against the 30-day content
-            memory. Manual refresh only; clicking a chip populates the brief so
-            the user can review/edit before generating. */}
-        {/* (1) AI-suggested trending chips — refresh-driven, 5 per product,
-            sourced from live web signals & filtered against 30-day memory. */}
-        <div className="space-y-2 rounded-md border border-border/60 bg-muted/20 p-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <Sparkles className="h-3.5 w-3.5 text-primary" />
-            <span className="text-xs font-medium">Darshan</span>
-            <div className="ml-auto flex items-center gap-2">
-              <Select value={suggestionsProduct} onValueChange={setSuggestionsProduct}>
-                <SelectTrigger className="h-7 w-[180px] text-xs">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {LOAN_TOPICS.map((t) => (
-                    <SelectItem key={t.value} value={t.value} className="text-xs">
-                      {t.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <div className="space-y-1.5">
+                <Label className="text-xs">Key angle / hook</Label>
+                <Input
+                  value={cpAngle}
+                  onChange={(e) => setCpAngle(e.target.value)}
+                  placeholder="e.g. Balance transfer at lower EMI, ahead of RBI rate revision"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs">Target audience</Label>
+                <Input
+                  value={cpAudience}
+                  onChange={(e) => setCpAudience(e.target.value)}
+                  placeholder="e.g. 28–40 yr salaried, Hyderabad, HHI ₹15L+"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs">Extra notes (optional)</Label>
+                <Textarea
+                  rows={2}
+                  value={cpNotes}
+                  onChange={(e) => setCpNotes(e.target.value)}
+                  placeholder="Mood, platforms, offer detail, etc."
+                />
+              </div>
+            </div>
+            <DialogFooter>
               <Button
-                type="button"
-                size="sm"
                 variant="outline"
-                onClick={() => void refreshSuggestions()}
-                disabled={suggestionsLoading || planning || campaignRunning}
-                className="h-7 gap-1.5 text-xs"
+                onClick={() => setCreatePromptOpen(false)}
+                disabled={createPromptLoading}
               >
-                {suggestionsLoading ? (
-                  <Loader2 className="h-3 w-3 animate-spin" />
-                ) : (
-                  <RefreshCw className="h-3 w-3" />
-                )}
-                {suggestions ? "Refresh" : "Load suggestions"}
+                Cancel
               </Button>
-            </div>
-          </div>
-          {(() => {
-            const aiIdeas = suggestions?.byProduct[suggestionsProduct] ?? [];
-            if (aiIdeas.length === 0) {
-              return (
-                <p className="text-[11px] text-muted-foreground">
-                  Click <span className="font-medium">Load suggestions</span> for 5 AI trend ideas for this product line.
-                </p>
-              );
-            }
-            return (
-              <div className="flex flex-wrap gap-1.5">
-                {aiIdeas.map((idea, i) => (
-                  <button
-                    key={`${suggestionsProduct}-${i}`}
-                    type="button"
-                    onClick={() => setBrief(idea)}
-                    disabled={planning || campaignRunning}
-                    title={idea}
-                    className="max-w-full rounded-full border border-primary/30 bg-background px-2.5 py-1 text-left text-[11px] text-foreground transition-colors hover:border-primary hover:bg-primary/5 disabled:opacity-50"
-                  >
-                    {idea.length > 80 ? `${idea.slice(0, 80)}…` : idea}
-                  </button>
-                ))}
-              </div>
-            );
-          })()}
-        </div>
+              <Button
+                onClick={async () => {
+                  const hasAny = [cpProduct, cpAngle, cpAudience, cpNotes].some((s) => s.trim());
+                  if (!hasAny) {
+                    toast.error("Fill in at least one field.");
+                    return;
+                  }
+                  setCreatePromptLoading(true);
+                  try {
+                    const res = await buildBriefFn({
+                      data: {
+                        product: cpProduct.trim(),
+                        angle: cpAngle.trim(),
+                        audience: cpAudience.trim(),
+                        notes: cpNotes.trim(),
+                      },
+                    });
+                    setBrief(res.brief);
+                    setCreatePromptOpen(false);
+                    toast.success("Brief created — review, then Analyze.");
+                  } catch (e) {
+                    toast.error(e instanceof Error ? e.message : "Failed to create brief");
+                  } finally {
+                    setCreatePromptLoading(false);
+                  }
+                }}
+                disabled={createPromptLoading}
+              >
+                {createPromptLoading ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                  <Wand2 className="mr-2 h-4 w-4" />
+                )}
+                {createPromptLoading ? "Creating…" : "Vani"}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
 
-        {/* (2) Custom topics — manually-planned angles saved per product line,
-            shared across the team via studio_custom_topics. Managed here as a
-            proper dropdown with add/delete controls, separate from AI chips. */}
-        {(() => {
-          const productLabel = LOAN_TOPICS.find((t) => t.value === suggestionsProduct)?.label ?? suggestionsProduct;
-          const customIdeas = customTopics[suggestionsProduct] ?? [];
-          const selected = customIdeas.find((c) => c.id === selectedCustomTopicId) ?? null;
-          return (
-            <div className="space-y-2 rounded-md border border-emerald-500/30 bg-emerald-500/5 p-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-emerald-600">★</span>
-                <span className="text-xs font-medium">Custom topics</span>
-                <span className="text-[11px] text-muted-foreground">
-                  — your own saved angles for {productLabel}, shared with the team
-                </span>
-                <div className="ml-auto flex items-center gap-2">
-                  <Select
-                    value={selectedCustomTopicId ?? ""}
-                    onValueChange={(v) => setSelectedCustomTopicId(v || null)}
-                  >
-                    <SelectTrigger className="h-7 w-[260px] text-xs">
-                      <SelectValue
-                        placeholder={
-                          customIdeas.length === 0
-                            ? "No custom topics saved yet"
-                            : `Select from ${customIdeas.length} saved…`
-                        }
-                      />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {customIdeas.map((idea) => (
-                        <SelectItem key={idea.id} value={idea.id} className="text-xs">
-                          {idea.topic.length > 80 ? `${idea.topic.slice(0, 80)}…` : idea.topic}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    disabled={!selected || planning || campaignRunning}
-                    onClick={() => {
-                      if (selected) setBrief(selected.topic);
-                    }}
-                    className="h-7 gap-1.5 text-xs"
-                  >
-                    Use in brief
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    disabled={!selected}
-                    onClick={async () => {
-                      if (!selected) return;
-                      try {
-                        await deleteCustomTopicFn({ data: { id: selected.id } });
-                        setCustomTopicRows((prev) => prev.filter((r) => r.id !== selected.id));
-                        setSelectedCustomTopicId(null);
-                        toast.success("Custom topic removed.");
-                      } catch (err) {
-                        toast.error(err instanceof Error ? err.message : "Could not remove topic.");
-                      }
-                    }}
-                    className="h-7 gap-1.5 text-xs text-destructive hover:text-destructive"
-                    title="Delete selected custom topic"
-                  >
-                    <XIcon className="h-3 w-3" />
-                    Delete
-                  </Button>
-                  <Dialog open={addTopicOpen} onOpenChange={setAddTopicOpen}>
-                    <DialogTrigger asChild>
-                      <Button
-                        type="button"
-                        size="sm"
-                        disabled={planning || campaignRunning}
-                        className="h-7 gap-1.5 text-xs"
-                      >
-                        <Plus className="h-3 w-3" />
-                        Add topic
-                      </Button>
-                    </DialogTrigger>
-                    <DialogContent className="max-w-lg">
-                      <DialogHeader>
-                        <DialogTitle>Add a custom topic</DialogTitle>
-                        <DialogDescription>
-                          Saved under <span className="font-medium">{productLabel}</span> and shared with the team. Persists until removed.
-                        </DialogDescription>
-                      </DialogHeader>
-                      <Textarea
-                        rows={3}
-                        value={newCustomTopic}
-                        onChange={(e) => setNewCustomTopic(e.target.value)}
-                        placeholder="e.g. RBI repo-rate cut in Dec — reposition Home Loan balance-transfer offer"
-                      />
-                      <DialogFooter>
-                        <Button variant="outline" onClick={() => setAddTopicOpen(false)}>
-                          Cancel
-                        </Button>
-                        <Button
-                          onClick={async () => {
-                            const t = newCustomTopic.trim();
-                            if (!t) {
-                              toast.error("Topic cannot be empty.");
-                              return;
-                            }
-                            const list = customTopics[suggestionsProduct] ?? [];
-                            if (list.some((x) => x.topic === t)) {
-                              toast.error("This topic is already saved.");
-                              return;
-                            }
-                            try {
-                              const row = await addCustomTopicFn({
-                                data: { product_line: suggestionsProduct, topic: t },
-                              });
-                              setCustomTopicRows((prev) => [row, ...prev]);
-                              setSelectedCustomTopicId(row.id);
-                              setNewCustomTopic("");
-                              setAddTopicOpen(false);
-                              toast.success("Custom topic saved.");
-                            } catch (err) {
-                              toast.error(err instanceof Error ? err.message : "Could not save topic.");
-                            }
-                          }}
-                        >
-                          Save topic
-                        </Button>
-                      </DialogFooter>
-                    </DialogContent>
-                  </Dialog>
-                </div>
-              </div>
-              {selected ? (
-                <p className="text-[11px] text-muted-foreground">
-                  <span className="font-medium">Preview:</span> {selected.topic}
-                </p>
-              ) : customIdeas.length === 0 ? (
-                <p className="text-[11px] text-muted-foreground">
-                  No custom topics yet for {productLabel}. Click <span className="font-medium">Add topic</span> to save one.
-                </p>
-              ) : (
-                <p className="text-[11px] text-muted-foreground">
-                  Select a saved topic to preview it, then click <span className="font-medium">Use in brief</span>.
-                </p>
-              )}
-            </div>
-          );
-        })()}
-
-        <div className="flex items-center justify-between gap-3">
-          <p className="text-xs text-muted-foreground">
-            The Director drafts an editable plan — you approve or tweak it before anything is generated.
-          </p>
+        <div className="flex items-center justify-end gap-3">
           <Button
             onClick={() => void onAnalyze()}
             disabled={planning || campaignRunning || logoReady === false || brief.trim().length < 3}
@@ -4398,11 +4257,13 @@ function CreativeStudioPage() {
           </div>
         )}
       </Card>
+      )}
 
       {/* Phase 1 redesign — top-level block: Campaign Managing.
           Wraps the existing Asset Library (approve / reject / publish /
           download / delete / regenerate, bulk toolbar, filters, "Needs
           attention" held section). Contents unchanged. */}
+      {activeTab === "paripalana" && (
       <Card className="p-0">
         <button
           type="button"
@@ -5619,13 +5480,14 @@ function CreativeStudioPage() {
           </div>
         )}
       </Card>
+      )}
 
       {/* Phase 7 — top-level block: Website Gallery management.
           Shows the images currently featured on the public homepage
           auto-scrolling gallery. Supports multi-select delete with a
           confirmation dialog. Deletion is gallery-only — the source
           creative remains in the Asset Library. */}
-      {(() => {
+      {activeTab === "darpana" && (() => {
         const galleryAssets = assets.filter((a) => galleryIds.has(a.id));
         const allSelected =
           galleryAssets.length > 0 &&
@@ -5779,6 +5641,7 @@ function CreativeStudioPage() {
       {/* Phase-C6 — Media Library: archived creatives live here. Users can
           restore any card back into the main Asset Library. The underlying
           asset and its storage row are preserved — Archive is metadata-only. */}
+      {activeTab === "kosha" && (
       <Card className="p-0">
         <button
           type="button"
@@ -5902,6 +5765,7 @@ function CreativeStudioPage() {
           </div>
         )}
       </Card>
+      )}
 
       {/* Publish confirmation — resolves each creative to its own intended
           platform/account. Global Publish targets are informational only; the

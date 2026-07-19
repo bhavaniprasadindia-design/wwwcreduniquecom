@@ -3,9 +3,8 @@ import {
   createFileRoute,
   Outlet,
   useNavigate,
-  Link,
 } from "@tanstack/react-router";
-import { Loader2, LogOut, Menu, ExternalLink } from "lucide-react";
+import { Loader2, LogOut, Menu } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useStudioAuth } from "@/lib/studio/use-studio-auth";
 import { StudioSidebar } from "@/components/studio/StudioSidebar";
@@ -70,13 +69,6 @@ function StudioLayout() {
 
           <RasaPicker />
 
-          <Link
-            to="/"
-            className="hidden items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground sm:flex"
-          >
-            <ExternalLink className="h-3.5 w-3.5" />
-            View site
-          </Link>
           <span className="hidden text-xs text-muted-foreground md:inline">
             {user.email}
           </span>

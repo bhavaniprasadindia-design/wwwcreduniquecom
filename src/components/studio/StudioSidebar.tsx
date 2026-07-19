@@ -121,12 +121,6 @@ export function StudioSidebar({ onNavigate }: { onNavigate?: () => void }) {
 
   return (
     <nav className="flex h-full flex-col gap-1 p-3">
-      <div className="px-2 py-3">
-        <span className="text-sm font-semibold text-sidebar-primary">CredUnique</span>
-        <span className="ml-1.5 rounded bg-[var(--gold)] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--gold-foreground)]">
-          Studio
-        </span>
-      </div>
 
       <div className="flex-1 space-y-1 overflow-y-auto">
         {/* Always-visible top-level: Vaikunta Studio */}
