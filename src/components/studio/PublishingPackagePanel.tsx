@@ -88,74 +88,76 @@ export function PublishingPackagePanel({ pkg }: { pkg: PublishingPackage }) {
         <div className="flex flex-col gap-2 p-2 pt-0">
           {pkg.title && <Row label="Title" value={pkg.title} copyKey="title" />}
 
-          {Object.keys(captions).length > 0 && (
+          {(Object.keys(captions).length > 0 || Object.keys(captionsTe).length > 0) && (
             <div className="rounded-md border bg-muted/30 p-2">
-              <span className="mb-1 block text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-                Captions — English (per platform)
-              </span>
-              <div className="flex flex-col gap-1.5">
-                {Object.entries(captions).map(([platform, text]) => {
-                  if (!text?.trim()) return null;
-                  const label = HASHTAG_RULES[platform]?.label ?? platform;
-                  return (
-                    <div key={platform} className="flex items-start gap-1.5">
-                      <Badge variant="outline" className="shrink-0 text-[9px]">
-                        {label}
-                      </Badge>
-                      <p className="flex-1 whitespace-pre-wrap break-words text-[11px] text-foreground/80">
-                        {text}
-                      </p>
-                      <button
-                        type="button"
-                        className="mt-0.5 text-muted-foreground hover:text-foreground"
-                        onClick={() => void copy(`cap-${platform}`, text)}
-                        aria-label={`Copy ${label} English caption`}
-                      >
-                        {copied === `cap-${platform}` ? (
-                          <Check className="h-3 w-3 text-green-600" />
-                        ) : (
-                          <Copy className="h-3 w-3" />
-                        )}
-                      </button>
-                    </div>
-                  );
-                })}
+              <div className="mb-1 grid grid-cols-[minmax(0,45fr)_minmax(0,55fr)] gap-2">
+                <span className="block text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                  Captions — English
+                </span>
+                <span className="block text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                  Captions — Telugu
+                </span>
               </div>
-            </div>
-          )}
-
-          {Object.keys(captionsTe).length > 0 && (
-            <div className="rounded-md border border-primary/20 bg-primary/[0.04] p-2">
-              <span className="mb-1 block text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-                Captions — Telugu (per platform)
-              </span>
               <div className="flex flex-col gap-1.5">
-                {Object.entries(captionsTe).map(([platform, text]) => {
-                  if (!text?.trim()) return null;
+                {Array.from(
+                  new Set([...Object.keys(captions), ...Object.keys(captionsTe)]),
+                ).map((platform) => {
+                  const en = captions[platform] ?? "";
+                  const te = captionsTe[platform] ?? "";
+                  if (!en.trim() && !te.trim()) return null;
                   const label = HASHTAG_RULES[platform]?.label ?? platform;
-                  return (
-                    <div key={platform} className="flex items-start gap-1.5">
-                      <Badge variant="outline" className="shrink-0 text-[9px]">
-                        {label}
-                      </Badge>
+                  const Cell = ({
+                    text,
+                    lang,
+                    keyId,
+                    ariaLabel,
+                  }: {
+                    text: string;
+                    lang?: string;
+                    keyId: string;
+                    ariaLabel: string;
+                  }) => (
+                    <div className="flex items-start gap-1.5 rounded border border-border/60 bg-background/60 p-1.5">
                       <p
-                        lang="te"
+                        lang={lang}
                         className="flex-1 whitespace-pre-wrap break-words text-[11px] text-foreground/80"
                       >
-                        {text}
+                        {text || <span className="italic text-muted-foreground">—</span>}
                       </p>
-                      <button
-                        type="button"
-                        className="mt-0.5 text-muted-foreground hover:text-foreground"
-                        onClick={() => void copy(`cap-te-${platform}`, text)}
-                        aria-label={`Copy ${label} Telugu caption`}
-                      >
-                        {copied === `cap-te-${platform}` ? (
-                          <Check className="h-3 w-3 text-green-600" />
-                        ) : (
-                          <Copy className="h-3 w-3" />
-                        )}
-                      </button>
+                      {text ? (
+                        <button
+                          type="button"
+                          className="mt-0.5 text-muted-foreground hover:text-foreground"
+                          onClick={() => void copy(keyId, text)}
+                          aria-label={ariaLabel}
+                        >
+                          {copied === keyId ? (
+                            <Check className="h-3 w-3 text-green-600" />
+                          ) : (
+                            <Copy className="h-3 w-3" />
+                          )}
+                        </button>
+                      ) : null}
+                    </div>
+                  );
+                  return (
+                    <div key={platform} className="flex flex-col gap-1">
+                      <Badge variant="outline" className="w-fit text-[9px]">
+                        {label}
+                      </Badge>
+                      <div className="grid grid-cols-[minmax(0,45fr)_minmax(0,55fr)] gap-2">
+                        <Cell
+                          text={en}
+                          keyId={`cap-${platform}`}
+                          ariaLabel={`Copy ${label} English caption`}
+                        />
+                        <Cell
+                          text={te}
+                          lang="te"
+                          keyId={`cap-te-${platform}`}
+                          ariaLabel={`Copy ${label} Telugu caption`}
+                        />
+                      </div>
                     </div>
                   );
                 })}
