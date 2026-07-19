@@ -231,9 +231,16 @@ function fallbackPackage(
     hashtags[p] = capHashtags(pool, p);
   }
   const altDefault = `CredUnique branded creative about ${topic}`;
+  // Telugu fallback: no offline translation available, so mirror the English
+  // captions per platform. This guarantees `captions_te` is ALWAYS present in
+  // the saved package — even when the AI package call errors/times out — so
+  // the Publishing Package panel's Telugu block never silently disappears.
+  const captions_te: Record<string, string> = { ...captions };
+
   return {
     title,
     captions,
+    captions_te,
     hashtags,
     seo_keywords: filterPlaceKeywords(objective.seoKeywords),
     alt_text: sanitizeProse(
