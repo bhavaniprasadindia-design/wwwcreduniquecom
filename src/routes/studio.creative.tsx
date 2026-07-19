@@ -1504,6 +1504,27 @@ function CreativeStudioPage() {
     setOpenBatches(new Set([campaignGroups[0][0]]));
   }, [campaignGroups]);
 
+  // When a new run finishes, force-open that group so "This run" contents are
+  // visible immediately without the user hunting for the collapsed batch.
+  useEffect(() => {
+    if (!lastRunGroup) return;
+    setOpenBatches((prev) => {
+      if (prev.has(lastRunGroup)) return prev;
+      const next = new Set(prev);
+      next.add(lastRunGroup);
+      return next;
+    });
+  }, [lastRunGroup, campaignGroups]);
+
+  // "This run" scope: assets from the just-created campaign_group only.
+  const thisRunAssets = useMemo(
+    () =>
+      lastRunGroup
+        ? approvedAssets.filter((a) => a.metadata?.campaign_group === lastRunGroup)
+        : [],
+    [lastRunGroup, approvedAssets],
+  );
+
   const toggleBatch = (cg: string) =>
     setOpenBatches((prev) => {
       const next = new Set(prev);
