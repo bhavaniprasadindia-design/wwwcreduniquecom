@@ -189,10 +189,10 @@ export async function sendLeadEmails(lead: LeadRow) {
   // and idempotency keys. Suppression is still enforced per-recipient inside
   // renderAndEnqueue, so an unsubscribed internal address is skipped normally.
   const bccTargets: Array<{ email: string; key: string }> = [
-    { email: "admin@credunique.com", key: `lead-ack-${lead.id}-cc-admin` },
+    { email: "admin@credunique.com", key: `lead-ack-${lead.id}-bcc-admin` },
     {
       email: "bhavaniprasadindia@gmail.com",
-      key: `lead-ack-${lead.id}-cc-bhavani`,
+      key: `lead-ack-${lead.id}-bcc-bhavani`,
     },
   ];
   const bccSends = bccTargets.map((t) =>
