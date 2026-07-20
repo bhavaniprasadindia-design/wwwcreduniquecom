@@ -16,7 +16,7 @@ const WEBSITE_URL = 'https://www.credunique.com'
 const LOGO_URL = 'https://www.credunique.com/brand/credunique-logo-email.png'
 
 const LeadCustomerAcknowledgement = ({ fullName, productLabel }: Props) => {
-  const greetingName = fullName?.trim() ? fullName.trim().split(/\s+/)[0] : null
+  const greetingName = fullName?.trim() ? fullName.trim().replace(/\s+/g, ' ') : null
   const product = productLabel?.trim() || 'enquiry'
   const isGeneric = !productLabel || productLabel === 'General Enquiry'
 
