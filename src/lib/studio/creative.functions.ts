@@ -931,7 +931,7 @@ export const generateCreative = createServerFn({ method: "POST" })
     // allocating fresh RGBA canvases + encoded PNGs per iteration. Cloudflare
     // Worker isolates were OOM-killing ("Worker exceeded memory limit" 502s)
     // when this buffer stayed live alongside per-variant buffers.
-    (bytes as unknown) = null;
+    bytes = null;
 
     // Zero-cost multi-format: render EVERY remaining selected platform from the
     // SAME approved photo. Each variant decodes the photo to RGBA, allocates a
