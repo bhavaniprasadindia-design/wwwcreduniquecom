@@ -41,6 +41,15 @@ type ColKey =
 
 type ColMap = Record<ColKey, number>;
 
+const COLUMN_ALIASES: Record<ColKey, string[]> = {
+  id: ["id"],
+  full_name: ["full_name"],
+  phone_number: ["phone_number", "phone"],
+  email: ["email"],
+  campaign_name: ["campaign_name"],
+  adset_name: ["adset_name"],
+};
+
 function buildColumnMap(header: string[]): ColMap {
   const idx: Partial<Record<string, number>> = {};
   header.forEach((h, i) => {
@@ -57,9 +66,12 @@ function buildColumnMap(header: string[]): ColMap {
   ];
   const map: Partial<ColMap> = {};
   for (const k of need) {
-    const i = idx[k];
+    const aliases = COLUMN_ALIASES[k] ?? [k];
+    const i = aliases.map((alias) => idx[alias]).find((n) => n !== undefined);
     if (i === undefined) {
-      throw new Error(`missing required column '${k}' in sheet header`);
+      throw new Error(
+        `missing required column '${k}' in sheet header (accepted: ${aliases.join(", ")})`,
+      );
     }
     map[k] = i;
   }

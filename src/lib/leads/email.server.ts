@@ -8,7 +8,7 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { TEMPLATES } from "@/lib/email-templates/registry";
 import { resolveProductLabel } from "@/lib/leads/product-label";
 
-export const INTERNAL_NOTIFY_EMAIL = "info@credunique.com";
+export const INTERNAL_NOTIFY_EMAIL = "admin@credunique.com";
 
 // Must match the verified sender subdomain configured in Lovable Emails.
 const SENDER_DOMAIN = "notify.www.credunique.com";
@@ -189,9 +189,9 @@ export async function sendLeadEmails(lead: LeadRow) {
   // and idempotency keys. Suppression is still enforced per-recipient inside
   // renderAndEnqueue, so an unsubscribed internal address is skipped normally.
   const bccTargets: Array<{ email: string; key: string }> = [
-    { email: "info@credunique.com", key: `lead-ack-${lead.id}-cc-info` },
+    { email: "admin@credunique.com", key: `lead-ack-${lead.id}-cc-admin` },
     {
-      email: "bhavaniprasadindia@gmail.com",
+      email: "bhavaniprasad@gmail.com",
       key: `lead-ack-${lead.id}-cc-bhavani`,
     },
   ];
