@@ -49,6 +49,7 @@ async function moveToDlq(
     recipient_email: payload.to,
     status: 'dlq',
     error_message: reason,
+    metadata: payload.metadata ?? null,
   })
   const { error } = await supabase.rpc('move_to_dlq', {
     source_queue: queue,
@@ -227,6 +228,7 @@ export const Route = createFileRoute("/lovable/email/queue/process")({
                   run_id: payload.run_id,
                   to: payload.to,
                   from: payload.from,
+                  reply_to: payload.reply_to,
                   sender_domain: payload.sender_domain,
                   subject: payload.subject,
                   html: payload.html,
@@ -254,6 +256,7 @@ export const Route = createFileRoute("/lovable/email/queue/process")({
                 template_name: payload.label || queue,
                 recipient_email: payload.to,
                 status: 'sent',
+                metadata: payload.metadata ?? null,
               })
 
               // Delete from queue
@@ -282,6 +285,7 @@ export const Route = createFileRoute("/lovable/email/queue/process")({
                   recipient_email: payload.to,
                   status: 'failed',
                   error_message: errorMsg.slice(0, 1000),
+                  metadata: payload.metadata ?? null,
                 })
 
                 const retryAfterSecs = getRetryAfterSeconds(error)
@@ -313,6 +317,7 @@ export const Route = createFileRoute("/lovable/email/queue/process")({
                 recipient_email: payload.to,
                 status: 'failed',
                 error_message: errorMsg.slice(0, 1000),
+                metadata: payload.metadata ?? null,
               })
               if (payload?.message_id && typeof payload.message_id === 'string') {
                 failedAttemptsByMessageId.set(payload.message_id, failedAttempts + 1)
