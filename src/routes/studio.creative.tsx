@@ -2522,8 +2522,8 @@ function CreativeStudioPage() {
       // sort into PLATFORM_ACCOUNTS order so the package reads top-to-bottom.
       const allRows: AssetWithUrl[] = [...concepts.values()].flat();
       allRows.sort((a, b) => {
-        const ia = PLATFORM_ACCOUNTS.findIndex((x) => x.key === a.metadata?.account_key);
-        const ib = PLATFORM_ACCOUNTS.findIndex((x) => x.key === b.metadata?.account_key);
+        const ia = PLATFORM_ACCOUNTS.findIndex((x) => x.key === baseAccountKey(a.metadata?.account_key));
+        const ib = PLATFORM_ACCOUNTS.findIndex((x) => x.key === baseAccountKey(b.metadata?.account_key));
         return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
       });
 
