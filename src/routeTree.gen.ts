@@ -60,7 +60,6 @@ import { Route as Char91DotmcpChar93ListToolsRouteImport } from './routes/[.mcp]
 import { Route as LovableEmailSuppressionRouteImport } from './routes/lovable/email/suppression'
 import { Route as ApiPublicMetaCapiRouteImport } from './routes/api/public/meta-capi'
 import { Route as ApiPublicLeadsRouteImport } from './routes/api/public/leads'
-import { Route as ApiPublicDebugSaMatchRouteImport } from './routes/api/public/debug-sa-match'
 import { Route as ApiPublicCreditResolutionRouteImport } from './routes/api/public/credit-resolution'
 import { Route as ApiChatLeadStatusRouteImport } from './routes/api/chat/lead-status'
 import { Route as ApiChatFinalizeRouteImport } from './routes/api/chat/finalize'
@@ -337,11 +336,6 @@ const ApiPublicLeadsRoute = ApiPublicLeadsRouteImport.update({
   path: '/api/public/leads',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiPublicDebugSaMatchRoute = ApiPublicDebugSaMatchRouteImport.update({
-  id: '/api/public/debug-sa-match',
-  path: '/api/public/debug-sa-match',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ApiPublicCreditResolutionRoute =
   ApiPublicCreditResolutionRouteImport.update({
     id: '/api/public/credit-resolution',
@@ -466,7 +460,6 @@ export interface FileRoutesByFullPath {
   '/api/chat/finalize': typeof ApiChatFinalizeRoute
   '/api/chat/lead-status': typeof ApiChatLeadStatusRoute
   '/api/public/credit-resolution': typeof ApiPublicCreditResolutionRoute
-  '/api/public/debug-sa-match': typeof ApiPublicDebugSaMatchRoute
   '/api/public/leads': typeof ApiPublicLeadsRoute
   '/api/public/meta-capi': typeof ApiPublicMetaCapiRoute
   '/lovable/email/suppression': typeof LovableEmailSuppressionRoute
@@ -531,7 +524,6 @@ export interface FileRoutesByTo {
   '/api/chat/finalize': typeof ApiChatFinalizeRoute
   '/api/chat/lead-status': typeof ApiChatLeadStatusRoute
   '/api/public/credit-resolution': typeof ApiPublicCreditResolutionRoute
-  '/api/public/debug-sa-match': typeof ApiPublicDebugSaMatchRoute
   '/api/public/leads': typeof ApiPublicLeadsRoute
   '/api/public/meta-capi': typeof ApiPublicMetaCapiRoute
   '/lovable/email/suppression': typeof LovableEmailSuppressionRoute
@@ -598,7 +590,6 @@ export interface FileRoutesById {
   '/api/chat/finalize': typeof ApiChatFinalizeRoute
   '/api/chat/lead-status': typeof ApiChatLeadStatusRoute
   '/api/public/credit-resolution': typeof ApiPublicCreditResolutionRoute
-  '/api/public/debug-sa-match': typeof ApiPublicDebugSaMatchRoute
   '/api/public/leads': typeof ApiPublicLeadsRoute
   '/api/public/meta-capi': typeof ApiPublicMetaCapiRoute
   '/lovable/email/suppression': typeof LovableEmailSuppressionRoute
@@ -666,7 +657,6 @@ export interface FileRouteTypes {
     | '/api/chat/finalize'
     | '/api/chat/lead-status'
     | '/api/public/credit-resolution'
-    | '/api/public/debug-sa-match'
     | '/api/public/leads'
     | '/api/public/meta-capi'
     | '/lovable/email/suppression'
@@ -731,7 +721,6 @@ export interface FileRouteTypes {
     | '/api/chat/finalize'
     | '/api/chat/lead-status'
     | '/api/public/credit-resolution'
-    | '/api/public/debug-sa-match'
     | '/api/public/leads'
     | '/api/public/meta-capi'
     | '/lovable/email/suppression'
@@ -797,7 +786,6 @@ export interface FileRouteTypes {
     | '/api/chat/finalize'
     | '/api/chat/lead-status'
     | '/api/public/credit-resolution'
-    | '/api/public/debug-sa-match'
     | '/api/public/leads'
     | '/api/public/meta-capi'
     | '/lovable/email/suppression'
@@ -845,7 +833,6 @@ export interface RootRouteChildren {
   DotlovableOauthConsentRoute: typeof DotlovableOauthConsentRoute
   Char91DotmcpChar93InvokeToolToolRoute: typeof Char91DotmcpChar93InvokeToolToolRoute
   ApiPublicCreditResolutionRoute: typeof ApiPublicCreditResolutionRoute
-  ApiPublicDebugSaMatchRoute: typeof ApiPublicDebugSaMatchRoute
   ApiPublicLeadsRoute: typeof ApiPublicLeadsRoute
   ApiPublicMetaCapiRoute: typeof ApiPublicMetaCapiRoute
   LovableEmailSuppressionRoute: typeof LovableEmailSuppressionRoute
@@ -1217,13 +1204,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicLeadsRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/public/debug-sa-match': {
-      id: '/api/public/debug-sa-match'
-      path: '/api/public/debug-sa-match'
-      fullPath: '/api/public/debug-sa-match'
-      preLoaderRoute: typeof ApiPublicDebugSaMatchRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/public/credit-resolution': {
       id: '/api/public/credit-resolution'
       path: '/api/public/credit-resolution'
@@ -1404,7 +1384,6 @@ const rootRouteChildren: RootRouteChildren = {
   DotlovableOauthConsentRoute: DotlovableOauthConsentRoute,
   Char91DotmcpChar93InvokeToolToolRoute: Char91DotmcpChar93InvokeToolToolRoute,
   ApiPublicCreditResolutionRoute: ApiPublicCreditResolutionRoute,
-  ApiPublicDebugSaMatchRoute: ApiPublicDebugSaMatchRoute,
   ApiPublicLeadsRoute: ApiPublicLeadsRoute,
   ApiPublicMetaCapiRoute: ApiPublicMetaCapiRoute,
   LovableEmailSuppressionRoute: LovableEmailSuppressionRoute,

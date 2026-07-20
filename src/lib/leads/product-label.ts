@@ -45,6 +45,7 @@ export function resolveProductLabel(lead: {
   // Direct Meta Lead Ads sources.
   if (source === "meta_msme") return "Business Loan";
   if (source === "meta_personal_loan") return "Personal Loan";
+  if (source === "meta_restructuring") return "Loan Restructuring";
 
   // Prefixed sources: contact:<slug>, ads:<slug>, credit-resolution:<ref>, etc.
   const colonIdx = source.indexOf(":");
