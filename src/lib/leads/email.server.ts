@@ -5,14 +5,23 @@
 import * as React from "react";
 import { render } from "@react-email/components";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import type { Json } from "@/integrations/supabase/types";
 import { TEMPLATES } from "@/lib/email-templates/registry";
 import { resolveProductLabel } from "@/lib/leads/product-label";
 
-export const INTERNAL_NOTIFY_EMAIL = "admin@credunique.com";
+export const LEAD_ADMIN_NOTIFICATION_EMAIL = "admin@credunique.com";
+export const LEAD_PRIVATE_COPY_EMAILS = [
+  "admin@credunique.com",
+  "bhavaniprasadindia@gmail.com",
+] as const;
+export const INTERNAL_NOTIFY_EMAIL = LEAD_ADMIN_NOTIFICATION_EMAIL;
 
 // Must match the verified sender subdomain configured in Lovable Emails.
-const SENDER_DOMAIN = "notify.www.credunique.com";
+export const LEAD_SENDER_DOMAIN = "notify.www.credunique.com";
+export const LEAD_REPLY_TO_EMAIL = "support@credunique.com";
+const SENDER_DOMAIN = LEAD_SENDER_DOMAIN;
 const LEAD_FROM_EMAIL = `noreply@${SENDER_DOMAIN}`;
+const LEAD_FROM_ADDRESS = `CredUnique <${LEAD_FROM_EMAIL}>`;
 
 type LeadRow = {
   id: string;
@@ -63,8 +72,10 @@ async function renderAndEnqueue(opts: {
   templateName: string;
   recipientEmail: string;
   fromAddress: string;
+  replyToAddress?: string;
   templateData: Record<string, unknown>;
   idempotencyKey: string;
+  metadata?: Record<string, string | boolean | null>;
 }) {
   const tpl = TEMPLATES[opts.templateName];
   if (!tpl) throw new Error(`Template not found: ${opts.templateName}`);
@@ -96,6 +107,7 @@ async function renderAndEnqueue(opts: {
     template_name: opts.templateName,
     recipient_email: opts.recipientEmail,
     status: "pending",
+    metadata: (opts.metadata ?? null) as Json | null,
   });
 
   const { error } = await supabaseAdmin.rpc("enqueue_email" as never, {
@@ -104,6 +116,7 @@ async function renderAndEnqueue(opts: {
       message_id: messageId,
       to: opts.recipientEmail,
       from: opts.fromAddress,
+      reply_to: opts.replyToAddress,
       sender_domain: SENDER_DOMAIN,
       subject,
       html,
@@ -113,6 +126,7 @@ async function renderAndEnqueue(opts: {
       idempotency_key: opts.idempotencyKey,
       unsubscribe_token: unsubscribeToken,
       queued_at: new Date().toISOString(),
+      metadata: opts.metadata ?? null,
     },
   } as never);
 
@@ -123,6 +137,7 @@ async function renderAndEnqueue(opts: {
       recipient_email: opts.recipientEmail,
       status: "failed",
       error_message: error.message,
+      metadata: (opts.metadata ?? null) as Json | null,
     });
     throw new Error(`Enqueue failed: ${error.message}`);
   }
@@ -141,9 +156,14 @@ export async function sendLeadEmails(lead: LeadRow) {
 
   const internal = renderAndEnqueue({
     templateName: "lead-internal-notification",
-    recipientEmail: INTERNAL_NOTIFY_EMAIL,
-    fromAddress: `CredUnique <${LEAD_FROM_EMAIL}>`,
+    recipientEmail: LEAD_ADMIN_NOTIFICATION_EMAIL,
+    fromAddress: LEAD_FROM_ADDRESS,
     idempotencyKey: `lead-internal-${lead.id}`,
+    metadata: {
+      lead_id: lead.id,
+      delivery_role: "admin_notification",
+      source_page: lead.source_page ?? "contact",
+    },
     templateData: {
       fullName: lead.full_name,
       contactNumber: lead.contact_number,
@@ -166,13 +186,18 @@ export async function sendLeadEmails(lead: LeadRow) {
     });
 
   const ackTemplateData = { fullName: lead.full_name, productLabel };
-  const ackFrom = `CredUnique Support <${LEAD_FROM_EMAIL}>`;
 
   const ack = renderAndEnqueue({
     templateName: "lead-customer-acknowledgement",
     recipientEmail: lead.email_address,
-    fromAddress: ackFrom,
+    fromAddress: LEAD_FROM_ADDRESS,
+    replyToAddress: LEAD_REPLY_TO_EMAIL,
     idempotencyKey: `lead-ack-${lead.id}`,
+    metadata: {
+      lead_id: lead.id,
+      delivery_role: "customer_acknowledgement",
+      source_page: lead.source_page ?? "contact",
+    },
     templateData: ackTemplateData,
   })
     .then(() =>
@@ -185,22 +210,26 @@ export async function sendLeadEmails(lead: LeadRow) {
       console.error("[leads/email] customer ack failed", err);
     });
 
-  // Silent fan-out "BCC" copies — same rendered content, distinct recipients
-  // and idempotency keys. Suppression is still enforced per-recipient inside
-  // renderAndEnqueue, so an unsubscribed internal address is skipped normally.
-  const bccTargets: Array<{ email: string; key: string }> = [
-    { email: "admin@credunique.com", key: `lead-ack-${lead.id}-bcc-admin` },
-    {
-      email: "bhavaniprasadindia@gmail.com",
-      key: `lead-ack-${lead.id}-bcc-bhavani`,
-    },
-  ];
+  // Private/BCC-style copies — the email API has no BCC header, so each copy is
+  // a separate one-recipient send. Customers never see these recipients.
+  const bccTargets: Array<{ email: string; key: string; role: string }> =
+    LEAD_PRIVATE_COPY_EMAILS.map((email) => ({
+      email,
+      key: `lead-ack-${lead.id}-bcc-${email === LEAD_ADMIN_NOTIFICATION_EMAIL ? "admin" : "bhavani"}`,
+      role: email === LEAD_ADMIN_NOTIFICATION_EMAIL ? "private_copy_admin" : "private_copy_bhavani",
+    }));
   const bccSends = bccTargets.map((t) =>
     renderAndEnqueue({
       templateName: "lead-customer-acknowledgement",
       recipientEmail: t.email,
-      fromAddress: ackFrom,
+      fromAddress: LEAD_FROM_ADDRESS,
+      replyToAddress: LEAD_REPLY_TO_EMAIL,
       idempotencyKey: t.key,
+      metadata: {
+        lead_id: lead.id,
+        delivery_role: t.role,
+        source_page: lead.source_page ?? "contact",
+      },
       templateData: ackTemplateData,
     }).catch((err) => {
       console.error("[leads/email] ack bcc failed", t.email, err);
@@ -208,4 +237,69 @@ export async function sendLeadEmails(lead: LeadRow) {
   );
 
   await Promise.allSettled([internal, ack, ...bccSends]);
+}
+
+export async function resendLeadAcknowledgementCopies(lead: LeadRow) {
+  const productLabel = resolveProductLabel(lead);
+  const templateData = { fullName: lead.full_name, productLabel };
+  const resendStamp = Date.now();
+  const targets: Array<{ email: string; key: string; role: string }> = [
+    {
+      email: lead.email_address,
+      key: `lead-ack-${lead.id}-resend-${resendStamp}`,
+      role: "customer_acknowledgement_resend",
+    },
+    ...LEAD_PRIVATE_COPY_EMAILS.map((email) => ({
+      email,
+      key: `lead-ack-${lead.id}-bcc-${email === LEAD_ADMIN_NOTIFICATION_EMAIL ? "admin" : "bhavani"}-resend-${resendStamp}`,
+      role:
+        email === LEAD_ADMIN_NOTIFICATION_EMAIL
+          ? "private_copy_admin_resend"
+          : "private_copy_bhavani_resend",
+    })),
+  ];
+
+  const results = await Promise.all(
+    targets.map(async (target) => {
+      try {
+        const result = await renderAndEnqueue({
+          templateName: "lead-customer-acknowledgement",
+          recipientEmail: target.email,
+          fromAddress: LEAD_FROM_ADDRESS,
+          replyToAddress: LEAD_REPLY_TO_EMAIL,
+          idempotencyKey: target.key,
+          templateData,
+          metadata: {
+            lead_id: lead.id,
+            delivery_role: target.role,
+            source_page: lead.source_page ?? "contact",
+            resend: true,
+          },
+        });
+        return {
+          recipient: target.email,
+          role: target.role,
+          status: result.suppressed ? "suppressed" : "queued",
+          message_id: result.messageId,
+          idempotency_key: target.key,
+        } as const;
+      } catch (err) {
+        return {
+          recipient: target.email,
+          role: target.role,
+          status: "error",
+          error: err instanceof Error ? err.message : String(err),
+        } as const;
+      }
+    }),
+  );
+
+  if (results.some((r) => r.role === "customer_acknowledgement_resend" && r.status === "queued")) {
+    await supabaseAdmin
+      .from("leads")
+      .update({ ack_sent_at: new Date().toISOString() })
+      .eq("id", lead.id);
+  }
+
+  return { productLabel, results };
 }
