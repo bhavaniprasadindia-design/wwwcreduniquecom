@@ -191,7 +191,7 @@ export async function sendLeadEmails(lead: LeadRow) {
   const bccTargets: Array<{ email: string; key: string }> = [
     { email: "admin@credunique.com", key: `lead-ack-${lead.id}-cc-admin` },
     {
-      email: "bhavaniprasad@gmail.com",
+      email: "bhavaniprasadindia@gmail.com",
       key: `lead-ack-${lead.id}-cc-bhavani`,
     },
   ];
