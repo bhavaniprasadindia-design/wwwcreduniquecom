@@ -11,6 +11,7 @@ export const KNOWN_PRODUCTS = [
   "Balance Transfer & Top-Up",
   "Business Banking Solutions",
   "Credit Resolution",
+  "Loan Restructuring",
 ] as const;
 
 const FALLBACK = "General Enquiry";
