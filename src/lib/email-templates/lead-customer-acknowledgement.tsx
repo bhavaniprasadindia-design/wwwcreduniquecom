@@ -53,12 +53,12 @@ const LeadCustomerAcknowledgement = ({ fullName, productLabel }: Props) => {
                     </tr>
 
                     <tr>
-                      <td style={headerCell}>
+                      <td style={headerCell} align="center">
                         <img
                           src={LOGO_URL}
                           alt="CredUnique"
-                          width="172"
-                          height="44"
+                          width="440"
+                          height="112"
                           style={logoImg}
                         />
                       </td>
@@ -280,9 +280,10 @@ const accentCell: React.CSSProperties = {
 }
 
 const headerCell: React.CSSProperties = {
-  padding: '28px 20px 20px',
+  padding: '32px 24px 28px',
   borderBottom: `1px solid ${BORDER}`,
   fontFamily: FONT_STACK,
+  textAlign: 'center',
 }
 
 const contentCell: React.CSSProperties = {
@@ -307,9 +308,10 @@ const wordmark: React.CSSProperties = {
 
 const logoImg: React.CSSProperties = {
   display: 'block',
-  height: '44px',
-  width: 'auto',
-  maxWidth: '220px',
+  height: 'auto',
+  width: '100%',
+  maxWidth: '440px',
+  margin: '0 auto',
   border: 0,
   outline: 'none',
   textDecoration: 'none',
