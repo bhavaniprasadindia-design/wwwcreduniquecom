@@ -298,9 +298,20 @@ function fileSlug(raw: string): string {
     .replace(/^-+|-+$/g, "");
 }
 
+/**
+ * Strip the `_v1`, `_v2`, … variation suffix added when a user requests
+ * multiple variations per format. Downstream lookups must resolve against
+ * the base PLATFORM_ACCOUNTS key or Facebook Personal (and other) guards
+ * silently fall through and route to the wrong account.
+ */
+function baseAccountKey(key: string | null | undefined): string | null {
+  if (!key) return null;
+  return key.replace(/_v\d+$/, "");
+}
+
 /** The account this asset was generated for (account-centric batch), if any. */
 function accountForAsset(asset: AssetWithUrl): PlatformAccount | undefined {
-  const key = asset.metadata?.account_key;
+  const key = baseAccountKey(asset.metadata?.account_key);
   if (!key) return undefined;
   return PLATFORM_ACCOUNTS.find((a) => a.key === key);
 }
@@ -2511,8 +2522,8 @@ function CreativeStudioPage() {
       // sort into PLATFORM_ACCOUNTS order so the package reads top-to-bottom.
       const allRows: AssetWithUrl[] = [...concepts.values()].flat();
       allRows.sort((a, b) => {
-        const ia = PLATFORM_ACCOUNTS.findIndex((x) => x.key === a.metadata?.account_key);
-        const ib = PLATFORM_ACCOUNTS.findIndex((x) => x.key === b.metadata?.account_key);
+        const ia = PLATFORM_ACCOUNTS.findIndex((x) => x.key === baseAccountKey(a.metadata?.account_key));
+        const ib = PLATFORM_ACCOUNTS.findIndex((x) => x.key === baseAccountKey(b.metadata?.account_key));
         return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
       });
 

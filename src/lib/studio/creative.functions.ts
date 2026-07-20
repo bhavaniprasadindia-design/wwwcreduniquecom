@@ -927,6 +927,12 @@ export const generateCreative = createServerFn({ method: "POST" })
 
     if (data.post_id) await addAssetToPost(supabase, data.post_id, inserted.id);
 
+    // Free the finished master PNG (multi-MB) before the variant loop starts
+    // allocating fresh RGBA canvases + encoded PNGs per iteration. Cloudflare
+    // Worker isolates were OOM-killing ("Worker exceeded memory limit" 502s)
+    // when this buffer stayed live alongside per-variant buffers.
+    bytes = null;
+
     // Zero-cost multi-format: render EVERY remaining selected platform from the
     // SAME approved photo. Each variant decodes the photo to RGBA, allocates a
     // full-size canvas RGBA, and re-decodes the rendered PNG inside the logo
@@ -945,7 +951,7 @@ export const generateCreative = createServerFn({ method: "POST" })
       const _variantsStart = Date.now();
       for (const pf of targets.slice(1)) {
         try {
-          const rendered = renderHeroCreative({
+          let rendered: Uint8Array | null = renderHeroCreative({
             format: pf,
             photoBytes: photoForVariants,
             copy: heroCopy,
@@ -953,12 +959,21 @@ export const generateCreative = createServerFn({ method: "POST" })
             scrimAccent: concept?.scrimAccent,
             include: { headline: includeHeadline, cta: includeCTA, address: includeAddress },
           });
-          const withLogo = await applyBrandLogo(rendered);
+          let withLogo: Uint8Array | null = await applyBrandLogo(rendered);
+          // Free the pre-logo RGBA/PNG buffer immediately — logo compositing
+          // has already copied what it needs.
+          rendered = null;
           const vpath = `creatives/${userId}/${crypto.randomUUID()}.png`;
+          const withLogoSize = withLogo.byteLength;
           const { error: vUpErr } = await supabase.storage
             .from(STORAGE_BUCKET)
             .upload(vpath, withLogo, { contentType: "image/png", upsert: false });
-          if (vUpErr) continue;
+          if (vUpErr) {
+            withLogo = null;
+            continue;
+          }
+          // Release the encoded PNG before the DB insert + next iteration.
+          withLogo = null;
           const { data: vAsset } = await supabase
             .from("studio_assets")
             .insert({
@@ -969,7 +984,7 @@ export const generateCreative = createServerFn({ method: "POST" })
               mime_type: "image/png",
               width: pf.w,
               height: pf.h,
-              size_bytes: withLogo.byteLength,
+              size_bytes: withLogoSize,
               aspect: pf.orientation,
               prompt: data.prompt,
               title: `${TYPE_LABEL[data.creative_type]} — ${pf.platform}`,

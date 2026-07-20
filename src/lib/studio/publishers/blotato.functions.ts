@@ -131,7 +131,10 @@ export const publishAssetToBlotato = createServerFn({ method: "POST" })
         }
       | null;
     const pkg = metadata?.publishing_package ?? null;
-    const accountKey = metadata?.account_key ?? null;
+    // Strip `_v1`/`_v2` variation suffixes so PLATFORM_ACCOUNTS lookup and
+    // the Facebook Personal guard below match cloned per-variation keys.
+    const rawAccountKey = metadata?.account_key ?? null;
+    const accountKey = rawAccountKey ? rawAccountKey.replace(/_v\d+$/, "") : null;
     const acct = accountKey ? PLATFORM_ACCOUNTS.find((a) => a.key === accountKey) : undefined;
     const captionKey = acct?.hashtagKey ?? metadata?.platform ?? "";
     const formatToBlotatoPlatform: Record<string, string | null> = {
