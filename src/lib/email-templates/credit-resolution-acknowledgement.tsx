@@ -15,7 +15,7 @@ const SUPPORT_EMAIL = 'support@credunique.com'
 const WEBSITE_URL = 'https://www.credunique.com'
 
 const CreditResolutionAcknowledgement = ({ fullName, caseReference }: Props) => {
-  const greetingName = fullName?.trim() ? fullName.trim().split(/\s+/)[0] : null
+  const greetingName = fullName?.trim() ? fullName.trim().replace(/\s+/g, ' ') : null
 
   return (
     <Html lang="en" dir="ltr">
