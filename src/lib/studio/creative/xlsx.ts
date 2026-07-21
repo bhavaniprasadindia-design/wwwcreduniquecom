@@ -25,13 +25,13 @@ import ExcelJS from "exceljs";
 const HEADERS = [
   "Network",
   "Account",
+  "Status",
+  "Scheduling Time",
   "Account Handle",
   "Concept",
   "Post (English)",
   "Post (Telugu)",
   "Image Filename",
-  "Status",
-  "Intended Date",
   "Date Posted",
 ];
 
@@ -68,6 +68,10 @@ export interface BatchXlsxRow {
   hashtags: string;
   /** Exact image filename inside /images to attach for this row. */
   imageFilename: string;
+  /** Current publish state of this asset, shown in the Status column. */
+  status?: string;
+  /** ISO timestamp for a scheduled post, shown in the Scheduling Time column. */
+  scheduledAt?: string | null;
 }
 
 export interface BatchXlsxInput {
