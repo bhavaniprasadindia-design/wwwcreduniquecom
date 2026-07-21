@@ -1851,21 +1851,12 @@ function CreativeStudioPage() {
   }, [selectedAccounts, numImages]);
 
 
-  // Field is now "Variations per format". Suggest a small default (1) unless
-  // the plan carries multiple concepts, in which case suggest up to 3 so the
-  // user gets meaningful variety without runaway credit spend.
-  const suggestedNumImages = useMemo(() => {
-    const conceptCount = plan?.concepts?.length ?? 0;
-    return Math.max(1, Math.min(3, conceptCount || 1));
-  }, [plan?.concepts]);
+  // "Variations per format" defaults to 1 and stays at whatever the user
+  // last typed. It is intentionally NOT auto-derived from the number of
+  // selected platforms/accounts or the plan's concept count — auto-updates
+  // caused surprise credit spend.
+  const suggestedNumImages = 1;
 
-  // Auto-fill: keep numImages in sync with the suggestion UNTIL the user
-  // manually edits the field. After a manual edit, `numImagesTouched` stays
-  // true and this effect no-ops so we don't overwrite their choice.
-  useEffect(() => {
-    if (numImagesTouched) return;
-    setNumImages((prev) => (prev === suggestedNumImages ? prev : suggestedNumImages));
-  }, [suggestedNumImages, numImagesTouched]);
 
   /**
    * Phase 2/3 — synthetic "website destination" accounts (Home Page + checked
