@@ -102,15 +102,20 @@ export const publishAssetToBlotato = createServerFn({ method: "POST" })
     if (data.scheduled_at && (!Number.isFinite(scheduledMs) || scheduledMs <= nowMs)) {
       throw new Error("Schedule time must be in the future.");
     }
+    // Blotato itself supports scheduling many months out. Supabase signed URLs
+    // accept arbitrary TTLs, so we mint a signed URL that stays valid until
+    // ~24h after the scheduled fire time, capped at 270 days (~9 months) to
+    // match our current Blotato plan tier.
+    const MAX_SCHEDULE_MS = 270 * 24 * 60 * 60 * 1000;
     const signedUrlTtlSeconds = data.scheduled_at
       ? Math.min(
           Math.max(Math.ceil((scheduledMs - nowMs) / 1000) + 24 * 60 * 60, 60 * 60),
-          7 * 24 * 60 * 60,
+          Math.ceil(MAX_SCHEDULE_MS / 1000) + 24 * 60 * 60,
         )
       : 60 * 60;
-    if (data.scheduled_at && scheduledMs - nowMs > 6 * 24 * 60 * 60 * 1000) {
+    if (data.scheduled_at && scheduledMs - nowMs > MAX_SCHEDULE_MS) {
       throw new Error(
-        "Schedule within 6 days or the private creative media link may expire before Blotato can fetch it.",
+        "Schedule at most 9 months (270 days) in advance.",
       );
     }
     const { data: signed, error: signErr } = await supabase.storage
