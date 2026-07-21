@@ -4138,6 +4138,17 @@ function CreativeStudioPage() {
         </Card>
       )}
 
+      {/* Sankalpa — umbrella heading grouping Vistara (ad formats)
+          and Prasara (publish targets). Label-only, no logic. */}
+      {plan && (
+        <div className="pt-2">
+          <h2 className="text-sm font-semibold text-foreground">Sankalpa</h2>
+          <p className="text-xs text-muted-foreground">
+            Where these creatives go — ad-format renders and publish targets.
+          </p>
+        </div>
+      )}
+
       {/* Ad Campaign Sizes — Meta + LinkedIn paid placements. Independent of the
           Accounts section above: collapsed by default, every checkbox off,
           own Generate button that runs even when zero accounts are checked. */}
@@ -4390,18 +4401,6 @@ function CreativeStudioPage() {
         </Card>
       )}
 
-      {/* hidden replace input */}
-      <input
-        ref={replaceInputRef}
-        type="file"
-        accept={ACCEPT}
-        className="hidden"
-        onChange={(e) => {
-          const f = e.target.files?.[0];
-          if (f) void onReplaceFile(f);
-        }}
-      />
-
       {/* Publish targets — Blotato account reference. Actual publishing is
           platform-locked per creative using metadata.platform/account_key. */}
       {blotatoConfigured && (
@@ -4478,6 +4477,19 @@ function CreativeStudioPage() {
           )}
         </Card>
       )}
+
+      {/* hidden replace input */}
+      <input
+        ref={replaceInputRef}
+        type="file"
+        accept={ACCEPT}
+        className="hidden"
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          if (f) void onReplaceFile(f);
+        }}
+      />
+
 
           </div>
         )}
