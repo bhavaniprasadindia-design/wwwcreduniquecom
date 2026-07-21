@@ -2563,7 +2563,7 @@ function CreativeStudioPage() {
           (pkg as { captions_te?: Record<string, string> } | undefined)?.captions_te?.[captionKey] ?? "";
         xlsxRows.push({
           network: acct?.platform ?? platformNice(asset.metadata?.platform),
-          account: acct?.accountLabel ?? "—",
+          account: (acct && ACCOUNT_DISPLAY_LABEL[acct.key]) || acct?.accountLabel || "—",
           handleText: acct ? csvHandle(social, acct) : "",
           handleUrl: acct ? normalizeToUrl(rawHandle(social, acct)) : "",
           concept: asset.metadata?.concept || "Concept",
@@ -2572,6 +2572,8 @@ function CreativeStudioPage() {
           captionTe,
           hashtags,
           imageFilename: fname,
+          status: asset.publish_status ?? "pending",
+          scheduledAt: asset.scheduled_at ?? null,
         });
       }
 
