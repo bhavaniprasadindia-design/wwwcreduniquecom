@@ -475,6 +475,12 @@ function resolvePublishDestination(asset: AssetWithUrl, accounts: BlotatoAccount
  *   4. Fallback           → the generic creative_type label (legacy / manual uploads)
  */
 function destinationLabel(asset: AssetWithUrl, fallback: string): string {
+  // Ad-preset assets (Meta Ads Manager / LinkedIn Campaign Manager uploads)
+  // must NEVER show an organic-account label like "Instagram Post" — they are
+  // manual-upload paid-ad renders. Detect via the synthetic `ad_<preset>_…`
+  // account_key and surface the ad platform + format instead.
+  const adLabel = adPresetLabelFromKey(asset.metadata?.account_key);
+  if (adLabel) return adLabel;
   const acct = accountForAsset(asset);
   if (acct) return ACCOUNT_DISPLAY_LABEL[acct.key] || acct.accountLabel || acct.platform;
   const kind = asset.metadata?.destination_kind;
