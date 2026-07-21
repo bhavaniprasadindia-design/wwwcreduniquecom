@@ -275,7 +275,7 @@ export async function buildBatchXlsx(input: BatchXlsxInput): Promise<Blob> {
       };
     }
 
-    const intendedColLetter = colLetter(HEADERS.indexOf("Intended Date") + 1);
+    const scheduledColLetter = colLetter(HEADERS.indexOf("Scheduling Time") + 1);
 
     ws.addConditionalFormatting({
       ref: dataRange,
@@ -290,7 +290,7 @@ export async function buildBatchXlsx(input: BatchXlsxInput): Promise<Blob> {
           type: "expression",
           priority: 2,
           formulae: [
-            `AND($${statusColLetter}${firstDataRow}<>"Posted",$${intendedColLetter}${firstDataRow}<>"",$${intendedColLetter}${firstDataRow}<TODAY())`,
+            `AND($${statusColLetter}${firstDataRow}<>"Posted",$${scheduledColLetter}${firstDataRow}<>"",DATEVALUE($${scheduledColLetter}${firstDataRow})<TODAY())`,
           ],
           style: { fill: { type: "pattern", pattern: "solid", bgColor: { argb: OVERDUE } } },
         },
