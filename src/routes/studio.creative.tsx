@@ -72,7 +72,7 @@ import {
   isLibraryReady,
   needsAttention,
 } from "@/lib/studio/creative/report";
-import { creativeFilename, PLATFORM_OUTPUTS, captionFor, AD_CAMPAIGN_PRESETS, AD_CAMPAIGN_CAROUSEL_COUNT } from "@/lib/studio/creative/formats";
+import { creativeFilename, PLATFORM_OUTPUTS, captionFor, AD_CAMPAIGN_PRESETS, AD_CAMPAIGN_CAROUSEL_COUNT, adPresetLabelFromKey, adPresetNetworkFromKey, adPresetFormatFromKey } from "@/lib/studio/creative/formats";
 import {
   PLATFORM_ACCOUNTS,
   csvHandle,
