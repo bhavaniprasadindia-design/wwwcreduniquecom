@@ -211,19 +211,40 @@ export async function buildBatchXlsx(input: BatchXlsxInput): Promise<Blob> {
   ws.views = [{ state: "frozen", ySplit: headerRowNum }];
 
   // --- Data rows -----------------------------------------------------------
+  const statusLabel = (raw?: string): string => {
+    const s = (raw ?? "").toLowerCase();
+    if (s === "published" || s === "posted") return "Posted";
+    if (s === "scheduled") return "Scheduled";
+    if (s === "failed") return "Failed";
+    if (s === "partial") return "Partial";
+    return "Not Started";
+  };
+  const formatSchedule = (iso?: string | null): string => {
+    if (!iso) return "";
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return "";
+    return d.toLocaleString("en-IN", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+      hour12: true,
+    });
+  };
   rows.forEach((r, i) => {
     const postEn = combinePost(r.headline, r.caption, r.hashtags);
     const postTe = combinePost(r.headline, r.captionTe ?? "", r.hashtags);
     const row = ws.addRow({
       network: r.network,
       account: r.account,
+      status: statusLabel(r.status),
+      scheduled: formatSchedule(r.scheduledAt),
       handle: r.handleText,
       concept: r.concept,
       post_en: postEn,
       post_te: postTe,
       image: r.imageFilename,
-      status: "Not Started",
-      intended: "",
       date_posted: "",
     });
     row.alignment = { vertical: "top", wrapText: true };
