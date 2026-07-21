@@ -476,7 +476,7 @@ function resolvePublishDestination(asset: AssetWithUrl, accounts: BlotatoAccount
  */
 function destinationLabel(asset: AssetWithUrl, fallback: string): string {
   const acct = accountForAsset(asset);
-  if (acct) return acct.platform;
+  if (acct) return ACCOUNT_DISPLAY_LABEL[acct.key] || acct.accountLabel || acct.platform;
   const kind = asset.metadata?.destination_kind;
   if (kind === "home_page") return "Home Page";
   if (kind === "landing_page") {
@@ -488,6 +488,11 @@ function destinationLabel(asset: AssetWithUrl, fallback: string): string {
     }
     return "Landing Page";
   }
+  // Prefer any platform hint on the asset metadata over the generic
+  // "Image" / "Video" fallback so every card carries a real destination
+  // name (e.g. "Instagram Post") instead of an unlabelled "Image".
+  const platformHint = platformNice(asset.metadata?.platform);
+  if (platformHint && platformHint !== "Creative") return platformHint;
   return fallback;
 }
 
