@@ -126,6 +126,8 @@ function withGoogleBusinessRow(input: BatchXlsxInput): BatchXlsxRow[] {
     captionTe: source.captionTe ? shortenForGbp(source.captionTe) : "",
     hashtags: "",
     imageFilename: source.imageFilename,
+    status: "",
+    scheduledAt: null,
   });
   return rows;
 }
