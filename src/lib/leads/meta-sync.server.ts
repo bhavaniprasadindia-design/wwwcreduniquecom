@@ -42,18 +42,32 @@ type ColKey =
 type ColMap = Record<ColKey, number>;
 
 const COLUMN_ALIASES: Record<ColKey, string[]> = {
-  id: ["id"],
-  full_name: ["full_name"],
-  phone_number: ["phone_number", "phone"],
-  email: ["email"],
-  campaign_name: ["campaign_name"],
-  adset_name: ["adset_name"],
+  id: ["id", "lead_id"],
+  full_name: ["full_name", "full name", "name"],
+  phone_number: [
+    "phone_number",
+    "phone number",
+    "phone",
+    "mobile",
+    "mobile_number",
+    "mobile number",
+    "contact",
+    "contact_number",
+    "contact number",
+  ],
+  email: ["email", "email_address", "email address", "e-mail"],
+  campaign_name: ["campaign_name", "campaign name", "campaign"],
+  adset_name: ["adset_name", "adset name", "adset", "ad_set_name", "ad set name"],
 };
+
+function normalizeHeader(h: string): string {
+  return (h ?? "").toString().trim().toLowerCase().replace(/\s+/g, " ");
+}
 
 function buildColumnMap(header: string[]): ColMap {
   const idx: Partial<Record<string, number>> = {};
   header.forEach((h, i) => {
-    const key = (h ?? "").toString().trim().toLowerCase();
+    const key = normalizeHeader(h);
     if (key && idx[key] === undefined) idx[key] = i;
   });
   const need: ColKey[] = [
@@ -67,16 +81,19 @@ function buildColumnMap(header: string[]): ColMap {
   const map: Partial<ColMap> = {};
   for (const k of need) {
     const aliases = COLUMN_ALIASES[k] ?? [k];
-    const i = aliases.map((alias) => idx[alias]).find((n) => n !== undefined);
+    const i = aliases
+      .map((alias) => idx[normalizeHeader(alias)])
+      .find((n) => n !== undefined);
     if (i === undefined) {
       throw new Error(
-        `missing required column '${k}' in sheet header (accepted: ${aliases.join(", ")})`,
+        `missing required column '${k}' in sheet header (accepted: ${aliases.join(", ")}; saw: ${header.join(" | ")})`,
       );
     }
     map[k] = i;
   }
   return map as ColMap;
 }
+
 
 function stripPhonePrefix(raw: string): string {
   const trimmed = (raw ?? "").trim();
