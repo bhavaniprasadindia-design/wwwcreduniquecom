@@ -159,14 +159,14 @@ export async function buildBatchXlsx(input: BatchXlsxInput): Promise<Blob> {
 
   ws.columns = [
     { key: "network", width: 14 },
-    { key: "account", width: 12 },
+    { key: "account", width: 32 },
+    { key: "status", width: 14 },
+    { key: "scheduled", width: 20 },
     { key: "handle", width: 26 },
     { key: "concept", width: 22 },
     { key: "post_en", width: 70 },
     { key: "post_te", width: 80 },
     { key: "image", width: 40 },
-    { key: "status", width: 14 },
-    { key: "intended", width: 16 },
     { key: "date_posted", width: 16 },
   ];
 
