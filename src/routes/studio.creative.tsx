@@ -2563,9 +2563,12 @@ function CreativeStudioPage() {
         const hashtags = (pkg?.hashtags?.[captionKey] ?? []).join(" ");
         const captionTe =
           (pkg as { captions_te?: Record<string, string> } | undefined)?.captions_te?.[captionKey] ?? "";
+        const adKey = asset.metadata?.account_key ?? null;
+        const adNet = adPresetNetworkFromKey(adKey);
+        const adFmt = adPresetFormatFromKey(adKey);
         xlsxRows.push({
-          network: acct?.platform ?? platformNice(asset.metadata?.platform),
-          account: (acct && ACCOUNT_DISPLAY_LABEL[acct.key]) || acct?.accountLabel || "—",
+          network: adNet ?? acct?.platform ?? platformNice(asset.metadata?.platform),
+          account: adFmt ?? (acct && ACCOUNT_DISPLAY_LABEL[acct.key]) ?? acct?.accountLabel ?? "—",
           handleText: acct ? csvHandle(social, acct) : "",
           handleUrl: acct ? normalizeToUrl(rawHandle(social, acct)) : "",
           concept: asset.metadata?.concept || "Concept",
