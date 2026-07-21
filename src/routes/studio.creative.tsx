@@ -476,7 +476,7 @@ function resolvePublishDestination(asset: AssetWithUrl, accounts: BlotatoAccount
  */
 function destinationLabel(asset: AssetWithUrl, fallback: string): string {
   const acct = accountForAsset(asset);
-  if (acct) return acct.platform;
+  if (acct) return ACCOUNT_DISPLAY_LABEL[acct.key] || acct.accountLabel || acct.platform;
   const kind = asset.metadata?.destination_kind;
   if (kind === "home_page") return "Home Page";
   if (kind === "landing_page") {
@@ -488,6 +488,11 @@ function destinationLabel(asset: AssetWithUrl, fallback: string): string {
     }
     return "Landing Page";
   }
+  // Prefer any platform hint on the asset metadata over the generic
+  // "Image" / "Video" fallback so every card carries a real destination
+  // name (e.g. "Instagram Post") instead of an unlabelled "Image".
+  const platformHint = platformNice(asset.metadata?.platform);
+  if (platformHint && platformHint !== "Creative") return platformHint;
   return fallback;
 }
 
@@ -1846,21 +1851,12 @@ function CreativeStudioPage() {
   }, [selectedAccounts, numImages]);
 
 
-  // Field is now "Variations per format". Suggest a small default (1) unless
-  // the plan carries multiple concepts, in which case suggest up to 3 so the
-  // user gets meaningful variety without runaway credit spend.
-  const suggestedNumImages = useMemo(() => {
-    const conceptCount = plan?.concepts?.length ?? 0;
-    return Math.max(1, Math.min(3, conceptCount || 1));
-  }, [plan?.concepts]);
+  // "Variations per format" defaults to 1 and stays at whatever the user
+  // last typed. It is intentionally NOT auto-derived from the number of
+  // selected platforms/accounts or the plan's concept count — auto-updates
+  // caused surprise credit spend.
+  const suggestedNumImages = 1;
 
-  // Auto-fill: keep numImages in sync with the suggestion UNTIL the user
-  // manually edits the field. After a manual edit, `numImagesTouched` stays
-  // true and this effect no-ops so we don't overwrite their choice.
-  useEffect(() => {
-    if (numImagesTouched) return;
-    setNumImages((prev) => (prev === suggestedNumImages ? prev : suggestedNumImages));
-  }, [suggestedNumImages, numImagesTouched]);
 
   /**
    * Phase 2/3 — synthetic "website destination" accounts (Home Page + checked
@@ -2563,7 +2559,7 @@ function CreativeStudioPage() {
           (pkg as { captions_te?: Record<string, string> } | undefined)?.captions_te?.[captionKey] ?? "";
         xlsxRows.push({
           network: acct?.platform ?? platformNice(asset.metadata?.platform),
-          account: acct?.accountLabel ?? "—",
+          account: (acct && ACCOUNT_DISPLAY_LABEL[acct.key]) || acct?.accountLabel || "—",
           handleText: acct ? csvHandle(social, acct) : "",
           handleUrl: acct ? normalizeToUrl(rawHandle(social, acct)) : "",
           concept: asset.metadata?.concept || "Concept",
@@ -2572,6 +2568,8 @@ function CreativeStudioPage() {
           captionTe,
           hashtags,
           imageFilename: fname,
+          status: asset.publish_status ?? "pending",
+          scheduledAt: asset.scheduled_at ?? null,
         });
       }
 

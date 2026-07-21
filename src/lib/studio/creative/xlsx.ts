@@ -25,13 +25,13 @@ import ExcelJS from "exceljs";
 const HEADERS = [
   "Network",
   "Account",
+  "Status",
+  "Scheduling Time",
   "Account Handle",
   "Concept",
   "Post (English)",
   "Post (Telugu)",
   "Image Filename",
-  "Status",
-  "Intended Date",
   "Date Posted",
 ];
 
@@ -68,6 +68,10 @@ export interface BatchXlsxRow {
   hashtags: string;
   /** Exact image filename inside /images to attach for this row. */
   imageFilename: string;
+  /** Current publish state of this asset, shown in the Status column. */
+  status?: string;
+  /** ISO timestamp for a scheduled post, shown in the Scheduling Time column. */
+  scheduledAt?: string | null;
 }
 
 export interface BatchXlsxInput {
@@ -122,6 +126,8 @@ function withGoogleBusinessRow(input: BatchXlsxInput): BatchXlsxRow[] {
     captionTe: source.captionTe ? shortenForGbp(source.captionTe) : "",
     hashtags: "",
     imageFilename: source.imageFilename,
+    status: "",
+    scheduledAt: null,
   });
   return rows;
 }
@@ -155,14 +161,14 @@ export async function buildBatchXlsx(input: BatchXlsxInput): Promise<Blob> {
 
   ws.columns = [
     { key: "network", width: 14 },
-    { key: "account", width: 12 },
+    { key: "account", width: 32 },
+    { key: "status", width: 14 },
+    { key: "scheduled", width: 20 },
     { key: "handle", width: 26 },
     { key: "concept", width: 22 },
     { key: "post_en", width: 70 },
     { key: "post_te", width: 80 },
     { key: "image", width: 40 },
-    { key: "status", width: 14 },
-    { key: "intended", width: 16 },
     { key: "date_posted", width: 16 },
   ];
 
@@ -207,19 +213,40 @@ export async function buildBatchXlsx(input: BatchXlsxInput): Promise<Blob> {
   ws.views = [{ state: "frozen", ySplit: headerRowNum }];
 
   // --- Data rows -----------------------------------------------------------
+  const statusLabel = (raw?: string): string => {
+    const s = (raw ?? "").toLowerCase();
+    if (s === "published" || s === "posted") return "Posted";
+    if (s === "scheduled") return "Scheduled";
+    if (s === "failed") return "Failed";
+    if (s === "partial") return "Partial";
+    return "Not Started";
+  };
+  const formatSchedule = (iso?: string | null): string => {
+    if (!iso) return "";
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return "";
+    return d.toLocaleString("en-IN", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+      hour12: true,
+    });
+  };
   rows.forEach((r, i) => {
     const postEn = combinePost(r.headline, r.caption, r.hashtags);
     const postTe = combinePost(r.headline, r.captionTe ?? "", r.hashtags);
     const row = ws.addRow({
       network: r.network,
       account: r.account,
+      status: statusLabel(r.status),
+      scheduled: formatSchedule(r.scheduledAt),
       handle: r.handleText,
       concept: r.concept,
       post_en: postEn,
       post_te: postTe,
       image: r.imageFilename,
-      status: "Not Started",
-      intended: "",
       date_posted: "",
     });
     row.alignment = { vertical: "top", wrapText: true };
@@ -250,7 +277,7 @@ export async function buildBatchXlsx(input: BatchXlsxInput): Promise<Blob> {
       };
     }
 
-    const intendedColLetter = colLetter(HEADERS.indexOf("Intended Date") + 1);
+    const scheduledColLetter = colLetter(HEADERS.indexOf("Scheduling Time") + 1);
 
     ws.addConditionalFormatting({
       ref: dataRange,
@@ -265,7 +292,7 @@ export async function buildBatchXlsx(input: BatchXlsxInput): Promise<Blob> {
           type: "expression",
           priority: 2,
           formulae: [
-            `AND($${statusColLetter}${firstDataRow}<>"Posted",$${intendedColLetter}${firstDataRow}<>"",$${intendedColLetter}${firstDataRow}<TODAY())`,
+            `AND($${statusColLetter}${firstDataRow}<>"Posted",$${scheduledColLetter}${firstDataRow}<>"",DATEVALUE($${scheduledColLetter}${firstDataRow})<TODAY())`,
           ],
           style: { fill: { type: "pattern", pattern: "solid", bgColor: { argb: OVERDUE } } },
         },
