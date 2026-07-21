@@ -4448,6 +4448,8 @@ function CreativeStudioPage() {
                     {blotatoAccounts.map((a) => {
                       const checked = selectedTargets.has(a.id);
                       const label = blotatoAccountLabel(a);
+                      const matched = matchPlatformAccount(a);
+                      const manualOnly = matched?.key === "facebook_personal";
                       return (
                         <label
                           key={a.id}
@@ -4456,6 +4458,7 @@ function CreativeStudioPage() {
                               ? "border-blue-500 bg-blue-50 text-blue-900"
                               : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
                           }`}
+                          title={manualOnly ? "Facebook restricts auto-posting to personal profiles. Post manually." : undefined}
                         >
                           <input
                             type="checkbox"
@@ -4467,6 +4470,11 @@ function CreativeStudioPage() {
                             {a.platform}
                           </span>
                           <span>{label}</span>
+                          {manualOnly && (
+                            <span className="ml-1 rounded-full border border-amber-300 bg-amber-50 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-amber-800">
+                              Manual only
+                            </span>
+                          )}
                         </label>
                       );
                     })}
