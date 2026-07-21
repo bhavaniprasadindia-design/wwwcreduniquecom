@@ -400,6 +400,14 @@ export interface AdCampaignPreset {
   id: string;
   group: AdCampaignGroup;
   label: string;
+  /**
+   * Compact destination label shown on asset cards / gallery / Excel.
+   * These images are for manual upload into Meta Ads Manager or LinkedIn
+   * Campaign Manager — they are NOT auto-published to any specific connected
+   * social account — so we surface the ad platform + format instead of a
+   * misleading organic-network name like "Instagram Post".
+   */
+  displayLabel: string;
   width: number;
   height: number;
   /** PLATFORM_OUTPUTS key the render actually uses. */
@@ -414,15 +422,48 @@ export interface AdCampaignPreset {
 }
 
 export const AD_CAMPAIGN_PRESETS: AdCampaignPreset[] = [
-  { id: "meta_square",           group: "meta",     label: "Square",        width: 1080, height: 1080, underlyingFormat: "instagram_post" },
-  { id: "meta_portrait_4x5",     group: "meta",     label: "Portrait 4:5",  width: 1080, height: 1350, underlyingFormat: "whatsapp_vertical" },
-  { id: "meta_story_reels",      group: "meta",     label: "Story / Reels", width: 1080, height: 1920, underlyingFormat: "instagram_story" },
-  { id: "meta_carousel",         group: "meta",     label: "Carousel",      width: 1080, height: 1080, underlyingFormat: "instagram_post", carousel: true },
-  { id: "linkedin_square",       group: "linkedin", label: "Square",        width: 1200, height: 1200, underlyingFormat: "linkedin_post" },
-  { id: "linkedin_landscape",    group: "linkedin", label: "Landscape",     width: 1200, height: 627,  underlyingFormat: "facebook_post" },
-  { id: "linkedin_portrait_4x5", group: "linkedin", label: "Portrait 4:5",  width: 1080, height: 1350, underlyingFormat: "whatsapp_vertical", note: "mobile-only, won't display on desktop" },
+  { id: "meta_square",           group: "meta",     label: "Square",        displayLabel: "Meta Ads - Square",         width: 1080, height: 1080, underlyingFormat: "instagram_post" },
+  { id: "meta_portrait_4x5",     group: "meta",     label: "Portrait 4:5",  displayLabel: "Meta Ads - Portrait",       width: 1080, height: 1350, underlyingFormat: "whatsapp_vertical" },
+  { id: "meta_story_reels",      group: "meta",     label: "Story / Reels", displayLabel: "Meta Ads - Story/Reels",    width: 1080, height: 1920, underlyingFormat: "instagram_story" },
+  { id: "meta_carousel",         group: "meta",     label: "Carousel",      displayLabel: "Meta Ads - Carousel",       width: 1080, height: 1080, underlyingFormat: "instagram_post", carousel: true },
+  { id: "linkedin_square",       group: "linkedin", label: "Square",        displayLabel: "LinkedIn Ads - Square",     width: 1200, height: 1200, underlyingFormat: "linkedin_post" },
+  { id: "linkedin_landscape",    group: "linkedin", label: "Landscape",     displayLabel: "LinkedIn Ads - Landscape",  width: 1200, height: 627,  underlyingFormat: "facebook_post" },
+  { id: "linkedin_portrait_4x5", group: "linkedin", label: "Portrait 4:5",  displayLabel: "LinkedIn Ads - Portrait",   width: 1080, height: 1350, underlyingFormat: "whatsapp_vertical", note: "mobile-only, won't display on desktop" },
 ];
 
 /** Distinct images generated when the Carousel checkbox is on. */
 export const AD_CAMPAIGN_CAROUSEL_COUNT = 3;
+
+/**
+ * Resolve the ad-preset display label from a synthetic account_key like
+ * `ad_meta_carousel_2_v1`. Returns null when the key isn't an ad-preset key.
+ * Handles carousel slot suffixes (`_1`, `_2`, …) and variation suffixes
+ * (`_v1`, `_v2`, …). Some preset ids themselves end in digits
+ * (e.g. `meta_portrait_4x5`), so we try the full remainder first before
+ * stripping a trailing numeric slot.
+ */
+export function adPresetLabelFromKey(key: string | null | undefined): string | null {
+  if (!key || !key.startsWith("ad_")) return null;
+  const base = key.replace(/^ad_/, "").replace(/_v\d+$/, "");
+  const candidates = [base, base.replace(/_\d+$/, "")];
+  for (const cand of candidates) {
+    const hit = AD_CAMPAIGN_PRESETS.find((p) => p.id === cand);
+    if (hit) return hit.displayLabel;
+  }
+  return null;
+}
+
+/** Network half of the display label (e.g. "Meta Ads"). */
+export function adPresetNetworkFromKey(key: string | null | undefined): string | null {
+  const label = adPresetLabelFromKey(key);
+  if (!label) return null;
+  return label.split(" - ")[0] ?? label;
+}
+/** Format half of the display label (e.g. "Square", "Story/Reels"). */
+export function adPresetFormatFromKey(key: string | null | undefined): string | null {
+  const label = adPresetLabelFromKey(key);
+  if (!label) return null;
+  const parts = label.split(" - ");
+  return parts[1] ?? label;
+}
 

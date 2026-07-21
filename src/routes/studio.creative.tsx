@@ -72,7 +72,7 @@ import {
   isLibraryReady,
   needsAttention,
 } from "@/lib/studio/creative/report";
-import { creativeFilename, PLATFORM_OUTPUTS, captionFor, AD_CAMPAIGN_PRESETS, AD_CAMPAIGN_CAROUSEL_COUNT } from "@/lib/studio/creative/formats";
+import { creativeFilename, PLATFORM_OUTPUTS, captionFor, AD_CAMPAIGN_PRESETS, AD_CAMPAIGN_CAROUSEL_COUNT, adPresetLabelFromKey, adPresetNetworkFromKey, adPresetFormatFromKey } from "@/lib/studio/creative/formats";
 import {
   PLATFORM_ACCOUNTS,
   csvHandle,
@@ -475,6 +475,12 @@ function resolvePublishDestination(asset: AssetWithUrl, accounts: BlotatoAccount
  *   4. Fallback           → the generic creative_type label (legacy / manual uploads)
  */
 function destinationLabel(asset: AssetWithUrl, fallback: string): string {
+  // Ad-preset assets (Meta Ads Manager / LinkedIn Campaign Manager uploads)
+  // must NEVER show an organic-account label like "Instagram Post" — they are
+  // manual-upload paid-ad renders. Detect via the synthetic `ad_<preset>_…`
+  // account_key and surface the ad platform + format instead.
+  const adLabel = adPresetLabelFromKey(asset.metadata?.account_key);
+  if (adLabel) return adLabel;
   const acct = accountForAsset(asset);
   if (acct) return ACCOUNT_DISPLAY_LABEL[acct.key] || acct.accountLabel || acct.platform;
   const kind = asset.metadata?.destination_kind;
@@ -2557,9 +2563,12 @@ function CreativeStudioPage() {
         const hashtags = (pkg?.hashtags?.[captionKey] ?? []).join(" ");
         const captionTe =
           (pkg as { captions_te?: Record<string, string> } | undefined)?.captions_te?.[captionKey] ?? "";
+        const adKey = asset.metadata?.account_key ?? null;
+        const adNet = adPresetNetworkFromKey(adKey);
+        const adFmt = adPresetFormatFromKey(adKey);
         xlsxRows.push({
-          network: acct?.platform ?? platformNice(asset.metadata?.platform),
-          account: (acct && ACCOUNT_DISPLAY_LABEL[acct.key]) || acct?.accountLabel || "—",
+          network: adNet ?? acct?.platform ?? platformNice(asset.metadata?.platform),
+          account: adFmt ?? (acct && ACCOUNT_DISPLAY_LABEL[acct.key]) ?? acct?.accountLabel ?? "—",
           handleText: acct ? csvHandle(social, acct) : "",
           handleUrl: acct ? normalizeToUrl(rawHandle(social, acct)) : "",
           concept: asset.metadata?.concept || "Concept",
