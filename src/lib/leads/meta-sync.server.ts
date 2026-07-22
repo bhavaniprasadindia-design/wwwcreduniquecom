@@ -210,9 +210,10 @@ async function getAccessToken(): Promise<string> {
   return cachedToken.token;
 }
 
-async function readSheet(sheetId: string): Promise<string[][]> {
+async function readSheet(sheetId: string, tabName?: string): Promise<string[][]> {
   const token = await getAccessToken();
-  const url = `https://sheets.googleapis.com/v4/spreadsheets/${sheetId}/values/A:P`;
+  const range = `${tabName ? encodeURIComponent(tabName) + "!" : ""}A:P`;
+  const url = `https://sheets.googleapis.com/v4/spreadsheets/${sheetId}/values/${range}`;
   const res = await fetch(url, {
     headers: { Authorization: `Bearer ${token}` },
   });
