@@ -25,7 +25,10 @@ const LeadCustomerAcknowledgement = ({ fullName, productLabel }: Props) => {
       <Head>
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
+        <meta name="color-scheme" content="light only" />
+        <meta name="supported-color-schemes" content="light" />
       </Head>
+
       <Preview>We have received your {isGeneric ? 'enquiry' : `${product} enquiry`} — CredUnique</Preview>
       <Body style={body}>
         <table
