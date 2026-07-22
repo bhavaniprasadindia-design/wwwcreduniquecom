@@ -247,7 +247,7 @@ async function syncSheet(cfg: SheetConfig): Promise<SyncResult> {
     new: 0,
   };
 
-  const rows = await readSheet(cfg.sheetId);
+  const rows = await readSheet(cfg.sheetId, cfg.tabName);
   if (rows.length <= 1) {
     console.log(`[meta-sync] ${cfg.source}: sheet empty (or header only)`);
     return result;
