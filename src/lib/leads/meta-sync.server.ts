@@ -26,7 +26,7 @@ const SHEETS: SheetConfig[] = [
     sheetId: "1HKN9pFKAvl9GTJ9IVXKPtozfsoktlIkybFfp63hMXQE",
     source: "meta_restructuring",
     label: "Loan Restructuring",
-    tabName: "Sheet3",
+    tabName: "sheet3",
   },
 ];
 
