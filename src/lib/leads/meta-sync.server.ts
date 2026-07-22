@@ -212,7 +212,7 @@ async function getAccessToken(): Promise<string> {
 
 async function readSheet(sheetId: string, tabName?: string): Promise<string[][]> {
   const token = await getAccessToken();
-  const range = `${tabName ? encodeURIComponent(tabName) + "!" : ""}A:P`;
+  const range = `${tabName ? encodeURIComponent(tabName) + "!" : ""}A:Z`;
   const url = `https://sheets.googleapis.com/v4/spreadsheets/${sheetId}/values/${range}`;
   const res = await fetch(url, {
     headers: { Authorization: `Bearer ${token}` },
