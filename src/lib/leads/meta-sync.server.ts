@@ -8,6 +8,7 @@ interface SheetConfig {
   sheetId: string;
   source: "meta_msme" | "meta_personal_loan" | "meta_restructuring";
   label: string;
+  tabName?: string;
 }
 
 const SHEETS: SheetConfig[] = [
@@ -25,6 +26,7 @@ const SHEETS: SheetConfig[] = [
     sheetId: "1HKN9pFKAvl9GTJ9IVXKPtozfsoktlIkybFfp63hMXQE",
     source: "meta_restructuring",
     label: "Loan Restructuring",
+    tabName: "Sheet3",
   },
 ];
 
@@ -208,9 +210,10 @@ async function getAccessToken(): Promise<string> {
   return cachedToken.token;
 }
 
-async function readSheet(sheetId: string): Promise<string[][]> {
+async function readSheet(sheetId: string, tabName?: string): Promise<string[][]> {
   const token = await getAccessToken();
-  const url = `https://sheets.googleapis.com/v4/spreadsheets/${sheetId}/values/A:P`;
+  const range = `${tabName ? encodeURIComponent(tabName) + "!" : ""}A:P`;
+  const url = `https://sheets.googleapis.com/v4/spreadsheets/${sheetId}/values/${range}`;
   const res = await fetch(url, {
     headers: { Authorization: `Bearer ${token}` },
   });
@@ -244,7 +247,7 @@ async function syncSheet(cfg: SheetConfig): Promise<SyncResult> {
     new: 0,
   };
 
-  const rows = await readSheet(cfg.sheetId);
+  const rows = await readSheet(cfg.sheetId, cfg.tabName);
   if (rows.length <= 1) {
     console.log(`[meta-sync] ${cfg.source}: sheet empty (or header only)`);
     return result;
