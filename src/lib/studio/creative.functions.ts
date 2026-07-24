@@ -143,6 +143,20 @@ export interface CreativeVariantMeta {
    * Drives the "With Content" / "Without Content" split in the Managing UI.
    * Missing = legacy assets, treated as With Content (defaults are all true). */
   include?: { headline: boolean; cta: boolean; address: boolean } | null;
+  /**
+   * Recorded when an admin uses "Manual approve" on a Director-held creative.
+   * Presence of this object = the asset bypassed the automated Director gate
+   * via human override, distinct from ones that passed the AI review cleanly.
+   */
+  manual_approval?: {
+    reason: string;
+    at: string;
+    by: string | null;
+    /** Director status the asset had immediately before the override. */
+    prior_status?: string | null;
+    /** Director score at the time of the override (may be null). */
+    prior_score?: number | null;
+  } | null;
 }
 
 
@@ -1196,4 +1210,88 @@ export const setAssetReviewStatusBulk = createServerFn({ method: "POST" })
       .in("id", data.asset_ids);
     if (error) throw new Error(error.message);
     return { ok: true, count: data.asset_ids.length, status: data.status };
+  });
+
+/**
+ * Manual override for a Director-held creative.
+ *
+ * When the automated Director gate holds a creative, an admin can review it
+ * and force-approve it into the Library by supplying a written justification.
+ * The prior Director status/score are preserved inside `metadata.manual_approval`
+ * so we can always tell — later — that this specific asset bypassed the AI gate
+ * via a human override, and why.
+ *
+ * Effects:
+ *   • director_status → "approved", director_pass → true
+ *   • review_status   → "approved" (so Library filters accept it)
+ *   • metadata.manual_approval = { reason, at, by, prior_status, prior_score }
+ *   • An activity-log row is appended for the History strip.
+ *
+ * Non-held creatives are rejected — manual approval is only meaningful as an
+ * override of a held/unreviewable verdict.
+ */
+export const manuallyApproveHeldAsset = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: unknown) =>
+    z
+      .object({
+        asset_id: z.string().uuid(),
+        reason: z.string().trim().min(8, "Give a short reason (at least 8 characters).").max(500),
+      })
+      .parse(data),
+  )
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    await assertAdmin(supabase, userId);
+
+    const { data: asset, error: getErr } = await supabase
+      .from("studio_assets")
+      .select("id, director_status, director_score, metadata")
+      .eq("id", data.asset_id)
+      .single();
+    if (getErr) throw new Error(getErr.message);
+
+    if (asset.director_status === DIRECTOR_STATUS.APPROVED) {
+      throw new Error("This creative is already approved.");
+    }
+
+    const now = new Date().toISOString();
+    const existingMeta = (asset.metadata ?? {}) as CreativeVariantMeta;
+    const nextMeta: CreativeVariantMeta = {
+      ...existingMeta,
+      manual_approval: {
+        reason: data.reason,
+        at: now,
+        by: userId,
+        prior_status: asset.director_status ?? null,
+        prior_score: (asset.director_score as number | null) ?? null,
+      },
+    };
+
+    const { error: updErr } = await supabase
+      .from("studio_assets")
+      .update({
+        director_status: DIRECTOR_STATUS.APPROVED,
+        director_pass: true,
+        review_status: "approved",
+        metadata: nextMeta as never,
+      })
+      .eq("id", data.asset_id);
+    if (updErr) throw new Error(updErr.message);
+
+    // Best-effort audit trail — never fail the override on a logging hiccup.
+    try {
+      await supabase.from("studio_asset_activity_log").insert({
+        asset_id: data.asset_id,
+        action: "director_manual_approve",
+        details: {
+          reason: data.reason,
+          prior_status: asset.director_status ?? null,
+          prior_score: (asset.director_score as number | null) ?? null,
+        } as never,
+        created_by: userId,
+      });
+    } catch { /* non-fatal */ }
+
+    return { ok: true as const };
   });
