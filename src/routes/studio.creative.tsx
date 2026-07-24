@@ -40,6 +40,7 @@ import {
   deleteCreativeAsset,
   setAssetReviewStatus,
   setAssetReviewStatusBulk,
+  manuallyApproveHeldAsset,
   CREATIVE_TYPES,
   CREATIVE_ASPECTS,
   type CreativeAsset,
@@ -807,6 +808,7 @@ function CreativeStudioPage() {
   const deleteFn = useServerFn(deleteCreativeAsset);
   const reviewFn = useServerFn(setAssetReviewStatus);
   const reviewBulkFn = useServerFn(setAssetReviewStatusBulk);
+  const manualApproveFn = useServerFn(manuallyApproveHeldAsset);
   const blotatoStatusFn = useServerFn(getBlotatoStatus);
   const publishFn = useServerFn(publishAssetToBlotato);
   const connFn = useServerFn(listPlatformConnections);
@@ -2832,6 +2834,39 @@ function CreativeStudioPage() {
       await loadAssets(); // reconcile on failure
     }
   };
+
+  // ---- Manual approve (override the Director's "held"/unreviewable verdict).
+  // Requires a typed justification — logged into metadata.manual_approval so
+  // manually-approved creatives stay distinguishable from AI-approved ones.
+  const [manualApproveAsset, setManualApproveAsset] = useState<AssetWithUrl | null>(null);
+  const [manualApproveReason, setManualApproveReason] = useState("");
+  const [manualApproveBusy, setManualApproveBusy] = useState(false);
+  const openManualApprove = (asset: AssetWithUrl) => {
+    setManualApproveAsset(asset);
+    setManualApproveReason("");
+  };
+  const submitManualApprove = async () => {
+    if (!manualApproveAsset) return;
+    const reason = manualApproveReason.trim();
+    if (reason.length < 8) {
+      toast.error("Please type a short reason (at least 8 characters).");
+      return;
+    }
+    setManualApproveBusy(true);
+    try {
+      await manualApproveFn({ data: { asset_id: manualApproveAsset.id, reason } });
+      toast.success("Approved manually — moved into the Library.");
+      setManualApproveAsset(null);
+      setManualApproveReason("");
+      await loadAssets();
+    } catch (e) {
+      toast.error(errorMessage(e));
+    } finally {
+      setManualApproveBusy(false);
+    }
+  };
+
+
 
   const runBulkReview = async (
     rows: AssetWithUrl[],
@@ -5135,6 +5170,17 @@ function CreativeStudioPage() {
                       <Button
                         variant="outline"
                         size="sm"
+                        className="h-8 gap-1 border-indigo-300 px-2 text-xs text-indigo-700 hover:bg-indigo-50 hover:text-indigo-800"
+                        disabled={busy || manualApproveBusy}
+                        onClick={() => openManualApprove(asset)}
+                        title="Override the Director hold and move this creative into the Library — requires a written reason."
+                      >
+                        <ShieldCheck className="h-3.5 w-3.5" />
+                        Manual approve
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
                         className="h-8 gap-1 px-2 text-xs"
                         disabled={busy || publishBusy || !!publishDisabledReason(asset)}
                         onClick={() => onPublishNow(asset)}
@@ -5475,6 +5521,19 @@ function CreativeStudioPage() {
                     {galleryIds.has(asset.id) && (
                       <Badge variant="secondary" className="gap-1 text-[10px]">
                         <Images className="h-3 w-3" /> In Website Gallery
+                      </Badge>
+                    )}
+                    {asset.metadata?.manual_approval && (
+                      <Badge
+                        variant="outline"
+                        className="gap-1 border-indigo-300 text-[10px] text-indigo-700"
+                        title={
+                          `Manually approved on ${new Date(asset.metadata.manual_approval.at).toLocaleString()}` +
+                          ` — bypassed the Director hold (was: ${asset.metadata.manual_approval.prior_status ?? "unknown"}).\n` +
+                          `Reason: ${asset.metadata.manual_approval.reason}`
+                        }
+                      >
+                        <ShieldCheck className="h-3 w-3" /> Manually approved
                       </Badge>
                     )}
                     {asset.created_at && (
@@ -6221,6 +6280,70 @@ function CreativeStudioPage() {
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Manual approve (Director override) — one-way, requires typed reason. */}
+      <Dialog
+        open={!!manualApproveAsset}
+        onOpenChange={(o) => {
+          if (!o && !manualApproveBusy) {
+            setManualApproveAsset(null);
+            setManualApproveReason("");
+          }
+        }}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <ShieldCheck className="h-4 w-4 text-indigo-600" />
+              Manual approve — override Director hold
+            </DialogTitle>
+            <DialogDescription>
+              This bypasses the automated Director gate and moves this creative into the Library.
+              A written reason is required and will be permanently logged on the asset alongside your
+              user id and timestamp, so it stays distinguishable from AI-approved creatives.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2">
+            <Label htmlFor="manual-approve-reason">Reason (required)</Label>
+            <Textarea
+              id="manual-approve-reason"
+              rows={4}
+              value={manualApproveReason}
+              onChange={(e) => setManualApproveReason(e.target.value)}
+              placeholder="e.g. Reviewed manually — copy is compliant, logo placement acceptable for this campaign."
+              disabled={manualApproveBusy}
+              maxLength={500}
+            />
+            <p className="text-[11px] text-muted-foreground">
+              {manualApproveReason.trim().length}/500 characters — minimum 8.
+            </p>
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setManualApproveAsset(null);
+                setManualApproveReason("");
+              }}
+              disabled={manualApproveBusy}
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={() => void submitManualApprove()}
+              disabled={manualApproveBusy || manualApproveReason.trim().length < 8}
+              className="bg-indigo-600 hover:bg-indigo-700"
+            >
+              {manualApproveBusy ? (
+                <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <ShieldCheck className="mr-1.5 h-3.5 w-3.5" />
+              )}
+              Approve manually
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
@@ -6238,6 +6361,7 @@ const ACTIVITY_LABELS: Record<string, string> = {
   landing_hero_set: "Set as Landing Page hero",
   replaced: "Image replaced",
   regenerated: "Regenerated",
+  director_manual_approve: "Manually approved (Director override)",
 };
 
 function AssetHistoryPanel({
