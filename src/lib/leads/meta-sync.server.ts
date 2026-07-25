@@ -6,7 +6,7 @@ import { sendLeadEmails } from "@/lib/leads/email.server";
 
 interface SheetConfig {
   sheetId: string;
-  source: "meta_msme" | "meta_personal_loan" | "meta_restructuring";
+  source: "meta_msme" | "meta_personal_loan" | "meta_restructuring" | "meta_doctors_unsecured";
   label: string;
   tabName?: string;
 }
@@ -27,6 +27,11 @@ const SHEETS: SheetConfig[] = [
     source: "meta_restructuring",
     label: "Loan Restructuring",
     tabName: "sheet3",
+  },
+  {
+    sheetId: "10LfVdTZTTvbF8Eat9Sve0d7e4try-iNvZ7C4SGE5MO4",
+    source: "meta_doctors_unsecured",
+    label: "Doctors Unsecured Business Loan",
   },
 ];
 
