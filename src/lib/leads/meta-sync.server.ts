@@ -6,16 +6,20 @@ import { sendLeadEmails } from "@/lib/leads/email.server";
 
 interface SheetConfig {
   sheetId: string;
-  source: "meta_msme" | "meta_personal_loan" | "meta_restructuring" | "meta_doctors_unsecured";
+  source: "meta_msme" | "meta_personal_loan" | "meta_restructuring" | "meta_doctors_unsecured" | "meta_business_owners_unsecured";
   label: string;
   tabName?: string;
 }
 
 const SHEETS: SheetConfig[] = [
   {
+    // Repurposed sheet — previously used for MSME leads; now the destination for
+    // the "BusinessOwners_Unsecured_Leads_Jul2026" Meta campaign. Leads land in
+    // the "Sheet2" tab (gid=1123776604) with standard Meta headers.
     sheetId: "1-5kJRQVoQxUDD7ay4YJc_4E_3c2BE9HjZpe4DNbCdzY",
-    source: "meta_msme",
-    label: "MSME/Business Loan",
+    source: "meta_business_owners_unsecured",
+    label: "Business Owners Unsecured Loan",
+    tabName: "Sheet2",
   },
   {
     sheetId: "1PddzYWd_AUcMBuhtYSAvkAsoS12aj8T8D6EiN50rVrk",
