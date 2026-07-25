@@ -28,6 +28,11 @@ const SHEETS: SheetConfig[] = [
     label: "Loan Restructuring",
     tabName: "sheet3",
   },
+  {
+    sheetId: "10LfVdTZTTvbF8Eat9Sve0d7e4try-iNvZ7C4SGE5MO4",
+    source: "meta_doctors_unsecured",
+    label: "Doctors Unsecured Business Loan",
+  },
 ];
 
 // Column indices are resolved from the header row on every sync — the MSME
