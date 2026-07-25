@@ -49,26 +49,59 @@ type ColKey =
 type ColMap = Record<ColKey, number>;
 
 const COLUMN_ALIASES: Record<ColKey, string[]> = {
-  id: ["id", "lead_id"],
-  full_name: ["full_name", "full name", "name"],
+  id: ["id", "lead_id", "lead id"],
+  full_name: [
+    "full_name",
+    "full name",
+    "name",
+    "your name",
+    "customer_name",
+    "customer name",
+    "applicant_name",
+    "applicant name",
+    "contact_name",
+    "contact name",
+  ],
   phone_number: [
     "phone_number",
     "phone number",
     "phone",
+    "phone no",
+    "phone_no",
     "mobile",
     "mobile_number",
     "mobile number",
+    "mobile no",
+    "mobile_no",
     "contact",
     "contact_number",
     "contact number",
+    "whatsapp",
+    "whatsapp number",
+    "whatsapp_number",
   ],
-  email: ["email", "email_address", "email address", "e-mail"],
+  email: [
+    "email",
+    "email_address",
+    "email address",
+    "e-mail",
+    "e mail",
+    "email id",
+    "email_id",
+    "your email",
+  ],
   campaign_name: ["campaign_name", "campaign name", "campaign"],
   adset_name: ["adset_name", "adset name", "adset", "ad_set_name", "ad set name"],
 };
 
 function normalizeHeader(h: string): string {
-  return (h ?? "").toString().trim().toLowerCase().replace(/\s+/g, " ");
+  // Lowercase, replace underscores/hyphens with space, collapse whitespace.
+  return (h ?? "")
+    .toString()
+    .trim()
+    .toLowerCase()
+    .replace(/[_\-]+/g, " ")
+    .replace(/\s+/g, " ");
 }
 
 function buildColumnMap(header: string[]): ColMap {
