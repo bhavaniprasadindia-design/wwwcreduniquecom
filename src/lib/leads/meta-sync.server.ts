@@ -6,7 +6,7 @@ import { sendLeadEmails } from "@/lib/leads/email.server";
 
 interface SheetConfig {
   sheetId: string;
-  source: "meta_msme" | "meta_personal_loan" | "meta_restructuring";
+  source: "meta_msme" | "meta_personal_loan" | "meta_restructuring" | "meta_doctors_unsecured";
   label: string;
   tabName?: string;
 }
