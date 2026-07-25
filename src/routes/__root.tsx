@@ -104,6 +104,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "twitter:image:alt", content: "CredUnique — Strategic Loan Guidance" },
       { name: "theme-color", content: "#0f1b3d" },
       { name: "google-site-verification", content: "5JvEQrwCR_cFsVk_s-RKOCL1ORGLCupy4-oXjDTHis8" },
+      { name: "facebook-domain-verification", content: "tbcesn62ntm55jag6dvkr7pk0ficah" },
     ],
     links: [
       { rel: "stylesheet", href: appCss },
