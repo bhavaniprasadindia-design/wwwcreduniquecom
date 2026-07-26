@@ -6028,7 +6028,7 @@ function CreativeStudioPage() {
                     </button>
                     {withoutBlockOpen && (
                       <div className="space-y-6 border-t border-border p-3 sm:p-4">
-                        {renderManagingSection(withoutApproved, withoutHeld)}
+                        {renderManagingSection(withoutApproved, withoutHeld, "without")}
                       </div>
                     )}
                   </div>
