@@ -31,21 +31,32 @@ export function useStudioAuth(): StudioAuthState {
         return;
       }
       if (active) setUser(nextUser);
-      const { data } = await supabase
-        .from("user_roles")
-        .select("role")
-        .eq("user_id", nextUser.id)
-        .eq("role", "admin")
-        .maybeSingle();
-      if (active) {
-        setIsAdmin(Boolean(data));
-        setLoading(false);
+      try {
+        const { data } = await supabase
+          .from("user_roles")
+          .select("role")
+          .eq("user_id", nextUser.id)
+          .eq("role", "admin")
+          .maybeSingle();
+        if (active) setIsAdmin(Boolean(data));
+      } catch {
+        if (active) setIsAdmin(false);
+      } finally {
+        // Never leave the Studio stuck on its loading spinner: a failed or
+        // slow role lookup must still resolve the auth state.
+        if (active) setLoading(false);
       }
     };
 
-    // Listen first, then read the existing session.
+    // Listen first, then read the existing session. The Supabase client holds
+    // an internal auth lock while running onAuthStateChange callbacks, so any
+    // supabase call made *synchronously inside* the callback can deadlock and
+    // hang forever (the "stuck spinner" symptom). Defer out of the callback.
     const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
-      void resolve(session?.user ?? null);
+      const nextUser = session?.user ?? null;
+      setTimeout(() => {
+        void resolve(nextUser);
+      }, 0);
     });
     supabase.auth.getSession().then(({ data }) => resolve(data.session?.user ?? null));
 
@@ -54,6 +65,7 @@ export function useStudioAuth(): StudioAuthState {
       sub.subscription.unsubscribe();
     };
   }, []);
+
 
   return { user, isAdmin, loading };
 }
