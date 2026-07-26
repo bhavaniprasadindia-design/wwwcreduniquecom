@@ -1013,12 +1013,11 @@ function CreativeStudioPage() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [logoReady, setLogoReady] = useState<boolean | null>(null);
   const [brandProfile, setBrandProfile] = useState<BrandProfile | null>(null);
-  // Collapsible batches: everything collapsed except the most recent, so the
-  // library opens to today's work instead of a long scroll.
-  const [openBatches, setOpenBatches] = useState<Set<string>>(new Set());
-  // Windowed batch list — only the newest few render until expanded.
-  const [showAllBatches, setShowAllBatches] = useState(false);
+  // Single-open accordion: exactly one batch is expanded at a time (newest by
+  // default), so the library never turns into a long scroll of open batches.
+  const [openBatch, setOpenBatch] = useState<string | null>(null);
   const batchesInitRef = useRef(false);
+
   // Library filters (bulk ops act on the filtered set): campaign + date.
   const [campaignFilter, setCampaignFilter] = useState<string>("all");
   const [dateFilter, setDateFilter] = useState<string>("all");
@@ -1569,19 +1568,14 @@ function CreativeStudioPage() {
   useEffect(() => {
     if (batchesInitRef.current || campaignGroups.length === 0) return;
     batchesInitRef.current = true;
-    setOpenBatches(new Set([campaignGroups[0][0]]));
+    setOpenBatch(campaignGroups[0][0]);
   }, [campaignGroups]);
 
-  // When a new run finishes, force-open that group so "This run" contents are
-  // visible immediately without the user hunting for the collapsed batch.
+  // When a new run finishes, open that group (and only that one) so "This run"
+  // contents are visible immediately.
   useEffect(() => {
     if (!lastRunGroup) return;
-    setOpenBatches((prev) => {
-      if (prev.has(lastRunGroup)) return prev;
-      const next = new Set(prev);
-      next.add(lastRunGroup);
-      return next;
-    });
+    setOpenBatch(lastRunGroup);
   }, [lastRunGroup, campaignGroups]);
 
   // "This run" scope: assets from the just-created campaign_group only.
@@ -1593,13 +1587,10 @@ function CreativeStudioPage() {
     [lastRunGroup, approvedAssets],
   );
 
+  // Single-open: expanding a batch collapses whatever was open before.
   const toggleBatch = (cg: string) =>
-    setOpenBatches((prev) => {
-      const next = new Set(prev);
-      if (next.has(cg)) next.delete(cg);
-      else next.add(cg);
-      return next;
-    });
+    setOpenBatch((prev) => (prev === cg ? null : cg));
+
 
   // Archive every asset in one batch (metadata-only patch — fully reversible
   // from Koshalaya, where the batch lands intact and can also be deleted).
@@ -5440,13 +5431,13 @@ function CreativeStudioPage() {
             <div className="mb-4 space-y-3 rounded-lg border border-primary/30 bg-primary/5 p-3">
               <p className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
                 <PackageOpen className="h-3.5 w-3.5 text-primary" />
-                Campaign batches — newest is open; click a batch to expand it
+                Campaign batches — one batch open at a time; click a batch to expand it
               </p>
               <div className="space-y-2">
-                {(showAllBatches ? campaignGroups : campaignGroups.slice(0, 5)).map(([cg, entry]) => {
+                {campaignGroups.map(([cg, entry]) => {
                   const conceptList = [...entry.concepts.entries()];
                   const total = conceptList.reduce((n, [, rows]) => n + rows.length, 0);
-                  const open = openBatches.has(cg);
+                  const open = openBatch === cg;
                   return (
                     <Collapsible
                       key={cg}
@@ -5471,7 +5462,7 @@ function CreativeStudioPage() {
                             </p>
                           </div>
                         </CollapsibleTrigger>
-                        {(() => {
+                        {open && (() => {
                           const batchRows = conceptList.flatMap(([, r]) => r);
                           const notApproved = batchRows.filter((a) => a.review_status !== "approved");
                           const approvedRows = batchRows.filter((a) => a.review_status === "approved");
@@ -5567,17 +5558,6 @@ function CreativeStudioPage() {
                   );
                 })}
               </div>
-              {campaignGroups.length > 5 && (
-                <button
-                  type="button"
-                  onClick={() => setShowAllBatches((v) => !v)}
-                  className="rounded-md border border-input bg-background px-2.5 py-1 text-[11px] font-medium text-muted-foreground hover:bg-muted"
-                >
-                  {showAllBatches
-                    ? "Show fewer batches"
-                    : `Show ${campaignGroups.length - 5} older batch${campaignGroups.length - 5 === 1 ? "" : "es"}`}
-                </button>
-              )}
             </div>
           )}
           {orphanVariantGroups.length > 0 && (
