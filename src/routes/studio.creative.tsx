@@ -4458,6 +4458,32 @@ function CreativeStudioPage() {
           </button>
           {publishTargetsOpen && (
             <div className="border-t border-border p-4 sm:p-5">
+              {(() => {
+                /* One row per REAL destination. Facebook Pages / LinkedIn
+                   Company Pages are subaccounts in Blotato and never appear in
+                   the top-level account list, so we flatten them in here —
+                   that's why "Facebook Business" / "LinkedIn Business" were
+                   missing. Reference-only: publishing itself stays
+                   platform-locked per creative. */
+                const targetRows = blotatoAccounts.flatMap((a) => {
+                  const matched = matchPlatformAccount(a);
+                  const base = {
+                    key: a.id,
+                    platform: a.platform,
+                    label: blotatoAccountLabel(a),
+                    manualOnly: matched?.key === "facebook_personal",
+                  };
+                  const pages = (a.pages ?? []).map((p) => ({
+                    key: `${a.id}:page:${p.id}`,
+                    platform: a.platform,
+                    label: `${a.platform === "facebook" ? "Facebook" : "LinkedIn"} Business (${p.name ?? "Page"})`,
+                    manualOnly: false,
+                  }));
+                  return [base, ...pages];
+                });
+                const allSelected =
+                  targetRows.length > 0 && targetRows.every((r) => selectedTargets.has(r.key));
+                return (
               <div className="rounded-md border border-slate-200 bg-slate-50/60 p-3">
                 <div className="mb-2 flex items-center justify-between">
                   <div className="text-xs font-semibold text-slate-800">
@@ -4466,54 +4492,49 @@ function CreativeStudioPage() {
                       (reference only)
                     </span>
                   </div>
-                  {blotatoAccounts.length > 0 && (
+                  {targetRows.length > 0 && (
                     <button
                       type="button"
                       className="text-[11px] font-medium text-slate-600 underline hover:text-slate-900"
                       onClick={() =>
                         persistTargets(
-                          selectedTargets.size === blotatoAccounts.length
-                            ? new Set()
-                            : new Set(blotatoAccounts.map((a) => a.id)),
+                          allSelected ? new Set() : new Set(targetRows.map((r) => r.key)),
                         )
                       }
                     >
-                      {selectedTargets.size === blotatoAccounts.length ? "Clear all" : "Select all"}
+                      {allSelected ? "Clear all" : "Select all"}
                     </button>
                   )}
                 </div>
-                {blotatoAccounts.length === 0 ? (
+                {targetRows.length === 0 ? (
                   <p className="text-[11px] text-muted-foreground">
                     No accounts returned from Blotato yet. Connect at least one social account inside the Blotato dashboard, then reload.
                   </p>
                 ) : (
                   <div className="flex flex-wrap gap-2">
-                    {blotatoAccounts.map((a) => {
-                      const checked = selectedTargets.has(a.id);
-                      const label = blotatoAccountLabel(a);
-                      const matched = matchPlatformAccount(a);
-                      const manualOnly = matched?.key === "facebook_personal";
+                    {targetRows.map((row) => {
+                      const checked = selectedTargets.has(row.key);
                       return (
                         <label
-                          key={a.id}
+                          key={row.key}
                           className={`flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] ${
                             checked
                               ? "border-blue-500 bg-blue-50 text-blue-900"
                               : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
                           }`}
-                          title={manualOnly ? "Facebook restricts auto-posting to personal profiles. Post manually." : undefined}
+                          title={row.manualOnly ? "Facebook restricts auto-posting to personal profiles. Post manually." : undefined}
                         >
                           <input
                             type="checkbox"
                             className="h-3 w-3"
                             checked={checked}
-                            onChange={() => toggleTarget(a.id)}
+                            onChange={() => toggleTarget(row.key)}
                           />
                           <span className="uppercase tracking-wide text-[10px] font-semibold text-slate-500">
-                            {a.platform}
+                            {row.platform}
                           </span>
-                          <span>{label}</span>
-                          {manualOnly && (
+                          <span>{row.label}</span>
+                          {row.manualOnly && (
                             <span className="ml-1 rounded-full border border-amber-300 bg-amber-50 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-amber-800">
                               Manual only
                             </span>
@@ -4524,7 +4545,10 @@ function CreativeStudioPage() {
                   </div>
                 )}
               </div>
+                );
+              })()}
             </div>
+
           )}
         </Card>
       )}
