@@ -6188,6 +6188,17 @@ function CreativeStudioPage() {
                       >
                         Restore selected ({archivedSelected.length})
                       </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="h-7 gap-1 border-destructive/40 text-xs text-destructive hover:bg-destructive/10 hover:text-destructive"
+                        disabled={archivedSelected.length === 0 || archivedBulkBusy}
+                        onClick={() => void bulkDeleteArchived(archivedSelected)}
+                        title="Permanently delete all selected archived creatives"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        Delete selected ({archivedSelected.length})
+                      </Button>
                       {archivedSelected.length > 0 && (
                         <Button
                           variant="ghost"
