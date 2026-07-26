@@ -5226,8 +5226,9 @@ function CreativeStudioPage() {
           </p>
 
 
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {scopedHeld.map((asset) => {
+          {(() => {
+          const renderHeldCard = (asset: AssetWithUrl) => {
+
               const busy = busyId === asset.id;
               const checked = selectedIds.has(asset.id);
               return (
