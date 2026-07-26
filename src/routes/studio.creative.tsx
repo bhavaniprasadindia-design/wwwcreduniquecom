@@ -1016,6 +1016,8 @@ function CreativeStudioPage() {
   // Collapsible batches: everything collapsed except the most recent, so the
   // library opens to today's work instead of a long scroll.
   const [openBatches, setOpenBatches] = useState<Set<string>>(new Set());
+  // Windowed batch list — only the newest few render until expanded.
+  const [showAllBatches, setShowAllBatches] = useState(false);
   const batchesInitRef = useRef(false);
   // Library filters (bulk ops act on the filtered set): campaign + date.
   const [campaignFilter, setCampaignFilter] = useState<string>("all");
@@ -1598,6 +1600,52 @@ function CreativeStudioPage() {
       else next.add(cg);
       return next;
     });
+
+  // Archive every asset in one batch (metadata-only patch — fully reversible
+  // from Koshalaya, where the batch lands intact and can also be deleted).
+  const archiveBatch = async (
+    batchName: string,
+    rows: AssetWithUrl[],
+  ) => {
+    if (rows.length === 0) return;
+    if (
+      !confirm(
+        `Archive all ${rows.length} creative(s) in "${batchName}"? They move to Koshalaya and can be restored anytime.`,
+      )
+    )
+      return;
+    setBulkBusy(true);
+    const t = toast.loading(`Archiving ${rows.length} creative(s)…`);
+    let ok = 0;
+    try {
+      for (const asset of rows) {
+        try {
+          const nextMeta = { ...(asset.metadata ?? {}), archived: true };
+          const { error } = await supabase
+            .from("studio_assets")
+            .update({ metadata: nextMeta as never })
+            .eq("id", asset.id);
+          if (!error) ok += 1;
+        } catch {
+          /* keep going */
+        }
+      }
+      logActivityBulk(
+        rows.map((a) => a.id),
+        "archived",
+        { via: "batch", batch: batchName },
+      );
+      toast.success(`Archived ${ok} creative${ok === 1 ? "" : "s"}`, { id: t });
+      clearSelection();
+      await loadAssets();
+    } catch {
+      toast.error("Archive batch failed", { id: t });
+    } finally {
+      setBulkBusy(false);
+    }
+  };
+
+
 
   // Distinct campaign names + batch dates for the Library filter bar.
   const campaignNames = useMemo(
@@ -5395,7 +5443,7 @@ function CreativeStudioPage() {
                 Campaign batches — newest is open; click a batch to expand it
               </p>
               <div className="space-y-2">
-                {campaignGroups.map(([cg, entry]) => {
+                {(showAllBatches ? campaignGroups : campaignGroups.slice(0, 5)).map(([cg, entry]) => {
                   const conceptList = [...entry.concepts.entries()];
                   const total = conceptList.reduce((n, [, rows]) => n + rows.length, 0);
                   const open = openBatches.has(cg);
@@ -5477,6 +5525,17 @@ function CreativeStudioPage() {
                                 )}
                                 Download batch
                               </Button>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="h-8 gap-1.5 text-xs"
+                                disabled={bulkBusy || zipping || batchRows.length === 0}
+                                onClick={() => void archiveBatch(entry.name, batchRows)}
+                                title={`Archive all ${batchRows.length} creative(s) in this batch — moves the whole batch to Koshalaya (restorable)`}
+                              >
+                                <ArchiveIcon className="h-3.5 w-3.5" />
+                                Archive batch ({batchRows.length})
+                              </Button>
                             </div>
                           );
                         })()}
@@ -5508,6 +5567,17 @@ function CreativeStudioPage() {
                   );
                 })}
               </div>
+              {campaignGroups.length > 5 && (
+                <button
+                  type="button"
+                  onClick={() => setShowAllBatches((v) => !v)}
+                  className="rounded-md border border-input bg-background px-2.5 py-1 text-[11px] font-medium text-muted-foreground hover:bg-muted"
+                >
+                  {showAllBatches
+                    ? "Show fewer batches"
+                    : `Show ${campaignGroups.length - 5} older batch${campaignGroups.length - 5 === 1 ? "" : "es"}`}
+                </button>
+              )}
             </div>
           )}
           {orphanVariantGroups.length > 0 && (
