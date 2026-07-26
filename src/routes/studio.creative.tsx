@@ -1013,13 +1013,10 @@ function CreativeStudioPage() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [logoReady, setLogoReady] = useState<boolean | null>(null);
   const [brandProfile, setBrandProfile] = useState<BrandProfile | null>(null);
-  // Single-open accordion: exactly one batch is expanded at a time (newest by
-  // default), so the library never turns into a long scroll of open batches.
-  const [openBatch, setOpenBatch] = useState<string | null>(null);
-  // Per-library-section single-open batch accordion state ("with:approved" etc.).
+  // Single unified batch accordion per library section ("with:approved" etc.):
+  // exactly one batch is expanded at a time (newest by default).
   const [libBatchOpen, setLibBatchOpen] = useState<Record<string, string | null>>({});
 
-  const batchesInitRef = useRef(false);
 
   // Library filters (bulk ops act on the filtered set): campaign + date.
   const [campaignFilter, setCampaignFilter] = useState<string>("all");
@@ -1567,20 +1564,6 @@ function CreativeStudioPage() {
     );
   }, [approvedAssets]);
 
-  // Open only the most recent batch the first time batches appear.
-  useEffect(() => {
-    if (batchesInitRef.current || campaignGroups.length === 0) return;
-    batchesInitRef.current = true;
-    setOpenBatch(campaignGroups[0][0]);
-  }, [campaignGroups]);
-
-  // When a new run finishes, open that group (and only that one) so "This run"
-  // contents are visible immediately.
-  useEffect(() => {
-    if (!lastRunGroup) return;
-    setOpenBatch(lastRunGroup);
-  }, [lastRunGroup, campaignGroups]);
-
   // "This run" scope: assets from the just-created campaign_group only.
   const thisRunAssets = useMemo(
     () =>
@@ -1590,9 +1573,17 @@ function CreativeStudioPage() {
     [lastRunGroup, approvedAssets],
   );
 
-  // Single-open: expanding a batch collapses whatever was open before.
-  const toggleBatch = (cg: string) =>
-    setOpenBatch((prev) => (prev === cg ? null : cg));
+  // When a new run finishes, open that batch in every library accordion so the
+  // fresh creatives are visible immediately (single unified accordion now).
+  useEffect(() => {
+    if (!lastRunGroup) return;
+    setLibBatchOpen((prev) => ({
+      ...prev,
+      "with:approved": lastRunGroup,
+      "without:approved": lastRunGroup,
+    }));
+  }, [lastRunGroup]);
+
 
 
   // Archive every asset in one batch (metadata-only patch — fully reversible
@@ -4706,15 +4697,18 @@ function CreativeStudioPage() {
                 scopedHeld: AssetWithUrl[],
                 sectionKey: string,
               ) => {
-                /* Group a scoped list by its campaign_group and render it as a
-                   single-open accordion (newest batch first), mirroring the
-                   "Campaign batches" behaviour. Batches with no remaining rows
-                   simply never appear. */
+                /* THE single batch accordion for this page: groups a scoped list
+                   by campaign_group (a batch = one generation) and renders, in
+                   one place, the batch title/date/counts, the batch-level
+                   actions, the per-concept zip shortcuts and the batch's own
+                   creative cards. Newest batch first, one open at a time, and
+                   batches with no remaining rows never appear. */
                 const renderBatchAccordion = (
                   rows: AssetWithUrl[],
                   renderCard: (a: AssetWithUrl) => React.ReactNode,
                   gridClass: string,
                   kind: string,
+                  withActions = false,
                 ) => {
                   const map = new Map<
                     string,
@@ -4746,28 +4740,154 @@ function CreativeStudioPage() {
                     <div className="space-y-2">
                       {groups.map(([cg, entry]) => {
                         const open = current === cg;
+                        // Concept map for this batch — powers the per-concept
+                        // zip chips and the whole-batch ZIP export.
+                        const concepts = new Map<string, AssetWithUrl[]>();
+                        for (const a of entry.rows) {
+                          const name = a.metadata?.concept || "Concept";
+                          const arr = concepts.get(name) ?? [];
+                          arr.push(a);
+                          concepts.set(name, arr);
+                        }
+                        const conceptList = [...concepts.entries()];
+                        const notApproved = entry.rows.filter(
+                          (a) => a.review_status !== "approved",
+                        );
+                        const approvedRows = entry.rows.filter(
+                          (a) => a.review_status === "approved",
+                        );
+                        const publishReason = bulkPublishDisabledReason(approvedRows);
                         return (
                           <div key={cg} className="rounded-lg border border-border bg-background">
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setLibBatchOpen((prev) => ({ ...prev, [stateKey]: open ? null : cg }))
-                              }
-                              className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-semibold text-foreground transition-colors hover:bg-muted/30"
-                            >
-                              <ChevronDown
-                                className={`h-4 w-4 shrink-0 transition-transform ${open ? "rotate-180" : ""}`}
-                              />
-                              <span className="truncate">{entry.name}</span>
-                              <span className="ml-auto shrink-0 text-[11px] font-normal text-muted-foreground">
-                                {new Date(entry.created_at).toLocaleString()} · {entry.rows.length}{" "}
-                                creative{entry.rows.length === 1 ? "" : "s"}
-                              </span>
-                            </button>
+                            <div className="flex flex-wrap items-center justify-between gap-2 p-3">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setLibBatchOpen((prev) => ({
+                                    ...prev,
+                                    [stateKey]: open ? null : cg,
+                                  }))
+                                }
+                                className="flex flex-1 items-center gap-2 text-left"
+                              >
+                                {open ? (
+                                  <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
+                                ) : (
+                                  <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+                                )}
+                                <div>
+                                  <p className="text-sm font-medium">{entry.name}</p>
+                                  <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                                    <CalendarDays className="h-3 w-3" />
+                                    {batchLabel(entry.created_at)} · {conceptList.length} concept
+                                    {conceptList.length === 1 ? "" : "s"} · {entry.rows.length}{" "}
+                                    creative{entry.rows.length === 1 ? "" : "s"}
+                                  </p>
+                                </div>
+                              </button>
+                              {open && withActions && (
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    className="h-8 gap-1.5 border-emerald-300 text-xs text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800"
+                                    disabled={bulkBusy || zipping || notApproved.length === 0}
+                                    onClick={() => runBulkReview(notApproved, "approved", "Approve")}
+                                    title={
+                                      notApproved.length === 0
+                                        ? "Every creative in this batch is already approved"
+                                        : `Approve the ${notApproved.length} not-yet-approved creative(s) in this batch`
+                                    }
+                                  >
+                                    <ThumbsUp className="h-3.5 w-3.5" />
+                                    Approve batch
+                                    {notApproved.length > 0 ? ` (${notApproved.length})` : ""}
+                                  </Button>
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    className="h-8 gap-1.5 text-xs"
+                                    disabled={
+                                      bulkBusy ||
+                                      zipping ||
+                                      publishBusy ||
+                                      approvedRows.length === 0 ||
+                                      !!publishReason
+                                    }
+                                    onClick={() =>
+                                      askPublish(approvedRows, null, `Publish "${entry.name}" batch`)
+                                    }
+                                    title={
+                                      publishReason ??
+                                      `Publish every approved creative in "${entry.name}"`
+                                    }
+                                  >
+                                    <Send className="h-3.5 w-3.5" />
+                                    Publish batch ({approvedRows.length})
+                                  </Button>
+                                  <Button
+                                    size="sm"
+                                    className="h-8 gap-1.5 text-xs"
+                                    disabled={zipping}
+                                    onClick={() =>
+                                      void downloadCampaignZip(
+                                        entry.name,
+                                        concepts,
+                                        entry.created_at,
+                                      )
+                                    }
+                                    title="Download the whole batch as one organized ZIP (Excel posting guide + images + SUMMARY.md)"
+                                  >
+                                    {zipping ? (
+                                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                    ) : (
+                                      <PackageOpen className="h-3.5 w-3.5" />
+                                    )}
+                                    Download batch
+                                  </Button>
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    className="h-8 gap-1.5 text-xs"
+                                    disabled={bulkBusy || zipping || entry.rows.length === 0}
+                                    onClick={() => void archiveBatch(entry.name, entry.rows)}
+                                    title={`Archive all ${entry.rows.length} creative(s) in this batch — moves the whole batch to Koshalaya (restorable)`}
+                                  >
+                                    <ArchiveIcon className="h-3.5 w-3.5" />
+                                    Archive batch ({entry.rows.length})
+                                  </Button>
+                                </div>
+                              )}
+                            </div>
                             {open && (
-                              <div className={`${gridClass} border-t border-border p-3`}>
-                                {entry.rows.map((a) => renderCard(a))}
-                              </div>
+                              <>
+                                {withActions && conceptList.length > 0 && (
+                                  <div className="flex flex-wrap gap-1.5 border-t border-border p-3">
+                                    {conceptList.map(([conceptName, conceptRows]) => (
+                                      <Button
+                                        key={conceptName}
+                                        variant="outline"
+                                        size="sm"
+                                        className="h-7 gap-1.5 text-[11px]"
+                                        disabled={zipping}
+                                        onClick={() =>
+                                          void downloadZip(
+                                            conceptRows,
+                                            `credunique_${entry.name}_${conceptName}`,
+                                          )
+                                        }
+                                        title={`Download ${conceptRows.length} platform creatives for "${conceptName}"`}
+                                      >
+                                        <FolderDown className="h-3 w-3" />
+                                        {conceptName} ({conceptRows.length})
+                                      </Button>
+                                    ))}
+                                  </div>
+                                )}
+                                <div className={`${gridClass} border-t border-border p-3`}>
+                                  {entry.rows.map((a) => renderCard(a))}
+                                </div>
+                              </>
                             )}
                           </div>
                         );
@@ -4775,6 +4895,7 @@ function CreativeStudioPage() {
                     </div>
                   );
                 };
+
 
                 const scopedSelected = scopedApproved.filter((a) => selectedIds.has(a.id));
                 const scopedSelectedHeld = scopedHeld.filter((a) => selectedIds.has(a.id));
@@ -5509,139 +5630,6 @@ function CreativeStudioPage() {
               </p>
             </div>
           )}
-          {campaignGroups.length > 0 && (
-            <div className="mb-4 space-y-3 rounded-lg border border-primary/30 bg-primary/5 p-3">
-              <p className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
-                <PackageOpen className="h-3.5 w-3.5 text-primary" />
-                Campaign batches — one batch open at a time; click a batch to expand it
-              </p>
-              <div className="space-y-2">
-                {campaignGroups.map(([cg, entry]) => {
-                  const conceptList = [...entry.concepts.entries()];
-                  const total = conceptList.reduce((n, [, rows]) => n + rows.length, 0);
-                  const open = openBatch === cg;
-                  return (
-                    <Collapsible
-                      key={cg}
-                      open={open}
-                      onOpenChange={() => toggleBatch(cg)}
-                      className="rounded-md border border-border bg-background"
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2 p-3">
-                        <CollapsibleTrigger className="flex flex-1 items-center gap-2 text-left">
-                          {open ? (
-                            <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
-                          ) : (
-                            <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
-                          )}
-                          <div>
-                            <p className="text-sm font-medium">{entry.name}</p>
-                            <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-                              <CalendarDays className="h-3 w-3" />
-                              {batchLabel(entry.created_at)} · {conceptList.length} concept
-                              {conceptList.length === 1 ? "" : "s"} · {total} creative
-                              {total === 1 ? "" : "s"}
-                            </p>
-                          </div>
-                        </CollapsibleTrigger>
-                        {open && (() => {
-                          const batchRows = conceptList.flatMap(([, r]) => r);
-                          const notApproved = batchRows.filter((a) => a.review_status !== "approved");
-                          const approvedRows = batchRows.filter((a) => a.review_status === "approved");
-                          const publishReason = bulkPublishDisabledReason(approvedRows);
-                          return (
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                className="h-8 gap-1.5 border-emerald-300 text-xs text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800"
-                                disabled={bulkBusy || zipping || notApproved.length === 0}
-                                onClick={() =>
-                                  runBulkReview(notApproved, "approved", "Approve")
-                                }
-                                title={
-                                  notApproved.length === 0
-                                    ? "Every creative in this batch is already approved"
-                                    : `Approve the ${notApproved.length} not-yet-approved creative(s) in this batch`
-                                }
-                              >
-                                <ThumbsUp className="h-3.5 w-3.5" />
-                                Approve batch
-                                {notApproved.length > 0 ? ` (${notApproved.length})` : ""}
-                              </Button>
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                className="h-8 gap-1.5 text-xs"
-                                disabled={
-                                  bulkBusy || zipping || publishBusy || approvedRows.length === 0 || !!publishReason
-                                }
-                                onClick={() => askPublish(approvedRows, null, `Publish "${entry.name}" batch`)}
-                                title={publishReason ?? `Publish every approved creative in "${entry.name}"`}
-                              >
-                                <Send className="h-3.5 w-3.5" />
-                                Publish batch ({approvedRows.length})
-                              </Button>
-                              <Button
-                                size="sm"
-                                className="h-8 gap-1.5 text-xs"
-                                disabled={zipping}
-                                onClick={() =>
-                                  void downloadCampaignZip(entry.name, entry.concepts, entry.created_at)
-                                }
-                                title="Download the whole batch as one organized ZIP (Excel posting guide + images + SUMMARY.md)"
-                              >
-                                {zipping ? (
-                                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                                ) : (
-                                  <PackageOpen className="h-3.5 w-3.5" />
-                                )}
-                                Download batch
-                              </Button>
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                className="h-8 gap-1.5 text-xs"
-                                disabled={bulkBusy || zipping || batchRows.length === 0}
-                                onClick={() => void archiveBatch(entry.name, batchRows)}
-                                title={`Archive all ${batchRows.length} creative(s) in this batch — moves the whole batch to Koshalaya (restorable)`}
-                              >
-                                <ArchiveIcon className="h-3.5 w-3.5" />
-                                Archive batch ({batchRows.length})
-                              </Button>
-                            </div>
-                          );
-                        })()}
-                      </div>
-                      <CollapsibleContent>
-                        <div className="flex flex-wrap gap-1.5 border-t border-border p-3">
-                          {conceptList.map(([conceptName, rows]) => (
-                            <Button
-                              key={conceptName}
-                              variant="outline"
-                              size="sm"
-                              className="h-7 gap-1.5 text-[11px]"
-                              disabled={zipping}
-                              onClick={() =>
-                                void downloadZip(
-                                  rows,
-                                  `credunique_${entry.name}_${conceptName}`,
-                                )
-                              }
-                              title={`Download ${rows.length} platform creatives for "${conceptName}"`}
-                            >
-                              <FolderDown className="h-3 w-3" />
-                              {conceptName} ({rows.length})
-                            </Button>
-                          ))}
-                        </div>
-                      </CollapsibleContent>
-                    </Collapsible>
-                  );
-                })}
-              </div>
-            </div>
-          )}
           {orphanVariantGroups.length > 0 && (
             <div className="mb-4 space-y-2 rounded-lg border border-dashed border-border bg-muted/30 p-3">
               <p className="text-xs font-medium text-muted-foreground">
@@ -6060,6 +6048,8 @@ function CreativeStudioPage() {
             renderApprovedCard,
             "grid gap-4 sm:grid-cols-2 xl:grid-cols-3",
             "approved",
+            true,
+
           );
           })()}
 
@@ -6095,10 +6085,11 @@ function CreativeStudioPage() {
                       className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-semibold text-foreground transition-colors hover:bg-muted/30"
                     >
                       <ChevronDown className={`h-4 w-4 transition-transform ${withoutBlockOpen ? "rotate-180" : ""}`} />
-                      <span>Without Content</span>
+                      <span>Website &amp; landing renders (no text)</span>
                       <span className="text-[11px] font-normal text-muted-foreground">
-                        Clean photo + logo only (e.g. Home Page / Landing Page renders) — {withoutApproved.length} approved{withoutHeld.length ? ` · ${withoutHeld.length} held` : ""}
+                        Clean photo + logo only — used for homepage gallery and landing pages, not social posts — {withoutApproved.length} approved{withoutHeld.length ? ` · ${withoutHeld.length} held` : ""}
                       </span>
+
                     </button>
                     {withoutBlockOpen && (
                       <div className="space-y-6 border-t border-border p-3 sm:p-4">
