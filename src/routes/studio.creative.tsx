@@ -5599,9 +5599,9 @@ function CreativeStudioPage() {
             />
           )}
 
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {(() => {
+          const renderApprovedCard = (asset: AssetWithUrl) => {
 
-          {scopedApproved.map((asset) => {
             const isVideo = asset.asset_type === "video";
             const busy = busyId === asset.id;
             const checked = selectedIds.has(asset.id);
