@@ -5443,7 +5443,7 @@ function CreativeStudioPage() {
                 Campaign batches — newest is open; click a batch to expand it
               </p>
               <div className="space-y-2">
-                {campaignGroups.map(([cg, entry]) => {
+                {(showAllBatches ? campaignGroups : campaignGroups.slice(0, 5)).map(([cg, entry]) => {
                   const conceptList = [...entry.concepts.entries()];
                   const total = conceptList.reduce((n, [, rows]) => n + rows.length, 0);
                   const open = openBatches.has(cg);
