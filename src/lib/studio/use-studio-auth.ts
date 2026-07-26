@@ -32,13 +32,21 @@ export function useStudioAuth(): StudioAuthState {
       }
       if (active) setUser(nextUser);
       try {
-        const { data } = await supabase
+        const lookup = supabase
           .from("user_roles")
           .select("role")
           .eq("user_id", nextUser.id)
           .eq("role", "admin")
           .maybeSingle();
+        // Hard timeout: a hanging request must not freeze the login screen.
+        const data = await Promise.race([
+          lookup.then((r) => r.data),
+          new Promise<null>((_, reject) =>
+            setTimeout(() => reject(new Error("role lookup timed out")), 8000),
+          ),
+        ]);
         if (active) setIsAdmin(Boolean(data));
+
       } catch {
         if (active) setIsAdmin(false);
       } finally {
