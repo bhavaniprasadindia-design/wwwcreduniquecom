@@ -5462,7 +5462,7 @@ function CreativeStudioPage() {
                             </p>
                           </div>
                         </CollapsibleTrigger>
-                        {(() => {
+                        {open && (() => {
                           const batchRows = conceptList.flatMap(([, r]) => r);
                           const notApproved = batchRows.filter((a) => a.review_status !== "approved");
                           const approvedRows = batchRows.filter((a) => a.review_status === "approved");
