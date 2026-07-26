@@ -1013,12 +1013,11 @@ function CreativeStudioPage() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [logoReady, setLogoReady] = useState<boolean | null>(null);
   const [brandProfile, setBrandProfile] = useState<BrandProfile | null>(null);
-  // Collapsible batches: everything collapsed except the most recent, so the
-  // library opens to today's work instead of a long scroll.
-  const [openBatches, setOpenBatches] = useState<Set<string>>(new Set());
-  // Windowed batch list — only the newest few render until expanded.
-  const [showAllBatches, setShowAllBatches] = useState(false);
+  // Single-open accordion: exactly one batch is expanded at a time (newest by
+  // default), so the library never turns into a long scroll of open batches.
+  const [openBatch, setOpenBatch] = useState<string | null>(null);
   const batchesInitRef = useRef(false);
+
   // Library filters (bulk ops act on the filtered set): campaign + date.
   const [campaignFilter, setCampaignFilter] = useState<string>("all");
   const [dateFilter, setDateFilter] = useState<string>("all");
