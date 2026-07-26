@@ -1016,6 +1016,8 @@ function CreativeStudioPage() {
   // Collapsible batches: everything collapsed except the most recent, so the
   // library opens to today's work instead of a long scroll.
   const [openBatches, setOpenBatches] = useState<Set<string>>(new Set());
+  // Windowed batch list — only the newest few render until expanded.
+  const [showAllBatches, setShowAllBatches] = useState(false);
   const batchesInitRef = useRef(false);
   // Library filters (bulk ops act on the filtered set): campaign + date.
   const [campaignFilter, setCampaignFilter] = useState<string>("all");
