@@ -6241,16 +6241,29 @@ function CreativeStudioPage() {
                           <span className="truncate text-[10px] text-muted-foreground" title={asset.title ?? ""}>
                             {asset.title ?? "creative"}
                           </span>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            className="h-6 shrink-0 px-2 text-[10px]"
-                            disabled={assetActionBusyId === asset.id || archivedBulkBusy}
-                            onClick={() => void onUnarchive(asset)}
-                            title="Restore to Asset Library"
-                          >
-                            Restore
-                          </Button>
+                          <div className="flex shrink-0 items-center gap-1">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="h-6 shrink-0 px-2 text-[10px]"
+                              disabled={assetActionBusyId === asset.id || archivedBulkBusy}
+                              onClick={() => void onUnarchive(asset)}
+                              title="Restore to Asset Library"
+                            >
+                              Restore
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-6 w-6 shrink-0 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                              disabled={busyId === asset.id || archivedBulkBusy}
+                              onClick={() => void onDelete(asset)}
+                              title="Delete permanently"
+                              aria-label="Delete permanently"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </Button>
+                          </div>
                         </div>
                       </li>
                     );
