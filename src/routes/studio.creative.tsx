@@ -5606,10 +5606,33 @@ function CreativeStudioPage() {
                       <Loader2 className="h-6 w-6 animate-spin text-primary" />
                     </div>
                   )}
+                  {expanded && (
+                    <button
+                      type="button"
+                      className="absolute bottom-2 right-2 z-10 flex h-8 items-center gap-1 rounded-full bg-background/90 px-3 text-xs font-medium shadow-sm sm:hidden"
+                      onClick={() => setExpandedCardId(null)}
+                    >
+                      <XIcon className="h-3.5 w-3.5" /> Close
+                    </button>
+                  )}
                 </div>
 
+                {/* Compact mobile summary — tap to open the full detail view. */}
+                {!expanded && (
+                  <button
+                    type="button"
+                    className="flex items-center justify-between gap-2 border-t border-border px-3 py-2 text-left sm:hidden"
+                    onClick={() => setExpandedCardId(asset.id)}
+                  >
+                    <span className="min-w-0 truncate text-xs font-medium text-foreground">
+                      {destinationLabel(asset, asset.creative_type ? TYPE_LABEL[asset.creative_type] : (isVideo ? "Video" : "Image"))}
+                    </span>
+                    <Maximize2 className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                  </button>
+                )}
 
-                <div className="flex flex-1 flex-col gap-2 p-3">
+                <div className={`flex-1 flex-col gap-2 p-3 ${expanded ? "flex" : "hidden sm:flex"}`}>
+
                   <div className="flex flex-wrap items-center gap-1.5">
                     <Badge variant="outline" className="gap-1">
                       {isVideo ? <Film className="h-3 w-3" /> : <ImageIcon className="h-3 w-3" />}
