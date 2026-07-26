@@ -6316,6 +6316,16 @@ function CreativeStudioPage() {
                             <Button
                               variant="ghost"
                               size="icon"
+                              className="h-6 w-6 shrink-0 text-muted-foreground"
+                              onClick={() => toggleHistory(asset.id)}
+                              title="Show activity history for this creative"
+                              aria-label="Show activity history"
+                            >
+                              <HistoryIcon className="h-3.5 w-3.5" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="icon"
                               className="h-6 w-6 shrink-0 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                               disabled={busyId === asset.id || archivedBulkBusy}
                               onClick={() => void onDelete(asset)}
@@ -6326,7 +6336,13 @@ function CreativeStudioPage() {
                             </Button>
                           </div>
                         </div>
+                        {historyOpen.has(asset.id) && (
+                          <div className="border-t border-border bg-background/90 px-2 py-2">
+                            <AssetHistoryPanel entries={historyByAsset[asset.id]} />
+                          </div>
+                        )}
                       </li>
+
                     );
                   })}
                 </ul>
