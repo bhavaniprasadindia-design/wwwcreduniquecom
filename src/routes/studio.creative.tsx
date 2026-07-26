@@ -255,7 +255,15 @@ interface AssetWithUrl extends CreativeAsset {
   url: string | null;
 }
 
-type BlotatoAccountLite = { id: string; platform: string; fullname: string | null; username: string | null };
+type BlotatoAccountLite = {
+  id: string;
+  platform: string;
+  fullname: string | null;
+  username: string | null;
+  /** Facebook Pages / LinkedIn Company Pages hanging off this account. */
+  pages?: { id: string; name: string | null }[];
+};
+
 
 interface PublishReviewItem {
   asset: AssetWithUrl;
