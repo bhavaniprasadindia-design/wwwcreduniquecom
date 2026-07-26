@@ -5567,6 +5567,17 @@ function CreativeStudioPage() {
                   );
                 })}
               </div>
+              {campaignGroups.length > 5 && (
+                <button
+                  type="button"
+                  onClick={() => setShowAllBatches((v) => !v)}
+                  className="rounded-md border border-input bg-background px-2.5 py-1 text-[11px] font-medium text-muted-foreground hover:bg-muted"
+                >
+                  {showAllBatches
+                    ? "Show fewer batches"
+                    : `Show ${campaignGroups.length - 5} older batch${campaignGroups.length - 5 === 1 ? "" : "es"}`}
+                </button>
+              )}
             </div>
           )}
           {orphanVariantGroups.length > 0 && (
