@@ -1567,20 +1567,6 @@ function CreativeStudioPage() {
     );
   }, [approvedAssets]);
 
-  // Open only the most recent batch the first time batches appear.
-  useEffect(() => {
-    if (batchesInitRef.current || campaignGroups.length === 0) return;
-    batchesInitRef.current = true;
-    setOpenBatch(campaignGroups[0][0]);
-  }, [campaignGroups]);
-
-  // When a new run finishes, open that group (and only that one) so "This run"
-  // contents are visible immediately.
-  useEffect(() => {
-    if (!lastRunGroup) return;
-    setOpenBatch(lastRunGroup);
-  }, [lastRunGroup, campaignGroups]);
-
   // "This run" scope: assets from the just-created campaign_group only.
   const thisRunAssets = useMemo(
     () =>
@@ -1590,9 +1576,17 @@ function CreativeStudioPage() {
     [lastRunGroup, approvedAssets],
   );
 
-  // Single-open: expanding a batch collapses whatever was open before.
-  const toggleBatch = (cg: string) =>
-    setOpenBatch((prev) => (prev === cg ? null : cg));
+  // When a new run finishes, open that batch in every library accordion so the
+  // fresh creatives are visible immediately (single unified accordion now).
+  useEffect(() => {
+    if (!lastRunGroup) return;
+    setLibBatchOpen((prev) => ({
+      ...prev,
+      "with:approved": lastRunGroup,
+      "without:approved": lastRunGroup,
+    }));
+  }, [lastRunGroup]);
+
 
 
   // Archive every asset in one batch (metadata-only patch — fully reversible
