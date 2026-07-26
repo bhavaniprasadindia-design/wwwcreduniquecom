@@ -1596,8 +1596,53 @@ function CreativeStudioPage() {
       const next = new Set(prev);
       if (next.has(cg)) next.delete(cg);
       else next.add(cg);
-      return next;
     });
+
+  // Archive every asset in one batch (metadata-only patch — fully reversible
+  // from Koshalaya, where the batch lands intact and can also be deleted).
+  const archiveBatch = async (
+    batchName: string,
+    rows: AssetWithUrl[],
+  ) => {
+    if (rows.length === 0) return;
+    if (
+      !confirm(
+        `Archive all ${rows.length} creative(s) in "${batchName}"? They move to Koshalaya and can be restored anytime.`,
+      )
+    )
+      return;
+    setBulkBusy(true);
+    const t = toast.loading(`Archiving ${rows.length} creative(s)…`);
+    let ok = 0;
+    try {
+      for (const asset of rows) {
+        try {
+          const nextMeta = { ...(asset.metadata ?? {}), archived: true };
+          const { error } = await supabase
+            .from("studio_assets")
+            .update({ metadata: nextMeta as never })
+            .eq("id", asset.id);
+          if (!error) ok += 1;
+        } catch {
+          /* keep going */
+        }
+      }
+      logActivityBulk(
+        rows.map((a) => a.id),
+        "archived",
+        { via: "batch", batch: batchName },
+      );
+      toast.success(`Archived ${ok} creative${ok === 1 ? "" : "s"}`, { id: t });
+      clearSelection();
+      await loadAssets();
+    } catch {
+      toast.error("Archive batch failed", { id: t });
+    } finally {
+      setBulkBusy(false);
+    }
+  };
+
+
 
   // Distinct campaign names + batch dates for the Library filter bar.
   const campaignNames = useMemo(
