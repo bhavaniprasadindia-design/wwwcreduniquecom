@@ -2425,6 +2425,42 @@ function CreativeStudioPage() {
     }
   };
 
+  /**
+   * Native share sheet (Web Share API) — lets the owner send a creative
+   * straight to WhatsApp / WhatsApp Status from a phone without downloading
+   * it first. Download stays untouched and always available.
+   */
+  const onShare = async (asset: AssetWithUrl) => {
+    if (!asset.url) return;
+    const nav = navigator as Navigator & { canShare?: (data: ShareData) => boolean };
+    try {
+      const res = await fetch(asset.url);
+      const blob = await res.blob();
+      const file = new File([blob], creativeFilename(asset), {
+        type: blob.type || (asset.asset_type === "video" ? "video/mp4" : "image/png"),
+      });
+      const title = asset.title ?? "CredUnique creative";
+      if (nav.share && nav.canShare?.({ files: [file] })) {
+        await nav.share({ files: [file], title });
+        return;
+      }
+      if (nav.share) {
+        await nav.share({ title, url: asset.url });
+        return;
+      }
+      await navigator.clipboard.writeText(asset.url);
+      toast.success("Sharing isn't supported on this device — image link copied instead.");
+    } catch (e) {
+      if ((e as Error)?.name === "AbortError") return;
+      toast.error("Share failed");
+    }
+  };
+
+  /** Mobile: which card is expanded into the full detail overlay. */
+  const [expandedCardId, setExpandedCardId] = useState<string | null>(null);
+
+
+
   // Bundle a set of creatives into ONE zip with clear per-platform filenames.
   const [zipping, setZipping] = useState(false);
   const downloadZip = async (rows: AssetWithUrl[], zipName: string) => {
