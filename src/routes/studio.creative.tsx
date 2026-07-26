@@ -5289,6 +5289,18 @@ function CreativeStudioPage() {
                         Download
                       </Button>
                       <Button
+                        variant="outline"
+                        size="sm"
+                        className="h-8 px-2 text-xs"
+                        disabled={busy || !asset.url}
+                        onClick={() => void onShare(asset)}
+                        title="Share via your device's share sheet (WhatsApp, Status, …)"
+                      >
+                        <Share2 className="mr-1 h-3.5 w-3.5" />
+                        Share
+                      </Button>
+
+                      <Button
                         variant="ghost"
                         size="sm"
                         className="h-8 px-2 text-xs text-destructive hover:text-destructive"
