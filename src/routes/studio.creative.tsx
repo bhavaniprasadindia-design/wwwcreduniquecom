@@ -1568,19 +1568,14 @@ function CreativeStudioPage() {
   useEffect(() => {
     if (batchesInitRef.current || campaignGroups.length === 0) return;
     batchesInitRef.current = true;
-    setOpenBatches(new Set([campaignGroups[0][0]]));
+    setOpenBatch(campaignGroups[0][0]);
   }, [campaignGroups]);
 
-  // When a new run finishes, force-open that group so "This run" contents are
-  // visible immediately without the user hunting for the collapsed batch.
+  // When a new run finishes, open that group (and only that one) so "This run"
+  // contents are visible immediately.
   useEffect(() => {
     if (!lastRunGroup) return;
-    setOpenBatches((prev) => {
-      if (prev.has(lastRunGroup)) return prev;
-      const next = new Set(prev);
-      next.add(lastRunGroup);
-      return next;
-    });
+    setOpenBatch(lastRunGroup);
   }, [lastRunGroup, campaignGroups]);
 
   // "This run" scope: assets from the just-created campaign_group only.
@@ -1592,13 +1587,10 @@ function CreativeStudioPage() {
     [lastRunGroup, approvedAssets],
   );
 
+  // Single-open: expanding a batch collapses whatever was open before.
   const toggleBatch = (cg: string) =>
-    setOpenBatches((prev) => {
-      const next = new Set(prev);
-      if (next.has(cg)) next.delete(cg);
-      else next.add(cg);
-      return next;
-    });
+    setOpenBatch((prev) => (prev === cg ? null : cg));
+
 
   // Archive every asset in one batch (metadata-only patch — fully reversible
   // from Koshalaya, where the batch lands intact and can also be deleted).
