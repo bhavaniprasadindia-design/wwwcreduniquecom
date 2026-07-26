@@ -1596,6 +1596,7 @@ function CreativeStudioPage() {
       const next = new Set(prev);
       if (next.has(cg)) next.delete(cg);
       else next.add(cg);
+      return next;
     });
 
   // Archive every asset in one batch (metadata-only patch — fully reversible
