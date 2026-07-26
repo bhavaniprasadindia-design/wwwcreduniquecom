@@ -29,11 +29,29 @@ export const listBlotatoAccountsFn = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     const { supabase, userId } = context;
     await assertAdmin(supabase as never, userId);
-    const { isBlotatoConfigured, listBlotatoAccounts } = await import("./blotato.server");
+    const { isBlotatoConfigured, listBlotatoAccounts, listBlotatoSubaccounts } = await import(
+      "./blotato.server"
+    );
     if (!isBlotatoConfigured()) return { configured: false as const, accounts: [] };
     const accounts = await listBlotatoAccounts();
-    return { configured: true as const, accounts };
+    // Facebook Pages / LinkedIn Company Pages are *subaccounts* in Blotato and
+    // never appear in the top-level account list — which is why "Facebook
+    // Business" and "LinkedIn Business" were missing from the Prasara target
+    // list. Attach them so the UI can list every real destination.
+    const withPages = await Promise.all(
+      accounts.map(async (a) => {
+        if (a.platform !== "facebook" && a.platform !== "linkedin") return { ...a, pages: [] };
+        try {
+          const subs = await listBlotatoSubaccounts(a.id);
+          return { ...a, pages: subs.map((s) => ({ id: s.id, name: s.name })) };
+        } catch {
+          return { ...a, pages: [] };
+        }
+      }),
+    );
+    return { configured: true as const, accounts: withPages };
   });
+
 
 async function assertAdmin(supabase: {
   rpc: (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: unknown }>;
