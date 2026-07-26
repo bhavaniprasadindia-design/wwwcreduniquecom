@@ -5431,13 +5431,13 @@ function CreativeStudioPage() {
             <div className="mb-4 space-y-3 rounded-lg border border-primary/30 bg-primary/5 p-3">
               <p className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
                 <PackageOpen className="h-3.5 w-3.5 text-primary" />
-                Campaign batches — newest is open; click a batch to expand it
+                Campaign batches — one batch open at a time; click a batch to expand it
               </p>
               <div className="space-y-2">
-                {(showAllBatches ? campaignGroups : campaignGroups.slice(0, 5)).map(([cg, entry]) => {
+                {campaignGroups.map(([cg, entry]) => {
                   const conceptList = [...entry.concepts.entries()];
                   const total = conceptList.reduce((n, [, rows]) => n + rows.length, 0);
-                  const open = openBatches.has(cg);
+                  const open = openBatch === cg;
                   return (
                     <Collapsible
                       key={cg}
