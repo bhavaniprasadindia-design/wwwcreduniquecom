@@ -4697,15 +4697,18 @@ function CreativeStudioPage() {
                 scopedHeld: AssetWithUrl[],
                 sectionKey: string,
               ) => {
-                /* Group a scoped list by its campaign_group and render it as a
-                   single-open accordion (newest batch first), mirroring the
-                   "Campaign batches" behaviour. Batches with no remaining rows
-                   simply never appear. */
+                /* THE single batch accordion for this page: groups a scoped list
+                   by campaign_group (a batch = one generation) and renders, in
+                   one place, the batch title/date/counts, the batch-level
+                   actions, the per-concept zip shortcuts and the batch's own
+                   creative cards. Newest batch first, one open at a time, and
+                   batches with no remaining rows never appear. */
                 const renderBatchAccordion = (
                   rows: AssetWithUrl[],
                   renderCard: (a: AssetWithUrl) => React.ReactNode,
                   gridClass: string,
                   kind: string,
+                  withActions = false,
                 ) => {
                   const map = new Map<
                     string,
@@ -4737,28 +4740,154 @@ function CreativeStudioPage() {
                     <div className="space-y-2">
                       {groups.map(([cg, entry]) => {
                         const open = current === cg;
+                        // Concept map for this batch — powers the per-concept
+                        // zip chips and the whole-batch ZIP export.
+                        const concepts = new Map<string, AssetWithUrl[]>();
+                        for (const a of entry.rows) {
+                          const name = a.metadata?.concept || "Concept";
+                          const arr = concepts.get(name) ?? [];
+                          arr.push(a);
+                          concepts.set(name, arr);
+                        }
+                        const conceptList = [...concepts.entries()];
+                        const notApproved = entry.rows.filter(
+                          (a) => a.review_status !== "approved",
+                        );
+                        const approvedRows = entry.rows.filter(
+                          (a) => a.review_status === "approved",
+                        );
+                        const publishReason = bulkPublishDisabledReason(approvedRows);
                         return (
                           <div key={cg} className="rounded-lg border border-border bg-background">
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setLibBatchOpen((prev) => ({ ...prev, [stateKey]: open ? null : cg }))
-                              }
-                              className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-semibold text-foreground transition-colors hover:bg-muted/30"
-                            >
-                              <ChevronDown
-                                className={`h-4 w-4 shrink-0 transition-transform ${open ? "rotate-180" : ""}`}
-                              />
-                              <span className="truncate">{entry.name}</span>
-                              <span className="ml-auto shrink-0 text-[11px] font-normal text-muted-foreground">
-                                {new Date(entry.created_at).toLocaleString()} · {entry.rows.length}{" "}
-                                creative{entry.rows.length === 1 ? "" : "s"}
-                              </span>
-                            </button>
+                            <div className="flex flex-wrap items-center justify-between gap-2 p-3">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setLibBatchOpen((prev) => ({
+                                    ...prev,
+                                    [stateKey]: open ? null : cg,
+                                  }))
+                                }
+                                className="flex flex-1 items-center gap-2 text-left"
+                              >
+                                {open ? (
+                                  <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
+                                ) : (
+                                  <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+                                )}
+                                <div>
+                                  <p className="text-sm font-medium">{entry.name}</p>
+                                  <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                                    <CalendarDays className="h-3 w-3" />
+                                    {batchLabel(entry.created_at)} · {conceptList.length} concept
+                                    {conceptList.length === 1 ? "" : "s"} · {entry.rows.length}{" "}
+                                    creative{entry.rows.length === 1 ? "" : "s"}
+                                  </p>
+                                </div>
+                              </button>
+                              {open && withActions && (
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    className="h-8 gap-1.5 border-emerald-300 text-xs text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800"
+                                    disabled={bulkBusy || zipping || notApproved.length === 0}
+                                    onClick={() => runBulkReview(notApproved, "approved", "Approve")}
+                                    title={
+                                      notApproved.length === 0
+                                        ? "Every creative in this batch is already approved"
+                                        : `Approve the ${notApproved.length} not-yet-approved creative(s) in this batch`
+                                    }
+                                  >
+                                    <ThumbsUp className="h-3.5 w-3.5" />
+                                    Approve batch
+                                    {notApproved.length > 0 ? ` (${notApproved.length})` : ""}
+                                  </Button>
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    className="h-8 gap-1.5 text-xs"
+                                    disabled={
+                                      bulkBusy ||
+                                      zipping ||
+                                      publishBusy ||
+                                      approvedRows.length === 0 ||
+                                      !!publishReason
+                                    }
+                                    onClick={() =>
+                                      askPublish(approvedRows, null, `Publish "${entry.name}" batch`)
+                                    }
+                                    title={
+                                      publishReason ??
+                                      `Publish every approved creative in "${entry.name}"`
+                                    }
+                                  >
+                                    <Send className="h-3.5 w-3.5" />
+                                    Publish batch ({approvedRows.length})
+                                  </Button>
+                                  <Button
+                                    size="sm"
+                                    className="h-8 gap-1.5 text-xs"
+                                    disabled={zipping}
+                                    onClick={() =>
+                                      void downloadCampaignZip(
+                                        entry.name,
+                                        concepts,
+                                        entry.created_at,
+                                      )
+                                    }
+                                    title="Download the whole batch as one organized ZIP (Excel posting guide + images + SUMMARY.md)"
+                                  >
+                                    {zipping ? (
+                                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                    ) : (
+                                      <PackageOpen className="h-3.5 w-3.5" />
+                                    )}
+                                    Download batch
+                                  </Button>
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    className="h-8 gap-1.5 text-xs"
+                                    disabled={bulkBusy || zipping || entry.rows.length === 0}
+                                    onClick={() => void archiveBatch(entry.name, entry.rows)}
+                                    title={`Archive all ${entry.rows.length} creative(s) in this batch — moves the whole batch to Koshalaya (restorable)`}
+                                  >
+                                    <ArchiveIcon className="h-3.5 w-3.5" />
+                                    Archive batch ({entry.rows.length})
+                                  </Button>
+                                </div>
+                              )}
+                            </div>
                             {open && (
-                              <div className={`${gridClass} border-t border-border p-3`}>
-                                {entry.rows.map((a) => renderCard(a))}
-                              </div>
+                              <>
+                                {withActions && conceptList.length > 0 && (
+                                  <div className="flex flex-wrap gap-1.5 border-t border-border p-3">
+                                    {conceptList.map(([conceptName, conceptRows]) => (
+                                      <Button
+                                        key={conceptName}
+                                        variant="outline"
+                                        size="sm"
+                                        className="h-7 gap-1.5 text-[11px]"
+                                        disabled={zipping}
+                                        onClick={() =>
+                                          void downloadZip(
+                                            conceptRows,
+                                            `credunique_${entry.name}_${conceptName}`,
+                                          )
+                                        }
+                                        title={`Download ${conceptRows.length} platform creatives for "${conceptName}"`}
+                                      >
+                                        <FolderDown className="h-3 w-3" />
+                                        {conceptName} ({conceptRows.length})
+                                      </Button>
+                                    ))}
+                                  </div>
+                                )}
+                                <div className={`${gridClass} border-t border-border p-3`}>
+                                  {entry.rows.map((a) => renderCard(a))}
+                                </div>
+                              </>
                             )}
                           </div>
                         );
@@ -4766,6 +4895,7 @@ function CreativeStudioPage() {
                     </div>
                   );
                 };
+
 
                 const scopedSelected = scopedApproved.filter((a) => selectedIds.has(a.id));
                 const scopedSelectedHeld = scopedHeld.filter((a) => selectedIds.has(a.id));
