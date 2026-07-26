@@ -6085,10 +6085,11 @@ function CreativeStudioPage() {
                       className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-semibold text-foreground transition-colors hover:bg-muted/30"
                     >
                       <ChevronDown className={`h-4 w-4 transition-transform ${withoutBlockOpen ? "rotate-180" : ""}`} />
-                      <span>Without Content</span>
+                      <span>Website &amp; landing renders (no text)</span>
                       <span className="text-[11px] font-normal text-muted-foreground">
-                        Clean photo + logo only (e.g. Home Page / Landing Page renders) — {withoutApproved.length} approved{withoutHeld.length ? ` · ${withoutHeld.length} held` : ""}
+                        Clean photo + logo only — used for homepage gallery and landing pages, not social posts — {withoutApproved.length} approved{withoutHeld.length ? ` · ${withoutHeld.length} held` : ""}
                       </span>
+
                     </button>
                     {withoutBlockOpen && (
                       <div className="space-y-6 border-t border-border p-3 sm:p-4">
