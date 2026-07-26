@@ -5506,18 +5506,40 @@ function CreativeStudioPage() {
             </div>
           )}
 
+          {/* Mobile-only backdrop for the expanded card overlay. */}
+          {expandedCardId && (
+            <div
+              className="fixed inset-0 z-40 bg-black/60 sm:hidden"
+              onClick={() => setExpandedCardId(null)}
+              aria-hidden
+            />
+          )}
+
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
 
           {scopedApproved.map((asset) => {
             const isVideo = asset.asset_type === "video";
             const busy = busyId === asset.id;
             const checked = selectedIds.has(asset.id);
+            /* On phones cards stay compact (thumbnail + label) until tapped;
+               tapping expands the same card into a full-screen overlay. On
+               sm+ everything renders as before. */
+            const expanded = expandedCardId === asset.id;
             return (
               <Card
                 key={asset.id}
-                className={`flex flex-col overflow-hidden ${checked ? "ring-2 ring-primary" : ""}`}
+                className={`flex flex-col overflow-hidden ${checked ? "ring-2 ring-primary" : ""} ${
+                  expanded
+                    ? "max-sm:fixed max-sm:inset-3 max-sm:z-50 max-sm:overflow-y-auto max-sm:shadow-2xl"
+                    : ""
+                }`}
               >
-                <div className="relative flex aspect-square items-center justify-center bg-muted">
+                <div
+                  className={`relative flex items-center justify-center bg-muted ${
+                    expanded ? "aspect-square" : "aspect-square max-sm:aspect-[16/9]"
+                  }`}
+                >
+
                   <label
                     className="absolute left-2 top-2 z-10 flex h-6 w-6 cursor-pointer items-center justify-center rounded bg-background/80 shadow-sm"
                     title="Select this creative"
