@@ -1333,6 +1333,40 @@ function CreativeStudioPage() {
     }
   };
 
+  // Permanently delete archived creatives. Mirrors `deleteSelected` in the main
+  // Asset Library (same `deleteCreativeAsset` server fn, same confirm + partial
+  // failure handling) so archived assets are no longer a delete dead-end.
+  const bulkDeleteArchived = async (rows: AssetWithUrl[]) => {
+    if (rows.length === 0) {
+      toast.error("Select at least one archived creative first.");
+      return;
+    }
+    if (
+      !confirm(
+        `Permanently delete ${rows.length} archived creative(s)? This cannot be undone.`,
+      )
+    )
+      return;
+    setArchivedBulkBusy(true);
+    const t = toast.loading(`Deleting ${rows.length} creative(s)…`);
+    let ok = 0;
+    try {
+      for (const asset of rows) {
+        try {
+          await deleteFn({ data: { asset_id: asset.id } });
+          ok += 1;
+        } catch { /* keep going; report at the end */ }
+      }
+      toast.success(`Deleted ${ok} creative${ok === 1 ? "" : "s"}`, { id: t });
+      setArchivedSelectedIds(new Set());
+      await loadAssets();
+    } catch {
+      toast.error("Bulk delete failed", { id: t });
+    } finally {
+      setArchivedBulkBusy(false);
+    }
+  };
+
 
 
   useEffect(() => {
