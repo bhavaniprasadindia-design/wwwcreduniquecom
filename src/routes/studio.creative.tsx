@@ -6010,7 +6010,7 @@ function CreativeStudioPage() {
                     </button>
                     {withBlockOpen && (
                       <div className="space-y-6 border-t border-border p-3 sm:p-4">
-                        {renderManagingSection(withApproved, withHeld)}
+                        {renderManagingSection(withApproved, withHeld, "with")}
                       </div>
                     )}
                   </div>
