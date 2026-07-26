@@ -5972,8 +5972,15 @@ function CreativeStudioPage() {
                 </div>
               </Card>
             );
-          })}
-          </div>
+          };
+          return renderBatchAccordion(
+            scopedApproved,
+            renderApprovedCard,
+            "grid gap-4 sm:grid-cols-2 xl:grid-cols-3",
+            "approved",
+          );
+          })()}
+
         </>
       )}
                   </>
