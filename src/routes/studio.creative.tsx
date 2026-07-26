@@ -1016,6 +1016,9 @@ function CreativeStudioPage() {
   // Single-open accordion: exactly one batch is expanded at a time (newest by
   // default), so the library never turns into a long scroll of open batches.
   const [openBatch, setOpenBatch] = useState<string | null>(null);
+  // Per-library-section single-open batch accordion state ("with:approved" etc.).
+  const [libBatchOpen, setLibBatchOpen] = useState<Record<string, string | null>>({});
+
   const batchesInitRef = useRef(false);
 
   // Library filters (bulk ops act on the filtered set): campaign + date.
