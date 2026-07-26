@@ -5728,6 +5728,18 @@ function CreativeStudioPage() {
                       variant="outline"
                       size="sm"
                       className="h-8 px-2 text-xs"
+                      onClick={() => void onShare(asset)}
+                      disabled={!asset.url}
+                      title="Share via your device's share sheet (WhatsApp, Status, …)"
+                    >
+                      <Share2 className="mr-1 h-3.5 w-3.5" />
+                      Share
+                    </Button>
+
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="h-8 px-2 text-xs"
                       disabled={busy}
                       onClick={() => {
                         replaceTarget.current = asset;
