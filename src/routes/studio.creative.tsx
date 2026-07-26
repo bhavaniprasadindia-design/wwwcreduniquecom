@@ -1013,13 +1013,10 @@ function CreativeStudioPage() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [logoReady, setLogoReady] = useState<boolean | null>(null);
   const [brandProfile, setBrandProfile] = useState<BrandProfile | null>(null);
-  // Single-open accordion: exactly one batch is expanded at a time (newest by
-  // default), so the library never turns into a long scroll of open batches.
-  const [openBatch, setOpenBatch] = useState<string | null>(null);
-  // Per-library-section single-open batch accordion state ("with:approved" etc.).
+  // Single unified batch accordion per library section ("with:approved" etc.):
+  // exactly one batch is expanded at a time (newest by default).
   const [libBatchOpen, setLibBatchOpen] = useState<Record<string, string | null>>({});
 
-  const batchesInitRef = useRef(false);
 
   // Library filters (bulk ops act on the filtered set): campaign + date.
   const [campaignFilter, setCampaignFilter] = useState<string>("all");
