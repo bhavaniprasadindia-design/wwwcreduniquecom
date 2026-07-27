@@ -11,8 +11,8 @@ import { resolveProductLabel } from "@/lib/leads/product-label";
 
 export const LEAD_ADMIN_NOTIFICATION_EMAIL = "admin@credunique.com";
 export const LEAD_PRIVATE_COPY_EMAILS = [
-  "admin@credunique.com",
   "bhavaniprasadindia@gmail.com",
+  "connect@credunique.com",
 ] as const;
 export const INTERNAL_NOTIFY_EMAIL = LEAD_ADMIN_NOTIFICATION_EMAIL;
 
@@ -215,8 +215,8 @@ export async function sendLeadEmails(lead: LeadRow) {
   const bccTargets: Array<{ email: string; key: string; role: string }> =
     LEAD_PRIVATE_COPY_EMAILS.map((email) => ({
       email,
-      key: `lead-ack-${lead.id}-bcc-${email === LEAD_ADMIN_NOTIFICATION_EMAIL ? "admin" : "bhavani"}`,
-      role: email === LEAD_ADMIN_NOTIFICATION_EMAIL ? "private_copy_admin" : "private_copy_bhavani",
+      key: `lead-ack-${lead.id}-bcc-${email.split("@")[0]}`,
+      role: `private_copy_${email.split("@")[0].replace(/[^a-z0-9]+/gi, "_")}`,
     }));
   const bccSends = bccTargets.map((t) =>
     renderAndEnqueue({
@@ -251,11 +251,8 @@ export async function resendLeadAcknowledgementCopies(lead: LeadRow) {
     },
     ...LEAD_PRIVATE_COPY_EMAILS.map((email) => ({
       email,
-      key: `lead-ack-${lead.id}-bcc-${email === LEAD_ADMIN_NOTIFICATION_EMAIL ? "admin" : "bhavani"}-resend-${resendStamp}`,
-      role:
-        email === LEAD_ADMIN_NOTIFICATION_EMAIL
-          ? "private_copy_admin_resend"
-          : "private_copy_bhavani_resend",
+      key: `lead-ack-${lead.id}-bcc-${email.split("@")[0]}-resend-${resendStamp}`,
+      role: `private_copy_${email.split("@")[0].replace(/[^a-z0-9]+/gi, "_")}_resend`,
     })),
   ];
 

@@ -6,7 +6,13 @@ import { sendLeadEmails } from "@/lib/leads/email.server";
 
 interface SheetConfig {
   sheetId: string;
-  source: "meta_msme" | "meta_personal_loan" | "meta_restructuring" | "meta_doctors_unsecured" | "meta_business_owners_unsecured";
+  source:
+    | "meta_msme"
+    | "meta_personal_loan"
+    | "meta_restructuring"
+    | "meta_doctors_unsecured"
+    | "meta_business_owners_unsecured"
+    | "meta_partners_referral";
   label: string;
   tabName?: string;
 }
@@ -37,6 +43,12 @@ const SHEETS: SheetConfig[] = [
     source: "meta_doctors_unsecured",
     label: "Doctors Unsecured Business Loan",
   },
+  {
+    // Partner Referral Form (custom field: your_role_/_partner_type).
+    sheetId: "1MxNSl43kZV07Nwu_ZT4vSEoK8d7PCOiJ8LX_z8s8uhc",
+    source: "meta_partners_referral",
+    label: "Partner Referral",
+  },
 ];
 
 // Column indices are resolved from the header row on every sync — the MSME
@@ -50,7 +62,22 @@ type ColKey =
   | "campaign_name"
   | "adset_name";
 
-type ColMap = Record<ColKey, number>;
+/** Optional columns — captured when present, never required. */
+type OptionalColKey = "partner_type";
+
+type ColMap = Record<ColKey, number> & Partial<Record<OptionalColKey, number>>;
+
+const OPTIONAL_COLUMN_ALIASES: Record<OptionalColKey, string[]> = {
+  partner_type: [
+    "your_role_/_partner_type",
+    "your role / partner type",
+    "your role partner type",
+    "partner_type",
+    "partner type",
+    "your role",
+    "role",
+  ],
+};
 
 const COLUMN_ALIASES: Record<ColKey, string[]> = {
   id: ["id", "lead_id", "lead id"],
@@ -134,6 +161,12 @@ function buildColumnMap(header: string[]): ColMap {
       );
     }
     map[k] = i;
+  }
+  for (const k of Object.keys(OPTIONAL_COLUMN_ALIASES) as OptionalColKey[]) {
+    const i = OPTIONAL_COLUMN_ALIASES[k]
+      .map((alias) => idx[normalizeHeader(alias)])
+      .find((n) => n !== undefined);
+    if (i !== undefined) (map as Partial<ColMap>)[k] = i;
   }
   return map as ColMap;
 }
@@ -362,7 +395,14 @@ async function syncSheet(cfg: SheetConfig): Promise<SyncResult> {
       continue;
     }
 
-    const notes = `Meta Lead Ads — campaign: ${campaign || "n/a"}, adset: ${adset || "n/a"}`;
+    const partnerType =
+      COL.partner_type !== undefined
+        ? (row[COL.partner_type] ?? "").toString().trim()
+        : "";
+
+    const notes =
+      `Meta Lead Ads — campaign: ${campaign || "n/a"}, adset: ${adset || "n/a"}` +
+      (partnerType ? `, partner type: ${partnerType}` : "");
 
     const { data: lead, error: insertErr } = await supabaseAdmin
       .from("leads")
