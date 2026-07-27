@@ -325,6 +325,54 @@ function accountForAsset(asset: AssetWithUrl): PlatformAccount | undefined {
   return PLATFORM_ACCOUNTS.find((a) => a.key === key);
 }
 
+/**
+ * Build the generateCreative payload for REGENERATING an existing asset.
+ *
+ * A regenerate must only swap the photo — the row is updated in place, so every
+ * other field (batch, concept, account/platform, destination, content toggles)
+ * has to be forwarded from the existing asset's metadata. Omitting them made
+ * generateCreative fall back to `null`, which dropped regenerated images into
+ * "Ungrouped" and wiped their platform/account labels.
+ */
+function regeneratePayload(asset: AssetWithUrl) {
+  const meta = asset.metadata ?? {};
+  const conceptLabel = meta.concept ?? undefined;
+  // metadata.concept stores the human label; recover the concept *value* when
+  // it maps to a known concept so art direction stays identical.
+  const conceptValue = conceptLabel
+    ? CREATIVE_CONCEPTS.find(
+        (c) =>
+          c.value === conceptLabel ||
+          c.label.toLowerCase() === conceptLabel.toLowerCase(),
+      )?.value
+    : undefined;
+  const platform = intendedFormatForAsset(asset) ?? undefined;
+  const include = meta.include ?? undefined;
+  return {
+    creative_type: asset.creative_type as never,
+    prompt: asset.prompt as string,
+    aspect: (asset.aspect ?? "square") as never,
+    replace_asset_id: asset.id,
+    ...(meta.campaign_group ? { campaign_group: meta.campaign_group } : {}),
+    ...(meta.campaign_name ? { campaign_name: meta.campaign_name } : {}),
+    ...(conceptValue ? { concept: conceptValue } : {}),
+    ...(conceptLabel ? { concept_label: conceptLabel } : {}),
+    ...(meta.account_key ? { account_key: meta.account_key } : {}),
+    ...(meta.account_label ? { account_label: meta.account_label } : {}),
+    ...(meta.network ? { network: meta.network } : {}),
+    ...(platform ? { platform, platforms: [platform] as never } : {}),
+    ...(meta.destination_kind ? { destination_kind: meta.destination_kind } : {}),
+    ...(meta.destination_key ? { destination_key: meta.destination_key } : {}),
+    ...(include
+      ? {
+          include_headline: include.headline,
+          include_cta: include.cta,
+          include_address: include.address,
+        }
+      : {}),
+  };
+}
+
 function intendedFormatForAsset(asset: AssetWithUrl): string | null {
   const acct = accountForAsset(asset);
   if (acct?.format) return acct.format;
@@ -2434,14 +2482,7 @@ function CreativeStudioPage() {
     }
     setBusyId(asset.id);
     try {
-      await genFn({
-        data: {
-          creative_type: asset.creative_type as never,
-          prompt: asset.prompt,
-          aspect: (asset.aspect ?? "square") as never,
-          replace_asset_id: asset.id,
-        },
-      });
+      await genFn({ data: regeneratePayload(asset) });
       toast.success("Creative regenerated");
       await loadAssets();
     } catch (e) {
@@ -2890,14 +2931,7 @@ function CreativeStudioPage() {
                 new Error("Missing AI brief on asset; skipped."),
               );
             }
-            return genFn({
-              data: {
-                creative_type: asset.creative_type as never,
-                prompt: asset.prompt,
-                aspect: (asset.aspect ?? "square") as never,
-                replace_asset_id: asset.id,
-              },
-            });
+            return genFn({ data: regeneratePayload(asset) });
           }),
         );
         for (const r of results) {
@@ -3038,16 +3072,7 @@ function CreativeStudioPage() {
       for (let i = 0; i < eligible.length; i += CONCURRENCY) {
         const batch = eligible.slice(i, i + CONCURRENCY);
         const results = await Promise.allSettled(
-          batch.map((asset) =>
-            genFn({
-              data: {
-                creative_type: asset.creative_type as never,
-                prompt: asset.prompt!,
-                aspect: (asset.aspect ?? "square") as never,
-                replace_asset_id: asset.id,
-              },
-            }),
-          ),
+          batch.map((asset) => genFn({ data: regeneratePayload(asset) })),
         );
         for (const r of results) {
           if (r.status === "fulfilled") ok += 1;
@@ -5018,7 +5043,7 @@ function CreativeStudioPage() {
                       const batch = scopedSelectedHeld.slice(i, i + CONCURRENCY);
                       const results = await Promise.allSettled(batch.map((asset) => {
                         if (!asset.creative_type || !asset.prompt) return Promise.reject(new Error("Missing AI brief on asset; skipped."));
-                        return genFn({ data: { creative_type: asset.creative_type as never, prompt: asset.prompt, aspect: (asset.aspect ?? "square") as never, replace_asset_id: asset.id } });
+                        return genFn({ data: regeneratePayload(asset) });
                       }));
                       for (const r of results) { if (r.status === "fulfilled") ok += 1; else fail += 1; }
                     }
