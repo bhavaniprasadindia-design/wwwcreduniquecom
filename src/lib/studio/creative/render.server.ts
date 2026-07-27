@@ -2,15 +2,17 @@
  * Deterministic Hero-template renderer (server-only).
  *
  * Locked layout (latest spec):
- *   1. AI photo fills the entire frame at full brightness — NO scrims, NO
- *      gradient washes, NO tint over the photograph.
+ *   1. AI photo fills the entire frame at full brightness — the photograph is
+ *      never globally washed or tinted.
  *   2. The entire top ~70-80% of the photo is intentionally left free of
  *      text so subjects' faces (which briefs frequently place in the upper
  *      third) are never overlapped by copy.
  *   3. All floating text is stacked directly above the CTA bar at the
  *      bottom of the frame, in this order top-to-bottom: headline (up to
- *      2 lines) → subline → website → email → address → CTA bar. No
- *      background rectangle behind any floating row.
+ *      2 lines) → subline → website → email → address → CTA bar. Behind that
+ *      stack only, a bottom-anchored "floor fade" gradient (transparent above,
+ *      ~55-72% black behind the lines) guarantees WCAG-level text contrast on
+ *      busy or bright photos. No background rectangle behind any single row.
  *   4. A SINGLE solid-navy rounded-rectangle bar sits at the bottom with the
  *      large CTA + arrow on the left and the phone number right-aligned on
  *      the right, on one line.
