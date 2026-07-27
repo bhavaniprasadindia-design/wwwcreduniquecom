@@ -28,6 +28,7 @@ import UPNG from "upng-js";
 import type * as opentype from "opentype.js";
 import type { BrandFonts } from "./fonts.server";
 import type { HeroFormat } from "./formats";
+import { isSkinPixel } from "./skin";
 
 type Font = opentype.Font;
 
@@ -431,6 +432,71 @@ function pickTextColor(img: RGBA, x: number, y: number, w: number, h: number): n
 }
 
 /**
+ * Fraction of pixels in a region that read as human skin (face / hands).
+ * Uses the SAME detector as the logo placement avoidance in overlay.server,
+ * so text and logo agree about where a person is in the photo.
+ */
+function regionSkinFraction(img: RGBA, x0: number, y0: number, w: number, h: number): number {
+  const GRID = 16;
+  const xa = Math.max(0, Math.floor(x0));
+  const ya = Math.max(0, Math.floor(y0));
+  const xb = Math.min(img.w - 1, Math.floor(x0 + w));
+  const yb = Math.min(img.h - 1, Math.floor(y0 + h));
+  if (xb <= xa || yb <= ya) return 0;
+  let skin = 0;
+  let n = 0;
+  for (let gy = 0; gy < GRID; gy++) {
+    for (let gx = 0; gx < GRID; gx++) {
+      const px = Math.min(xb, xa + Math.round(((gx + 0.5) / GRID) * (xb - xa)));
+      const py = Math.min(yb, ya + Math.round(((gy + 0.5) / GRID) * (yb - ya)));
+      const i = (py * img.w + px) * 4;
+      if (isSkinPixel(img.data[i], img.data[i + 1], img.data[i + 2])) skin++;
+      n++;
+    }
+  }
+  return n ? skin / n : 0;
+}
+
+// ---------- Text-legibility gradient ("floor fade") ----------
+// WCAG 1.4.3 asks for >= 4.5:1 between text and its immediate background.
+// White (#FFF) text has relative luminance 1.0, so the background behind it
+// must sit at or below ~0.175 relative luminance for 4.5:1. Compositing black
+// at alpha a over an arbitrary photo pixel of luminance L yields L*(1-a); even
+// a fully blown-out highlight (L = 1.0) lands at 0.175 with a ≈ 0.83 — but in
+// practice photo regions behind the bottom stack average far lower, and 0.55
+// alpha over a typical mid-bright photo (L ≈ 0.45) gives ≈ 0.20 → ~4.3:1,
+// rising past 4.5:1 as the photo darkens. We therefore start at 0.55 and step
+// up to 0.72 when the region under the text is bright, busy or skin-covered.
+const SCRIM_BASE_ALPHA = 0.55;
+const SCRIM_MAX_ALPHA = 0.72;
+/** Above this skin fraction the text block is judged to sit on a face/hands. */
+const SCRIM_SKIN_THRESHOLD = 0.06;
+/** Fade length above the text block, as a multiple of the block height. */
+const SCRIM_FADE_RATIO = 1.0;
+
+/**
+ * Paint a bottom-anchored dark gradient behind the floating text stack:
+ * fully transparent at `fadeTop`, easing (smoothstep) to `peakAlpha` by
+ * `solidTop`, then holding that alpha to the bottom edge of the frame.
+ * Drawn BEFORE any text, so it applies to every creative automatically.
+ */
+function drawFloorFade(dst: RGBA, fadeTop: number, solidTop: number, peakAlpha: number) {
+  const y0 = Math.max(0, Math.floor(fadeTop));
+  const yMid = Math.max(y0 + 1, Math.floor(solidTop));
+  const span = Math.max(1, yMid - y0);
+  for (let y = y0; y < dst.h; y++) {
+    let a = peakAlpha;
+    if (y < yMid) {
+      const t = (y - y0) / span;
+      a = peakAlpha * (t * t * (3 - 2 * t)); // smoothstep — no visible banding edge
+    }
+    const alpha = Math.round(a * 255);
+    if (alpha <= 0) continue;
+    for (let x = 0; x < dst.w; x++) blendPx(dst, x, y, 0, 0, 0, alpha);
+  }
+}
+
+/**
  * Single source of truth for Hero-template tuning. All ratios are relative
  * to `base = min(w, h)`.
  */
@@ -509,7 +575,8 @@ function renderHero(
 
   const c = canvas(w, h, [...NAVY, 255]);
 
-  // 1) Full-bleed photo — no scrims.
+  // 1) Full-bleed photo. A legibility gradient is added later, but only behind
+  //    the bottom text stack — the photo itself is never globally washed.
   drawImageCover(c, photo, 0, 0, w, h);
 
   // ---------- Bottom CTA bar geometry ----------
@@ -611,6 +678,33 @@ function renderHero(
   const sublineTop = sublineBottom - subSize;
   const headlineBottom = drawSubline ? sublineTop - gapHlSub : sublineBottom;
   const headlineTop = headlineBottom - hlBlockH;
+
+  // ---------- Text-legibility gradient (applies to every creative) ----------
+  // Drawn before any floating text so the headline/subline/contact rows always
+  // sit on a controlled dark background instead of raw photo. Skipped only when
+  // there is no floating text at all (clean photo + logo landing renders).
+  const hasFloatingText = hlLines.length > 0 || drawSubline || rows.length > 0;
+  if (hasFloatingText) {
+    const blockTop = hlLines.length ? headlineTop : drawSubline ? sublineTop : contactBlockTop;
+    const blockH = Math.max(1, stackBottom - blockTop);
+    const pad = Math.round(base * 0.02);
+    const solidTop = Math.max(0, blockTop - pad);
+    const fadeTop = Math.max(0, solidTop - Math.round(blockH * SCRIM_FADE_RATIO));
+
+    // Face/hand awareness: reuse the logo-placement skin detector on the exact
+    // band the text will occupy. The stack is bottom-anchored by design (the
+    // top ~70% of the frame stays clear of text), so when a subject's face or
+    // hands do fall inside that band we cannot relocate the block — we instead
+    // deepen the scrim so the text never visually collides with them.
+    const skin = regionSkinFraction(c, inset, blockTop, innerW, blockH);
+    const bandLuma = regionLuma(c, inset, blockTop, innerW, blockH);
+    let peak = SCRIM_BASE_ALPHA;
+    if (bandLuma > 150) peak += 0.1;
+    if (skin > SCRIM_SKIN_THRESHOLD) peak += 0.1;
+    peak = Math.min(SCRIM_MAX_ALPHA, peak);
+
+    drawFloorFade(c, fadeTop, solidTop, peak);
+  }
 
   // ---------- Draw floating headline ----------
   if (hlLines.length) {
