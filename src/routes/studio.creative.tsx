@@ -2482,14 +2482,7 @@ function CreativeStudioPage() {
     }
     setBusyId(asset.id);
     try {
-      await genFn({
-        data: {
-          creative_type: asset.creative_type as never,
-          prompt: asset.prompt,
-          aspect: (asset.aspect ?? "square") as never,
-          replace_asset_id: asset.id,
-        },
-      });
+      await genFn({ data: regeneratePayload(asset) });
       toast.success("Creative regenerated");
       await loadAssets();
     } catch (e) {
@@ -2938,14 +2931,7 @@ function CreativeStudioPage() {
                 new Error("Missing AI brief on asset; skipped."),
               );
             }
-            return genFn({
-              data: {
-                creative_type: asset.creative_type as never,
-                prompt: asset.prompt,
-                aspect: (asset.aspect ?? "square") as never,
-                replace_asset_id: asset.id,
-              },
-            });
+            return genFn({ data: regeneratePayload(asset) });
           }),
         );
         for (const r of results) {
@@ -3086,16 +3072,7 @@ function CreativeStudioPage() {
       for (let i = 0; i < eligible.length; i += CONCURRENCY) {
         const batch = eligible.slice(i, i + CONCURRENCY);
         const results = await Promise.allSettled(
-          batch.map((asset) =>
-            genFn({
-              data: {
-                creative_type: asset.creative_type as never,
-                prompt: asset.prompt!,
-                aspect: (asset.aspect ?? "square") as never,
-                replace_asset_id: asset.id,
-              },
-            }),
-          ),
+          batch.map((asset) => genFn({ data: regeneratePayload(asset) })),
         );
         for (const r of results) {
           if (r.status === "fulfilled") ok += 1;
@@ -5066,7 +5043,7 @@ function CreativeStudioPage() {
                       const batch = scopedSelectedHeld.slice(i, i + CONCURRENCY);
                       const results = await Promise.allSettled(batch.map((asset) => {
                         if (!asset.creative_type || !asset.prompt) return Promise.reject(new Error("Missing AI brief on asset; skipped."));
-                        return genFn({ data: { creative_type: asset.creative_type as never, prompt: asset.prompt, aspect: (asset.aspect ?? "square") as never, replace_asset_id: asset.id } });
+                        return genFn({ data: regeneratePayload(asset) });
                       }));
                       for (const r of results) { if (r.status === "fulfilled") ok += 1; else fail += 1; }
                     }
