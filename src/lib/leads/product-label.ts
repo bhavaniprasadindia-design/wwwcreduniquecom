@@ -49,6 +49,7 @@ export function resolveProductLabel(lead: {
   if (source === "meta_restructuring") return "Loan Restructuring";
   if (source === "meta_doctors_unsecured") return "Doctors Unsecured Business Loan";
   if (source === "meta_business_owners_unsecured") return "Business Owners Unsecured Loan";
+  if (source === "meta_partners_referral") return "Partner Referral";
 
   // Prefixed sources: contact:<slug>, ads:<slug>, credit-resolution:<ref>, etc.
   const colonIdx = source.indexOf(":");
