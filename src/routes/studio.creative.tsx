@@ -3323,6 +3323,56 @@ function CreativeStudioPage() {
   const publishReviewItems = publishConfirm?.items ?? [];
   const publishCheckedIds = publishConfirm?.checkedIds ?? new Set<string>();
 
+  // Punarnava — full page refresh: re-runs everything the page loads on mount.
+  // Each fetch degrades gracefully so one failure never blocks the others.
+  const [refreshingAll, setRefreshingAll] = useState(false);
+  const refreshEverything = async () => {
+    setRefreshingAll(true);
+    const refreshBrand = async () => {
+      try {
+        const b = await brandFn();
+        setBrandProfile(b);
+        setLogoReady(Boolean(b.logo_path || b.logo_white_path));
+      } catch {
+        setLogoReady(false);
+      }
+    };
+    const refreshConnections = async () => {
+      try {
+        const list = await connFn();
+        setConnectedPlatforms(
+          new Set<WizardPlatform>(list.filter((c) => c.connected).map((c) => c.platform)),
+        );
+      } catch { /* keep previous connections */ }
+    };
+    const refreshBlotato = async () => {
+      try {
+        const r = await blotatoStatusFn();
+        const configured = !!r.configured;
+        setBlotatoConfigured(configured);
+        if (configured) {
+          try {
+            const a = await blotatoAccountsFn();
+            if (a.configured) setBlotatoAccounts(a.accounts as BlotatoAccountLite[]);
+          } catch { /* keep list as-is */ }
+        }
+      } catch {
+        setBlotatoConfigured(false);
+      }
+    };
+    await Promise.allSettled([
+      loadPosts(),
+      loadAssets(),
+      loadGallery(),
+      refreshBrand(),
+      refreshConnections(),
+      refreshBlotato(),
+    ]);
+    setRefreshingAll(false);
+    toast.success("Punarnava — refreshed");
+  };
+
+
 
   return (
     <div className="min-w-0 max-w-full space-y-6">
