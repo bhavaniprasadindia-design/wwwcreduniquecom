@@ -46,6 +46,10 @@ export interface CampaignPlan {
   visualDirection: string;
   colourMood: string;
   cta: string;
+  angle: string;
+  voice: string;
+  persona: string;
+  occasion: string;
   concepts: CampaignPlanConcept[];
   platforms: string[];
 }
