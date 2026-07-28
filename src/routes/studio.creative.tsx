@@ -4900,6 +4900,27 @@ function CreativeStudioPage() {
                                     Publish batch ({approvedRows.length})
                                   </Button>
                                   <Button
+                                    variant="outline"
+                                    size="sm"
+                                    className="h-8 gap-1.5 text-xs"
+                                    disabled={
+                                      bulkBusy ||
+                                      zipping ||
+                                      publishBusy ||
+                                      approvedRows.length === 0 ||
+                                      !!publishReason
+                                    }
+                                    onClick={() => onOpenSchedule(approvedRows)}
+                                    title={
+                                      publishReason ??
+                                      `Schedule every approved creative in "${entry.name}"`
+                                    }
+                                  >
+                                    <CalendarClock className="h-3.5 w-3.5" />
+                                    Schedule batch ({approvedRows.length})
+                                  </Button>
+
+                                  <Button
                                     size="sm"
                                     className="h-8 gap-1.5 text-xs"
                                     disabled={zipping}
