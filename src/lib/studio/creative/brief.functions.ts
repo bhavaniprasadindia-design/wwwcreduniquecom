@@ -8,6 +8,17 @@ import {
 } from "./objectives";
 import { CREATIVE_CONCEPTS, CONCEPT_FAMILIES, conceptByValue, type CreativeConcept } from "./concepts";
 import { PLATFORM_OUTPUT_VALUES } from "./formats";
+import {
+  ANGLE_OPTIONS,
+  VOICE_OPTIONS,
+  PERSONA_OPTIONS,
+  OCCASION_OPTIONS,
+  DEFAULT_ANGLE,
+  DEFAULT_VOICE,
+  DEFAULT_PERSONA,
+  DEFAULT_OCCASION,
+  snapMessageOption,
+} from "./message-direction";
 
 /**
  * Creative Brief → editable AI campaign plan (server-only logic).
@@ -35,6 +46,10 @@ export interface CampaignPlan {
   visualDirection: string;
   colourMood: string;
   cta: string;
+  angle: string;
+  voice: string;
+  persona: string;
+  occasion: string;
   concepts: CampaignPlanConcept[];
   platforms: string[];
 }
@@ -169,6 +184,10 @@ function fallbackPlan(brief: string): CampaignPlan {
     visualDirection: "Premium India-first corporate banking aesthetic",
     colourMood: "Navy blue and gold, clean and premium",
     cta: objective.ctas[0],
+    angle: DEFAULT_ANGLE,
+    voice: DEFAULT_VOICE,
+    persona: DEFAULT_PERSONA,
+    occasion: DEFAULT_OCCASION,
     concepts: snapConcepts(DEFAULT_CONCEPTS),
     platforms: DEFAULT_PLATFORMS,
   };
@@ -223,13 +242,18 @@ export const planCampaign = createServerFn({ method: "POST" })
       "Think like a top advertising-agency Creative Director, not an image generator. Before choosing concepts, reason internally: What story am I telling? Who is the audience? What emotion should they feel? Which completely different visual styles will make this campaign feel fresh and premium? Then choose.",
       "Read the operator's free-text brief and produce a COMPLETE, structured campaign plan. Be decisive: infer sensible values for anything the operator did not state.",
       "Return STRICT JSON only with this exact shape:",
-      '{"campaignName": string, "objective": string, "audience": string, "businessGoal": string, "marketingAngle": string, "tone": string, "visualDirection": string, "colourMood": string, "cta": string, "concepts": string[], "platforms": string[]}',
+      '{"campaignName": string, "objective": string, "audience": string, "businessGoal": string, "marketingAngle": string, "tone": string, "visualDirection": string, "colourMood": string, "cta": string, "angle": string, "voice": string, "persona": string, "occasion": string, "concepts": string[], "platforms": string[]}',
       `objective MUST be one of these values: ${objectiveList}.`,
       "This is the CredUnique Creative Style Library, grouped by visual family:",
       conceptLibrary,
       "concepts MUST be 4-6 values chosen from the library above. CRITICAL NO-REPEAT RULE: pick each concept from a DIFFERENT visual family so every creative feels designed by a different agency — never pick two concepts from the same family, and never make a campaign of only office/corporate scenes. Deliberately mix e.g. a corporate shot, a human/family moment, a product or property visual, and a data/illustration treatment. Aim for less than 30% visual similarity between any two picks.",
       "For a Home Loan campaign, a strong diverse set looks like: premium_corporate, family_keys_handover, real_estate_premium, financial_growth_dashboard, loan_consultation — NOT three office scenes.",
       `platforms MUST be values chosen from: ${platformList}. Map the operator's mentioned channels; if none stated, choose a sensible mix.`,
+      "Also decide these 4 message-direction fields based on the brief:",
+      `angle MUST be one of: ${ANGLE_OPTIONS.map((o) => o.value).join(", ")}. This is WHY the customer is borrowing — infer from the brief's context.`,
+      `voice MUST be one of: ${VOICE_OPTIONS.map((o) => o.value).join(", ")}. This is HOW CredUnique presents itself in this campaign's tone.`,
+      `persona MUST be one of: ${PERSONA_OPTIONS.map((o) => o.value).join(", ")}. This is WHO the target customer is — infer from the brief's audience description.`,
+      `occasion MUST be one of: ${OCCASION_OPTIONS.map((o) => o.value).join(", ")}. Only pick a specific festival/season if the brief mentions it or the current date is genuinely close to it; otherwise use "none".`,
       "campaignName: short, human, Title Case (e.g. 'Home Loan Awareness'). tone: 3 words separated by ' • '. cta: a single short action phrase. Keep every field concise and free of guaranteed-outcome language.",
     ].join("\n");
 
@@ -255,6 +279,10 @@ export const planCampaign = createServerFn({ method: "POST" })
         visualDirection: toStr(raw.visualDirection, fallback.visualDirection).slice(0, 160),
         colourMood: toStr(raw.colourMood, fallback.colourMood).slice(0, 120),
         cta: toStr(raw.cta, fallback.cta).slice(0, 60),
+        angle: snapMessageOption(ANGLE_OPTIONS, raw.angle, DEFAULT_ANGLE),
+        voice: snapMessageOption(VOICE_OPTIONS, raw.voice, DEFAULT_VOICE),
+        persona: snapMessageOption(PERSONA_OPTIONS, raw.persona, DEFAULT_PERSONA),
+        occasion: snapMessageOption(OCCASION_OPTIONS, raw.occasion, DEFAULT_OCCASION),
         concepts: snapConcepts(raw.concepts),
         platforms: snapPlatforms(raw.platforms),
       };
