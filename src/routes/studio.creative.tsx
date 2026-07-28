@@ -2338,6 +2338,7 @@ function CreativeStudioPage() {
       toast.success(
         `Generated ${ok} account creative${ok === 1 ? "" : "s"} — see the library below.`,
       );
+      setActiveTab("paripalana");
     }
     await loadAssets();
   };
