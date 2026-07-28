@@ -3915,6 +3915,71 @@ function CreativeStudioPage() {
                 onChange={(e) => updatePlan({ cta: e.target.value })}
               />
             </div>
+            <div className="sm:col-span-2 pt-2">
+              <p className="text-xs font-semibold uppercase tracking-wide text-primary">
+                Message Direction
+              </p>
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-sm">Angle</Label>
+              <Select value={plan.angle} onValueChange={(v) => updatePlan({ angle: v })}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {ANGLE_OPTIONS.map((o) => (
+                    <SelectItem key={o.value} value={o.value}>
+                      {o.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-sm">Voice / Stance</Label>
+              <Select value={plan.voice} onValueChange={(v) => updatePlan({ voice: v })}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {VOICE_OPTIONS.map((o) => (
+                    <SelectItem key={o.value} value={o.value}>
+                      {o.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-sm">Persona</Label>
+              <Select value={plan.persona} onValueChange={(v) => updatePlan({ persona: v })}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {PERSONA_OPTIONS.map((o) => (
+                    <SelectItem key={o.value} value={o.value}>
+                      {o.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-sm">Occasion Tie-in</Label>
+              <Select value={plan.occasion} onValueChange={(v) => updatePlan({ occasion: v })}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {OCCASION_OPTIONS.map((o) => (
+                    <SelectItem key={o.value} value={o.value}>
+                      {o.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
 
           {/* Phase 2 — Concept Picker (Creative Style Library) is now
