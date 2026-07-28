@@ -274,6 +274,10 @@ export const planCampaign = createServerFn({ method: "POST" })
         visualDirection: toStr(raw.visualDirection, fallback.visualDirection).slice(0, 160),
         colourMood: toStr(raw.colourMood, fallback.colourMood).slice(0, 120),
         cta: toStr(raw.cta, fallback.cta).slice(0, 60),
+        angle: snapMessageOption(ANGLE_OPTIONS, raw.angle, DEFAULT_ANGLE),
+        voice: snapMessageOption(VOICE_OPTIONS, raw.voice, DEFAULT_VOICE),
+        persona: snapMessageOption(PERSONA_OPTIONS, raw.persona, DEFAULT_PERSONA),
+        occasion: snapMessageOption(OCCASION_OPTIONS, raw.occasion, DEFAULT_OCCASION),
         concepts: snapConcepts(raw.concepts),
         platforms: snapPlatforms(raw.platforms),
       };
