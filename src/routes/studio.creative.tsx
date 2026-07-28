@@ -87,6 +87,13 @@ import {
   type VisualBrief,
 } from "@/lib/studio/creative/art-director.functions";
 import { CREATIVE_CONCEPTS, CONCEPT_FAMILIES, conceptMedium, conceptByValue } from "@/lib/studio/creative/concepts";
+import {
+  ANGLE_OPTIONS,
+  VOICE_OPTIONS,
+  PERSONA_OPTIONS,
+  OCCASION_OPTIONS,
+  messageOptionLabel,
+} from "@/lib/studio/creative/message-direction";
 import { generateHeroCopyBatchFn } from "@/lib/studio/creative/copy.functions";
 import { getTopicSuggestions, type TopicSuggestions } from "@/lib/studio/suggestions.functions";
 import { buildBriefFromInputs } from "@/lib/studio/brief-builder.functions";
