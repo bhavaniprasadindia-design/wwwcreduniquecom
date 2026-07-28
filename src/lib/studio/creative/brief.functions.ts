@@ -184,6 +184,10 @@ function fallbackPlan(brief: string): CampaignPlan {
     visualDirection: "Premium India-first corporate banking aesthetic",
     colourMood: "Navy blue and gold, clean and premium",
     cta: objective.ctas[0],
+    angle: DEFAULT_ANGLE,
+    voice: DEFAULT_VOICE,
+    persona: DEFAULT_PERSONA,
+    occasion: DEFAULT_OCCASION,
     concepts: snapConcepts(DEFAULT_CONCEPTS),
     platforms: DEFAULT_PLATFORMS,
   };
