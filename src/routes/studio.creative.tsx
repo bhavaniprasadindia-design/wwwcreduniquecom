@@ -3390,16 +3390,15 @@ function CreativeStudioPage() {
           <Button
             variant="outline"
             size="icon"
-            onClick={() => {
-              void loadAssets();
-              toast.success("Punarnava — refreshed");
-            }}
+            disabled={refreshingAll}
+            onClick={() => void refreshEverything()}
             title="Punarnava — refresh"
             aria-label="Punarnava — refresh"
           >
-            <RefreshCw className="h-4 w-4" />
+            <RefreshCw className={`h-4 w-4 ${refreshingAll ? "animate-spin" : ""}`} />
           </Button>
         }
+
       />
 
 
