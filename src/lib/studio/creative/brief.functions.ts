@@ -8,6 +8,17 @@ import {
 } from "./objectives";
 import { CREATIVE_CONCEPTS, CONCEPT_FAMILIES, conceptByValue, type CreativeConcept } from "./concepts";
 import { PLATFORM_OUTPUT_VALUES } from "./formats";
+import {
+  ANGLE_OPTIONS,
+  VOICE_OPTIONS,
+  PERSONA_OPTIONS,
+  OCCASION_OPTIONS,
+  DEFAULT_ANGLE,
+  DEFAULT_VOICE,
+  DEFAULT_PERSONA,
+  DEFAULT_OCCASION,
+  snapMessageOption,
+} from "./message-direction";
 
 /**
  * Creative Brief → editable AI campaign plan (server-only logic).
