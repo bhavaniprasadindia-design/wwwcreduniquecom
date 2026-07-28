@@ -2124,6 +2124,12 @@ function CreativeStudioPage() {
       p.tone ? `Tone: ${p.tone}` : "",
       p.visualDirection ? `Visual direction: ${p.visualDirection}` : "",
       p.colourMood ? `Colour mood: ${p.colourMood}` : "",
+      p.angle ? `Angle: ${messageOptionLabel(ANGLE_OPTIONS, p.angle)}` : "",
+      p.voice ? `Voice/Stance: ${messageOptionLabel(VOICE_OPTIONS, p.voice)}` : "",
+      p.persona ? `Persona: ${messageOptionLabel(PERSONA_OPTIONS, p.persona)}` : "",
+      p.occasion && p.occasion !== "none"
+        ? `Occasion tie-in: ${messageOptionLabel(OCCASION_OPTIONS, p.occasion)}`
+        : "",
     ]
       .filter(Boolean)
       .join(". ")
