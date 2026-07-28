@@ -3323,6 +3323,56 @@ function CreativeStudioPage() {
   const publishReviewItems = publishConfirm?.items ?? [];
   const publishCheckedIds = publishConfirm?.checkedIds ?? new Set<string>();
 
+  // Punarnava — full page refresh: re-runs everything the page loads on mount.
+  // Each fetch degrades gracefully so one failure never blocks the others.
+  const [refreshingAll, setRefreshingAll] = useState(false);
+  const refreshEverything = async () => {
+    setRefreshingAll(true);
+    const refreshBrand = async () => {
+      try {
+        const b = await brandFn();
+        setBrandProfile(b);
+        setLogoReady(Boolean(b.logo_path || b.logo_white_path));
+      } catch {
+        setLogoReady(false);
+      }
+    };
+    const refreshConnections = async () => {
+      try {
+        const list = await connFn();
+        setConnectedPlatforms(
+          new Set<WizardPlatform>(list.filter((c) => c.connected).map((c) => c.platform)),
+        );
+      } catch { /* keep previous connections */ }
+    };
+    const refreshBlotato = async () => {
+      try {
+        const r = await blotatoStatusFn();
+        const configured = !!r.configured;
+        setBlotatoConfigured(configured);
+        if (configured) {
+          try {
+            const a = await blotatoAccountsFn();
+            if (a.configured) setBlotatoAccounts(a.accounts as BlotatoAccountLite[]);
+          } catch { /* keep list as-is */ }
+        }
+      } catch {
+        setBlotatoConfigured(false);
+      }
+    };
+    await Promise.allSettled([
+      loadPosts(),
+      loadAssets(),
+      loadGallery(),
+      refreshBrand(),
+      refreshConnections(),
+      refreshBlotato(),
+    ]);
+    setRefreshingAll(false);
+    toast.success("Punarnava — refreshed");
+  };
+
+
 
   return (
     <div className="min-w-0 max-w-full space-y-6">
@@ -3340,16 +3390,15 @@ function CreativeStudioPage() {
           <Button
             variant="outline"
             size="icon"
-            onClick={() => {
-              void loadAssets();
-              toast.success("Punarnava — refreshed");
-            }}
+            disabled={refreshingAll}
+            onClick={() => void refreshEverything()}
             title="Punarnava — refresh"
             aria-label="Punarnava — refresh"
           >
-            <RefreshCw className="h-4 w-4" />
+            <RefreshCw className={`h-4 w-4 ${refreshingAll ? "animate-spin" : ""}`} />
           </Button>
         }
+
       />
 
 
@@ -4850,6 +4899,27 @@ function CreativeStudioPage() {
                                     <Send className="h-3.5 w-3.5" />
                                     Publish batch ({approvedRows.length})
                                   </Button>
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    className="h-8 gap-1.5 text-xs"
+                                    disabled={
+                                      bulkBusy ||
+                                      zipping ||
+                                      publishBusy ||
+                                      approvedRows.length === 0 ||
+                                      !!publishReason
+                                    }
+                                    onClick={() => onOpenSchedule(approvedRows)}
+                                    title={
+                                      publishReason ??
+                                      `Schedule every approved creative in "${entry.name}"`
+                                    }
+                                  >
+                                    <CalendarClock className="h-3.5 w-3.5" />
+                                    Schedule batch ({approvedRows.length})
+                                  </Button>
+
                                   <Button
                                     size="sm"
                                     className="h-8 gap-1.5 text-xs"
