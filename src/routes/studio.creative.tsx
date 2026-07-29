@@ -967,6 +967,9 @@ function CreativeStudioPage() {
   const [campaignRunning, setCampaignRunning] = useState(false);
   const [campaignProgress, setCampaignProgress] = useState<{ done: number; total: number } | null>(null);
   const [campaignStage, setCampaignStage] = useState<string | null>(null);
+  // Accounts skipped by the credit-guardrail halt, kept so the operator can retry
+  // just those without redoing the brief. Cleared at the start of every run.
+  const [skippedAccounts, setSkippedAccounts] = useState<PlatformAccount[]>([]);
   // Phase-C5: Advanced (manual) single-creative block removed.
   // Account-centric batch. Default-checked = the 8 accounts the owner ships to
   // by default. Every other account in PLATFORM_ACCOUNTS starts UNCHECKED and
@@ -2157,6 +2160,7 @@ function CreativeStudioPage() {
         ? crypto.randomUUID()
         : `${Date.now()}`;
     setLastRunGroup(campaignGroup);
+    setSkippedAccounts([]);
     setCampaignRunning(true);
     setCampaignProgress({ done: 0, total: checkedAccounts.length });
     setCampaignStage("Assigning concepts & writing art-direction briefs…");
@@ -2345,6 +2349,7 @@ function CreativeStudioPage() {
         `Halted: ${HALT_AFTER_SAME} creatives failed the same check (${label}).${skippedNote}`,
         { duration: 14000 },
       );
+      setSkippedAccounts(remainingAfterLoop);
     }
 
     if (ok > 0) {
@@ -3337,54 +3342,8 @@ function CreativeStudioPage() {
   const publishReviewItems = publishConfirm?.items ?? [];
   const publishCheckedIds = publishConfirm?.checkedIds ?? new Set<string>();
 
-  // Punarnava — full page refresh: re-runs everything the page loads on mount.
-  // Each fetch degrades gracefully so one failure never blocks the others.
-  const [refreshingAll, setRefreshingAll] = useState(false);
-  const refreshEverything = async () => {
-    setRefreshingAll(true);
-    const refreshBrand = async () => {
-      try {
-        const b = await brandFn();
-        setBrandProfile(b);
-        setLogoReady(Boolean(b.logo_path || b.logo_white_path));
-      } catch {
-        setLogoReady(false);
-      }
-    };
-    const refreshConnections = async () => {
-      try {
-        const list = await connFn();
-        setConnectedPlatforms(
-          new Set<WizardPlatform>(list.filter((c) => c.connected).map((c) => c.platform)),
-        );
-      } catch { /* keep previous connections */ }
-    };
-    const refreshBlotato = async () => {
-      try {
-        const r = await blotatoStatusFn();
-        const configured = !!r.configured;
-        setBlotatoConfigured(configured);
-        if (configured) {
-          try {
-            const a = await blotatoAccountsFn();
-            if (a.configured) setBlotatoAccounts(a.accounts as BlotatoAccountLite[]);
-          } catch { /* keep list as-is */ }
-        }
-      } catch {
-        setBlotatoConfigured(false);
-      }
-    };
-    await Promise.allSettled([
-      loadPosts(),
-      loadAssets(),
-      loadGallery(),
-      refreshBrand(),
-      refreshConnections(),
-      refreshBlotato(),
-    ]);
-    setRefreshingAll(false);
-    toast.success("Punarnava — refreshed");
-  };
+  // Punarnava does a real browser reload (window.location.reload) so the brief
+  // text and campaign plan reset too — a partial data refetch left those stale.
 
 
 
@@ -3404,12 +3363,11 @@ function CreativeStudioPage() {
           <Button
             variant="outline"
             size="icon"
-            disabled={refreshingAll}
-            onClick={() => void refreshEverything()}
+            onClick={() => window.location.reload()}
             title="Punarnava — refresh"
             aria-label="Punarnava — refresh"
           >
-            <RefreshCw className={`h-4 w-4 ${refreshingAll ? "animate-spin" : ""}`} />
+            <RefreshCw className="h-4 w-4" />
           </Button>
         }
 
@@ -4435,6 +4393,45 @@ function CreativeStudioPage() {
             </Button>
           </div>
         </Card>
+      )}
+
+      {skippedAccounts.length > 0 && (
+        <div className="flex flex-wrap items-start gap-3 rounded-lg border border-amber-400/60 bg-amber-50 p-4 text-sm dark:bg-amber-950/20">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+          <div className="min-w-0 flex-1 space-y-1">
+            <p className="font-medium text-foreground">
+              {skippedAccounts.length} platform{skippedAccounts.length === 1 ? " was" : "s were"} skipped due to a repeated quality-check failure
+            </p>
+            <p className="break-words text-muted-foreground">
+              {skippedAccounts
+                .map((a) => `${a.platform} ${a.accountLabel ?? a.variant ?? ""}`.trim())
+                .join(", ")}
+            </p>
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={campaignRunning || !plan}
+              onClick={() => void runCampaign(skippedAccounts)}
+            >
+              {campaignRunning ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : (
+                <Sparkles className="mr-2 h-4 w-4" />
+              )}
+              Retry skipped platforms
+            </Button>
+            <Button
+              size="icon"
+              variant="ghost"
+              aria-label="Dismiss skipped platforms"
+              onClick={() => setSkippedAccounts([])}
+            >
+              <XIcon className="h-4 w-4" />
+            </Button>
+          </div>
+        </div>
       )}
 
       {/* Sankalpa — umbrella heading grouping Vistara (ad formats)
