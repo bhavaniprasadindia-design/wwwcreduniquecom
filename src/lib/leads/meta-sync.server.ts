@@ -12,7 +12,9 @@ interface SheetConfig {
     | "meta_restructuring"
     | "meta_doctors_unsecured"
     | "meta_business_owners_unsecured"
-    | "meta_partners_referral";
+    | "meta_partners_referral"
+    | "meta_home_loan"
+    | "meta_mortgage_loan";
   label: string;
   tabName?: string;
 }
