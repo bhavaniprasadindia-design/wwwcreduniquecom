@@ -683,12 +683,17 @@ function pascalCase(raw: string): string {
 }
 
 /** Batch date/time stamp parts from an ISO date (local time). */
-function stampParts(iso: string | undefined | null): { day: string; time: string } {
+function stampParts(iso: string | undefined | null): { day: string; time: string; time12: string } {
   const d = iso ? new Date(iso) : new Date();
   const pad = (n: number) => String(n).padStart(2, "0");
+  let hours = d.getHours();
+  const ampm = hours >= 12 ? "PM" : "AM";
+  hours = hours % 12;
+  if (hours === 0) hours = 12;
   return {
     day: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`,
     time: `${pad(d.getHours())}${pad(d.getMinutes())}`,
+    time12: `${pad(hours)}${pad(d.getMinutes())}${ampm}`,
   };
 }
 
@@ -2688,7 +2693,8 @@ function CreativeStudioPage() {
     setZipping(true);
     const t = toast.loading(`Preparing "${name}" package…`);
     try {
-      const { day, time } = stampParts(iso);
+      const { day, time12 } = stampParts(iso);
+      const batchFileName = `CredUnique_${pascalCase(name)}_${day}_${time12}`;
       const social = brandProfile?.social_links ?? {};
       const normalizeToUrl = (raw: string): string => {
         const v = (raw ?? "").trim();
@@ -2706,7 +2712,7 @@ function CreativeStudioPage() {
       });
 
       const zip = new JSZip();
-      const root = zip.folder(`${pascalCase(name)}_${day}`) ?? zip;
+      const root = zip.folder(batchFileName) ?? zip;
       const images = root.folder("images") ?? root;
       let added = 0;
       const used = new Map<string, number>();
@@ -2793,7 +2799,7 @@ function CreativeStudioPage() {
       const out = await zip.generateAsync({ type: "blob" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(out);
-      a.download = `CredUnique_Batch_${day}_${time}.zip`;
+      a.download = `${batchFileName}.zip`;
       a.click();
       URL.revokeObjectURL(a.href);
       toast.success(`Downloaded "${name}" package (${added} images)`, { id: t });
