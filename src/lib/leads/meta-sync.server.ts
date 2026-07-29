@@ -494,14 +494,18 @@ async function syncSheet(cfg: SheetConfig): Promise<SyncResult> {
       continue;
     }
 
-    const partnerType =
-      COL.partner_type !== undefined
-        ? (row[COL.partner_type] ?? "").toString().trim()
-        : "";
+    // Append every optional/custom-question answer present in this sheet.
+    const extras: string[] = [];
+    for (const k of Object.keys(OPTIONAL_COLUMN_LABELS) as OptionalColKey[]) {
+      const i = COL[k];
+      if (i === undefined) continue;
+      const value = (row[i] ?? "").toString().trim();
+      if (value) extras.push(`${OPTIONAL_COLUMN_LABELS[k]}: ${value}`);
+    }
 
     const notes =
       `Meta Lead Ads — campaign: ${campaign || "n/a"}, adset: ${adset || "n/a"}` +
-      (partnerType ? `, partner type: ${partnerType}` : "");
+      (extras.length ? `, ${extras.join(", ")}` : "");
 
     const { data: lead, error: insertErr } = await supabaseAdmin
       .from("leads")
