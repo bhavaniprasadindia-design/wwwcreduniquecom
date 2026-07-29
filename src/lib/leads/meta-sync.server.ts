@@ -39,10 +39,16 @@ const SHEETS: SheetConfig[] = [
     tabName: "sheet3",
   },
   {
+    // Doctors Instant Form ("Doctors Unsecured Loan Form 290726") after the
+    // Meta account rebuild. Leads land in the "Sheet1" tab (gid=1481354471);
+    // the same file also holds an archived "old one" tab (gid=0) that must
+    // never be synced — hence the explicit tabName.
     sheetId: "10LfVdTZTTvbF8Eat9Sve0d7e4try-iNvZ7C4SGE5MO4",
     source: "meta_doctors_unsecured",
     label: "Doctors Unsecured Business Loan",
+    tabName: "Sheet1",
   },
+
   {
     // Partner Referral Form (custom field: your_role_/_partner_type).
     sheetId: "1MxNSl43kZV07Nwu_ZT4vSEoK8d7PCOiJ8LX_z8s8uhc",
