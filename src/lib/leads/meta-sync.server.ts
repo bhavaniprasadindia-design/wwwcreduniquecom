@@ -12,7 +12,9 @@ interface SheetConfig {
     | "meta_restructuring"
     | "meta_doctors_unsecured"
     | "meta_business_owners_unsecured"
-    | "meta_partners_referral";
+    | "meta_partners_referral"
+    | "meta_home_loan"
+    | "meta_mortgage_loan";
   label: string;
   tabName?: string;
 }
@@ -55,7 +57,24 @@ const SHEETS: SheetConfig[] = [
     source: "meta_partners_referral",
     label: "Partner Referral",
   },
+  {
+    // Home Loan Instant Form — single "Sheet1" tab (gid=0). Custom questions:
+    // what_are_you_looking_for?, employment_type,
+    // approximate_loan_amount_needed?, best_time_to_reach_you.
+    sheetId: "1jVkM85MAbsvWNSZ5AHFzgn01aKOHsl1ze-ynkK3sa-8",
+    source: "meta_home_loan",
+    label: "Home Loan",
+  },
+  {
+    // Mortgage Loan Instant Form — single "Sheet1" tab (gid=0). Custom questions:
+    // property_type, is_the_property_fully_owned,_or_under_an_existing_loan?,
+    // what's_the_funding_for?, employment_type, approximate_loan_amount_needed.
+    sheetId: "1cymff518Znaz787HmPC-1QUtu3FcQ7MYy4YclBCh7dw",
+    source: "meta_mortgage_loan",
+    label: "Mortgage Loan",
+  },
 ];
+
 
 // Column indices are resolved from the header row on every sync — the MSME
 // and Personal Loan sheets have `email` and `phone_number` in DIFFERENT
@@ -69,9 +88,29 @@ type ColKey =
   | "adset_name";
 
 /** Optional columns — captured when present, never required. */
-type OptionalColKey = "partner_type";
+type OptionalColKey =
+  | "partner_type"
+  | "looking_for"
+  | "employment_type"
+  | "loan_amount"
+  | "best_time"
+  | "property_type"
+  | "property_ownership"
+  | "funding_purpose";
 
 type ColMap = Record<ColKey, number> & Partial<Record<OptionalColKey, number>>;
+
+/** Human labels used when appending optional answers to the lead notes. */
+const OPTIONAL_COLUMN_LABELS: Record<OptionalColKey, string> = {
+  partner_type: "partner type",
+  looking_for: "looking for",
+  employment_type: "employment type",
+  loan_amount: "loan amount needed",
+  best_time: "best time to reach",
+  property_type: "property type",
+  property_ownership: "property ownership",
+  funding_purpose: "funding purpose",
+};
 
 const OPTIONAL_COLUMN_ALIASES: Record<OptionalColKey, string[]> = {
   partner_type: [
@@ -82,6 +121,60 @@ const OPTIONAL_COLUMN_ALIASES: Record<OptionalColKey, string[]> = {
     "partner type",
     "your role",
     "role",
+  ],
+  looking_for: [
+    "what_are_you_looking_for?",
+    "what are you looking for?",
+    "what are you looking for",
+    "what_are_you_looking_for",
+    "looking for",
+    "looking_for",
+  ],
+  employment_type: [
+    "employment_type",
+    "employment type",
+    "employment_type?",
+    "employment type?",
+    "employment",
+  ],
+  loan_amount: [
+    "approximate_loan_amount_needed?",
+    "approximate loan amount needed?",
+    "approximate_loan_amount_needed",
+    "approximate loan amount needed",
+    "loan amount needed",
+    "loan_amount_needed",
+    "loan amount",
+    "loan_amount",
+  ],
+  best_time: [
+    "best_time_to_reach_you",
+    "best time to reach you",
+    "best_time_to_reach_you?",
+    "best time to reach you?",
+    "best time to reach",
+    "best_time_to_reach",
+  ],
+  property_type: ["property_type", "property type", "property_type?", "property type?"],
+  property_ownership: [
+    "is_the_property_fully_owned,_or_under_an_existing_loan?",
+    "is the property fully owned, or under an existing loan?",
+    "is the property fully owned or under an existing loan?",
+    "is the property fully owned or under an existing loan",
+    "is_the_property_fully_owned_or_under_an_existing_loan",
+    "property ownership",
+    "property_ownership",
+  ],
+  funding_purpose: [
+    "what's_the_funding_for?",
+    "what's the funding for?",
+    "whats_the_funding_for?",
+    "whats the funding for?",
+    "what is the funding for?",
+    "what is the funding for",
+    "funding purpose",
+    "funding_purpose",
+    "funding for",
   ],
 };
 
@@ -401,14 +494,18 @@ async function syncSheet(cfg: SheetConfig): Promise<SyncResult> {
       continue;
     }
 
-    const partnerType =
-      COL.partner_type !== undefined
-        ? (row[COL.partner_type] ?? "").toString().trim()
-        : "";
+    // Append every optional/custom-question answer present in this sheet.
+    const extras: string[] = [];
+    for (const k of Object.keys(OPTIONAL_COLUMN_LABELS) as OptionalColKey[]) {
+      const i = COL[k];
+      if (i === undefined) continue;
+      const value = (row[i] ?? "").toString().trim();
+      if (value) extras.push(`${OPTIONAL_COLUMN_LABELS[k]}: ${value}`);
+    }
 
     const notes =
       `Meta Lead Ads — campaign: ${campaign || "n/a"}, adset: ${adset || "n/a"}` +
-      (partnerType ? `, partner type: ${partnerType}` : "");
+      (extras.length ? `, ${extras.join(", ")}` : "");
 
     const { data: lead, error: insertErr } = await supabaseAdmin
       .from("leads")
