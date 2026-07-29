@@ -994,6 +994,9 @@ function CreativeStudioPage() {
   const [adSizesOpen, setAdSizesOpen] = useState(false);
   const [publishTargetsOpen, setPublishTargetsOpen] = useState(false);
   const [adSizesSelected, setAdSizesSelected] = useState<Set<string>>(() => new Set());
+  // Editable Meta carousel card count (Meta allows 2–10 cards per carousel).
+  const [carouselCount, setCarouselCount] = useState<number>(AD_CAMPAIGN_CAROUSEL_COUNT);
+  const carouselCards = Math.max(2, Math.min(10, carouselCount || 3));
 
   const [posts, setPosts] = useState<PostOption[]>([]);
   const [activePostId, setActivePostId] = useState<string>(search.post_id ?? "");
