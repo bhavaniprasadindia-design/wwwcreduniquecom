@@ -994,6 +994,9 @@ function CreativeStudioPage() {
   const [adSizesOpen, setAdSizesOpen] = useState(false);
   const [publishTargetsOpen, setPublishTargetsOpen] = useState(false);
   const [adSizesSelected, setAdSizesSelected] = useState<Set<string>>(() => new Set());
+  // Editable Meta carousel card count (Meta allows 2–10 cards per carousel).
+  const [carouselCount, setCarouselCount] = useState<number>(AD_CAMPAIGN_CAROUSEL_COUNT);
+  const carouselCards = Math.max(2, Math.min(10, carouselCount || 3));
 
   const [posts, setPosts] = useState<PostOption[]>([]);
   const [activePostId, setActivePostId] = useState<string>(search.post_id ?? "");
@@ -2371,7 +2374,7 @@ function CreativeStudioPage() {
     const variations = Math.max(1, Math.min(10, numImages || 1));
     for (const preset of AD_CAMPAIGN_PRESETS) {
       if (!adSizesSelected.has(preset.id)) continue;
-      const count = preset.carousel ? AD_CAMPAIGN_CAROUSEL_COUNT : 1;
+      const count = preset.carousel ? carouselCards : 1;
       const netLabel = preset.group === "meta" ? "Meta Ad" : "LinkedIn Ad";
       for (let i = 0; i < count; i++) {
         const suffix = preset.carousel ? `_${i + 1}` : "";
@@ -2410,8 +2413,8 @@ function CreativeStudioPage() {
     }
     if (adSizesSelected.has("meta_carousel")) {
       const proceed = window.confirm(
-        `Carousel = ${AD_CAMPAIGN_CAROUSEL_COUNT} DISTINCT AI images (not one image repeated). ` +
-          `That's ~${AD_CAMPAIGN_CAROUSEL_COUNT}× a normal Meta placement. Continue?`,
+        `Carousel = ${carouselCards} DISTINCT AI images (not one image repeated). ` +
+          `That's ~${carouselCards}× a normal Meta placement. Continue?`,
       );
       if (!proceed) return;
     }
@@ -4479,7 +4482,7 @@ function CreativeStudioPage() {
                       <div className="space-y-1">
                         {presets.map((p) => {
                           const active = adSizesSelected.has(p.id);
-                          return (
+                          const row = (
                             <label
                               key={p.id}
                               className={`flex cursor-pointer items-start justify-between gap-2 rounded-md px-2 py-1.5 text-xs transition-colors ${
@@ -4506,7 +4509,7 @@ function CreativeStudioPage() {
                                     {p.label}
                                     {p.carousel && (
                                       <span className="ml-1 rounded bg-destructive/10 px-1 py-0.5 text-[10px] font-medium text-destructive">
-                                        {AD_CAMPAIGN_CAROUSEL_COUNT} distinct images · higher cost
+                                        {carouselCards} distinct images · higher cost
                                       </span>
                                     )}
                                   </span>
@@ -4518,10 +4521,32 @@ function CreativeStudioPage() {
                               <span className="flex shrink-0 flex-col items-end gap-0.5 opacity-80">
                                 <span className="text-[11px]">{p.width}×{p.height}</span>
                                 <span className="text-[10px] text-muted-foreground">
-                                  ~{((p.carousel ? AD_CAMPAIGN_CAROUSEL_COUNT : 1) * CREDIT_PER_GEMINI).toFixed(2)} cr
+                                  ~{((p.carousel ? carouselCards : 1) * CREDIT_PER_GEMINI).toFixed(2)} cr
                                 </span>
                               </span>
                             </label>
+                          );
+                          return p.carousel && active ? (
+                            <div key={p.id} className="space-y-1">
+                              {row}
+                              <div className="ml-7 flex items-center gap-2 pb-1 text-[11px] text-muted-foreground">
+                                <label htmlFor="carousel-count">Cards in this carousel</label>
+                                <input
+                                  id="carousel-count"
+                                  type="number"
+                                  min={2}
+                                  max={10}
+                                  value={carouselCount}
+                                  disabled={campaignRunning}
+                                  onChange={(e) => setCarouselCount(Number(e.target.value))}
+                                  onBlur={() => setCarouselCount(carouselCards)}
+                                  className="h-7 w-16 rounded-md border border-border bg-background px-2 text-xs text-foreground"
+                                />
+                                <span>(2–10)</span>
+                              </div>
+                            </div>
+                          ) : (
+                            row
                           );
                         })}
                       </div>
@@ -4532,15 +4557,15 @@ function CreativeStudioPage() {
               {adSizesSelected.has("meta_carousel") && (
                 <div className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-xs text-muted-foreground">
                   <span className="font-medium text-destructive">Carousel selected:</span>{" "}
-                  generates {AD_CAMPAIGN_CAROUSEL_COUNT} DISTINCT AI images (not one repeated).
-                  Cost is roughly {AD_CAMPAIGN_CAROUSEL_COUNT}× a single Meta placement.
+                  generates {carouselCards} DISTINCT AI images (not one repeated).
+                  Cost is roughly {carouselCards}× a single Meta placement.
                 </div>
               )}
               {(() => {
                 const totalImages = AD_CAMPAIGN_PRESETS.reduce(
                   (sum, p) =>
                     adSizesSelected.has(p.id)
-                      ? sum + (p.carousel ? AD_CAMPAIGN_CAROUSEL_COUNT : 1)
+                      ? sum + (p.carousel ? carouselCards : 1)
                       : sum,
                   0,
                 );
