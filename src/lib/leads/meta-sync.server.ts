@@ -88,9 +88,29 @@ type ColKey =
   | "adset_name";
 
 /** Optional columns — captured when present, never required. */
-type OptionalColKey = "partner_type";
+type OptionalColKey =
+  | "partner_type"
+  | "looking_for"
+  | "employment_type"
+  | "loan_amount"
+  | "best_time"
+  | "property_type"
+  | "property_ownership"
+  | "funding_purpose";
 
 type ColMap = Record<ColKey, number> & Partial<Record<OptionalColKey, number>>;
+
+/** Human labels used when appending optional answers to the lead notes. */
+const OPTIONAL_COLUMN_LABELS: Record<OptionalColKey, string> = {
+  partner_type: "partner type",
+  looking_for: "looking for",
+  employment_type: "employment type",
+  loan_amount: "loan amount needed",
+  best_time: "best time to reach",
+  property_type: "property type",
+  property_ownership: "property ownership",
+  funding_purpose: "funding purpose",
+};
 
 const OPTIONAL_COLUMN_ALIASES: Record<OptionalColKey, string[]> = {
   partner_type: [
@@ -101,6 +121,60 @@ const OPTIONAL_COLUMN_ALIASES: Record<OptionalColKey, string[]> = {
     "partner type",
     "your role",
     "role",
+  ],
+  looking_for: [
+    "what_are_you_looking_for?",
+    "what are you looking for?",
+    "what are you looking for",
+    "what_are_you_looking_for",
+    "looking for",
+    "looking_for",
+  ],
+  employment_type: [
+    "employment_type",
+    "employment type",
+    "employment_type?",
+    "employment type?",
+    "employment",
+  ],
+  loan_amount: [
+    "approximate_loan_amount_needed?",
+    "approximate loan amount needed?",
+    "approximate_loan_amount_needed",
+    "approximate loan amount needed",
+    "loan amount needed",
+    "loan_amount_needed",
+    "loan amount",
+    "loan_amount",
+  ],
+  best_time: [
+    "best_time_to_reach_you",
+    "best time to reach you",
+    "best_time_to_reach_you?",
+    "best time to reach you?",
+    "best time to reach",
+    "best_time_to_reach",
+  ],
+  property_type: ["property_type", "property type", "property_type?", "property type?"],
+  property_ownership: [
+    "is_the_property_fully_owned,_or_under_an_existing_loan?",
+    "is the property fully owned, or under an existing loan?",
+    "is the property fully owned or under an existing loan?",
+    "is the property fully owned or under an existing loan",
+    "is_the_property_fully_owned_or_under_an_existing_loan",
+    "property ownership",
+    "property_ownership",
+  ],
+  funding_purpose: [
+    "what's_the_funding_for?",
+    "what's the funding for?",
+    "whats_the_funding_for?",
+    "whats the funding for?",
+    "what is the funding for?",
+    "what is the funding for",
+    "funding purpose",
+    "funding_purpose",
+    "funding for",
   ],
 };
 
