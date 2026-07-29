@@ -57,7 +57,24 @@ const SHEETS: SheetConfig[] = [
     source: "meta_partners_referral",
     label: "Partner Referral",
   },
+  {
+    // Home Loan Instant Form — single "Sheet1" tab (gid=0). Custom questions:
+    // what_are_you_looking_for?, employment_type,
+    // approximate_loan_amount_needed?, best_time_to_reach_you.
+    sheetId: "1jVkM85MAbsvWNSZ5AHFzgn01aKOHsl1ze-ynkK3sa-8",
+    source: "meta_home_loan",
+    label: "Home Loan",
+  },
+  {
+    // Mortgage Loan Instant Form — single "Sheet1" tab (gid=0). Custom questions:
+    // property_type, is_the_property_fully_owned,_or_under_an_existing_loan?,
+    // what's_the_funding_for?, employment_type, approximate_loan_amount_needed.
+    sheetId: "1cymff518Znaz787HmPC-1QUtu3FcQ7MYy4YclBCh7dw",
+    source: "meta_mortgage_loan",
+    label: "Mortgage Loan",
+  },
 ];
+
 
 // Column indices are resolved from the header row on every sync — the MSME
 // and Personal Loan sheets have `email` and `phone_number` in DIFFERENT
