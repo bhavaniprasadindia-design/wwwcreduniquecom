@@ -683,12 +683,17 @@ function pascalCase(raw: string): string {
 }
 
 /** Batch date/time stamp parts from an ISO date (local time). */
-function stampParts(iso: string | undefined | null): { day: string; time: string } {
+function stampParts(iso: string | undefined | null): { day: string; time: string; time12: string } {
   const d = iso ? new Date(iso) : new Date();
   const pad = (n: number) => String(n).padStart(2, "0");
+  let hours = d.getHours();
+  const ampm = hours >= 12 ? "PM" : "AM";
+  hours = hours % 12;
+  if (hours === 0) hours = 12;
   return {
     day: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`,
     time: `${pad(d.getHours())}${pad(d.getMinutes())}`,
+    time12: `${pad(hours)}${pad(d.getMinutes())}${ampm}`,
   };
 }
 
