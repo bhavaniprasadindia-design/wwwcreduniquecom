@@ -21,7 +21,12 @@ import {
 } from "./creative/formats";
 import type { HeroCopy } from "./creative/render.server";
 import { objectiveByValue } from "./creative/objectives";
-import { conceptByValue, buildConceptDirection, conceptMedium } from "./creative/concepts";
+import {
+  conceptByValue,
+  buildConceptDirection,
+  conceptMedium,
+  CREATIVE_CONCEPTS,
+} from "./creative/concepts";
 import { modelForMedium } from "./creative/art-director.functions";
 
 /** Image models permitted for medium→model routing (allowlist-guarded). */
@@ -108,7 +113,15 @@ export interface CreativeAsset {
   published_at: string | null;
   publish_error: string | null;
   metadata: CreativeVariantMeta | null;
+  /**
+   * Platform variants that FAILED to render/upload during this generation run
+   * (master is unaffected). Present only on the freshly-generated master
+   * returned by `generateCreative` — never persisted. Surfaced in the UI with a
+   * retry action so a partial run is never silently hidden from the operator.
+   */
+  failed_platforms?: string[];
 }
+
 
 /**
  * Stored on studio_assets.metadata. Groups platform variants produced from ONE
@@ -345,6 +358,13 @@ const GenerateInput = z.object({
   sibling_concepts: z.array(z.string().trim().max(80)).max(32).optional(),
   /** Campaign grouping id (shared across all concepts of one campaign). */
   campaign_group: z.string().uuid().optional(),
+  /**
+   * Client-supplied variant-group id. Lets the UI poll live progress while the
+   * platform variants render sequentially. Omitted → generated server-side
+   * exactly as before.
+   */
+  variant_group: z.string().uuid().optional(),
+
   /** Human campaign name stored for grouping & filenames. */
   campaign_name: z.string().trim().max(80).optional(),
   post_id: z.string().uuid().optional(),
@@ -720,9 +740,11 @@ export const generateCreative = createServerFn({ method: "POST" })
     };
 
     // Creative Director gate: generate → review → (on rejection) regenerate with
-    // corrective feedback. Hybrid caps at 2 IMAGE generations per creative
-    // (attempt #1 + one retry); legacy keeps its existing attempt budget.
-    const maxAttempts = useHybrid ? 2 : DIRECTOR_MAX_ATTEMPTS;
+    // corrective feedback. Both engines get the same attempt budget
+    // (DIRECTOR_MAX_ATTEMPTS) — more chances to clear the SAME bar; the pass
+    // threshold is never lowered.
+    const maxAttempts = DIRECTOR_MAX_ATTEMPTS;
+
     let bytes: Uint8Array | null = null;
     let approvedPhoto: Uint8Array | null = null;
     let bestReview: import("./creative/review.server").CreativeReview | null = null;
@@ -839,7 +861,7 @@ export const generateCreative = createServerFn({ method: "POST" })
     // Multi-format grouping: persist the ONE approved AI photo so extra platform
     // variants can be rendered later with ZERO additional AI cost. Non-fatal if
     // the source can't be stored — the master creative is still saved.
-    const variantGroup = crypto.randomUUID();
+    const variantGroup = data.variant_group ?? crypto.randomUUID();
     let sourcePhotoPath: string | null = null;
     if (useHybrid && approvedPhoto && !data.replace_asset_id) {
       const sp = `sources/${userId}/${variantGroup}.png`;
@@ -959,11 +981,16 @@ export const generateCreative = createServerFn({ method: "POST" })
     // flat regardless of how many platforms are selected. Error isolation is
     // preserved with a per-variant try/catch: one variant failing must never
     // lose the master or block the others.
+    // Variants that could NOT be produced. Reported back to the caller so the UI
+    // can say "5 of 6 generated — 1 failed" and offer a targeted retry, instead
+    // of silently dropping platforms.
+    const failedPlatforms: string[] = [];
     if (useHybrid && fonts && heroCopy && approvedPhoto && targets.length > 1) {
       const photoForVariants = approvedPhoto;
       const _variantCount = targets.length - 1;
       const _variantsStart = Date.now();
       for (const pf of targets.slice(1)) {
+
         try {
           let rendered: Uint8Array | null = renderHeroCreative({
             format: pf,
@@ -984,8 +1011,14 @@ export const generateCreative = createServerFn({ method: "POST" })
             .upload(vpath, withLogo, { contentType: "image/png", upsert: false });
           if (vUpErr) {
             withLogo = null;
+            failedPlatforms.push(pf.platform);
+            const { logStudioFailure } = await import("./ai-gateway.server");
+            logStudioFailure("creative", "renderVariantUpload", new Error(vUpErr.message), {
+              platform: pf.platform,
+            });
             continue;
           }
+
           // Release the encoded PNG before the DB insert + next iteration.
           withLogo = null;
           const { data: vAsset } = await supabase
@@ -1025,19 +1058,19 @@ export const generateCreative = createServerFn({ method: "POST" })
             .single();
           if (data.post_id && vAsset) await addAssetToPost(supabase, data.post_id, vAsset.id);
         } catch (e) {
+          failedPlatforms.push(pf.platform);
           const { logStudioFailure } = await import("./ai-gateway.server");
           logStudioFailure("creative", "renderVariant", e, { platform: pf.platform });
         }
       }
       console.info(
-        `[studio:creative] variants_sequential elapsed_ms=${Date.now() - _variantsStart} variants=${_variantCount}`,
+        `[studio:creative] variants_sequential elapsed_ms=${Date.now() - _variantsStart} variants=${_variantCount} failed=${failedPlatforms.length}`,
       );
     }
 
-
-
-    return inserted as CreativeAsset;
+    return { ...(inserted as CreativeAsset), failed_platforms: failedPlatforms };
   });
+
 
 const RecordUploadInput = z.object({
   storage_path: z.string().trim().min(1).max(500),
@@ -1294,4 +1327,161 @@ export const manuallyApproveHeldAsset = createServerFn({ method: "POST" })
     } catch { /* non-fatal */ }
 
     return { ok: true as const };
+  });
+
+/**
+ * Lightweight live-progress read for a multi-platform generation run.
+ *
+ * Platform variants are rendered SEQUENTIALLY inside `generateCreative` (memory
+ * safety — do not parallelise). Because the RPC can't stream, the UI polls this
+ * counter with the `variant_group` id it passed in, so the operator sees
+ * "Generating platform 3 of 6…" instead of a frozen spinner.
+ */
+export const getVariantProgress = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: unknown) =>
+    z.object({ variant_group: z.string().uuid() }).parse(data),
+  )
+  .handler(async ({ data, context }): Promise<{ done: number }> => {
+    const { supabase, userId } = context;
+    await assertAdmin(supabase, userId);
+    const { count } = await supabase
+      .from("studio_assets")
+      .select("id", { count: "exact", head: true })
+      .eq("metadata->>variant_group", data.variant_group);
+    return { done: count ?? 0 };
+  });
+
+/**
+ * Retry ONLY the platform variants that failed during a generation run.
+ *
+ * Re-renders from the master's already-approved `source_photo_path` — no new AI
+ * image, no new Director review, zero extra credits. Renders sequentially for
+ * the same memory reasons as the main variant loop.
+ */
+export const retryPlatformVariants = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: unknown) =>
+    z
+      .object({
+        master_asset_id: z.string().uuid(),
+        platforms: z
+          .array(z.enum(PLATFORM_OUTPUT_VALUES as [string, ...string[]]))
+          .min(1)
+          .max(10),
+      })
+      .parse(data),
+  )
+  .handler(async ({ data, context }): Promise<{ created: number; failed: string[] }> => {
+    const { supabase, userId } = context;
+    await assertAdmin(supabase, userId);
+
+    const { data: master, error: mErr } = await supabase
+      .from("studio_assets")
+      .select(
+        "id, creative_type, prompt, post_id, metadata, director_score, director_pass, director_status, director_report, director_reviewed_at, review_status",
+      )
+      .eq("id", data.master_asset_id)
+      .single();
+    if (mErr) throw new Error(mErr.message);
+
+    const meta = (master.metadata ?? {}) as CreativeVariantMeta;
+    const sourcePath = meta.source_photo_path;
+    if (!sourcePath) {
+      throw new Error(
+        "This creative has no stored source photo, so variants can't be re-rendered without a full regeneration.",
+      );
+    }
+    if (!meta.copy) throw new Error("This creative has no stored on-image copy to re-render with.");
+
+    const { loadBrandFonts } = await import("./creative/fonts.server");
+    const fonts = await loadBrandFonts();
+    if (!fonts) throw new Error("Brand fonts are unavailable — try again shortly.");
+    const { renderHeroCreative } = await import("./creative/render.server");
+    const { applyBrandLogo } = await import("./creative/overlay.server");
+
+    const dl = await supabase.storage.from(STORAGE_BUCKET).download(sourcePath);
+    if (dl.error || !dl.data) throw new Error("The approved source photo could not be loaded.");
+    const photoBytes = new Uint8Array(await dl.data.arrayBuffer());
+
+    const conceptForAccent = CREATIVE_CONCEPTS.find((c) => c.label === meta.concept);
+    const include = meta.include ?? { headline: true, cta: true, address: true };
+    const creativeType = master.creative_type ?? "social_image";
+
+    const failed: string[] = [];
+    let created = 0;
+    // SEQUENTIAL on purpose — see the variant loop in generateCreative.
+    for (const key of data.platforms) {
+      const pf = PLATFORM_OUTPUTS[key];
+      if (!pf) {
+        failed.push(key);
+        continue;
+      }
+      try {
+        let rendered: Uint8Array | null = renderHeroCreative({
+          format: pf,
+          photoBytes,
+          copy: meta.copy as HeroCopy,
+          fonts,
+          scrimAccent: conceptForAccent?.scrimAccent,
+          include,
+        });
+        let withLogo: Uint8Array | null = await applyBrandLogo(rendered);
+        rendered = null;
+        const vpath = `creatives/${userId}/${crypto.randomUUID()}.png`;
+        const size = withLogo.byteLength;
+        const { error: upErr } = await supabase.storage
+          .from(STORAGE_BUCKET)
+          .upload(vpath, withLogo, { contentType: "image/png", upsert: false });
+        withLogo = null;
+        if (upErr) {
+          failed.push(pf.platform);
+          continue;
+        }
+        const { data: vAsset, error: insErr } = await supabase
+          .from("studio_assets")
+          .insert({
+            asset_type: "image",
+            creative_type: creativeType,
+            source: "ai",
+            storage_path: vpath,
+            mime_type: "image/png",
+            width: pf.w,
+            height: pf.h,
+            size_bytes: size,
+            aspect: pf.orientation,
+            prompt: master.prompt,
+            title: `${TYPE_LABEL[creativeType] ?? "Creative"} — ${pf.platform}`,
+            post_id: master.post_id ?? null,
+            created_by: userId,
+            metadata: {
+              ...meta,
+              is_master: false,
+              platform: pf.platform,
+            } as unknown as Database["public"]["Tables"]["studio_assets"]["Insert"]["metadata"],
+            // Inherit the master's Director verdict — this is the SAME approved
+            // photo at another size. Never fabricates an approval.
+            director_score: master.director_score,
+            director_pass: master.director_pass,
+            director_status: master.director_status,
+            director_report: master.director_report,
+            director_reviewed_at: master.director_reviewed_at,
+            review_status: master.review_status,
+          })
+          .select("id")
+          .single();
+        if (insErr) {
+          failed.push(pf.platform);
+          continue;
+        }
+        created += 1;
+        if (master.post_id && vAsset) await addAssetToPost(supabase, master.post_id, vAsset.id);
+      } catch (e) {
+        failed.push(pf.platform);
+        const { logStudioFailure } = await import("./ai-gateway.server");
+        logStudioFailure("creative", "retryPlatformVariant", e, { platform: pf.platform });
+      }
+    }
+
+    return { created, failed };
   });

@@ -41,6 +41,9 @@ import {
   setAssetReviewStatus,
   setAssetReviewStatusBulk,
   manuallyApproveHeldAsset,
+  getVariantProgress,
+  retryPlatformVariants,
+
   CREATIVE_TYPES,
   CREATIVE_ASPECTS,
   type CreativeAsset,
@@ -870,6 +873,9 @@ function CreativeStudioPage() {
 
   const search = useSearch({ from: "/studio/creative" });
   const genFn = useServerFn(generateCreative);
+  const progressFn = useServerFn(getVariantProgress);
+  const retryVariantsFn = useServerFn(retryPlatformVariants);
+
   const brandFn = useServerFn(getBrandProfile);
   const recordFn = useServerFn(recordUploadedAsset);
   const linkFn = useServerFn(setAssetPost);
@@ -1157,6 +1163,15 @@ function CreativeStudioPage() {
   const [batchPlatforms, setBatchPlatforms] = useState<string[]>([]);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [batchProgress, setBatchProgress] = useState<{ done: number; total: number } | null>(null);
+  // Partial-run recovery: platform variants that failed during the last run, plus
+  // the master they belong to, so they can be re-rendered from the SAME approved
+  // source photo (no new AI image, no new credits).
+  const [failedVariants, setFailedVariants] = useState<{
+    masterId: string;
+    platforms: string[];
+  } | null>(null);
+  const [retryingVariants, setRetryingVariants] = useState(false);
+
 
   // Which Studio platforms are connected — drives auto pre-selection & status dots.
   const [connectedPlatforms, setConnectedPlatforms] = useState<Set<WizardPlatform>>(new Set());
@@ -1815,7 +1830,24 @@ function CreativeStudioPage() {
     }
     if (batchPlatforms.length === 0) return;
     setGenerating(true);
+    setFailedVariants(null);
     setBatchProgress({ done: 0, total: batchPlatforms.length });
+    // Variants render sequentially on the server (memory safety). We pass the
+    // group id up-front and poll it so the operator sees real progress instead
+    // of a frozen spinner.
+    const variantGroup = crypto.randomUUID();
+    const poll = window.setInterval(() => {
+      void progressFn({ data: { variant_group: variantGroup } })
+        .then((p) => {
+          setBatchProgress({
+            done: Math.min(p.done, batchPlatforms.length),
+            total: batchPlatforms.length,
+          });
+        })
+        .catch(() => {
+          /* progress is best-effort — never break a running generation */
+        });
+    }, 4000);
     try {
       // ONE AI image → every selected platform variant is rendered from it for
       // zero extra AI cost. The first platform is the master (drives review).
@@ -1829,14 +1861,22 @@ function CreativeStudioPage() {
           template,
           platform: batchPlatforms[0],
           platforms: batchPlatforms as never,
+          variant_group: variantGroup,
           post_id: activePostId || undefined,
           include_headline: includeHeadline,
           include_cta: includeCTA,
           include_address: includeAddress,
         },
       });
-      setBatchProgress({ done: batchPlatforms.length, total: batchPlatforms.length });
-      if (master.director_status === DIRECTOR_STATUS.APPROVED) {
+      const failed = master.failed_platforms ?? [];
+      const made = batchPlatforms.length - failed.length;
+      setBatchProgress({ done: made, total: batchPlatforms.length });
+      if (failed.length) {
+        setFailedVariants({ masterId: master.id, platforms: failed });
+        toast.warning(
+          `${made} of ${batchPlatforms.length} generated — ${failed.length} failed (${failed.map(formatLabel).join(", ")}). Use Retry above.`,
+        );
+      } else if (master.director_status === DIRECTOR_STATUS.APPROVED) {
         toast.success(
           `Generated ${batchPlatforms.length} platform creative${batchPlatforms.length === 1 ? "" : "s"} — Director approved (${master.director_score ?? "—"}/100)`,
         );
@@ -1845,15 +1885,42 @@ function CreativeStudioPage() {
       } else {
         toast.warning("Generated, but the Director held it — see Needs attention.");
       }
-      setPrompt("");
+      if (!failed.length) setPrompt("");
     } catch (e) {
       toast.error(errorMessage(e));
     } finally {
+      window.clearInterval(poll);
       setBatchProgress(null);
       setGenerating(false);
       await loadAssets();
     }
   };
+
+  /** Re-render only the platforms that failed, from the approved source photo. */
+  const retryFailedVariants = async () => {
+    if (!failedVariants) return;
+    setRetryingVariants(true);
+    try {
+      const res = await retryVariantsFn({
+        data: { master_asset_id: failedVariants.masterId, platforms: failedVariants.platforms },
+      });
+      if (res.failed.length) {
+        setFailedVariants({ masterId: failedVariants.masterId, platforms: res.failed });
+        toast.warning(
+          `Retried — ${res.created} added, ${res.failed.length} still failing (${res.failed.map(formatLabel).join(", ")}).`,
+        );
+      } else {
+        setFailedVariants(null);
+        toast.success(`All missing platforms generated (${res.created}).`);
+      }
+    } catch (e) {
+      toast.error(errorMessage(e));
+    } finally {
+      setRetryingVariants(false);
+      await loadAssets();
+    }
+  };
+
 
   // --- Creative-Director campaign flow ---------------------------------------
 
@@ -4383,6 +4450,37 @@ function CreativeStudioPage() {
                 </span>
               )}
             </p>
+
+            {/* Sequential platform rendering — live progress so a long run never
+                looks stuck. */}
+            {batchProgress && batchProgress.total > 0 && (
+              <p className="rounded-md border border-border bg-muted/40 px-3 py-2 text-xs font-medium">
+                Generating platform {Math.min(batchProgress.done + 1, batchProgress.total)} of{" "}
+                {batchProgress.total}…
+              </p>
+            )}
+
+            {/* Partial run — never hide a failed platform from the operator. */}
+            {failedVariants && failedVariants.platforms.length > 0 && (
+              <div className="flex flex-wrap items-center gap-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+                <span>
+                  {failedVariants.platforms.length} platform
+                  {failedVariants.platforms.length === 1 ? "" : "s"} failed (
+                  {failedVariants.platforms.map(formatLabel).join(", ")}).
+                </span>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="h-7"
+                  disabled={retryingVariants}
+                  onClick={() => void retryFailedVariants()}
+                >
+                  {retryingVariants ? "Retrying…" : "Retry missing platforms"}
+                </Button>
+              </div>
+            )}
+
+
 
             <Button
               onClick={() => void runCampaign()}
