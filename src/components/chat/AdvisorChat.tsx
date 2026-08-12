@@ -226,7 +226,7 @@ export function AdvisorChat({ surface = "public", userId = null }: AdvisorChatPr
                 <X className="h-3.5 w-3.5" />
               </button>
               <p className="font-medium">Need help with a loan?</p>
-              <p className="text-muted-foreground">Ask me anything — I'm Meera.</p>
+              <p className="text-muted-foreground">Ask me anything — I'm Nithya.</p>
             </div>
           )}
           <button
@@ -235,13 +235,13 @@ export function AdvisorChat({ surface = "public", userId = null }: AdvisorChatPr
               setOpen(true);
               dismissTeaser();
             }}
-            aria-label="Chat with Meera, the CredUnique Advisor"
+            aria-label="Chat with Nithya, the CredUnique Advisor"
             className="flex items-center gap-2 rounded-full bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground shadow-2xl shadow-black/25 ring-1 ring-black/5 transition-transform hover:-translate-y-0.5 active:translate-y-0"
           >
             <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary-foreground/15 text-xs font-bold text-primary-foreground ring-2 ring-gold">
               M
             </span>
-            <span className="hidden sm:inline">Ask Meera</span>
+            <span className="hidden sm:inline">Ask Nithya</span>
           </button>
         </div>
       )}
@@ -256,7 +256,7 @@ export function AdvisorChat({ surface = "public", userId = null }: AdvisorChatPr
                 M
               </div>
               <div className="leading-tight">
-                <p className="text-sm font-semibold">Meera</p>
+                <p className="text-sm font-semibold">Nithya</p>
                 <p className="text-[11px] text-primary-foreground/70">Your CredUnique Advisor</p>
               </div>
             </div>
@@ -284,7 +284,7 @@ export function AdvisorChat({ surface = "public", userId = null }: AdvisorChatPr
           <div ref={scrollRef} className="flex-1 space-y-3 overflow-y-auto bg-muted/30 px-3 py-4">
             {messages.length === 0 && (
               <p className="text-sm text-muted-foreground">
-                Hi! I'm Meera, CredUnique's AI Advisor. How can I help you today?
+                Hi! I'm Nithya, CredUnique's AI Advisor. How can I help you today?
               </p>
             )}
 

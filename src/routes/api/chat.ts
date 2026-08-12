@@ -83,7 +83,7 @@ export const Route = createFileRoute("/api/chat")({
                 {
                   role: "system",
                   content:
-                    "This is a CONTINUING conversation — you have already greeted this visitor earlier. Do NOT introduce yourself, do NOT say 'Hi, I'm Meera' or similar, and do NOT restate who you are. Just continue naturally from the prior messages.",
+                    "This is a CONTINUING conversation — you have already greeted this visitor earlier. Do NOT introduce yourself, do NOT say 'Hi, I'm Nithya' or similar, and do NOT restate who you are. Just continue naturally from the prior messages.",
                 },
               ]
             : []),

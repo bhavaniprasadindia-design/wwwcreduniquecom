@@ -1,8 +1,8 @@
 /**
- * WhatsApp bridge for Meera (Zoho SalesIQ Zobot) — server route.
+ * WhatsApp bridge for Nithya (Zoho SalesIQ Zobot) — server route.
  *
  * POST /api/public/hooks/whatsapp-chat
- * Body: { message: string, sessionId: string, secret: string }
+ * Body or query: { message, sessionId, secret, phone? }
  * Reply: { reply: string }
  *
  * Same chat logic as /api/chat + /api/chat/finalize, collapsed into one
@@ -10,6 +10,10 @@
  * Sessions are namespaced with a "whatsapp:" prefix so they never collide with
  * web chat sessions. Shared-secret auth: the caller must send the value of
  * WHATSAPP_BRIDGE_SECRET.
+ *
+ * On the FIRST message of a conversation we also do a short, hard-timeboxed
+ * Zoho CRM lookup (Contacts → Leads) so Nithya can greet a known person by
+ * name. Everything about that lookup is per-request and fail-open.
  */
 
 import { createFileRoute } from "@tanstack/react-router";
@@ -19,10 +23,12 @@ import {
   saveMessage,
   captureLeadFromConversation,
 } from "@/lib/chat/persist.server";
+import { lookupCrmByPhone, buildCrmContextNote } from "@/lib/chat/crm.server";
 import { runInBackground } from "@/lib/runtime/background";
 
 const GATEWAY_URL = "https://ai.gateway.lovable.dev/v1/chat/completions";
 const MAX_HISTORY = 24;
+const CRM_LOOKUP_TIMEOUT_MS = 1800;
 
 const FALLBACK_REPLY =
   "Sorry, I'm having a little trouble right now. Let me connect you with our team directly.";
@@ -31,6 +37,7 @@ interface PostBody {
   message?: string;
   sessionId?: string;
   secret?: string;
+  phone?: string;
 }
 
 function fallback(status: number): Response {
@@ -58,6 +65,7 @@ export const Route = createFileRoute("/api/public/hooks/whatsapp-chat")({
         const message = (qMessage ?? body.message ?? "").trim();
         const rawSession = (qSessionId ?? body.sessionId ?? "").trim();
         const secret = qSecret ?? body.secret ?? "";
+        const rawPhone = (url.searchParams.get("phone") ?? body.phone ?? "").trim();
 
         const expectedSecret = process.env["WHATSAPP_BRIDGE_SECRET"];
         if (!expectedSecret || secret !== expectedSecret) {
@@ -80,8 +88,21 @@ export const Route = createFileRoute("/api/public/hooks/whatsapp-chat")({
         try {
           const history = await loadHistory(sessionId);
 
-
           const isContinuing = history.length > 0;
+
+          // First message only: try to recognise the visitor in Zoho CRM.
+          // Hard-timeboxed and fail-open — a slow or failing lookup simply
+          // yields a generic warm greeting, and never delays other visitors
+          // (nothing here is shared between requests).
+          let crmNote: string | null = null;
+          if (!isContinuing) {
+            const match = await lookupCrmByPhone(
+              rawPhone || rawSession,
+              CRM_LOOKUP_TIMEOUT_MS,
+            );
+            if (match) crmNote = buildCrmContextNote(match);
+          }
+
           const messages = [
             { role: "system", content: buildSystemPrompt(surface) },
             ...(isContinuing
@@ -89,10 +110,11 @@ export const Route = createFileRoute("/api/public/hooks/whatsapp-chat")({
                   {
                     role: "system",
                     content:
-                      "This is a CONTINUING conversation — you have already greeted this visitor earlier. Do NOT introduce yourself, do NOT say 'Hi, I'm Meera' or similar, and do NOT restate who you are. Just continue naturally from the prior messages.",
+                      "This is a CONTINUING conversation — you have already greeted this visitor earlier. Do NOT introduce yourself, do NOT say 'Hi, I'm Nithya' or similar, and do NOT restate who you are. Just continue naturally from the prior messages.",
                   },
                 ]
               : []),
+            ...(crmNote ? [{ role: "system", content: crmNote }] : []),
             ...history.slice(-MAX_HISTORY),
             { role: "user", content: message },
           ];

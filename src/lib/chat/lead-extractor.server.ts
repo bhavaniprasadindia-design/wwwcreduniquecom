@@ -1,7 +1,7 @@
 /**
  * Silent lead extractor (server-only) — the "note-taker" agent.
  *
- * Meera (the chat model) no longer emits any machine-readable lead block. She
+ * Nithya (the chat model) no longer emits any machine-readable lead block. She
  * just talks. This module runs a SEPARATE, low-temperature AI call that reads
  * the full conversation transcript and extracts the visitor's contact details
  * as strict minified JSON. It never guesses — a field is only populated when the
@@ -53,7 +53,7 @@ export async function extractLeadFromHistory(
   if (!apiKey || history.length === 0) return empty;
 
   const transcript = history
-    .map((t) => `${t.role === "user" ? "Visitor" : "Meera"}: ${t.content}`)
+    .map((t) => `${t.role === "user" ? "Visitor" : "Nithya"}: ${t.content}`)
     .join("\n");
 
   const controller = new AbortController();

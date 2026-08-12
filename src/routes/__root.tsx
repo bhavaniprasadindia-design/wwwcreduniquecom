@@ -193,11 +193,11 @@ function AnalyticsPageView() {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   // Zoho SalesIQ is now the only floating chat/contact widget on the site, so
-  // both the floating contact bar and Meera (AdvisorChat) are hidden site-wide.
+  // both the floating contact bar and Nithya (AdvisorChat) are hidden site-wide.
   // Components are kept intact so they can be re-enabled by flipping these flags.
   useRouterState({ select: (s) => s.location.pathname });
   const hideContactBar = true;
-  const hideMeera = true;
+  const hideNithya = true;
 
 
   return (
@@ -205,7 +205,7 @@ function RootComponent() {
       <AnalyticsPageView />
       <Outlet />
       {!hideContactBar && <FloatingContactBar />}
-      {!hideMeera && <AdvisorChat surface="public" />}
+      {!hideNithya && <AdvisorChat surface="public" />}
     </QueryClientProvider>
   );
 }
