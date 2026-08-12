@@ -40,20 +40,29 @@ export const Route = createFileRoute("/api/public/hooks/whatsapp-chat")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        let body: PostBody;
-        try {
-          body = (await request.json()) as PostBody;
-        } catch {
-          return Response.json({ reply: FALLBACK_REPLY }, { status: 400 });
+        const url = new URL(request.url);
+        const qMessage = url.searchParams.get("message");
+        const qSessionId = url.searchParams.get("sessionId");
+        const qSecret = url.searchParams.get("secret");
+
+        let body: PostBody = {};
+        if (qMessage === null && qSessionId === null && qSecret === null) {
+          try {
+            body = (await request.json()) as PostBody;
+          } catch {
+            return Response.json({ reply: FALLBACK_REPLY }, { status: 400 });
+          }
         }
 
+        const message = (qMessage ?? body.message ?? "").trim();
+        const rawSession = (qSessionId ?? body.sessionId ?? "").trim();
+        const secret = qSecret ?? body.secret ?? "";
+
         const expectedSecret = process.env["WHATSAPP_BRIDGE_SECRET"];
-        if (!expectedSecret || (body.secret || "") !== expectedSecret) {
+        if (!expectedSecret || secret !== expectedSecret) {
           return new Response("Unauthorized", { status: 401 });
         }
 
-        const rawSession = (body.sessionId || "").trim();
-        const message = (body.message || "").trim();
         if (!rawSession || !message) {
           return Response.json({ reply: FALLBACK_REPLY }, { status: 400 });
         }
