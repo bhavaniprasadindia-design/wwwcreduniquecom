@@ -153,7 +153,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         id: "zsiqscript",
         src: "https://salesiq.zohopublic.in/widget?wc=siq3eb2ad43317dcd95ed79ecd436a6104a7049601725d27ef4a1a4f1cd3532f1b60f67bae6346c6698775e04054e82ff26",
         defer: true,
+      },
     ],
+
 
 
   }),
