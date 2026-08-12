@@ -239,6 +239,7 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <AnalyticsPageView />
+      <ZohoScripts />
       <Outlet />
       {!hideContactBar && <FloatingContactBar />}
       {!hideNithya && <AdvisorChat surface="public" />}
