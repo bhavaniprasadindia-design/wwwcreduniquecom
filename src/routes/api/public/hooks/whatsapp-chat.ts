@@ -79,7 +79,7 @@ export const Route = createFileRoute("/api/public/hooks/whatsapp-chat")({
 
         try {
           const history = await loadHistory(sessionId);
-          await saveMessage(sessionId, surface, "user", message, null);
+
 
           const isContinuing = history.length > 0;
           const messages = [
