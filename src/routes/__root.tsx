@@ -147,7 +147,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { src: "https://assets.calendly.com/assets/external/widget.js", async: true },
       // Zoho Marketing Automation (PageSense) — site-wide visitor tracking for Zoho CRM/Marketing Automation.
       { src: "https://cdn-in.pagesense.io/js/60077369991/57f6aff992a74692b68d798ccba1a370.js", async: true },
-    ],
+      // Zoho SalesIQ live chat — the only floating chat widget on the site.
+      { children: "window.$zoho=window.$zoho || {};$zoho.salesiq=$zoho.salesiq||{ready:function(){}}" },
+      {
+        id: "zsiqscript",
+        src: "https://salesiq.zohopublic.in/widget?wc=siq3eb2ad43317dcd95ed79ecd436a6104a7049601725d27ef4a1a4f1cd3532f1b60f67bae6346c6698775e04054e82ff26",
+        defer: true,
+      },
+
   }),
   shellComponent: RootShell,
   component: RootComponent,
