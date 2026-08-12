@@ -268,7 +268,9 @@ export async function reviewCreative(
     .filter(Boolean)
     .join(" ");
 
-  const dataUrl = `data:image/png;base64,${toBase64(pngBytes)}`;
+  // The base64 data URL is built INLINE so it becomes garbage-collectable the
+  // moment JSON.stringify has copied it — holding a named reference kept two
+  // full-size copies (base64 string + JSON body) resident at once.
   const body = JSON.stringify({
     model: REVIEW_MODEL,
     messages: [
@@ -277,11 +279,15 @@ export async function reviewCreative(
         role: "user",
         content: [
           { type: "text", text: briefLines },
-          { type: "image_url", image_url: { url: dataUrl } },
+          {
+            type: "image_url",
+            image_url: { url: `data:image/png;base64,${toBase64(pngBytes)}` },
+          },
         ],
       },
     ],
   });
+
 
   // One review round-trip. Returns the verdict, or a {retryable} signal so the
   // caller can distinguish a transient failure (worth retrying) from a hard one.
