@@ -4427,63 +4427,22 @@ function CreativeStudioPage() {
               Generate Campaign button: With/Without Content toggle, number
               of images, extra website destinations (Home Page + Landing
               Pages), and the relocated Advanced (manual) trigger. */}
-          <div className="space-y-2 rounded-lg border border-border bg-muted/20 p-3">
-            <div className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-              On-image content
-            </div>
-            <p className="text-xs text-muted-foreground">
-              One switch replaces the three individual toggles. Underlying
-              headline / CTA / address flags still thread into every render.
-            </p>
-            <div className="flex gap-2 pt-1">
-              {(() => {
-                const withOn = includeHeadline && includeCTA && includeAddress;
-                const withOff = !includeHeadline && !includeCTA && !includeAddress;
-                return (
-                  <>
-                    <button
-                      type="button"
-                      disabled={campaignRunning || generating}
-                      onClick={() => {
-                        setIncludeHeadline(true);
-                        setIncludeCTA(true);
-                        setIncludeAddress(true);
-                      }}
-                      className={`flex-1 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors ${
-                        withOn
-                          ? "border-primary bg-primary text-primary-foreground"
-                          : "border-border bg-background text-muted-foreground hover:border-primary/50"
-                      } disabled:opacity-50`}
-                    >
-                      With Content
-                      <span className="ml-1 text-[10px] opacity-70">
-                        (headline + CTA + address)
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      disabled={campaignRunning || generating}
-                      onClick={() => {
-                        setIncludeHeadline(false);
-                        setIncludeCTA(false);
-                        setIncludeAddress(false);
-                      }}
-                      className={`flex-1 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors ${
-                        withOff
-                          ? "border-primary bg-primary text-primary-foreground"
-                          : "border-border bg-background text-muted-foreground hover:border-primary/50"
-                      } disabled:opacity-50`}
-                    >
-                      Without Content
-                      <span className="ml-1 text-[10px] opacity-70">
-                        (clean photo + logo only)
-                      </span>
-                    </button>
-                  </>
-                );
-              })()}
-            </div>
-          </div>
+          <OnImageContentToggle
+            withContent={includeHeadline && includeCTA && includeAddress}
+            disabled={campaignRunning || generating}
+            onChange={(withContent) => {
+              setIncludeHeadline(withContent);
+              setIncludeCTA(withContent);
+              setIncludeAddress(withContent);
+            }}
+          />
+
+          <SameImageToggle
+            value={sameImageAcrossPlatforms}
+            disabled={campaignRunning || generating}
+            onChange={setSameImageAcrossPlatforms}
+          />
+
 
           <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-muted/20 p-3">
             <Label className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
