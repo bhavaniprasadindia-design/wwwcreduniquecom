@@ -93,15 +93,32 @@ export interface ReviewContext {
   hasOnImageCopy?: boolean;
 }
 
-/** Encode bytes to base64 in chunks (avoids call-stack limits on large images). */
+/**
+ * Encode bytes to base64 in chunks.
+ *
+ * Memory-critical: the previous version accumulated ONE latin1 string the full
+ * length of the PNG (~2 bytes/char in UTF-16, plus a flattened copy at btoa
+ * time) before encoding. For a multi-MB creative that stacked tens of MB of
+ * transient strings on top of the live image buffers and OOM-killed the
+ * Cloudflare Worker isolate ("Worker exceeded memory limit" → 502). Encoding
+ * each chunk to base64 immediately keeps only ~48 KB of scratch alive; the
+ * pieces are joined once at the end.
+ */
 function toBase64(bytes: Uint8Array): string {
-  let binary = "";
-  const chunk = 0x8000;
+  // Must be a multiple of 3 so each chunk encodes without base64 padding.
+  const chunk = 32760;
+  const parts: string[] = [];
   for (let i = 0; i < bytes.length; i += chunk) {
-    binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+    const slice = bytes.subarray(i, Math.min(i + chunk, bytes.length));
+    let binary = "";
+    for (let j = 0; j < slice.length; j += 0x2000) {
+      binary += String.fromCharCode(...slice.subarray(j, j + 0x2000));
+    }
+    parts.push(btoa(binary));
   }
-  return btoa(binary);
+  return parts.join("");
 }
+
 
 
 
