@@ -19,6 +19,7 @@ import {
   saveMessage,
   captureLeadFromConversation,
 } from "@/lib/chat/persist.server";
+import { runInBackground } from "@/lib/runtime/background";
 
 const GATEWAY_URL = "https://ai.gateway.lovable.dev/v1/chat/completions";
 const MAX_HISTORY = 24;
@@ -116,13 +117,20 @@ export const Route = createFileRoute("/api/public/hooks/whatsapp-chat")({
           const reply = (json.choices?.[0]?.message?.content ?? "").trim();
           if (!reply) return fallback(502);
 
-          await saveMessage(sessionId, surface, "assistant", reply, null);
-          await captureLeadFromConversation(sessionId, apiKey);
+          // Respond to Zoho immediately. Saving the assistant reply and running
+          // the silent lead note-taker (an extra AI call, ~2s) happen AFTER the
+          // response via ctx.waitUntil, so Zoho never waits on them — its
+          // webhook timeout was firing "autopilot_failure" (1006) otherwise.
+          runInBackground(async () => {
+            await saveMessage(sessionId, surface, "assistant", reply, null);
+            await captureLeadFromConversation(sessionId, apiKey);
+          }, "whatsapp-chat/post-reply");
 
           return Response.json(
             { reply },
             { headers: { "Cache-Control": "no-store" } },
           );
+
         } catch (err) {
           console.error("[whatsapp-chat] failed", err);
           return fallback(500);
