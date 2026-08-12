@@ -1,0 +1,124 @@
+/**
+ * WhatsApp bridge for Meera (Zoho SalesIQ Zobot) — server route.
+ *
+ * POST /api/public/hooks/whatsapp-chat
+ * Body: { message: string, sessionId: string, secret: string }
+ * Reply: { reply: string }
+ *
+ * Same chat logic as /api/chat + /api/chat/finalize, collapsed into one
+ * non-streaming request/response because the Zobot needs a single JSON reply.
+ * Sessions are namespaced with a "whatsapp:" prefix so they never collide with
+ * web chat sessions. Shared-secret auth: the caller must send the value of
+ * WHATSAPP_BRIDGE_SECRET.
+ */
+
+import { createFileRoute } from "@tanstack/react-router";
+import { buildSystemPrompt, CHAT_MODEL } from "@/lib/chat/knowledge";
+import {
+  loadHistory,
+  saveMessage,
+  captureLeadFromConversation,
+} from "@/lib/chat/persist.server";
+
+const GATEWAY_URL = "https://ai.gateway.lovable.dev/v1/chat/completions";
+const MAX_HISTORY = 24;
+
+const FALLBACK_REPLY =
+  "Sorry, I'm having a little trouble right now. Let me connect you with our team directly.";
+
+interface PostBody {
+  message?: string;
+  sessionId?: string;
+  secret?: string;
+}
+
+function fallback(status: number): Response {
+  return Response.json({ reply: FALLBACK_REPLY }, { status });
+}
+
+export const Route = createFileRoute("/api/public/hooks/whatsapp-chat")({
+  server: {
+    handlers: {
+      POST: async ({ request }) => {
+        let body: PostBody;
+        try {
+          body = (await request.json()) as PostBody;
+        } catch {
+          return Response.json({ reply: FALLBACK_REPLY }, { status: 400 });
+        }
+
+        const expectedSecret = process.env["WHATSAPP_BRIDGE_SECRET"];
+        if (!expectedSecret || (body.secret || "") !== expectedSecret) {
+          return new Response("Unauthorized", { status: 401 });
+        }
+
+        const rawSession = (body.sessionId || "").trim();
+        const message = (body.message || "").trim();
+        if (!rawSession || !message) {
+          return Response.json({ reply: FALLBACK_REPLY }, { status: 400 });
+        }
+        if (message.length > 4000) {
+          return Response.json({ reply: FALLBACK_REPLY }, { status: 413 });
+        }
+
+        const sessionId = `whatsapp:${rawSession}`;
+        const surface = "public" as const;
+
+        const apiKey = process.env["LOVABLE_API_KEY"];
+        if (!apiKey) return fallback(500);
+
+        try {
+          const history = await loadHistory(sessionId);
+          await saveMessage(sessionId, surface, "user", message, null);
+
+          const isContinuing = history.length > 0;
+          const messages = [
+            { role: "system", content: buildSystemPrompt(surface) },
+            ...(isContinuing
+              ? [
+                  {
+                    role: "system",
+                    content:
+                      "This is a CONTINUING conversation — you have already greeted this visitor earlier. Do NOT introduce yourself, do NOT say 'Hi, I'm Meera' or similar, and do NOT restate who you are. Just continue naturally from the prior messages.",
+                  },
+                ]
+              : []),
+            ...history.slice(-MAX_HISTORY),
+            { role: "user", content: message },
+          ];
+
+          const upstream = await fetch(GATEWAY_URL, {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${apiKey}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ model: CHAT_MODEL, messages, stream: false }),
+          });
+
+          if (!upstream.ok) {
+            console.error("[whatsapp-chat] gateway error", upstream.status);
+            return fallback(upstream.status === 429 ? 429 : 502);
+          }
+
+          const json = (await upstream.json()) as {
+            choices?: { message?: { content?: string } }[];
+          };
+          const reply = (json.choices?.[0]?.message?.content ?? "").trim();
+          if (!reply) return fallback(502);
+
+          await saveMessage(sessionId, surface, "assistant", reply, null);
+          await captureLeadFromConversation(sessionId, apiKey);
+
+          return Response.json(
+            { reply },
+            { headers: { "Cache-Control": "no-store" } },
+          );
+        } catch (err) {
+          console.error("[whatsapp-chat] failed", err);
+          return fallback(500);
+        }
+      },
+    },
+  },
+});

@@ -68,6 +68,7 @@ import { Route as DotlovableOauthConsentRouteImport } from './routes/[.]lovable.
 import { Route as LovableEmailTransactionalSendRouteImport } from './routes/lovable/email/transactional/send'
 import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
 import { Route as LovableEmailQueueProcessRouteImport } from './routes/lovable/email/queue/process'
+import { Route as ApiPublicHooksWhatsappChatRouteImport } from './routes/api/public/hooks/whatsapp-chat'
 import { Route as ApiPublicHooksResendLeadAckRouteImport } from './routes/api/public/hooks/resend-lead-ack'
 import { Route as ApiPublicHooksRefreshTokensRouteImport } from './routes/api/public/hooks/refresh-tokens'
 import { Route as ApiPublicHooksPublishDueRouteImport } from './routes/api/public/hooks/publish-due'
@@ -381,6 +382,12 @@ const LovableEmailQueueProcessRoute =
     path: '/lovable/email/queue/process',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicHooksWhatsappChatRoute =
+  ApiPublicHooksWhatsappChatRouteImport.update({
+    id: '/api/public/hooks/whatsapp-chat',
+    path: '/api/public/hooks/whatsapp-chat',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicHooksResendLeadAckRoute =
   ApiPublicHooksResendLeadAckRouteImport.update({
     id: '/api/public/hooks/resend-lead-ack',
@@ -467,6 +474,7 @@ export interface FileRoutesByFullPath {
   '/api/public/hooks/publish-due': typeof ApiPublicHooksPublishDueRoute
   '/api/public/hooks/refresh-tokens': typeof ApiPublicHooksRefreshTokensRoute
   '/api/public/hooks/resend-lead-ack': typeof ApiPublicHooksResendLeadAckRoute
+  '/api/public/hooks/whatsapp-chat': typeof ApiPublicHooksWhatsappChatRoute
   '/lovable/email/queue/process': typeof LovableEmailQueueProcessRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/lovable/email/transactional/send': typeof LovableEmailTransactionalSendRoute
@@ -531,6 +539,7 @@ export interface FileRoutesByTo {
   '/api/public/hooks/publish-due': typeof ApiPublicHooksPublishDueRoute
   '/api/public/hooks/refresh-tokens': typeof ApiPublicHooksRefreshTokensRoute
   '/api/public/hooks/resend-lead-ack': typeof ApiPublicHooksResendLeadAckRoute
+  '/api/public/hooks/whatsapp-chat': typeof ApiPublicHooksWhatsappChatRoute
   '/lovable/email/queue/process': typeof LovableEmailQueueProcessRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/lovable/email/transactional/send': typeof LovableEmailTransactionalSendRoute
@@ -597,6 +606,7 @@ export interface FileRoutesById {
   '/api/public/hooks/publish-due': typeof ApiPublicHooksPublishDueRoute
   '/api/public/hooks/refresh-tokens': typeof ApiPublicHooksRefreshTokensRoute
   '/api/public/hooks/resend-lead-ack': typeof ApiPublicHooksResendLeadAckRoute
+  '/api/public/hooks/whatsapp-chat': typeof ApiPublicHooksWhatsappChatRoute
   '/lovable/email/queue/process': typeof LovableEmailQueueProcessRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/lovable/email/transactional/send': typeof LovableEmailTransactionalSendRoute
@@ -664,6 +674,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/publish-due'
     | '/api/public/hooks/refresh-tokens'
     | '/api/public/hooks/resend-lead-ack'
+    | '/api/public/hooks/whatsapp-chat'
     | '/lovable/email/queue/process'
     | '/lovable/email/transactional/preview'
     | '/lovable/email/transactional/send'
@@ -728,6 +739,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/publish-due'
     | '/api/public/hooks/refresh-tokens'
     | '/api/public/hooks/resend-lead-ack'
+    | '/api/public/hooks/whatsapp-chat'
     | '/lovable/email/queue/process'
     | '/lovable/email/transactional/preview'
     | '/lovable/email/transactional/send'
@@ -793,6 +805,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/publish-due'
     | '/api/public/hooks/refresh-tokens'
     | '/api/public/hooks/resend-lead-ack'
+    | '/api/public/hooks/whatsapp-chat'
     | '/lovable/email/queue/process'
     | '/lovable/email/transactional/preview'
     | '/lovable/email/transactional/send'
@@ -840,6 +853,7 @@ export interface RootRouteChildren {
   ApiPublicHooksPublishDueRoute: typeof ApiPublicHooksPublishDueRoute
   ApiPublicHooksRefreshTokensRoute: typeof ApiPublicHooksRefreshTokensRoute
   ApiPublicHooksResendLeadAckRoute: typeof ApiPublicHooksResendLeadAckRoute
+  ApiPublicHooksWhatsappChatRoute: typeof ApiPublicHooksWhatsappChatRoute
   LovableEmailQueueProcessRoute: typeof LovableEmailQueueProcessRoute
   LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
   LovableEmailTransactionalSendRoute: typeof LovableEmailTransactionalSendRoute
@@ -1260,6 +1274,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LovableEmailQueueProcessRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/hooks/whatsapp-chat': {
+      id: '/api/public/hooks/whatsapp-chat'
+      path: '/api/public/hooks/whatsapp-chat'
+      fullPath: '/api/public/hooks/whatsapp-chat'
+      preLoaderRoute: typeof ApiPublicHooksWhatsappChatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/hooks/resend-lead-ack': {
       id: '/api/public/hooks/resend-lead-ack'
       path: '/api/public/hooks/resend-lead-ack'
@@ -1391,6 +1412,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicHooksPublishDueRoute: ApiPublicHooksPublishDueRoute,
   ApiPublicHooksRefreshTokensRoute: ApiPublicHooksRefreshTokensRoute,
   ApiPublicHooksResendLeadAckRoute: ApiPublicHooksResendLeadAckRoute,
+  ApiPublicHooksWhatsappChatRoute: ApiPublicHooksWhatsappChatRoute,
   LovableEmailQueueProcessRoute: LovableEmailQueueProcessRoute,
   LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,
   LovableEmailTransactionalSendRoute: LovableEmailTransactionalSendRoute,
