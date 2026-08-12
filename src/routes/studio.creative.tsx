@@ -867,6 +867,108 @@ function PublishBadge({
 
 
 
+/**
+ * "On-image content" switch — With Content (headline + CTA + address baked in)
+ * vs Without Content (clean photo + logo only). Extracted so every generation
+ * flow (campaign accounts, Vistara ad sizes, …) offers the same control instead
+ * of it living in one panel only.
+ */
+function OnImageContentToggle({
+  withContent,
+  onChange,
+  disabled,
+}: {
+  withContent: boolean;
+  onChange: (withContent: boolean) => void;
+  disabled?: boolean;
+}) {
+  return (
+    <div className="space-y-2 rounded-lg border border-border bg-muted/20 p-3">
+      <div className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+        On-image content
+      </div>
+      <p className="text-xs text-muted-foreground">
+        One switch replaces the three individual toggles. Underlying headline /
+        CTA / address flags still thread into every render.
+      </p>
+      <div className="flex gap-2 pt-1">
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={() => onChange(true)}
+          className={`flex-1 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors ${
+            withContent
+              ? "border-primary bg-primary text-primary-foreground"
+              : "border-border bg-background text-muted-foreground hover:border-primary/50"
+          } disabled:opacity-50`}
+        >
+          With Content
+          <span className="ml-1 text-[10px] opacity-70">(headline + CTA + address)</span>
+        </button>
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={() => onChange(false)}
+          className={`flex-1 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors ${
+            !withContent
+              ? "border-primary bg-primary text-primary-foreground"
+              : "border-border bg-background text-muted-foreground hover:border-primary/50"
+          } disabled:opacity-50`}
+        >
+          Without Content
+          <span className="ml-1 text-[10px] opacity-70">(clean photo + logo only)</span>
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * "Same image across all platforms" switch. ON = one AI photo, re-rendered into
+ * every selected platform size (identical visual). OFF = today's behavior, a
+ * unique AI photo per platform/account.
+ */
+function SameImageToggle({
+  value,
+  onChange,
+  disabled,
+}: {
+  value: boolean;
+  onChange: (v: boolean) => void;
+  disabled?: boolean;
+}) {
+  return (
+    <div className="space-y-2 rounded-lg border border-border bg-muted/20 p-3">
+      <div className="flex items-center justify-between gap-3">
+        <div className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+          Same image across all platforms
+        </div>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={value}
+          disabled={disabled}
+          onClick={() => onChange(!value)}
+          className={`relative h-5 w-9 shrink-0 rounded-full transition-colors disabled:opacity-50 ${
+            value ? "bg-primary" : "bg-muted-foreground/30"
+          }`}
+        >
+          <span
+            className={`absolute top-0.5 h-4 w-4 rounded-full bg-background transition-all ${
+              value ? "left-[1.125rem]" : "left-0.5"
+            }`}
+          />
+        </button>
+      </div>
+      <p className="text-xs text-muted-foreground">
+        {value
+          ? "ON — one AI image is generated and rendered into every selected platform size (identical visual, 1 image credit). Website destinations still get their own clean render."
+          : "OFF — a unique AI image is generated per selected platform/account (today's behavior)."}
+      </p>
+    </div>
+  );
+}
+
 function CreativeStudioPage() {
 
 
@@ -1046,6 +1148,12 @@ function CreativeStudioPage() {
   const [includeHeadline, setIncludeHeadline] = useState(true);
   const [includeCTA, setIncludeCTA] = useState(true);
   const [includeAddress, setIncludeAddress] = useState(true);
+  // "Same image across all platforms". OFF (default) = today's behavior: one
+  // unique AI photo per selected social account/platform. ON = ONE AI photo is
+  // generated and re-rendered (cover-fit) into every selected platform's size,
+  // so the visual content is identical everywhere. Website destinations always
+  // keep their own dedicated clean render so per-destination naming survives.
+  const [sameImageAcrossPlatforms, setSameImageAcrossPlatforms] = useState(false);
   // Phase 1 redesign — top-level collapsible blocks. Generation starts open
   // (entry point), Managing + Library start collapsed.
   const [genBlockOpen, setGenBlockOpen] = useState(true);
@@ -2356,6 +2464,100 @@ function CreativeStudioPage() {
       });
     };
 
+    /**
+     * "Same image across all platforms": ONE AI photo for the whole set of
+     * social accounts, re-rendered (cover-fit) into every distinct platform
+     * format server-side. Director review, copy, hashtags/SEO and per-platform
+     * sizing all behave exactly as they do today — only the image generation
+     * step runs once instead of per platform.
+     */
+    const generateSharedImage = (indices: number[]) => {
+      const master = checkedAccounts[indices[0]];
+      const c = assigned[indices[0]];
+      const vb = briefByConcept.get(c.value);
+      // Distinct formats only — several accounts often share one render size.
+      const formats = [...new Set(indices.map((i) => checkedAccounts[i].format))].slice(0, 10);
+      const variantAccounts = formats.map((f) => {
+        const acct = checkedAccounts[indices.find((i) => checkedAccounts[i].format === f)!];
+        return {
+          platform: f,
+          account_key: acct.key,
+          account_label: acct.variant ?? acct.accountLabel,
+          network: acct.platform,
+        };
+      });
+      return genFn({
+        data: {
+          creative_type: "social_image" as never,
+          prompt: conceptBrief,
+          aspect: "square" as never,
+          objective: plan.objective,
+          platform: formats[0],
+          platforms: formats as never,
+          concept: c.value,
+          concept_label: c.label,
+          campaign_group: campaignGroup,
+          campaign_name: plan.campaignName,
+          account_key: master.key,
+          account_label: master.variant ?? master.accountLabel,
+          network: master.platform,
+          variant_accounts: variantAccounts,
+          post_id: activePostId || undefined,
+          include_headline: includeHeadline,
+          include_cta: includeCTA,
+          include_address: includeAddress,
+          hero_copy: copyByIndex.get(indices[0]),
+          visual_brief: vb
+            ? {
+                subject: vb.subject,
+                setting: vb.setting,
+                composition: vb.composition,
+                camera: vb.camera,
+                lighting: vb.lighting,
+                palette: vb.palette,
+                medium: vb.medium,
+                archetype: vb.archetype,
+                model: vb.model,
+              }
+            : undefined,
+        },
+      });
+    };
+
+    // Build the run plan as a list of jobs. Default = one job per account
+    // (unique image each). With the shared-image toggle ON, all social accounts
+    // collapse into ONE job; website destinations always keep their own
+    // dedicated clean render so per-destination naming survives.
+    type GenJob = {
+      accounts: typeof checkedAccounts;
+      run: () => Promise<Awaited<ReturnType<typeof generateForAccount>>>;
+    };
+    const jobs: GenJob[] = [];
+    const socialIndices = checkedAccounts
+      .map((a, i) => ({ a, i }))
+      .filter((x) => !x.a.destinationKind)
+      .map((x) => x.i);
+    const destinationIndices = checkedAccounts
+      .map((a, i) => ({ a, i }))
+      .filter((x) => x.a.destinationKind)
+      .map((x) => x.i);
+
+    if (sameImageAcrossPlatforms && socialIndices.length > 1) {
+      jobs.push({
+        accounts: socialIndices.map((i) => checkedAccounts[i]),
+        run: () => generateSharedImage(socialIndices),
+      });
+      for (const i of destinationIndices) {
+        jobs.push({ accounts: [checkedAccounts[i]], run: () => generateForAccount(i) });
+      }
+    } else {
+      for (let i = 0; i < checkedAccounts.length; i++) {
+        jobs.push({ accounts: [checkedAccounts[i]], run: () => generateForAccount(i) });
+      }
+    }
+
+    setCampaignProgress({ done: 0, total: jobs.length });
+
     let ok = 0;
     let done = 0;
     // Credit guardrail: tally holds per failure category across the run. If a
@@ -2372,25 +2574,25 @@ function CreativeStudioPage() {
     // silent drop (see 7-selected/6-generated bug report).
     let remainingAfterLoop: typeof checkedAccounts = [...checkedAccounts];
 
-    for (let start = 0; start < checkedAccounts.length; start += CONCURRENCY) {
+    for (let start = 0; start < jobs.length; start += CONCURRENCY) {
       const wave = [];
-      for (let i = start; i < Math.min(start + CONCURRENCY, checkedAccounts.length); i++) {
+      for (let i = start; i < Math.min(start + CONCURRENCY, jobs.length); i++) {
         wave.push(i);
       }
       setCampaignStage(
-        `Generating & reviewing ${start + 1}–${start + wave.length} of ${checkedAccounts.length} accounts…`,
+        `Generating & reviewing ${start + 1}–${start + wave.length} of ${jobs.length} render job${jobs.length === 1 ? "" : "s"}…`,
       );
       const results = await Promise.allSettled(
         wave.map(async (i) => {
-          const asset = await generateForAccount(i);
+          const asset = await jobs[i].run();
           done += 1;
-          setCampaignProgress({ done, total: checkedAccounts.length });
+          setCampaignProgress({ done, total: jobs.length });
           return asset;
         }),
       );
       for (let w = 0; w < results.length; w++) {
         const r = results[w];
-        const acct = checkedAccounts[wave[w]];
+        const acct = jobs[wave[w]].accounts[0];
         if (r.status === "rejected") {
           toast.error(`${acct.platform} ${acct.accountLabel}: ${errorMessage(r.reason)}`);
           continue;
@@ -2402,12 +2604,13 @@ function CreativeStudioPage() {
           holdsByCategory.set(cat, (holdsByCategory.get(cat) ?? 0) + 1);
           if ((holdsByCategory.get(cat) ?? 0) >= HALT_AFTER_SAME) haltedCategory = cat;
         } else {
-          ok += 1;
+          ok += jobs[wave[w]].accounts.length;
         }
       }
-      remainingAfterLoop = checkedAccounts.slice(start + wave.length);
+      remainingAfterLoop = jobs.slice(start + wave.length).flatMap((j) => j.accounts);
       if (haltedCategory) break;
     }
+
 
     setCampaignRunning(false);
     setCampaignProgress(null);

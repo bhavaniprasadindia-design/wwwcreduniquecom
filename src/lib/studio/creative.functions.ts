@@ -352,6 +352,23 @@ const GenerateInput = z.object({
   /** Network display name ("Facebook", "WhatsApp", …) for the account. */
   network: z.string().trim().max(40).optional(),
   /**
+   * "Same image across all platforms" mode: account attribution for the EXTRA
+   * platform variants rendered from the one AI photo, keyed by platform value.
+   * Purely metadata — the render pipeline is untouched. Omitted → variants keep
+   * today's behavior (no account fields).
+   */
+  variant_accounts: z
+    .array(
+      z.object({
+        platform: z.string().trim().max(60),
+        account_key: z.string().trim().max(60).optional(),
+        account_label: z.string().trim().max(40).optional(),
+        network: z.string().trim().max(40).optional(),
+      }),
+    )
+    .max(20)
+    .optional(),
+  /**
    * No-Repeat Rule: labels of the OTHER concepts in this campaign, so the AI is
    * told to make this creative look nothing like its siblings.
    */
@@ -1048,6 +1065,16 @@ export const generateCreative = createServerFn({ method: "POST" })
                 campaign_group: data.campaign_group ?? null,
                 campaign_name: data.campaign_name ?? null,
                 concept: conceptLabel,
+                // Shared-image mode: keep account attribution on each variant so
+                // the Managing UI can still group them per account.
+                account_key:
+                  data.variant_accounts?.find((v) => v.platform === pf.platform)?.account_key ??
+                  null,
+                account_label:
+                  data.variant_accounts?.find((v) => v.platform === pf.platform)?.account_label ??
+                  null,
+                network:
+                  data.variant_accounts?.find((v) => v.platform === pf.platform)?.network ?? null,
                 destination_kind: data.destination_kind ?? null,
                 destination_key: data.destination_key ?? null,
                 include: { headline: includeHeadline, cta: includeCTA, address: includeAddress },
