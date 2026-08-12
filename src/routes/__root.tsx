@@ -188,6 +188,44 @@ function AnalyticsPageView() {
   return null;
 }
 
+/**
+ * Zoho PageSense + SalesIQ loader.
+ *
+ * Injected once per page load, guarded by element ids, so the widgets can never
+ * be initialised twice. Double initialisation was making Zoho's cookie-consent
+ * banner and the SalesIQ "accept document terms and proceed" prompt re-appear
+ * over and over during a visitor's session.
+ */
+function ZohoScripts() {
+  useEffect(() => {
+    // Zoho Marketing Automation (PageSense) — visitor tracking + cookie consent.
+    if (!document.getElementById("zps-script")) {
+      const ps = document.createElement("script");
+      ps.id = "zps-script";
+      ps.src = "https://cdn-in.pagesense.io/js/60077369991/57f6aff992a74692b68d798ccba1a370.js";
+      ps.async = true;
+      document.head.appendChild(ps);
+    }
+
+    // Zoho SalesIQ live chat — the only floating chat widget on the site.
+    if (!document.getElementById("zsiqscript")) {
+      const w = window as unknown as { $zoho?: { salesiq?: { ready?: () => void } } };
+      w.$zoho = w.$zoho || {};
+      w.$zoho.salesiq = w.$zoho.salesiq || { ready: () => {} };
+
+      const siq = document.createElement("script");
+      siq.id = "zsiqscript";
+      siq.src =
+        "https://salesiq.zohopublic.in/widget?wc=siq3eb2ad43317dcd95ed79ecd436a6104a7049601725d27ef4a1a4f1cd3532f1b60f67bae6346c6698775e04054e82ff26";
+      siq.defer = true;
+      document.body.appendChild(siq);
+    }
+  }, []);
+
+  return null;
+}
+
+
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   // Zoho SalesIQ is now the only floating chat/contact widget on the site, so
