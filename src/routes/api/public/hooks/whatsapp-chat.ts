@@ -1,8 +1,8 @@
 /**
- * WhatsApp bridge for Meera (Zoho SalesIQ Zobot) — server route.
+ * WhatsApp bridge for Nithya (Zoho SalesIQ Zobot) — server route.
  *
  * POST /api/public/hooks/whatsapp-chat
- * Body: { message: string, sessionId: string, secret: string }
+ * Body or query: { message, sessionId, secret, phone? }
  * Reply: { reply: string }
  *
  * Same chat logic as /api/chat + /api/chat/finalize, collapsed into one
@@ -10,6 +10,10 @@
  * Sessions are namespaced with a "whatsapp:" prefix so they never collide with
  * web chat sessions. Shared-secret auth: the caller must send the value of
  * WHATSAPP_BRIDGE_SECRET.
+ *
+ * On the FIRST message of a conversation we also do a short, hard-timeboxed
+ * Zoho CRM lookup (Contacts → Leads) so Nithya can greet a known person by
+ * name. Everything about that lookup is per-request and fail-open.
  */
 
 import { createFileRoute } from "@tanstack/react-router";
@@ -19,10 +23,12 @@ import {
   saveMessage,
   captureLeadFromConversation,
 } from "@/lib/chat/persist.server";
+import { lookupCrmByPhone, buildCrmContextNote } from "@/lib/chat/crm.server";
 import { runInBackground } from "@/lib/runtime/background";
 
 const GATEWAY_URL = "https://ai.gateway.lovable.dev/v1/chat/completions";
 const MAX_HISTORY = 24;
+const CRM_LOOKUP_TIMEOUT_MS = 1800;
 
 const FALLBACK_REPLY =
   "Sorry, I'm having a little trouble right now. Let me connect you with our team directly.";
@@ -31,6 +37,7 @@ interface PostBody {
   message?: string;
   sessionId?: string;
   secret?: string;
+  phone?: string;
 }
 
 function fallback(status: number): Response {
