@@ -4820,6 +4820,22 @@ function CreativeStudioPage() {
                   );
                 })}
               </div>
+              {/* Same content/shared-image controls as the campaign flow, so ad
+                  sizes aren't stuck on whatever the panel above was set to. */}
+              <OnImageContentToggle
+                withContent={includeHeadline && includeCTA && includeAddress}
+                disabled={campaignRunning || generating}
+                onChange={(withContent) => {
+                  setIncludeHeadline(withContent);
+                  setIncludeCTA(withContent);
+                  setIncludeAddress(withContent);
+                }}
+              />
+              <SameImageToggle
+                value={sameImageAcrossPlatforms}
+                disabled={campaignRunning || generating}
+                onChange={setSameImageAcrossPlatforms}
+              />
               {adSizesSelected.has("meta_carousel") && (
                 <div className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-xs text-muted-foreground">
                   <span className="font-medium text-destructive">Carousel selected:</span>{" "}
