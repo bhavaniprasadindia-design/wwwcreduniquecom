@@ -65,6 +65,7 @@ export const Route = createFileRoute("/api/public/hooks/whatsapp-chat")({
         const message = (qMessage ?? body.message ?? "").trim();
         const rawSession = (qSessionId ?? body.sessionId ?? "").trim();
         const secret = qSecret ?? body.secret ?? "";
+        const rawPhone = (url.searchParams.get("phone") ?? body.phone ?? "").trim();
 
         const expectedSecret = process.env["WHATSAPP_BRIDGE_SECRET"];
         if (!expectedSecret || secret !== expectedSecret) {
@@ -87,8 +88,21 @@ export const Route = createFileRoute("/api/public/hooks/whatsapp-chat")({
         try {
           const history = await loadHistory(sessionId);
 
-
           const isContinuing = history.length > 0;
+
+          // First message only: try to recognise the visitor in Zoho CRM.
+          // Hard-timeboxed and fail-open — a slow or failing lookup simply
+          // yields a generic warm greeting, and never delays other visitors
+          // (nothing here is shared between requests).
+          let crmNote: string | null = null;
+          if (!isContinuing) {
+            const match = await lookupCrmByPhone(
+              rawPhone || rawSession,
+              CRM_LOOKUP_TIMEOUT_MS,
+            );
+            if (match) crmNote = buildCrmContextNote(match);
+          }
+
           const messages = [
             { role: "system", content: buildSystemPrompt(surface) },
             ...(isContinuing
@@ -96,10 +110,11 @@ export const Route = createFileRoute("/api/public/hooks/whatsapp-chat")({
                   {
                     role: "system",
                     content:
-                      "This is a CONTINUING conversation — you have already greeted this visitor earlier. Do NOT introduce yourself, do NOT say 'Hi, I'm Meera' or similar, and do NOT restate who you are. Just continue naturally from the prior messages.",
+                      "This is a CONTINUING conversation — you have already greeted this visitor earlier. Do NOT introduce yourself, do NOT say 'Hi, I'm Nithya' or similar, and do NOT restate who you are. Just continue naturally from the prior messages.",
                   },
                 ]
               : []),
+            ...(crmNote ? [{ role: "system", content: crmNote }] : []),
             ...history.slice(-MAX_HISTORY),
             { role: "user", content: message },
           ];
