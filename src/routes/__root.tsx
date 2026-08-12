@@ -182,14 +182,13 @@ function AnalyticsPageView() {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
-  // Hide the floating contact bar inside the internal Marketing Studio and on
-  // auth screens — it's a public-site conversion tool only.
-  const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const hideContactBar = pathname.startsWith("/studio") || pathname.startsWith("/login");
-  const hideMeera =
-    pathname.startsWith("/lp") ||
-    pathname.startsWith("/studio") ||
-    pathname.startsWith("/login");
+  // Zoho SalesIQ is now the only floating chat/contact widget on the site, so
+  // both the floating contact bar and Meera (AdvisorChat) are hidden site-wide.
+  // Components are kept intact so they can be re-enabled by flipping these flags.
+  useRouterState({ select: (s) => s.location.pathname });
+  const hideContactBar = true;
+  const hideMeera = true;
+
 
   return (
     <QueryClientProvider client={queryClient}>
