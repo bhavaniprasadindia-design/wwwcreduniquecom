@@ -122,6 +122,7 @@ export const Route = createFileRoute("/api/public/hooks/whatsapp-chat")({
           // response via ctx.waitUntil, so Zoho never waits on them — its
           // webhook timeout was firing "autopilot_failure" (1006) otherwise.
           runInBackground(async () => {
+            await saveMessage(sessionId, surface, "user", message, null);
             await saveMessage(sessionId, surface, "assistant", reply, null);
             await captureLeadFromConversation(sessionId, apiKey);
           }, "whatsapp-chat/post-reply");
