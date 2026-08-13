@@ -139,15 +139,18 @@ export const Route = createFileRoute("/api/public/hooks/whatsapp-chat")({
           const reply = (json.choices?.[0]?.message?.content ?? "").trim();
           if (!reply) return fallback(502);
 
-          // Respond to Zoho immediately. Saving the assistant reply and running
-          // the silent lead note-taker (an extra AI call, ~2s) happen AFTER the
-          // response via ctx.waitUntil, so Zoho never waits on them — its
+          // Persist the turn before responding so the next request always sees
+          // the latest context. These are fast DB writes and must not race with
+          // a rapid follow-up message from the visitor.
+          await saveMessage(sessionId, surface, "user", message, null);
+          await saveMessage(sessionId, surface, "assistant", reply, null);
+
+          // The silent lead note-taker is an extra AI call (~1-2s). Run it AFTER
+          // the response via ctx.waitUntil so Zoho never waits on it — its
           // webhook timeout was firing "autopilot_failure" (1006) otherwise.
           runInBackground(async () => {
-            await saveMessage(sessionId, surface, "user", message, null);
-            await saveMessage(sessionId, surface, "assistant", reply, null);
             await captureLeadFromConversation(sessionId, apiKey);
-          }, "whatsapp-chat/post-reply");
+          }, "whatsapp-chat/capture-lead");
 
           return Response.json(
             { reply },
