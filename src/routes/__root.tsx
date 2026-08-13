@@ -195,9 +195,18 @@ function AnalyticsPageView() {
  * be initialised twice. Double initialisation was making Zoho's cookie-consent
  * banner and the SalesIQ "accept document terms and proceed" prompt re-appear
  * over and over during a visitor's session.
+ *
+ * SalesIQ is intentionally skipped on /studio/* routes — Vaikunta Studio is an
+ * internal creative tool with no external visitors, so the chat bubble has no
+ * place there. PageSense is also skipped on /studio/* for the same reason.
  */
 function ZohoScripts() {
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const isStudioRoute = pathname.startsWith("/studio");
+
   useEffect(() => {
+    if (isStudioRoute) return;
+
     // Zoho Marketing Automation (PageSense) — visitor tracking + cookie consent.
     if (!document.getElementById("zps-script")) {
       const ps = document.createElement("script");
@@ -220,7 +229,7 @@ function ZohoScripts() {
       siq.defer = true;
       document.body.appendChild(siq);
     }
-  }, []);
+  }, [isStudioRoute]);
 
   return null;
 }
