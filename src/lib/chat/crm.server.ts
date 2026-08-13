@@ -131,7 +131,8 @@ export async function lookupCrmByPhone(
 
 /**
  * Turn a CRM match into an internal system note for the model. Nothing here is
- * ever spoken verbatim — the greeting stays "Hi [first name] sir/madam".
+ * ever spoken verbatim — the greeting stays "Hi [first name] sir/madam" or
+ * "Hi dear [first name]" for ambiguous names.
  */
 export function buildCrmContextNote(match: CrmMatch): string {
   const lines: string[] = [
@@ -141,7 +142,7 @@ export function buildCrmContextNote(match: CrmMatch): string {
       : "This person is an existing enquiry already on file (came in earlier, e.g. from an ad).",
     `Stored name text: "${match.rawName}".`,
     'This stored name text is messy and inconsistently formatted — it can mix a bank or company name, a label, a designation and a city together with the real person\'s name, and the real name is sometimes at the END (e.g. "Aditya Birl BIL Hyd SM Hareesh" → the person is "Hareesh"; "Akhil Reddy Cholamandalam SM Karimnagar" → the person is "Akhil"). Work out the real personal FIRST NAME using judgement — do not naively take the first word. If you cannot identify a real personal name with confidence, do NOT guess: greet warmly with NO name and NO "sir"/"madam" at all.',
-    'When you are confident of the first name, greet with exactly "Hi [first name] sir" or "Hi [first name] madam" — nothing appended: no company, bank, label, designation or city, ever. Never use a bare "sir" or "madam" without the name attached.',
+    'When you are confident of the first name: if the name clearly signals gender (e.g. "Arun", "Priya"), greet with exactly "Hi [first name] sir" or "Hi [first name] madam". If the name is ambiguous or gives no clear gender signal (e.g. "Test", "Alex", "Riley"), do NOT guess sir/madam — use "Hi dear [first name]" instead. Nothing appended: no company, bank, label, designation or city, ever. Never use a bare "sir" or "madam" without the name attached.',
   ];
 
   if (match.contactType) {
