@@ -5,16 +5,12 @@
  * Body or query: { message, sessionId, secret, phone? }
  *
  * ASYNC MODE: Zoho SalesIQ's Zobot "Get Asynchronous response" is enabled for
- * this integration. That means:
- *   1. This endpoint replies almost immediately with a lightweight
- *      acknowledgement — NOT the final AI answer — so Zobot never times out
- *      waiting on us. Zobot then shows its "Waiting messages" text to the
- *      visitor.
- *   2. The real work (CRM lookup, AI generation, persistence) happens in the
- *      background after that ack is sent.
- *   3. Once the AI reply is ready, THIS SERVER actively calls Zoho's
- *      callback URL (ZOBOT_CALLBACK_URL) with { sessionId, reply } so Zobot
- *      can deliver the final answer to the visitor.
+ * this integration. CRM lookup, AI generation, and persistence all run
+ * SYNCHRONOUSLY (awaited) inside this handler — nothing critical is deferred
+ * to a background task, since that proved unreliable for work this size.
+ * Once the reply is ready we actively POST it to Zoho's callback URL
+ * (ZOBOT_CALLBACK_URL) with { sessionId, reply }, then return our own
+ * response last. Only the non-critical lead-capture step stays deferred.
  *
  * Sessions are namespaced with a "whatsapp:" prefix so they never collide
  * with web chat sessions. Shared-secret auth: the caller must send the value
@@ -46,7 +42,7 @@ interface PostBody {
   phone?: string;
 }
 
-async function sendZobotCallback(sessionId: string, reply: string): Promise<void> {
+async function sendZobotCallback(sessionId: string, reply: string): Promise<boolean> {
   try {
     const res = await fetch(ZOBOT_CALLBACK_URL, {
       method: "POST",
@@ -56,80 +52,13 @@ async function sendZobotCallback(sessionId: string, reply: string): Promise<void
     if (!res.ok) {
       const text = await res.text().catch(() => "");
       console.error("[whatsapp-chat] zobot callback failed", res.status, text);
+      return false;
     }
+    return true;
   } catch (err) {
     console.error("[whatsapp-chat] zobot callback error", err);
+    return false;
   }
-}
-
-async function processAndReply(params: {
-  sessionId: string;
-  rawSession: string;
-  message: string;
-  rawPhone: string;
-  apiKey: string;
-}): Promise<void> {
-  const { sessionId, rawSession, message, rawPhone, apiKey } = params;
-  const surface = "public" as const;
-
-  let replyText = FALLBACK_REPLY;
-
-  try {
-    const history = await loadHistory(sessionId);
-    const isContinuing = history.length > 0;
-
-    let crmNote: string | null = null;
-    if (!isContinuing) {
-      const match = await lookupCrmByPhone(rawPhone || rawSession, CRM_LOOKUP_TIMEOUT_MS);
-      if (match) crmNote = buildCrmContextNote(match);
-    }
-
-    const messages = [
-      { role: "system", content: buildSystemPrompt(surface) },
-      ...(isContinuing
-        ? [
-            {
-              role: "system",
-              content:
-                "This is a CONTINUING conversation — you have already greeted this visitor earlier. Do NOT introduce yourself, do NOT say 'Hi, I'm Nithya' or similar, and do NOT restate who you are. Just continue naturally from the prior messages.",
-            },
-          ]
-        : []),
-      ...(crmNote ? [{ role: "system", content: crmNote }] : []),
-      ...history.slice(-MAX_HISTORY),
-      { role: "user", content: message },
-    ];
-
-    const upstream = await fetch(GATEWAY_URL, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ model: CHAT_MODEL, messages, stream: false }),
-    });
-
-    if (upstream.ok) {
-      const json = (await upstream.json()) as {
-        choices?: { message?: { content?: string } }[];
-      };
-      const reply = (json.choices?.[0]?.message?.content ?? "").trim();
-      if (reply) replyText = reply;
-    } else {
-      console.error("[whatsapp-chat] gateway error", upstream.status);
-    }
-
-    await saveMessage(sessionId, surface, "user", message, null);
-    await saveMessage(sessionId, surface, "assistant", replyText, null);
-
-    runInBackground(async () => {
-      await captureLeadFromConversation(sessionId, apiKey);
-    }, "whatsapp-chat/capture-lead");
-  } catch (err) {
-    console.error("[whatsapp-chat] processing failed", err);
-  }
-
-  await sendZobotCallback(rawSession, replyText);
 }
 
 export const Route = createFileRoute("/api/public/hooks/whatsapp-chat")({
@@ -168,22 +97,75 @@ export const Route = createFileRoute("/api/public/hooks/whatsapp-chat")({
         }
 
         const sessionId = `whatsapp:${rawSession}`;
+        const surface = "public" as const;
 
         const apiKey = process.env["LOVABLE_API_KEY"];
         if (!apiKey) {
-          return Response.json({ reply: FALLBACK_REPLY }, { status: 500 });
+          await sendZobotCallback(rawSession, FALLBACK_REPLY);
+          return Response.json({ status: "sent" }, { status: 500 });
         }
 
-        // ASYNC MODE: acknowledge immediately, do the real work in the
-        // background, then actively call Zoho's callback URL with the
-        // finished answer. Zobot shows its own "Waiting messages" text to
-        // the visitor while it waits for that callback.
-        runInBackground(async () => {
-          await processAndReply({ sessionId, rawSession, message, rawPhone, apiKey });
-        }, "whatsapp-chat/process-and-callback");
+        let replyText = FALLBACK_REPLY;
+
+        try {
+          const history = await loadHistory(sessionId);
+          const isContinuing = history.length > 0;
+
+          let crmNote: string | null = null;
+          if (!isContinuing) {
+            const match = await lookupCrmByPhone(rawPhone || rawSession, CRM_LOOKUP_TIMEOUT_MS);
+            if (match) crmNote = buildCrmContextNote(match);
+          }
+
+          const messages = [
+            { role: "system", content: buildSystemPrompt(surface) },
+            ...(isContinuing
+              ? [
+                  {
+                    role: "system",
+                    content:
+                      "This is a CONTINUING conversation — you have already greeted this visitor earlier. Do NOT introduce yourself, do NOT say 'Hi, I'm Nithya' or similar, and do NOT restate who you are. Just continue naturally from the prior messages.",
+                  },
+                ]
+              : []),
+            ...(crmNote ? [{ role: "system", content: crmNote }] : []),
+            ...history.slice(-MAX_HISTORY),
+            { role: "user", content: message },
+          ];
+
+          const upstream = await fetch(GATEWAY_URL, {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${apiKey}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ model: CHAT_MODEL, messages, stream: false }),
+          });
+
+          if (upstream.ok) {
+            const json = (await upstream.json()) as {
+              choices?: { message?: { content?: string } }[];
+            };
+            const reply = (json.choices?.[0]?.message?.content ?? "").trim();
+            if (reply) replyText = reply;
+          } else {
+            console.error("[whatsapp-chat] gateway error", upstream.status);
+          }
+
+          await saveMessage(sessionId, surface, "user", message, null);
+          await saveMessage(sessionId, surface, "assistant", replyText, null);
+
+          runInBackground(async () => {
+            await captureLeadFromConversation(sessionId, apiKey);
+          }, "whatsapp-chat/capture-lead");
+        } catch (err) {
+          console.error("[whatsapp-chat] processing failed", err);
+        }
+
+        const delivered = await sendZobotCallback(rawSession, replyText);
 
         return Response.json(
-          { status: "processing" },
+          { status: delivered ? "sent" : "callback_failed" },
           { headers: { "Cache-Control": "no-store" } },
         );
       },
