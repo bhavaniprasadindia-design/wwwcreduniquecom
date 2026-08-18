@@ -1,20 +1,19 @@
 /**
- * WhatsApp/Zobot bridge for Nithya — server route.
+ * WhatsApp bridge for Nithya (Zoho SalesIQ Zobot) — server route.
  *
  * POST /api/public/hooks/whatsapp-chat
  * Body or query: { message, sessionId, secret, phone? }
+ * Reply: { reply: string }
  *
- * ASYNC MODE: Zoho SalesIQ's Zobot "Get Asynchronous response" is enabled for
- * this integration. CRM lookup, AI generation, and persistence all run
- * SYNCHRONOUSLY (awaited) inside this handler — nothing critical is deferred
- * to a background task, since that proved unreliable for work this size.
- * Once the reply is ready we actively POST it to Zoho's callback URL
- * (ZOBOT_CALLBACK_URL) with { sessionId, reply }, then return our own
- * response last. Only the non-critical lead-capture step stays deferred.
+ * Same chat logic as /api/chat + /api/chat/finalize, collapsed into one
+ * non-streaming request/response because the Zobot needs a single JSON reply.
+ * Sessions are namespaced with a "whatsapp:" prefix so they never collide with
+ * web chat sessions. Shared-secret auth: the caller must send the value of
+ * WHATSAPP_BRIDGE_SECRET.
  *
- * Sessions are namespaced with a "whatsapp:" prefix so they never collide
- * with web chat sessions. Shared-secret auth: the caller must send the value
- * of WHATSAPP_BRIDGE_SECRET.
+ * On the FIRST message of a conversation we also do a short, hard-timeboxed
+ * Zoho CRM lookup (Contacts → Leads) so Nithya can greet a known person by
+ * name. Everything about that lookup is per-request and fail-open.
  */
 
 import { createFileRoute } from "@tanstack/react-router";
@@ -28,7 +27,6 @@ import { lookupCrmByPhone, buildCrmContextNote } from "@/lib/chat/crm.server";
 import { runInBackground } from "@/lib/runtime/background";
 
 const GATEWAY_URL = "https://ai.gateway.lovable.dev/v1/chat/completions";
-const ZOBOT_CALLBACK_URL = "https://salesiq.zoho.in/api/v2/credunique603/callbacks";
 const MAX_HISTORY = 24;
 const CRM_LOOKUP_TIMEOUT_MS = 1800;
 
@@ -42,23 +40,8 @@ interface PostBody {
   phone?: string;
 }
 
-async function sendZobotCallback(sessionId: string, reply: string): Promise<boolean> {
-  try {
-    const res = await fetch(ZOBOT_CALLBACK_URL, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ sessionId, reply }),
-    });
-    if (!res.ok) {
-      const text = await res.text().catch(() => "");
-      console.error("[whatsapp-chat] zobot callback failed", res.status, text);
-      return false;
-    }
-    return true;
-  } catch (err) {
-    console.error("[whatsapp-chat] zobot callback error", err);
-    return false;
-  }
+function fallback(status: number): Response {
+  return Response.json({ reply: FALLBACK_REPLY }, { status });
 }
 
 export const Route = createFileRoute("/api/public/hooks/whatsapp-chat")({
@@ -100,20 +83,23 @@ export const Route = createFileRoute("/api/public/hooks/whatsapp-chat")({
         const surface = "public" as const;
 
         const apiKey = process.env["LOVABLE_API_KEY"];
-        if (!apiKey) {
-          await sendZobotCallback(rawSession, FALLBACK_REPLY);
-          return Response.json({ status: "sent" }, { status: 500 });
-        }
-
-        let replyText = FALLBACK_REPLY;
+        if (!apiKey) return fallback(500);
 
         try {
           const history = await loadHistory(sessionId);
+
           const isContinuing = history.length > 0;
 
+          // First message only: try to recognise the visitor in Zoho CRM.
+          // Hard-timeboxed and fail-open — a slow or failing lookup simply
+          // yields a generic warm greeting, and never delays other visitors
+          // (nothing here is shared between requests).
           let crmNote: string | null = null;
           if (!isContinuing) {
-            const match = await lookupCrmByPhone(rawPhone || rawSession, CRM_LOOKUP_TIMEOUT_MS);
+            const match = await lookupCrmByPhone(
+              rawPhone || rawSession,
+              CRM_LOOKUP_TIMEOUT_MS,
+            );
             if (match) crmNote = buildCrmContextNote(match);
           }
 
@@ -142,32 +128,39 @@ export const Route = createFileRoute("/api/public/hooks/whatsapp-chat")({
             body: JSON.stringify({ model: CHAT_MODEL, messages, stream: false }),
           });
 
-          if (upstream.ok) {
-            const json = (await upstream.json()) as {
-              choices?: { message?: { content?: string } }[];
-            };
-            const reply = (json.choices?.[0]?.message?.content ?? "").trim();
-            if (reply) replyText = reply;
-          } else {
+          if (!upstream.ok) {
             console.error("[whatsapp-chat] gateway error", upstream.status);
+            return fallback(upstream.status === 429 ? 429 : 502);
           }
 
-          await saveMessage(sessionId, surface, "user", message, null);
-          await saveMessage(sessionId, surface, "assistant", replyText, null);
+          const json = (await upstream.json()) as {
+            choices?: { message?: { content?: string } }[];
+          };
+          const reply = (json.choices?.[0]?.message?.content ?? "").trim();
+          if (!reply) return fallback(502);
 
+          // Persist the turn before responding so the next request always sees
+          // the latest context. These are fast DB writes and must not race with
+          // a rapid follow-up message from the visitor.
+          await saveMessage(sessionId, surface, "user", message, null);
+          await saveMessage(sessionId, surface, "assistant", reply, null);
+
+          // The silent lead note-taker is an extra AI call (~1-2s). Run it AFTER
+          // the response via ctx.waitUntil so Zoho never waits on it — its
+          // webhook timeout was firing "autopilot_failure" (1006) otherwise.
           runInBackground(async () => {
             await captureLeadFromConversation(sessionId, apiKey);
           }, "whatsapp-chat/capture-lead");
+
+          return Response.json(
+            { reply },
+            { headers: { "Cache-Control": "no-store" } },
+          );
+
         } catch (err) {
-          console.error("[whatsapp-chat] processing failed", err);
+          console.error("[whatsapp-chat] failed", err);
+          return fallback(500);
         }
-
-        const delivered = await sendZobotCallback(rawSession, replyText);
-
-        return Response.json(
-          { status: delivered ? "sent" : "callback_failed" },
-          { headers: { "Cache-Control": "no-store" } },
-        );
       },
     },
   },
