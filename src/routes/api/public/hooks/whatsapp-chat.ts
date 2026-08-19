@@ -86,22 +86,18 @@ export const Route = createFileRoute("/api/public/hooks/whatsapp-chat")({
         if (!apiKey) return fallback(500);
 
         try {
-          const history = await loadHistory(sessionId);
+          // Load history and look up the visitor in CRM concurrently. They are
+          // independent, and first-message latency is the critical path we want
+          // to shorten. The CRM match is only used when history is empty, so
+          // the conditional logic stays the same — only the sequencing changes.
+          const [history, crmMatch] = await Promise.all([
+            loadHistory(sessionId),
+            lookupCrmByPhone(rawPhone || rawSession, CRM_LOOKUP_TIMEOUT_MS),
+          ]);
 
           const isContinuing = history.length > 0;
+          const crmNote = !isContinuing && crmMatch ? buildCrmContextNote(crmMatch) : null;
 
-          // First message only: try to recognise the visitor in Zoho CRM.
-          // Hard-timeboxed and fail-open — a slow or failing lookup simply
-          // yields a generic warm greeting, and never delays other visitors
-          // (nothing here is shared between requests).
-          let crmNote: string | null = null;
-          if (!isContinuing) {
-            const match = await lookupCrmByPhone(
-              rawPhone || rawSession,
-              CRM_LOOKUP_TIMEOUT_MS,
-            );
-            if (match) crmNote = buildCrmContextNote(match);
-          }
 
           const messages = [
             { role: "system", content: buildSystemPrompt(surface) },
@@ -141,9 +137,13 @@ export const Route = createFileRoute("/api/public/hooks/whatsapp-chat")({
 
           // Persist the turn before responding so the next request always sees
           // the latest context. These are fast DB writes and must not race with
-          // a rapid follow-up message from the visitor.
-          await saveMessage(sessionId, surface, "user", message, null);
-          await saveMessage(sessionId, surface, "assistant", reply, null);
+          // a rapid follow-up message from the visitor. Run them concurrently
+          // since they touch independent rows.
+          await Promise.all([
+            saveMessage(sessionId, surface, "user", message, null),
+            saveMessage(sessionId, surface, "assistant", reply, null),
+          ]);
+
 
           // The silent lead note-taker is an extra AI call (~1-2s). Run it AFTER
           // the response via ctx.waitUntil so Zoho never waits on it — its
