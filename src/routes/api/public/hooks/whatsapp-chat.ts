@@ -137,9 +137,13 @@ export const Route = createFileRoute("/api/public/hooks/whatsapp-chat")({
 
           // Persist the turn before responding so the next request always sees
           // the latest context. These are fast DB writes and must not race with
-          // a rapid follow-up message from the visitor.
-          await saveMessage(sessionId, surface, "user", message, null);
-          await saveMessage(sessionId, surface, "assistant", reply, null);
+          // a rapid follow-up message from the visitor. Run them concurrently
+          // since they touch independent rows.
+          await Promise.all([
+            saveMessage(sessionId, surface, "user", message, null),
+            saveMessage(sessionId, surface, "assistant", reply, null),
+          ]);
+
 
           // The silent lead note-taker is an extra AI call (~1-2s). Run it AFTER
           // the response via ctx.waitUntil so Zoho never waits on it — its
