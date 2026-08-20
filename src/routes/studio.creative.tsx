@@ -5068,6 +5068,12 @@ function CreativeStudioPage() {
                 disabled={campaignRunning || generating}
                 onChange={setSameImageAcrossPlatforms}
               />
+              <GroundedAngleToggle
+                value={groundedAngle}
+                disabled={campaignRunning || generating}
+                onChange={setGroundedAngle}
+              />
+
               {adSizesSelected.has("meta_carousel") && (
                 <div className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-xs text-muted-foreground">
                   <span className="font-medium text-destructive">Carousel selected:</span>{" "}
