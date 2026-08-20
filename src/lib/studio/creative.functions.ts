@@ -875,8 +875,19 @@ Only include things you can actually source right now. If nothing current is gen
       attemptsRun = attempt + 1;
 
       const candidate = await generateOne();
+
+      // Fix 4 — the raw photo failed the early screen: no compositing happened,
+      // so feed the defect back and go straight to the next attempt.
+      if (candidate.rejected !== undefined) {
+        improvements.push(`Raw photo rejected before compositing: ${candidate.rejected}`);
+        photoFeedback = candidate.rejected.slice(0, 600);
+        feedback = photoFeedback;
+        continue;
+      }
+
       const review = await reviewCreative(candidate.finished, {
-        brief: data.prompt,
+        brief: groundedBrief,
+
         creativeTypeLabel: TYPE_LABEL[data.creative_type],
         platform: platform?.label ?? data.platform,
         audience: campaignCtx.audience,
