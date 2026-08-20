@@ -1502,7 +1502,7 @@ function CreativeStudioPage() {
         // after every refetch, and bulk Publish silently disables because
         // every row is no longer "approved". Root cause of the 2026-07-18
         // "publish succeeded but card says Not Published" bug.
-        "id, asset_type, creative_type, source, storage_path, mime_type, width, height, size_bytes, aspect, prompt, title, original_name, post_id, created_at, director_score, director_pass, director_status, director_report, director_reviewed_at, review_status, publish_status, scheduled_at, published_at, publish_error, metadata",
+        "id, asset_type, creative_type, source, storage_path, mime_type, width, height, size_bytes, aspect, prompt, title, original_name, post_id, created_at, director_score, director_pass, director_status, director_report, director_reviewed_at, review_status, publish_status, scheduled_at, published_at, publish_error, publish_checked_at, publish_public_url, metadata",
       )
       .order("created_at", { ascending: false });
     if (error) toast.error(error.message);
