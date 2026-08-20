@@ -121,6 +121,26 @@ export const publishAssetToBlotato = createServerFn({ method: "POST" })
       throw new Error("Only approved creatives can be published.");
     }
 
+    // Republish safety (Step 6). An earlier submission for this creative that
+    // Blotato has never confirmed may already be live — block the repeat
+    // unless the operator explicitly acknowledged the risk. Already-confirmed
+    // creatives (published / failed) are unaffected.
+    if (!data.acknowledge_unconfirmed) {
+      const { hasUnconfirmedSubmission } = await import("./reconcile.server");
+      let unconfirmed = false;
+      try {
+        unconfirmed = await hasUnconfirmedSubmission(supabase as never, data.asset_id);
+      } catch {
+        unconfirmed = false; // never block publishing because a check failed
+      }
+      if (unconfirmed) {
+        throw new Error(
+          "UNCONFIRMED_PUBLISH: This creative has an earlier submission that Blotato hasn't confirmed yet — it may already be live. Run a status check first, or confirm the republish explicitly.",
+        );
+      }
+    }
+
+
     const nowMs = Date.now();
     const scheduledMs = data.scheduled_at ? new Date(data.scheduled_at).getTime() : NaN;
     if (data.scheduled_at && (!Number.isFinite(scheduledMs) || scheduledMs <= nowMs)) {
