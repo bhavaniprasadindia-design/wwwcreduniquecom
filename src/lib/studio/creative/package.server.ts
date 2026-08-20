@@ -87,6 +87,14 @@ export interface PackageContext {
   website?: string;
   /** Brand social handles (social_links) for cross-platform follow mentions. */
   social?: Record<string, string>;
+  /**
+   * Knowledge Base grounding (optional). `faqs` = real customer questions and
+   * answers; `topPosts` = past posts that actually performed well. Both are
+   * injected as REFERENCE for language and structure — never copied verbatim.
+   */
+  faqs?: string;
+  topPosts?: string;
+
 }
 
 
@@ -366,6 +374,15 @@ export async function generatePublishingPackage(
     ctx.audience ? `AUDIENCE: ${ctx.audience}` : "",
     ctx.offer ? `OFFER: ${ctx.offer}` : "",
     `WEBSITE: ${site}`,
+    // Knowledge Base grounding: real questions people actually ask, and posts
+    // that actually performed. Reference for language and structure only.
+    ctx.faqs
+      ? `REAL CUSTOMER QUESTIONS FROM OUR KNOWLEDGE BASE (use this real language and address these actual concerns in the caption where relevant; do NOT copy verbatim):\n${ctx.faqs}`
+      : "",
+    ctx.topPosts
+      ? `OUR TOP-PERFORMING PAST POSTS (match the proven tone, hook style, structure and length; do NOT reuse the same wording):\n${ctx.topPosts}`
+      : "",
+
   ]
     .filter(Boolean)
     .join("\n");

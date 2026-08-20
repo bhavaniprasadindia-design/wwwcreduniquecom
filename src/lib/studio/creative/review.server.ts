@@ -15,6 +15,7 @@
  * so generation never hard-fails on the QA step.
  */
 
+import UPNG from "upng-js";
 import { BRAND_COLORS, COMPLIANCE_POSITIONING, COMPLIANCE_FORBIDDEN } from "../brand";
 import {
   DIRECTOR_PASS_THRESHOLD,
@@ -33,9 +34,77 @@ const REVIEW_MODEL = "google/gemini-3-flash-preview";
 /** Hard cap so a slow review fails fast instead of hanging the whole worker. */
 const REVIEW_TIMEOUT_MS = 60_000;
 
-/** Retry transient review failures (timeout / network / 5xx) before giving up. */
-const REVIEW_MAX_ATTEMPTS = 3;
+/**
+ * The review call gets ONE shot. The main generate→review loop
+ * (DIRECTOR_MAX_ATTEMPTS) already provides a retry path, and a second/third
+ * backoff round-trip here only added tens of seconds per creative.
+ */
+const REVIEW_MAX_ATTEMPTS = 1;
 const REVIEW_RETRY_BASE_MS = 800;
+
+/**
+ * Longest edge (px) sent to the Director. Composition, branding, logo overlap,
+ * colour and tone are all fully judgeable at this size — sending the full-res
+ * master only inflated the base64 payload, upload time and worker memory.
+ */
+const REVIEW_MAX_DIM = 640;
+
+/**
+ * Box-downsample a PNG to at most REVIEW_MAX_DIM on its longest edge and
+ * re-encode it (palette-quantised, much smaller). Purely a transport
+ * optimisation for the review call — the shipped creative is never touched.
+ * Any decode/encode problem falls back to the original bytes.
+ */
+function downscaleForReview(bytes: Uint8Array, maxDim = REVIEW_MAX_DIM): Uint8Array {
+  try {
+    const img = UPNG.decode(bytes.buffer as ArrayBuffer);
+    const sw = img.width;
+    const sh = img.height;
+    const scale = maxDim / Math.max(sw, sh);
+    if (!Number.isFinite(scale) || scale >= 1) return bytes;
+    const dw = Math.max(1, Math.round(sw * scale));
+    const dh = Math.max(1, Math.round(sh * scale));
+    const src = new Uint8Array(UPNG.toRGBA8(img)[0]);
+    const out = new Uint8Array(dw * dh * 4);
+    const bx = sw / dw;
+    const by = sh / dh;
+    for (let y = 0; y < dh; y++) {
+      const y0 = Math.floor(y * by);
+      const y1 = Math.min(sh, Math.max(y0 + 1, Math.floor((y + 1) * by)));
+      for (let x = 0; x < dw; x++) {
+        const x0 = Math.floor(x * bx);
+        const x1 = Math.min(sw, Math.max(x0 + 1, Math.floor((x + 1) * bx)));
+        let r = 0;
+        let g = 0;
+        let b = 0;
+        let a = 0;
+        let n = 0;
+        for (let yy = y0; yy < y1; yy++) {
+          let idx = (yy * sw + x0) * 4;
+          for (let xx = x0; xx < x1; xx++) {
+            r += src[idx];
+            g += src[idx + 1];
+            b += src[idx + 2];
+            a += src[idx + 3];
+            idx += 4;
+            n++;
+          }
+        }
+        const o = (y * dw + x) * 4;
+        out[o] = r / n;
+        out[o + 1] = g / n;
+        out[o + 2] = b / n;
+        out[o + 3] = a / n;
+      }
+    }
+    // cnum=256 → palette-quantised PNG: visually equivalent for review, a
+    // fraction of the bytes of a lossless encode.
+    return new Uint8Array(UPNG.encode([out.buffer as ArrayBuffer], dw, dh, 256));
+  } catch {
+    return bytes;
+  }
+}
+
 
 export interface CreativeReview {
   /** true = approved to ship; false = has a blocking problem. */
@@ -281,7 +350,10 @@ export async function reviewCreative(
           { type: "text", text: briefLines },
           {
             type: "image_url",
-            image_url: { url: `data:image/png;base64,${toBase64(pngBytes)}` },
+            image_url: {
+              url: `data:image/png;base64,${toBase64(downscaleForReview(pngBytes))}`,
+            },
+
           },
         ],
       },
@@ -340,4 +412,121 @@ export async function reviewCreative(
     await new Promise((r) => setTimeout(r, REVIEW_RETRY_BASE_MS * 2 ** i));
   }
   return null;
+}
+
+/* ------------------------------------------------------------------ *
+ * Early raw-photo screen (runs BEFORE branding is composited)
+ * ------------------------------------------------------------------ */
+
+/** Verdict from the cheap pre-compositing screen of the raw AI photograph. */
+export interface RawPhotoCheck {
+  /** false = clearly unusable, skip compositing and regenerate. */
+  usable: boolean;
+  /** Short reason, fed back into the next photo prompt. */
+  reason: string;
+}
+
+/** Photo-only screen: fast, tiny image, no brand-chrome rules involved. */
+const RAW_CHECK_TIMEOUT_MS = 25_000;
+const RAW_CHECK_MAX_DIM = 384;
+
+/**
+ * Lightweight quality screen on the RAW AI photograph, run immediately after
+ * generation and BEFORE the branding / logo / CTA compositing step.
+ *
+ * This is an ADDITIONAL, earlier gate — it does NOT replace the full Director
+ * review of the finished, fully-branded creative (that still runs exactly as
+ * before and remains the authoritative gate for logo overlap, chrome colour,
+ * copy, layout, etc.). Its only job is to avoid spending compositing + upload +
+ * full-review time on a photo that is already obviously unusable.
+ *
+ * Deliberately permissive: it only rejects clear-cut failures (garbled/AI-mangled
+ * subject, wrong or absent subject, unusable composition, wildly off-brand
+ * colour wash). Anything borderline passes through to the real Director.
+ * Returns null when the check can't run — callers must then proceed as normal.
+ */
+export async function reviewRawPhoto(
+  pngBytes: Uint8Array,
+  ctx: { brief: string; subject?: string; medium?: string },
+): Promise<RawPhotoCheck | null> {
+  const apiKey = process.env.LOVABLE_API_KEY;
+  if (!apiKey) return null;
+
+  const system = [
+    "You are a photo editor doing a 2-second triage pass on a freshly generated AI image, BEFORE any logo or text is added to it.",
+    "Your ONLY job is to catch images that are CLEARLY unusable. Be permissive: when in doubt, pass it.",
+    "Reject ONLY for these clear-cut problems:",
+    "- mangled/deformed people, hands, faces or limbs; garbled or gibberish text rendered inside the photo",
+    "- the subject is plainly wrong for the brief, or there is no discernible subject",
+    "- the composition is unusable (subject cropped through the face, extreme blur, heavy artefacts)",
+    "- a garish, whole-frame off-brand colour wash (neon pink, acid green, rainbow gradient)",
+    "DO NOT reject for: realistic non-brand colours (skin, clothing, wood, greenery, warm light), generous empty space (that space is reserved for branding), plain or simple backgrounds, or a merely average-but-fine photo.",
+    "There is intentionally NO logo, headline or CTA on this image yet — never reject for missing branding, missing text or missing CTA.",
+    'Respond with ONLY minified JSON: {"usable": boolean, "reason": "one short sentence naming the defect, or empty when usable"}',
+  ].join("\n");
+
+  const user = [
+    `Campaign brief: "${ctx.brief}".`,
+    ctx.subject ? `Intended subject: ${ctx.subject}.` : "",
+    ctx.medium ? `Medium: ${ctx.medium}.` : "",
+    "Triage the attached raw image and return the JSON verdict.",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
+  const body = JSON.stringify({
+    model: REVIEW_MODEL,
+    messages: [
+      { role: "system", content: system },
+      {
+        role: "user",
+        content: [
+          { type: "text", text: user },
+          {
+            type: "image_url",
+            image_url: {
+              url: `data:image/png;base64,${toBase64(downscaleForReview(pngBytes, RAW_CHECK_MAX_DIM))}`,
+            },
+          },
+        ],
+      },
+    ],
+  });
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), RAW_CHECK_TIMEOUT_MS);
+  try {
+    const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+      method: "POST",
+      signal: controller.signal,
+      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+      body,
+    });
+    if (!res.ok) {
+      const detail = (await res.text().catch(() => "")).slice(0, 200);
+      const { logStudioFailure } = await import("../ai-gateway.server");
+      logStudioFailure("creative", "rawPhotoCheck", `HTTP ${res.status}: ${detail}`);
+      return null;
+    }
+    const payload = (await res.json()) as {
+      choices?: { message?: { content?: string } }[];
+    };
+    const text = payload.choices?.[0]?.message?.content ?? "";
+    const match = text.match(/\{[\s\S]*\}/);
+    if (!match) return null;
+    const raw = JSON.parse(match[0]) as Record<string, unknown>;
+    // Anything but an explicit `false` is treated as usable — this gate must
+    // never become the reason a good creative is thrown away.
+    const usable = raw.usable !== false;
+    return {
+      usable,
+      reason: typeof raw.reason === "string" ? raw.reason.slice(0, 300) : "",
+    };
+  } catch (e) {
+    const { logStudioFailure } = await import("../ai-gateway.server");
+    logStudioFailure("creative", "rawPhotoCheck", e);
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
 }

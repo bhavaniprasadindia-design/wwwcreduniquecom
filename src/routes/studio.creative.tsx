@@ -969,6 +969,179 @@ function SameImageToggle({
   );
 }
 
+/**
+ * Optional live web-search grounding. OFF by default so there is no extra cost
+ * unless the operator explicitly asks for it on a given run.
+ */
+function GroundedAngleToggle({
+  value,
+  onChange,
+  disabled,
+}: {
+  value: boolean;
+  onChange: (v: boolean) => void;
+  disabled?: boolean;
+}) {
+  return (
+    <div className="space-y-2 rounded-lg border border-border bg-muted/20 p-3">
+      <div className="flex items-center justify-between gap-3">
+        <div className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+          Ground angle in live web search
+        </div>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={value}
+          disabled={disabled}
+          onClick={() => onChange(!value)}
+          className={`relative h-5 w-9 shrink-0 rounded-full transition-colors disabled:opacity-50 ${
+            value ? "bg-primary" : "bg-muted-foreground/30"
+          }`}
+        >
+          <span
+            className={`absolute top-0.5 h-4 w-4 rounded-full bg-background transition-all ${
+              value ? "left-[1.125rem]" : "left-0.5"
+            }`}
+          />
+        </button>
+      </div>
+      <p className="text-xs text-muted-foreground">
+        {value
+          ? "ON — one extra grounded search call anchors the campaign angle to what's happening right now (festivals, current events, RBI / banking updates)."
+          : "OFF (default) — no web search, no extra cost. Turn on when the creative should ride a current event or festival."}
+      </p>
+    </div>
+  );
+}
+
+/** Per-job status in a batch run, so the operator sees each item, not a count. */
+export type BatchJobStatus = "pending" | "running" | "done" | "failed" | "held" | "skipped";
+export interface BatchJobState {
+  label: string;
+  status: BatchJobStatus;
+  /** epoch ms when this job started running (drives the stage label). */
+  startedAt?: number;
+  note?: string;
+}
+
+/** Rough stage timeline (ms) for a single creative. */
+const STAGE_TIMELINE: { until: number; label: string }[] = [
+  { until: 30_000, label: "Generating photo" },
+  { until: 45_000, label: "Checking quality" },
+  { until: 70_000, label: "Adding logo and text" },
+];
+/** Beyond this we stop pretending to know the stage (Director retries vary). */
+const STAGE_UNKNOWN_AFTER = 70_000;
+
+function stageForElapsed(ms: number): string {
+  if (ms > STAGE_UNKNOWN_AFTER) return "Still working — quality retry in progress";
+  return STAGE_TIMELINE.find((s) => ms < s.until)?.label ?? "Adding logo and text";
+}
+
+const JOB_DOT: Record<BatchJobStatus, string> = {
+  pending: "bg-muted-foreground/30",
+  running: "bg-primary animate-pulse",
+  done: "bg-emerald-500",
+  held: "bg-amber-500",
+  failed: "bg-destructive",
+  skipped: "bg-muted-foreground/50",
+};
+
+/**
+ * Live batch panel: percentage ring + current stage + "Creative N of M" +
+ * a per-item list showing every job's own status as it lands.
+ */
+function BatchProgressPanel({ jobs }: { jobs: BatchJobState[] }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+
+  const total = jobs.length;
+  const finished = jobs.filter((j) => j.status !== "pending" && j.status !== "running").length;
+  const running = jobs.filter((j) => j.status === "running");
+  // Partial credit for in-flight jobs so the ring never sits frozen.
+  const inFlight = running.reduce((acc, j) => {
+    const elapsed = j.startedAt ? now - j.startedAt : 0;
+    return acc + Math.min(0.9, elapsed / STAGE_UNKNOWN_AFTER);
+  }, 0);
+  const pct = total === 0 ? 0 : Math.min(99, Math.round(((finished + inFlight) / total) * 100));
+  const shownPct = finished === total ? 100 : pct;
+  const position = Math.min(total, finished + Math.max(running.length, finished === total ? 0 : 1));
+  const oldestRunning = running
+    .map((j) => j.startedAt ?? now)
+    .sort((a, b) => a - b)[0];
+  const stage = running.length ? stageForElapsed(now - (oldestRunning ?? now)) : "Finishing up";
+
+  const R = 26;
+  const CIRC = 2 * Math.PI * R;
+
+  return (
+    <div className="space-y-3 rounded-lg border border-border bg-muted/30 p-4">
+      <div className="flex items-center gap-4">
+        <svg width="64" height="64" viewBox="0 0 64 64" className="shrink-0 -rotate-90">
+          <circle cx="32" cy="32" r={R} className="stroke-muted-foreground/20" strokeWidth="6" fill="none" />
+          <circle
+            cx="32"
+            cy="32"
+            r={R}
+            className="stroke-primary transition-all duration-700"
+            strokeWidth="6"
+            fill="none"
+            strokeLinecap="round"
+            strokeDasharray={CIRC}
+            strokeDashoffset={CIRC * (1 - shownPct / 100)}
+          />
+          <text
+            x="32"
+            y="32"
+            textAnchor="middle"
+            dominantBaseline="central"
+            className="rotate-90 fill-foreground text-[13px] font-semibold"
+            transform="rotate(90 32 32)"
+          >
+            {shownPct}%
+          </text>
+        </svg>
+        <div className="min-w-0 space-y-0.5">
+          <p className="text-sm font-medium text-foreground">{stage}…</p>
+          <p className="text-xs text-muted-foreground">
+            Creative {position} of {total} · {finished} finished
+          </p>
+          <p className="text-[11px] text-muted-foreground">
+            Each creative usually takes 40–90 seconds; a quality retry can add a minute.
+          </p>
+        </div>
+      </div>
+
+      <ul className="space-y-1">
+        {jobs.map((j, i) => (
+          <li key={`${j.label}-${i}`} className="flex items-center gap-2 text-xs">
+            <span className={`h-2 w-2 shrink-0 rounded-full ${JOB_DOT[j.status]}`} />
+            <span className="min-w-0 flex-1 truncate text-foreground">{j.label}</span>
+            <span className="shrink-0 text-muted-foreground">
+              {j.status === "running"
+                ? stageForElapsed(now - (j.startedAt ?? now))
+                : j.status === "done"
+                  ? "Done"
+                  : j.status === "held"
+                    ? "Held for review"
+                    : j.status === "failed"
+                      ? (j.note ?? "Failed")
+                      : j.status === "skipped"
+                        ? "Skipped"
+                        : "Queued"}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+
+
 function CreativeStudioPage() {
 
 
@@ -1080,6 +1253,9 @@ function CreativeStudioPage() {
   const [campaignRunning, setCampaignRunning] = useState(false);
   const [campaignProgress, setCampaignProgress] = useState<{ done: number; total: number } | null>(null);
   const [campaignStage, setCampaignStage] = useState<string | null>(null);
+  /** Per-item live status for the running batch (Fix 2 / Fix 5). */
+  const [campaignJobs, setCampaignJobs] = useState<BatchJobState[]>([]);
+
   // Accounts skipped by the credit-guardrail halt, kept so the operator can retry
   // just those without redoing the brief. Cleared at the start of every run.
   const [skippedAccounts, setSkippedAccounts] = useState<PlatformAccount[]>([]);
@@ -1154,6 +1330,9 @@ function CreativeStudioPage() {
   // so the visual content is identical everywhere. Website destinations always
   // keep their own dedicated clean render so per-destination naming survives.
   const [sameImageAcrossPlatforms, setSameImageAcrossPlatforms] = useState(false);
+  /** Fix 8 — optional live web-search grounding, OFF by default (cost). */
+  const [groundedAngle, setGroundedAngle] = useState(false);
+
   // Phase 1 redesign — top-level collapsible blocks. Generation starts open
   // (entry point), Managing + Library start collapsed.
   const [genBlockOpen, setGenBlockOpen] = useState(true);
@@ -1902,6 +2081,7 @@ function CreativeStudioPage() {
           platform: platform === "none" ? undefined : platform,
           post_id: activePostId || undefined,
           include_headline: includeHeadline,
+          grounded_angle: groundedAngle,
           include_cta: includeCTA,
           include_address: includeAddress,
         },
@@ -1972,6 +2152,7 @@ function CreativeStudioPage() {
           variant_group: variantGroup,
           post_id: activePostId || undefined,
           include_headline: includeHeadline,
+          grounded_angle: groundedAngle,
           include_cta: includeCTA,
           include_address: includeAddress,
         },
@@ -2440,6 +2621,7 @@ function CreativeStudioPage() {
           // reaches destination renders. For social platform posts the
           // user's toggle is honoured as before.
           include_headline: acct.destinationKind ? false : includeHeadline,
+          grounded_angle: groundedAngle,
           include_cta: acct.destinationKind ? false : includeCTA,
           include_address: acct.destinationKind ? false : includeAddress,
           // Phase 2/3 — destination tagging for synthetic website accounts.
@@ -2504,6 +2686,7 @@ function CreativeStudioPage() {
           variant_accounts: variantAccounts,
           post_id: activePostId || undefined,
           include_headline: includeHeadline,
+          grounded_angle: groundedAngle,
           include_cta: includeCTA,
           include_address: includeAddress,
           hero_copy: copyByIndex.get(indices[0]),
@@ -2558,6 +2741,19 @@ function CreativeStudioPage() {
 
     setCampaignProgress({ done: 0, total: jobs.length });
 
+    // Fix 2 / Fix 5 — per-item live status, seeded before the first wave runs.
+    const jobLabel = (j: GenJob) =>
+      j.accounts.length > 1
+        ? `Shared image → ${j.accounts.map((a) => a.platform).join(", ")}`
+        : `${j.accounts[0].platform} ${j.accounts[0].accountLabel ?? j.accounts[0].variant ?? ""}`.trim();
+    const jobLabels = jobs.map(jobLabel);
+    setCampaignJobs(jobLabels.map((label) => ({ label, status: "pending" as BatchJobStatus })));
+    const setJob = (i: number, patch: Partial<BatchJobState>) =>
+      setCampaignJobs((prev) => prev.map((j, idx) => (idx === i ? { ...j, ...patch } : j)));
+
+    // Fix 9 — real batch timing, logged instead of estimated.
+    const batchStartedAt = Date.now();
+
     let ok = 0;
     let done = 0;
     // Credit guardrail: tally holds per failure category across the run. If a
@@ -2584,10 +2780,22 @@ function CreativeStudioPage() {
       );
       const results = await Promise.allSettled(
         wave.map(async (i) => {
-          const asset = await jobs[i].run();
-          done += 1;
-          setCampaignProgress({ done, total: jobs.length });
-          return asset;
+          setJob(i, { status: "running", startedAt: Date.now() });
+          try {
+            const asset = await jobs[i].run();
+            done += 1;
+            setCampaignProgress({ done, total: jobs.length });
+            setJob(i, {
+              status: asset.director_status === "held" ? "held" : "done",
+            });
+            // Fix 6 — reveal this creative in the library right away instead of
+            // waiting for the whole batch.
+            void loadAssets();
+            return asset;
+          } catch (e) {
+            setJob(i, { status: "failed", note: errorMessage(e).slice(0, 60) });
+            throw e;
+          }
         }),
       );
       for (let w = 0; w < results.length; w++) {
@@ -2608,13 +2816,29 @@ function CreativeStudioPage() {
         }
       }
       remainingAfterLoop = jobs.slice(start + wave.length).flatMap((j) => j.accounts);
-      if (haltedCategory) break;
+      if (haltedCategory) {
+        // Everything not yet run is explicitly marked, never silently dropped.
+        setCampaignJobs((prev) =>
+          prev.map((j) => (j.status === "pending" ? { ...j, status: "skipped" as BatchJobStatus } : j)),
+        );
+        break;
+      }
     }
 
+    // Fix 9 — batch duration log (start / end / count) for real before-after data.
+    const batchEndedAt = Date.now();
+    const batchSeconds = Math.round((batchEndedAt - batchStartedAt) / 100) / 10;
+    console.info(
+      `[vaikunta:batch] jobs=${jobs.length} creatives=${checkedAccounts.length} ok=${ok} ` +
+        `start=${new Date(batchStartedAt).toISOString()} end=${new Date(batchEndedAt).toISOString()} ` +
+        `duration=${batchSeconds}s avg=${jobs.length ? (batchSeconds / jobs.length).toFixed(1) : 0}s/job`,
+    );
 
     setCampaignRunning(false);
     setCampaignProgress(null);
     setCampaignStage(null);
+    setCampaignJobs([]);
+
     if (haltedCategory) {
       const label = FAILURE_CATEGORY_LABEL[haltedCategory] ?? haltedCategory;
       const skippedNames = remainingAfterLoop
@@ -4443,6 +4667,14 @@ function CreativeStudioPage() {
             onChange={setSameImageAcrossPlatforms}
           />
 
+          <GroundedAngleToggle
+            value={groundedAngle}
+            disabled={campaignRunning || generating}
+            onChange={setGroundedAngle}
+          />
+
+
+
 
           <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-muted/20 p-3">
             <Label className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
@@ -4603,7 +4835,7 @@ function CreativeStudioPage() {
                   {batchCreditEstimate.premiumCredits.toFixed(2)})
                 </span>
               )}
-              {(campaignStage || campaignProgress) && (
+              {campaignJobs.length === 0 && (campaignStage || campaignProgress) && (
                 <span className="ml-1 font-medium text-foreground">
                   {campaignStage ?? "Working…"}
                   {campaignProgress && campaignProgress.total > 0 && (
@@ -4612,6 +4844,11 @@ function CreativeStudioPage() {
                 </span>
               )}
             </p>
+
+            {/* Fix 2 + Fix 5 — live per-item batch view: progress ring, current
+                stage, batch position, and each job's own status. */}
+            {campaignJobs.length > 0 && <BatchProgressPanel jobs={campaignJobs} />}
+
 
             {/* Sequential platform rendering — live progress so a long run never
                 looks stuck. */}
@@ -4836,6 +5073,12 @@ function CreativeStudioPage() {
                 disabled={campaignRunning || generating}
                 onChange={setSameImageAcrossPlatforms}
               />
+              <GroundedAngleToggle
+                value={groundedAngle}
+                disabled={campaignRunning || generating}
+                onChange={setGroundedAngle}
+              />
+
               {adSizesSelected.has("meta_carousel") && (
                 <div className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-xs text-muted-foreground">
                   <span className="font-medium text-destructive">Carousel selected:</span>{" "}

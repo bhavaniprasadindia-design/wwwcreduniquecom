@@ -395,6 +395,15 @@ const GenerateInput = z.object({
   include_cta: z.boolean().optional(),
   include_address: z.boolean().optional(),
   /**
+   * Optional live web-search grounding (OFF by default — no cost impact unless
+   * explicitly enabled for a generation). When true, one extra cheap grounded
+   * text call fetches what is CURRENTLY happening in India (festivals, current
+   * events, RBI / banking updates) and the campaign angle is anchored to it.
+   * Same grounded-search pattern as the Trend Research module.
+   */
+  grounded_angle: z.boolean().optional(),
+
+  /**
    * Phase 3 — destination-aware naming. Stamped on the asset's metadata so
    * cards can show "Home Page" or the actual landing-page name instead of
    * the generic creative_type label. Never touches the render pipeline.
@@ -446,13 +455,17 @@ export const generateCreative = createServerFn({ method: "POST" })
     const [brand, kbRes, campaignCtx, lessons] = await Promise.all([
       // Brand lock: load the permanent CredUnique brand profile.
       loadBrandProfile(supabase, userId),
-      // Light grounding in the brand-voice Knowledge Base.
+      // Light grounding in the Knowledge Base: brand voice (prompt tone) plus
+      // FAQs and top-performing past posts, which are fed to the caption
+      // generator as real-language / proven-style reference (same entry types
+      // the Content module reads).
       supabase
         .from("studio_knowledge_base")
-        .select("content")
+        .select("entry_type, title, content")
         .eq("is_active", true)
-        .eq("entry_type", "brand_voice")
-        .limit(3),
+        .in("entry_type", ["brand_voice", "faq", "top_post"])
+        .limit(30),
+
       // Campaign context — when the creative is linked to a post that belongs
       // to a campaign, the Director judges it against the real brief / audience
       // / platform, not just the raw prompt.
@@ -479,7 +492,25 @@ export const generateCreative = createServerFn({ method: "POST" })
     const aspectValue = platform?.aspect ?? data.aspect;
     const aspect = CREATIVE_ASPECTS.find((a) => a.value === aspectValue) ?? CREATIVE_ASPECTS[0];
 
-    const brandVoice = (kbRes.data ?? []).map((e) => e.content).join(" ").slice(0, 600);
+    const kbEntries = kbRes.data ?? [];
+    const kbGrouped = (type: string, max: number) =>
+      kbEntries
+        .filter((e) => e.entry_type === type)
+        .slice(0, max)
+        .map((e) => `- ${e.title}: ${e.content}`)
+        .join("\n")
+        .slice(0, 1800);
+    const brandVoice = kbEntries
+      .filter((e) => e.entry_type === "brand_voice")
+      .slice(0, 3)
+      .map((e) => e.content)
+      .join(" ")
+      .slice(0, 600);
+    // Caption grounding (Fix 7): real customer questions + posts that actually
+    // performed, handed to the publishing-package generator as reference.
+    const kbFaqs = kbGrouped("faq", 8);
+    const kbTopPosts = kbGrouped("top_post", 6);
+
 
     // Resolve the business objective the creative serves. An explicit operator
     // choice wins; otherwise fall back to the linked campaign's objective, and
@@ -506,7 +537,7 @@ export const generateCreative = createServerFn({ method: "POST" })
 
 
     const { applyBrandLogo } = await import("./creative/overlay.server");
-    const { reviewCreative } = await import("./creative/review.server");
+    const { reviewCreative, reviewRawPhoto } = await import("./creative/review.server");
     const { aiGenerateImageBytes, aiGenerateImageBytesRouted } = await import(
       "./ai-gateway.server"
     );
@@ -547,8 +578,48 @@ export const generateCreative = createServerFn({ method: "POST" })
     // is pre-generated together (copy.functions.ts) so every headline is
     // guaranteed distinct across siblings; here we just re-lock it against this
     // brand's footer/disclaimer/CTA. Single generations still write their own.
+    // Fix 8 — OPTIONAL live web-search grounding. Off unless the operator turns
+    // it on for this generation, so there is zero extra cost by default. One
+    // cheap grounded text call (same pattern as Trend Research) returns what is
+    // actually happening in India right now; the angle is then anchored to it.
+    let groundedAngle = "";
+    if (data.grounded_angle) {
+      try {
+        const { aiChatJson } = await import("./ai-gateway.server");
+        const g = (await aiChatJson({
+          apiKey,
+          model: "google/gemini-3-flash-preview",
+          system:
+            "You are a financial-services current-affairs researcher for India. Use LIVE web results, never memory. Return ONLY valid minified JSON, no markdown, no commentary.",
+          user: `Using CURRENT, up-to-date live web search for India, find what is happening RIGHT NOW that is relevant to this marketing brief: "${data.prompt}".
+Return ONLY minified JSON: {"angle": "one or two sentences naming the single most relevant current hook (a festival or season happening now, a recent RBI / banking / MSME-scheme change, or a current event) and how it connects to this brief", "facts": ["2-4 short dated factual points from real current sources"]}
+Only include things you can actually source right now. If nothing current is genuinely relevant, return {"angle":"","facts":[]}.`,
+          module: "creative",
+          operation: "groundedAngle",
+          webSearch: true,
+          timeoutMs: 30_000,
+        })) as Record<string, unknown>;
+        const angle = typeof g?.angle === "string" ? g.angle.trim() : "";
+        const facts = Array.isArray(g?.facts)
+          ? (g.facts as unknown[]).map(String).slice(0, 4)
+          : [];
+        groundedAngle = [angle, facts.length ? facts.map((f) => `• ${f}`).join(" ") : ""]
+          .filter(Boolean)
+          .join(" ")
+          .slice(0, 700);
+      } catch (e) {
+        // Non-fatal: generation proceeds ungrounded exactly as before.
+        const { logStudioFailure } = await import("./ai-gateway.server");
+        logStudioFailure("creative", "groundedAngle", e);
+      }
+    }
+    const groundedBrief = groundedAngle
+      ? `${data.prompt}\n\nCURRENT LIVE CONTEXT (from web search — anchor the angle to this; never invent facts beyond it): ${groundedAngle}`
+      : data.prompt;
+
     const copyCtx = {
-      brief: data.prompt,
+      brief: groundedBrief,
+
       creativeTypeLabel: TYPE_LABEL[data.creative_type],
       loanTopic: campaignCtx.loanProduct || data.loan_topic,
       audience: campaignCtx.audience,
@@ -582,7 +653,7 @@ export const generateCreative = createServerFn({ method: "POST" })
     // CredUnique business voice and the founder's personal voice. Both stored
     // with the asset so they're ready at scheduling, publishing and CSV export.
     const packageCtx = {
-      brief: data.prompt,
+      brief: groundedBrief,
       headline: heroCopy?.headline,
       support: heroCopy?.subline,
       creativeTypeLabel: TYPE_LABEL[data.creative_type],
@@ -595,7 +666,11 @@ export const generateCreative = createServerFn({ method: "POST" })
       conceptLabel: data.concept_label || concept?.label || undefined,
       website: brand.website,
       social: brand.social_links,
+      // Fix 7 — Knowledge Base grounding for captions.
+      faqs: kbFaqs || undefined,
+      topPosts: kbTopPosts || undefined,
     };
+
     const [publishingPackage, personalCaption] = await Promise.all([
       generatePublishingPackage(brand, packageCtx),
       generatePersonalCaption(brand, packageCtx),
@@ -692,12 +767,26 @@ export const generateCreative = createServerFn({ method: "POST" })
       }
     };
 
-    // Produce one finished (logo-composited) MASTER creative, returning the raw
-    // AI photo so the other platform variants can be rendered from it for free.
-    const generateOne = async (): Promise<{ finished: Uint8Array; photo: Uint8Array | null }> => {
+    /**
+     * Produce one finished (logo-composited) MASTER creative, returning the raw
+     * AI photo so the other platform variants can be rendered from it for free.
+     *
+     * Fix 4 — before any compositing happens, the RAW photo goes through a cheap
+     * triage screen (`reviewRawPhoto`). If the photo is clearly unusable we
+     * return `{ rejected: reason }` so the caller can go straight to a retry
+     * instead of paying for render + logo compositing + upload + a full Director
+     * review on work that was never going to ship. This is an ADDITIONAL early
+     * gate — the full Director review of the finished, branded creative below is
+     * unchanged and remains the authoritative sign-off.
+     */
+    type GenAttempt =
+      | { finished: Uint8Array; photo: Uint8Array | null; rejected?: undefined }
+      | { rejected: string; finished?: undefined; photo?: undefined };
+
+    const generateOne = async (): Promise<GenAttempt> => {
       if (useHybrid && fonts && heroCopy) {
         const photoPrompt = buildPhotoBrief(brand, {
-          brief: data.prompt,
+          brief: groundedBrief,
           loanTopic: campaignCtx.loanProduct || data.loan_topic,
           objectiveSubject: objective.photoSubject,
           conceptStyle: concept ? buildConceptDirection(concept) : undefined,
@@ -721,6 +810,18 @@ export const generateCreative = createServerFn({ method: "POST" })
           photoFeedback,
         });
         const photoBytes = await generatePhotoBytes(photoPrompt);
+
+        // Early screen on the raw photograph (never blocks on failure: a null
+        // verdict means "couldn't check" and generation continues as before).
+        const rawCheck = await reviewRawPhoto(photoBytes, {
+          brief: groundedBrief,
+          subject: vb?.subject ?? objective.photoSubject,
+          medium: routeMedium,
+        });
+        if (rawCheck && !rawCheck.usable) {
+          return { rejected: rawCheck.reason || "Raw photo was unusable." };
+        }
+
         const rendered = renderHeroCreative({
           format: heroFormat,
           photoBytes,
@@ -732,6 +833,7 @@ export const generateCreative = createServerFn({ method: "POST" })
         // Brand lock: composite the OFFICIAL CredUnique logo into the top-left.
         return { finished: await applyBrandLogo(rendered), photo: photoBytes };
       }
+
 
       // Legacy fallback — the AI renders the entire creative.
       const fullPrompt = buildCreativePrompt(brand, {
@@ -773,8 +875,19 @@ export const generateCreative = createServerFn({ method: "POST" })
       attemptsRun = attempt + 1;
 
       const candidate = await generateOne();
+
+      // Fix 4 — the raw photo failed the early screen: no compositing happened,
+      // so feed the defect back and go straight to the next attempt.
+      if (candidate.rejected !== undefined) {
+        improvements.push(`Raw photo rejected before compositing: ${candidate.rejected}`);
+        photoFeedback = candidate.rejected.slice(0, 600);
+        feedback = photoFeedback;
+        continue;
+      }
+
       const review = await reviewCreative(candidate.finished, {
-        brief: data.prompt,
+        brief: groundedBrief,
+
         creativeTypeLabel: TYPE_LABEL[data.creative_type],
         platform: platform?.label ?? data.platform,
         audience: campaignCtx.audience,
