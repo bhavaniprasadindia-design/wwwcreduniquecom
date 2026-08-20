@@ -6226,7 +6226,7 @@ function CreativeStudioPage() {
 
 
       {!loading && scopedHeld.length > 0 && (
-        <Card className="mb-4 border-red-200 bg-red-50/40 p-3">
+        <Card id="studio-needs-attention" className="mb-4 border-red-200 bg-red-50/40 p-3">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-1.5">
               <AlertTriangle className="h-4 w-4 text-red-600" />
