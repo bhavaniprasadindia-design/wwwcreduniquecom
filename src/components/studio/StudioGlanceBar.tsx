@@ -21,6 +21,7 @@ function GlanceButton({
   items,
   anchorId,
   emptyText,
+  onViewAll,
 }: {
   icon: typeof Target;
   label: string;
@@ -29,6 +30,7 @@ function GlanceButton({
   items: GlanceItem[];
   anchorId: string;
   emptyText: string;
+  onViewAll?: (anchorId: string) => void;
 }) {
   const active = count > 0;
   return (
@@ -76,7 +78,13 @@ function GlanceButton({
         )}
         <button
           type="button"
-          onClick={() => scrollToAnchor(anchorId)}
+          onClick={() => {
+            if (onViewAll) {
+              onViewAll(anchorId);
+            } else {
+              scrollToAnchor(anchorId);
+            }
+          }}
           className="mt-2 text-[11px] font-medium text-[var(--accent)] hover:underline"
         >
           View all →
@@ -91,11 +99,13 @@ export function StudioGlanceBar({
   stuckCount,
   stuckItems,
   campaignRunning,
+  onViewAll,
 }: {
   counts: StudioGlanceCounts | null;
   stuckCount: number;
   stuckItems: GlanceItem[];
   campaignRunning: boolean;
+  onViewAll?: (anchorId: string) => void;
 }) {
   const held = counts?.held ?? { count: 0, items: [] };
   const failed = counts?.failed ?? { count: 0, items: [] };
@@ -114,6 +124,7 @@ export function StudioGlanceBar({
         items={held.items}
         anchorId="studio-needs-attention"
         emptyText="Nothing held by the Director."
+        onViewAll={onViewAll}
       />
       <GlanceButton
         icon={AlertTriangle}
@@ -123,6 +134,7 @@ export function StudioGlanceBar({
         items={failed.items}
         anchorId="studio-library"
         emptyText="No failed publishes."
+        onViewAll={onViewAll}
       />
       <GlanceButton
         icon={CalendarClock}
@@ -132,6 +144,7 @@ export function StudioGlanceBar({
         items={stuckItems}
         anchorId="studio-publish-status"
         emptyText="Every submission is confirmed."
+        onViewAll={onViewAll}
       />
       <GlanceButton
         icon={Clock3}
@@ -141,6 +154,7 @@ export function StudioGlanceBar({
         items={upcoming.items}
         anchorId="studio-library"
         emptyText="Nothing scheduled in the next 24 hours."
+        onViewAll={onViewAll}
       />
       {campaignRunning && (
         <span className="ml-auto flex items-center gap-1.5 text-[11px] font-medium text-[var(--accent)]">
