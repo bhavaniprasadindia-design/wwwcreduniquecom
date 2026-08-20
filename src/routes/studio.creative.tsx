@@ -792,11 +792,17 @@ function PublishBadge({
   scheduledAt,
   publishedAt,
   error,
+  checkedAt,
+  publicUrl,
 }: {
   status: string | null | undefined;
   scheduledAt?: string | null;
   publishedAt?: string | null;
   error?: string | null;
+  /** Last time this status was confirmed against Blotato (reconciliation). */
+  checkedAt?: string | null;
+  /** Real live post URL reported by Blotato. */
+  publicUrl?: string | null;
 }) {
   const s = status ?? "not_connected";
   const fmtWhen = (iso: string | null | undefined) => {
@@ -812,40 +818,75 @@ function PublishBadge({
     });
   };
   if (s === "published") {
+    // Reconciled truth: `publishedAt` is Blotato's REAL post time once the
+    // reconciliation job has confirmed it.
     const when = fmtWhen(publishedAt);
-    return (
+    const confirmed = fmtWhen(checkedAt);
+    const badge = (
       <span
         className="inline-flex items-center gap-1 rounded-full bg-blue-600 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white"
-        title={publishedAt ? `Published ${new Date(publishedAt).toLocaleString()}` : undefined}
+        title={
+          [
+            publishedAt ? `Published ${new Date(publishedAt).toLocaleString()}` : null,
+            confirmed ? `Confirmed with Blotato ${confirmed}` : "Not yet confirmed with Blotato",
+            publicUrl ? publicUrl : null,
+          ]
+            .filter(Boolean)
+            .join("\n") || undefined
+        }
       >
         <Send className="h-3 w-3" />
         <span>Published{when ? ` · ${when}` : ""}</span>
       </span>
     );
+    return publicUrl ? (
+      <a href={publicUrl} target="_blank" rel="noreferrer" className="inline-flex">
+        {badge}
+      </a>
+    ) : (
+      badge
+    );
   }
   if (s === "scheduled") {
     const when = fmtWhen(scheduledAt);
+    const checked = fmtWhen(checkedAt);
     return (
       <span
         className="inline-flex items-center gap-1 rounded-full bg-indigo-600 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white"
-        title={scheduledAt ? `Scheduled for ${new Date(scheduledAt).toLocaleString()}` : undefined}
+        title={
+          [
+            scheduledAt ? `Scheduled for ${new Date(scheduledAt).toLocaleString()}` : null,
+            checked ? `Last checked with Blotato ${checked}` : "Not yet checked with Blotato",
+          ]
+            .filter(Boolean)
+            .join("\n") || undefined
+        }
       >
         <CalendarClock className="h-3 w-3" />
-        <span>Scheduled{when ? ` · ${when}` : ""}</span>
+        <span>
+          Scheduled{when ? ` · ${when}` : ""}
+          {checked ? ` · checked ${checked}` : ""}
+        </span>
       </span>
     );
   }
   if (s === "failed") {
+    const checked = fmtWhen(checkedAt);
     return (
       <span
         className="inline-flex max-w-[220px] items-center gap-1 truncate rounded-full bg-red-600 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white"
-        title={error ? `Publish failed: ${error}` : "Publish failed"}
+        title={
+          [error ? `Publish failed: ${error}` : "Publish failed", checked ? `Confirmed ${checked}` : null]
+            .filter(Boolean)
+            .join("\n")
+        }
       >
         <AlertTriangle className="h-3 w-3 shrink-0" />
         <span className="truncate">{error ? `Failed: ${error}` : "Publish failed"}</span>
       </span>
     );
   }
+
   if (s === "ready") {
     return (
       <span className="inline-flex items-center gap-1 rounded-full bg-sky-700 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">
