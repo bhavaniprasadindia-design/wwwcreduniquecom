@@ -4015,6 +4015,15 @@ function CreativeStudioPage() {
           detail: `${s.platform ? `${s.platform} · ` : ""}unconfirmed ${s.hoursUnconfirmed}h`,
         }))}
         campaignRunning={campaignRunning}
+        onViewAll={(anchorId) => {
+          // All glance anchors live inside the Paripalana tab, which is
+          // conditionally rendered. Switch tab first, then scroll after the
+          // DOM mounts on the next tick.
+          setActiveTab("paripalana");
+          setTimeout(() => {
+            document.getElementById(anchorId)?.scrollIntoView({ behavior: "smooth", block: "start" });
+          }, 0);
+        }}
       />
 
       {/* Mantra banner — single-line invocation strip tinted with the current Rasa accent. */}
