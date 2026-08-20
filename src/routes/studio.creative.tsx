@@ -6179,7 +6179,7 @@ function CreativeStudioPage() {
           back from Blotato instead of assumed. Anything unconfirmed for more
           than 48h is surfaced here rather than sitting silently forever. */}
       {!loading && reconcileInfo && (reconcileInfo.pendingCount > 0 || reconcileInfo.stuckCount > 0) && (
-        <Card className="mb-4 border-amber-200 bg-amber-50/50 p-3">
+        <Card id="studio-publish-status" className="mb-4 border-amber-200 bg-amber-50/50 p-3">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-1.5">
               <CalendarClock className="h-4 w-4 text-amber-600" />
