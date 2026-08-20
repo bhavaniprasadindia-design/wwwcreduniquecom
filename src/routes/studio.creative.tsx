@@ -2081,6 +2081,7 @@ function CreativeStudioPage() {
           platform: platform === "none" ? undefined : platform,
           post_id: activePostId || undefined,
           include_headline: includeHeadline,
+          grounded_angle: groundedAngle,
           include_cta: includeCTA,
           include_address: includeAddress,
         },
