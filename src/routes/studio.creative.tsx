@@ -7474,6 +7474,54 @@ function CreativeStudioPage() {
         </AlertDialogContent>
       </AlertDialog>
 
+      {/* Republish safety (Step 6) — an earlier submission for these creatives
+          hasn't been confirmed by Blotato yet, so it may already be live.
+          Publishing again could double-post. */}
+      <AlertDialog
+        open={!!unconfirmedRepublish}
+        onOpenChange={(v) => !v && setUnconfirmedRepublish(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>This may already be live</AlertDialogTitle>
+            <AlertDialogDescription>
+              {unconfirmedRepublish?.items.length ?? 0} creative(s) have an earlier submission that
+              Blotato hasn&apos;t confirmed yet — it may already have gone out. Run
+              &ldquo;Check status now&rdquo; first, or continue anyway if you&apos;re sure.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={publishBusy}>Cancel</AlertDialogCancel>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={reconcileBusy}
+              onClick={() => {
+                setUnconfirmedRepublish(null);
+                void runReconcileNow();
+              }}
+            >
+              <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
+              Check status now
+            </Button>
+            <AlertDialogAction
+              disabled={publishBusy}
+              onClick={() => {
+                const pending = unconfirmedRepublish;
+                setUnconfirmedRepublish(null);
+                if (pending) {
+                  void runPublish(pending.items, pending.scheduledAt, pending.languageById, true);
+                }
+              }}
+            >
+              <Send className="mr-1.5 h-3.5 w-3.5" />
+              Publish anyway
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+
       {/* Blotato schedule picker — one dialog reused for per-card + bulk. */}
       <Dialog open={!!scheduleFor} onOpenChange={(v) => !v && setScheduleFor(null)}>
         <DialogContent className="max-w-sm">
