@@ -4835,7 +4835,7 @@ function CreativeStudioPage() {
                   {batchCreditEstimate.premiumCredits.toFixed(2)})
                 </span>
               )}
-              {(campaignStage || campaignProgress) && (
+              {campaignJobs.length === 0 && (campaignStage || campaignProgress) && (
                 <span className="ml-1 font-medium text-foreground">
                   {campaignStage ?? "Working…"}
                   {campaignProgress && campaignProgress.total > 0 && (
@@ -4844,6 +4844,11 @@ function CreativeStudioPage() {
                 </span>
               )}
             </p>
+
+            {/* Fix 2 + Fix 5 — live per-item batch view: progress ring, current
+                stage, batch position, and each job's own status. */}
+            {campaignJobs.length > 0 && <BatchProgressPanel jobs={campaignJobs} />}
+
 
             {/* Sequential platform rendering — live progress so a long run never
                 looks stuck. */}
