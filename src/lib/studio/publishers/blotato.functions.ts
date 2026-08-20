@@ -84,6 +84,12 @@ export const publishAssetToBlotato = createServerFn({ method: "POST" })
         // pkg.captions_te instead of pkg.captions — everything else
         // (image, hashtags, target account, scheduling) is unchanged.
         language: z.enum(["en", "te"]).default("en"),
+        // Republish safety: when this creative still has a submission we have
+        // never confirmed with Blotato, publishing again risks double-posting
+        // something that is already live. The caller must explicitly
+        // acknowledge that risk.
+        acknowledge_unconfirmed: z.boolean().default(false),
+
       })
       .parse(data),
   )
@@ -114,6 +120,26 @@ export const publishAssetToBlotato = createServerFn({ method: "POST" })
     if ((asset as { review_status?: string }).review_status !== "approved") {
       throw new Error("Only approved creatives can be published.");
     }
+
+    // Republish safety (Step 6). An earlier submission for this creative that
+    // Blotato has never confirmed may already be live — block the repeat
+    // unless the operator explicitly acknowledged the risk. Already-confirmed
+    // creatives (published / failed) are unaffected.
+    if (!data.acknowledge_unconfirmed) {
+      const { hasUnconfirmedSubmission } = await import("./reconcile.server");
+      let unconfirmed = false;
+      try {
+        unconfirmed = await hasUnconfirmedSubmission(supabase as never, data.asset_id);
+      } catch {
+        unconfirmed = false; // never block publishing because a check failed
+      }
+      if (unconfirmed) {
+        throw new Error(
+          "UNCONFIRMED_PUBLISH: This creative has an earlier submission that Blotato hasn't confirmed yet — it may already be live. Run a status check first, or confirm the republish explicitly.",
+        );
+      }
+    }
+
 
     const nowMs = Date.now();
     const scheduledMs = data.scheduled_at ? new Date(data.scheduled_at).getTime() : NaN;
@@ -363,6 +389,35 @@ export const publishAssetToBlotato = createServerFn({ method: "POST" })
           diagnostics: result.raw ?? {},
         }),
       });
+      // STEP 0 FIX — per-account fan-out failures used to be invisible.
+      // `publishToBlotato` only throws when EVERY target account fails, so a
+      // submission where one account was rejected (e.g. Instagram/X 422) and
+      // another succeeded was logged as a single "accepted" row with the error
+      // buried inside detail.outcomes. Blotato's dashboard therefore showed
+      // 20+ 422s while studio_publish_log had 3 failure rows. Every failed
+      // outcome now gets its OWN "failed" audit row.
+      const failedOutcomes = (result.outcomes ?? []).filter((o) => !o.ok);
+      if (failedOutcomes.length) {
+        await supabase.from("studio_publish_log").insert(
+          failedOutcomes.map((o) => ({
+            post_id: (asset as { post_id: string | null }).post_id,
+            action: result.scheduled ? "blotato_schedule" : "blotato_publish",
+            platform: o.platform ?? null,
+            status: "failed",
+            actor: userId,
+            detail: asJson({
+              asset_id: data.asset_id,
+              partial_failure: true,
+              account_id: o.accountId,
+              intended_platform: intendedPlatform,
+              scheduled_at: data.scheduled_at ?? null,
+              error: o.error ?? "Blotato rejected this account.",
+              diagnostics: o.diagnostic ?? {},
+            }),
+          })),
+        );
+      }
+
       return {
         ok: true as const,
         blotatoPostId: result.blotatoPostId,

@@ -382,7 +382,9 @@ export type Database = {
           original_name: string | null
           post_id: string | null
           prompt: string | null
+          publish_checked_at: string | null
           publish_error: string | null
+          publish_public_url: string | null
           publish_status: string
           published_at: string | null
           review_status: string
@@ -412,7 +414,9 @@ export type Database = {
           original_name?: string | null
           post_id?: string | null
           prompt?: string | null
+          publish_checked_at?: string | null
           publish_error?: string | null
+          publish_public_url?: string | null
           publish_status?: string
           published_at?: string | null
           review_status?: string
@@ -442,7 +446,9 @@ export type Database = {
           original_name?: string | null
           post_id?: string | null
           prompt?: string | null
+          publish_checked_at?: string | null
           publish_error?: string | null
+          publish_public_url?: string | null
           publish_status?: string
           published_at?: string | null
           review_status?: string

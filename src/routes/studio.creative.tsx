@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute, useSearch, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import {
@@ -49,6 +49,11 @@ import {
   type CreativeAsset,
 } from "@/lib/studio/creative.functions";
 import { getBlotatoStatus, publishAssetToBlotato, listBlotatoAccountsFn } from "@/lib/studio/publishers/blotato.functions";
+import {
+  getPublishReconcileStatus,
+  runPublishReconcile,
+  type StuckSubmissionDto,
+} from "@/lib/studio/publishers/reconcile.functions";
 import { getBrandProfile } from "@/lib/studio/brand.functions";
 import {
   listCustomTopics as listCustomTopicsFn,
@@ -792,11 +797,17 @@ function PublishBadge({
   scheduledAt,
   publishedAt,
   error,
+  checkedAt,
+  publicUrl,
 }: {
   status: string | null | undefined;
   scheduledAt?: string | null;
   publishedAt?: string | null;
   error?: string | null;
+  /** Last time this status was confirmed against Blotato (reconciliation). */
+  checkedAt?: string | null;
+  /** Real live post URL reported by Blotato. */
+  publicUrl?: string | null;
 }) {
   const s = status ?? "not_connected";
   const fmtWhen = (iso: string | null | undefined) => {
@@ -812,40 +823,75 @@ function PublishBadge({
     });
   };
   if (s === "published") {
+    // Reconciled truth: `publishedAt` is Blotato's REAL post time once the
+    // reconciliation job has confirmed it.
     const when = fmtWhen(publishedAt);
-    return (
+    const confirmed = fmtWhen(checkedAt);
+    const badge = (
       <span
         className="inline-flex items-center gap-1 rounded-full bg-blue-600 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white"
-        title={publishedAt ? `Published ${new Date(publishedAt).toLocaleString()}` : undefined}
+        title={
+          [
+            publishedAt ? `Published ${new Date(publishedAt).toLocaleString()}` : null,
+            confirmed ? `Confirmed with Blotato ${confirmed}` : "Not yet confirmed with Blotato",
+            publicUrl ? publicUrl : null,
+          ]
+            .filter(Boolean)
+            .join("\n") || undefined
+        }
       >
         <Send className="h-3 w-3" />
         <span>Published{when ? ` · ${when}` : ""}</span>
       </span>
     );
+    return publicUrl ? (
+      <a href={publicUrl} target="_blank" rel="noreferrer" className="inline-flex">
+        {badge}
+      </a>
+    ) : (
+      badge
+    );
   }
   if (s === "scheduled") {
     const when = fmtWhen(scheduledAt);
+    const checked = fmtWhen(checkedAt);
     return (
       <span
         className="inline-flex items-center gap-1 rounded-full bg-indigo-600 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white"
-        title={scheduledAt ? `Scheduled for ${new Date(scheduledAt).toLocaleString()}` : undefined}
+        title={
+          [
+            scheduledAt ? `Scheduled for ${new Date(scheduledAt).toLocaleString()}` : null,
+            checked ? `Last checked with Blotato ${checked}` : "Not yet checked with Blotato",
+          ]
+            .filter(Boolean)
+            .join("\n") || undefined
+        }
       >
         <CalendarClock className="h-3 w-3" />
-        <span>Scheduled{when ? ` · ${when}` : ""}</span>
+        <span>
+          Scheduled{when ? ` · ${when}` : ""}
+          {checked ? ` · checked ${checked}` : ""}
+        </span>
       </span>
     );
   }
   if (s === "failed") {
+    const checked = fmtWhen(checkedAt);
     return (
       <span
         className="inline-flex max-w-[220px] items-center gap-1 truncate rounded-full bg-red-600 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white"
-        title={error ? `Publish failed: ${error}` : "Publish failed"}
+        title={
+          [error ? `Publish failed: ${error}` : "Publish failed", checked ? `Confirmed ${checked}` : null]
+            .filter(Boolean)
+            .join("\n")
+        }
       >
         <AlertTriangle className="h-3 w-3 shrink-0" />
         <span className="truncate">{error ? `Failed: ${error}` : "Publish failed"}</span>
       </span>
     );
   }
+
   if (s === "ready") {
     return (
       <span className="inline-flex items-center gap-1 rounded-full bg-sky-700 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">
@@ -1160,6 +1206,41 @@ function CreativeStudioPage() {
   const manualApproveFn = useServerFn(manuallyApproveHeldAsset);
   const blotatoStatusFn = useServerFn(getBlotatoStatus);
   const publishFn = useServerFn(publishAssetToBlotato);
+  const reconcileStatusFn = useServerFn(getPublishReconcileStatus);
+  const reconcileRunFn = useServerFn(runPublishReconcile);
+  // Publish reconciliation state — pending/stuck submissions whose real
+  // outcome hasn't been confirmed with Blotato yet.
+  const [reconcileInfo, setReconcileInfo] = useState<Awaited<
+    ReturnType<typeof getPublishReconcileStatus>
+  > | null>(null);
+  const [reconcileBusy, setReconcileBusy] = useState(false);
+  const loadReconcileInfo = useCallback(async () => {
+    try {
+      setReconcileInfo(await reconcileStatusFn({}));
+    } catch {
+      /* non-critical panel — never block the library */
+    }
+  }, [reconcileStatusFn]);
+  useEffect(() => {
+    void loadReconcileInfo();
+  }, [loadReconcileInfo]);
+  const runReconcileNow = async () => {
+    setReconcileBusy(true);
+    const t = toast.loading("Checking real publish outcomes with Blotato…");
+    try {
+      const summary = await reconcileRunFn({ data: {} });
+      toast.success(
+        `Checked ${summary.checked}: ${summary.published} published, ${summary.failed} failed, ${summary.stillPending} still queued.`,
+        { id: t },
+      );
+      await Promise.all([loadReconcileInfo(), loadAssets()]);
+    } catch (e) {
+      toast.error(errorMessage(e, "Status check failed"), { id: t });
+    } finally {
+      setReconcileBusy(false);
+    }
+  };
+
   const connFn = useServerFn(listPlatformConnections);
   const planFn = useServerFn(planCampaign);
   const briefFn = useServerFn(directCampaignBriefs);
@@ -1502,7 +1583,7 @@ function CreativeStudioPage() {
         // after every refetch, and bulk Publish silently disables because
         // every row is no longer "approved". Root cause of the 2026-07-18
         // "publish succeeded but card says Not Published" bug.
-        "id, asset_type, creative_type, source, storage_path, mime_type, width, height, size_bytes, aspect, prompt, title, original_name, post_id, created_at, director_score, director_pass, director_status, director_report, director_reviewed_at, review_status, publish_status, scheduled_at, published_at, publish_error, metadata",
+        "id, asset_type, creative_type, source, storage_path, mime_type, width, height, size_bytes, aspect, prompt, title, original_name, post_id, created_at, director_score, director_pass, director_status, director_report, director_reviewed_at, review_status, publish_status, scheduled_at, published_at, publish_error, publish_checked_at, publish_public_url, metadata",
       )
       .order("created_at", { ascending: false });
     if (error) toast.error(error.message);
@@ -3697,7 +3778,12 @@ function CreativeStudioPage() {
     items: PublishReviewItem[],
     scheduledAt: string | null,
     languageById: Record<string, "en" | "te"> = {},
+    // Republish safety: the server refuses to re-submit a creative whose
+    // previous submission Blotato has never confirmed (it may already be
+    // live). Set once the operator has explicitly acknowledged that risk.
+    acknowledgeUnconfirmed = false,
   ) => {
+
     if (!blotatoConfigured) {
       toast.error("Blotato is not connected yet.");
       return;
@@ -3713,6 +3799,7 @@ function CreativeStudioPage() {
     let ok = 0;
     let fail = 0;
     let lastErr = "";
+    const blocked: PublishReviewItem[] = [];
     try {
       for (const item of eligible) {
         const asset = item.asset;
@@ -3724,6 +3811,7 @@ function CreativeStudioPage() {
               scheduled_at: scheduledAt,
               target_account_ids: targetIds,
               language: languageById[asset.id] ?? "en",
+              acknowledge_unconfirmed: acknowledgeUnconfirmed,
             },
           });
           ok += 1;
@@ -3749,8 +3837,15 @@ function CreativeStudioPage() {
             scheduled_at: scheduledAt,
           });
         } catch (e) {
+          const msg = errorMessage(e, "Blotato rejected the request");
+          // Not a real failure — the server withheld the submission because a
+          // previous one is still unconfirmed. Collect and ask the operator.
+          if (msg.includes("UNCONFIRMED_PUBLISH")) {
+            blocked.push(item);
+            continue;
+          }
           fail += 1;
-          lastErr = errorMessage(e, "Blotato rejected the request");
+          lastErr = msg;
           setAssets((prev) =>
             prev.map((a) =>
               a.id === asset.id ? { ...a, publish_status: "failed", publish_error: lastErr } : a,
@@ -3760,13 +3855,29 @@ function CreativeStudioPage() {
           toast.error(`${asset.title?.slice(0, 60) ?? asset.id}: ${lastErr}`);
         }
       }
-      if (fail === 0) toast.success(`${verb.slice(0, -3)}ed ${ok} creative(s)`, { id: t });
+      if (blocked.length && ok === 0 && fail === 0) toast.dismiss(t);
+      else if (fail === 0) toast.success(`${verb.slice(0, -3)}ed ${ok} creative(s)`, { id: t });
       else toast.error(`Done: ${ok} ok, ${fail} failed. Last error: ${lastErr}`, { id: t });
       await loadAssets();
+      if (blocked.length) {
+        setUnconfirmedRepublish({ items: blocked, scheduledAt, languageById });
+      }
     } finally {
       setPublishBusy(false);
     }
   };
+
+  // Republish-safety prompt (Step 6). Holds the creatives the server refused
+  // because an earlier submission is still unconfirmed on Blotato's side.
+  const [unconfirmedRepublish, setUnconfirmedRepublish] = useState<
+    {
+      items: PublishReviewItem[];
+      scheduledAt: string | null;
+      languageById: Record<string, "en" | "te">;
+    } | null
+  >(null);
+
+
 
   // Shared confirmation gate for every publish path (single card, bulk-
   // selected, publish-all, and batch-level). Lists the exact creatives and
@@ -6064,6 +6175,56 @@ function CreativeStudioPage() {
         </div>
       )}
 
+      {/* Publish reconciliation — the TRUE outcome of past submissions, asked
+          back from Blotato instead of assumed. Anything unconfirmed for more
+          than 48h is surfaced here rather than sitting silently forever. */}
+      {!loading && reconcileInfo && (reconcileInfo.pendingCount > 0 || reconcileInfo.stuckCount > 0) && (
+        <Card className="mb-4 border-amber-200 bg-amber-50/50 p-3">
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5">
+              <CalendarClock className="h-4 w-4 text-amber-600" />
+              <p className="text-sm font-semibold text-amber-800">
+                Publish status — {reconcileInfo.pendingCount} submission(s) awaiting confirmation
+                {reconcileInfo.stuckCount > 0
+                  ? ` · ${reconcileInfo.stuckCount} stuck over ${reconcileInfo.stuckAfterHours}h`
+                  : ""}
+              </p>
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-8 gap-1.5 text-xs"
+              disabled={reconcileBusy}
+              onClick={() => void runReconcileNow()}
+              title="Ask Blotato what actually happened to these submissions"
+            >
+              {reconcileBusy ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <RefreshCw className="h-3.5 w-3.5" />
+              )}
+              {reconcileBusy ? "Checking…" : "Check status now"}
+            </Button>
+          </div>
+          {reconcileInfo.stuckItems.length > 0 && (
+            <ul className="space-y-1">
+              {reconcileInfo.stuckItems.slice(0, 8).map((s: StuckSubmissionDto) => (
+                <li key={s.logId} className="truncate text-xs text-amber-900">
+                  <span className="font-medium">{s.assetTitle ?? s.assetId ?? s.submissionId}</span>
+                  {s.platform ? ` · ${s.platform}` : ""} · unconfirmed for {s.hoursUnconfirmed}h
+                </li>
+              ))}
+              {reconcileInfo.stuckItems.length > 8 && (
+                <li className="text-xs text-amber-700">
+                  +{reconcileInfo.stuckItems.length - 8} more…
+                </li>
+              )}
+            </ul>
+          )}
+        </Card>
+      )}
+
+
       {!loading && scopedHeld.length > 0 && (
         <Card className="mb-4 border-red-200 bg-red-50/40 p-3">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
@@ -6187,7 +6348,7 @@ function CreativeStudioPage() {
                         {destinationLabel(asset, asset.creative_type ? TYPE_LABEL[asset.creative_type] : (!assetHasContent(asset) ? "Clean render" : "Image"))}
                       </Badge>
                       <ReviewBadge status={asset.review_status ?? "pending"} />
-                      <PublishBadge status={asset.publish_status} scheduledAt={asset.scheduled_at} publishedAt={asset.published_at} error={asset.publish_error} />
+                      <PublishBadge status={asset.publish_status} scheduledAt={asset.scheduled_at} publishedAt={asset.published_at} error={asset.publish_error} checkedAt={asset.publish_checked_at} publicUrl={asset.publish_public_url} />
                       {asset.created_at && (
                         <span className="text-[10px] text-muted-foreground" title={new Date(asset.created_at).toLocaleString()}>
                           Generated {batchLabel(asset.created_at)}
@@ -6517,7 +6678,7 @@ function CreativeStudioPage() {
                       {asset.source === "ai" ? "AI" : "Upload"}
                     </Badge>
                     <ReviewBadge status={asset.review_status ?? "pending"} />
-                    <PublishBadge status={asset.publish_status} scheduledAt={asset.scheduled_at} publishedAt={asset.published_at} error={asset.publish_error} />
+                    <PublishBadge status={asset.publish_status} scheduledAt={asset.scheduled_at} publishedAt={asset.published_at} error={asset.publish_error} checkedAt={asset.publish_checked_at} publicUrl={asset.publish_public_url} />
                     {galleryIds.has(asset.id) && (
                       <Badge variant="secondary" className="gap-1 text-[10px]">
                         <Images className="h-3 w-3" /> In Website Gallery
@@ -7312,6 +7473,54 @@ function CreativeStudioPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Republish safety (Step 6) — an earlier submission for these creatives
+          hasn't been confirmed by Blotato yet, so it may already be live.
+          Publishing again could double-post. */}
+      <AlertDialog
+        open={!!unconfirmedRepublish}
+        onOpenChange={(v) => !v && setUnconfirmedRepublish(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>This may already be live</AlertDialogTitle>
+            <AlertDialogDescription>
+              {unconfirmedRepublish?.items.length ?? 0} creative(s) have an earlier submission that
+              Blotato hasn&apos;t confirmed yet — it may already have gone out. Run
+              &ldquo;Check status now&rdquo; first, or continue anyway if you&apos;re sure.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={publishBusy}>Cancel</AlertDialogCancel>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={reconcileBusy}
+              onClick={() => {
+                setUnconfirmedRepublish(null);
+                void runReconcileNow();
+              }}
+            >
+              <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
+              Check status now
+            </Button>
+            <AlertDialogAction
+              disabled={publishBusy}
+              onClick={() => {
+                const pending = unconfirmedRepublish;
+                setUnconfirmedRepublish(null);
+                if (pending) {
+                  void runPublish(pending.items, pending.scheduledAt, pending.languageById, true);
+                }
+              }}
+            >
+              <Send className="mr-1.5 h-3.5 w-3.5" />
+              Publish anyway
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
 
       {/* Blotato schedule picker — one dialog reused for per-card + bulk. */}
       <Dialog open={!!scheduleFor} onOpenChange={(v) => !v && setScheduleFor(null)}>

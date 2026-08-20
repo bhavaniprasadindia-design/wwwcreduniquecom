@@ -515,3 +515,91 @@ export async function publishToBlotato(
     raw: { mediaDiagnostics },
   };
 }
+
+/* --------------------------------------------------------------------------
+ * Status reconciliation
+ *
+ * Verified live against the API on 2026-08-20:
+ *   GET /v2/posts/{postSubmissionId}
+ *     → 200 { postSubmissionId, status: "published" | "in-progress" | ...,
+ *             publicUrl?: string, error?: string }
+ *     Unknown ids also answer 200 with status "in-progress", so a missing
+ *     submission is treated as "still pending", never as a failure.
+ *   GET /v2/posts
+ *     → 200 { items: [{ id, platform, text, mediaUrls, postTime,
+ *                       state: { type, postUrl } }] }
+ *     `postTime` is the REAL time the post went out — the single-submission
+ *     endpoint does not carry it, so we join on `state.postUrl`.
+ * ------------------------------------------------------------------------ */
+
+export type BlotatoOutcome = "published" | "failed" | "pending";
+
+export interface BlotatoPostStatus {
+  postSubmissionId: string;
+  /** Raw provider status string, kept verbatim for the audit log. */
+  providerStatus: string;
+  outcome: BlotatoOutcome;
+  publicUrl: string | null;
+  error: string | null;
+  raw: Record<string, unknown>;
+}
+
+function classifyBlotatoStatus(status: string): BlotatoOutcome {
+  const s = status.trim().toLowerCase();
+  if (s === "published" || s === "posted" || s === "success" || s === "completed") return "published";
+  if (s === "failed" || s === "error" || s === "rejected" || s === "cancelled" || s === "canceled") {
+    return "failed";
+  }
+  return "pending";
+}
+
+/** GET /v2/posts/{postSubmissionId} — the confirmed outcome of one submission. */
+export async function getBlotatoPostStatus(postSubmissionId: string): Promise<BlotatoPostStatus> {
+  const data = await blotatoFetch<Record<string, unknown>>(
+    `/posts/${encodeURIComponent(postSubmissionId)}`,
+    { method: "GET" },
+  );
+  const providerStatus =
+    (typeof data.status === "string" && data.status) ||
+    (typeof data.state === "string" && data.state) ||
+    "unknown";
+  const publicUrl =
+    (typeof data.publicUrl === "string" && data.publicUrl) ||
+    (typeof data.postUrl === "string" && data.postUrl) ||
+    null;
+  const error =
+    (typeof data.error === "string" && data.error) ||
+    (typeof data.errorMessage === "string" && data.errorMessage) ||
+    (typeof data.message === "string" && data.message) ||
+    null;
+  return {
+    postSubmissionId,
+    providerStatus,
+    outcome: classifyBlotatoStatus(providerStatus),
+    publicUrl,
+    error,
+    raw: data,
+  };
+}
+
+/** GET /v2/posts — map of live post URL → real publish time (ISO). Fetched
+ *  once per reconciliation run so we can record the true `published_at`
+ *  instead of our own submission timestamp. Never throws: a missing map just
+ *  means we fall back to the check time. */
+export async function fetchBlotatoPostTimes(): Promise<Map<string, string>> {
+  const map = new Map<string, string>();
+  try {
+    const data = await blotatoFetch<{ items?: unknown }>("/posts", { method: "GET" });
+    const items = Array.isArray(data.items) ? data.items : [];
+    for (const raw of items) {
+      const r = (raw ?? {}) as Record<string, unknown>;
+      const state = (r.state ?? {}) as Record<string, unknown>;
+      const url = typeof state.postUrl === "string" ? state.postUrl : null;
+      const time = typeof r.postTime === "string" ? r.postTime : null;
+      if (url && time && !map.has(url)) map.set(url, time);
+    }
+  } catch (e) {
+    console.error("[blotato] fetchBlotatoPostTimes failed", (e as Error).message);
+  }
+  return map;
+}

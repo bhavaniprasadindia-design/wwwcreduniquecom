@@ -112,6 +112,10 @@ export interface CreativeAsset {
   scheduled_at: string | null;
   published_at: string | null;
   publish_error: string | null;
+  /** Last time the publish status was confirmed against Blotato (reconciliation). */
+  publish_checked_at?: string | null;
+  /** Real public URL of the live post, as reported by Blotato. */
+  publish_public_url?: string | null;
   metadata: CreativeVariantMeta | null;
   /**
    * Platform variants that FAILED to render/upload during this generation run
