@@ -653,7 +653,7 @@ Only include things you can actually source right now. If nothing current is gen
     // CredUnique business voice and the founder's personal voice. Both stored
     // with the asset so they're ready at scheduling, publishing and CSV export.
     const packageCtx = {
-      brief: data.prompt,
+      brief: groundedBrief,
       headline: heroCopy?.headline,
       support: heroCopy?.subline,
       creativeTypeLabel: TYPE_LABEL[data.creative_type],
@@ -666,7 +666,11 @@ Only include things you can actually source right now. If nothing current is gen
       conceptLabel: data.concept_label || concept?.label || undefined,
       website: brand.website,
       social: brand.social_links,
+      // Fix 7 — Knowledge Base grounding for captions.
+      faqs: kbFaqs || undefined,
+      topPosts: kbTopPosts || undefined,
     };
+
     const [publishingPackage, personalCaption] = await Promise.all([
       generatePublishingPackage(brand, packageCtx),
       generatePersonalCaption(brand, packageCtx),
