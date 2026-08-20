@@ -969,6 +969,179 @@ function SameImageToggle({
   );
 }
 
+/**
+ * Optional live web-search grounding. OFF by default so there is no extra cost
+ * unless the operator explicitly asks for it on a given run.
+ */
+function GroundedAngleToggle({
+  value,
+  onChange,
+  disabled,
+}: {
+  value: boolean;
+  onChange: (v: boolean) => void;
+  disabled?: boolean;
+}) {
+  return (
+    <div className="space-y-2 rounded-lg border border-border bg-muted/20 p-3">
+      <div className="flex items-center justify-between gap-3">
+        <div className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+          Ground angle in live web search
+        </div>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={value}
+          disabled={disabled}
+          onClick={() => onChange(!value)}
+          className={`relative h-5 w-9 shrink-0 rounded-full transition-colors disabled:opacity-50 ${
+            value ? "bg-primary" : "bg-muted-foreground/30"
+          }`}
+        >
+          <span
+            className={`absolute top-0.5 h-4 w-4 rounded-full bg-background transition-all ${
+              value ? "left-[1.125rem]" : "left-0.5"
+            }`}
+          />
+        </button>
+      </div>
+      <p className="text-xs text-muted-foreground">
+        {value
+          ? "ON — one extra grounded search call anchors the campaign angle to what's happening right now (festivals, current events, RBI / banking updates)."
+          : "OFF (default) — no web search, no extra cost. Turn on when the creative should ride a current event or festival."}
+      </p>
+    </div>
+  );
+}
+
+/** Per-job status in a batch run, so the operator sees each item, not a count. */
+export type BatchJobStatus = "pending" | "running" | "done" | "failed" | "held" | "skipped";
+export interface BatchJobState {
+  label: string;
+  status: BatchJobStatus;
+  /** epoch ms when this job started running (drives the stage label). */
+  startedAt?: number;
+  note?: string;
+}
+
+/** Rough stage timeline (ms) for a single creative. */
+const STAGE_TIMELINE: { until: number; label: string }[] = [
+  { until: 30_000, label: "Generating photo" },
+  { until: 45_000, label: "Checking quality" },
+  { until: 70_000, label: "Adding logo and text" },
+];
+/** Beyond this we stop pretending to know the stage (Director retries vary). */
+const STAGE_UNKNOWN_AFTER = 70_000;
+
+function stageForElapsed(ms: number): string {
+  if (ms > STAGE_UNKNOWN_AFTER) return "Still working — quality retry in progress";
+  return STAGE_TIMELINE.find((s) => ms < s.until)?.label ?? "Adding logo and text";
+}
+
+const JOB_DOT: Record<BatchJobStatus, string> = {
+  pending: "bg-muted-foreground/30",
+  running: "bg-primary animate-pulse",
+  done: "bg-emerald-500",
+  held: "bg-amber-500",
+  failed: "bg-destructive",
+  skipped: "bg-muted-foreground/50",
+};
+
+/**
+ * Live batch panel: percentage ring + current stage + "Creative N of M" +
+ * a per-item list showing every job's own status as it lands.
+ */
+function BatchProgressPanel({ jobs }: { jobs: BatchJobState[] }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+
+  const total = jobs.length;
+  const finished = jobs.filter((j) => j.status !== "pending" && j.status !== "running").length;
+  const running = jobs.filter((j) => j.status === "running");
+  // Partial credit for in-flight jobs so the ring never sits frozen.
+  const inFlight = running.reduce((acc, j) => {
+    const elapsed = j.startedAt ? now - j.startedAt : 0;
+    return acc + Math.min(0.9, elapsed / STAGE_UNKNOWN_AFTER);
+  }, 0);
+  const pct = total === 0 ? 0 : Math.min(99, Math.round(((finished + inFlight) / total) * 100));
+  const shownPct = finished === total ? 100 : pct;
+  const position = Math.min(total, finished + Math.max(running.length, finished === total ? 0 : 1));
+  const oldestRunning = running
+    .map((j) => j.startedAt ?? now)
+    .sort((a, b) => a - b)[0];
+  const stage = running.length ? stageForElapsed(now - (oldestRunning ?? now)) : "Finishing up";
+
+  const R = 26;
+  const CIRC = 2 * Math.PI * R;
+
+  return (
+    <div className="space-y-3 rounded-lg border border-border bg-muted/30 p-4">
+      <div className="flex items-center gap-4">
+        <svg width="64" height="64" viewBox="0 0 64 64" className="shrink-0 -rotate-90">
+          <circle cx="32" cy="32" r={R} className="stroke-muted-foreground/20" strokeWidth="6" fill="none" />
+          <circle
+            cx="32"
+            cy="32"
+            r={R}
+            className="stroke-primary transition-all duration-700"
+            strokeWidth="6"
+            fill="none"
+            strokeLinecap="round"
+            strokeDasharray={CIRC}
+            strokeDashoffset={CIRC * (1 - shownPct / 100)}
+          />
+          <text
+            x="32"
+            y="32"
+            textAnchor="middle"
+            dominantBaseline="central"
+            className="rotate-90 fill-foreground text-[13px] font-semibold"
+            transform="rotate(90 32 32)"
+          >
+            {shownPct}%
+          </text>
+        </svg>
+        <div className="min-w-0 space-y-0.5">
+          <p className="text-sm font-medium text-foreground">{stage}…</p>
+          <p className="text-xs text-muted-foreground">
+            Creative {position} of {total} · {finished} finished
+          </p>
+          <p className="text-[11px] text-muted-foreground">
+            Each creative usually takes 40–90 seconds; a quality retry can add a minute.
+          </p>
+        </div>
+      </div>
+
+      <ul className="space-y-1">
+        {jobs.map((j, i) => (
+          <li key={`${j.label}-${i}`} className="flex items-center gap-2 text-xs">
+            <span className={`h-2 w-2 shrink-0 rounded-full ${JOB_DOT[j.status]}`} />
+            <span className="min-w-0 flex-1 truncate text-foreground">{j.label}</span>
+            <span className="shrink-0 text-muted-foreground">
+              {j.status === "running"
+                ? stageForElapsed(now - (j.startedAt ?? now))
+                : j.status === "done"
+                  ? "Done"
+                  : j.status === "held"
+                    ? "Held for review"
+                    : j.status === "failed"
+                      ? (j.note ?? "Failed")
+                      : j.status === "skipped"
+                        ? "Skipped"
+                        : "Queued"}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+
+
 function CreativeStudioPage() {
 
 
