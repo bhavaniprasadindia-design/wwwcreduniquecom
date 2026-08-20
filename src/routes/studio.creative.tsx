@@ -6208,7 +6208,7 @@ function CreativeStudioPage() {
           </div>
           {reconcileInfo.stuckItems.length > 0 && (
             <ul className="space-y-1">
-              {reconcileInfo.stuckItems.slice(0, 8).map((s) => (
+              {reconcileInfo.stuckItems.slice(0, 8).map((s: StuckSubmissionDto) => (
                 <li key={s.logId} className="truncate text-xs text-amber-900">
                   <span className="font-medium">{s.assetTitle ?? s.assetId ?? s.submissionId}</span>
                   {s.platform ? ` · ${s.platform}` : ""} · unconfirmed for {s.hoursUnconfirmed}h
