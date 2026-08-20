@@ -1253,6 +1253,9 @@ function CreativeStudioPage() {
   const [campaignRunning, setCampaignRunning] = useState(false);
   const [campaignProgress, setCampaignProgress] = useState<{ done: number; total: number } | null>(null);
   const [campaignStage, setCampaignStage] = useState<string | null>(null);
+  /** Per-item live status for the running batch (Fix 2 / Fix 5). */
+  const [campaignJobs, setCampaignJobs] = useState<BatchJobState[]>([]);
+
   // Accounts skipped by the credit-guardrail halt, kept so the operator can retry
   // just those without redoing the brief. Cleared at the start of every run.
   const [skippedAccounts, setSkippedAccounts] = useState<PlatformAccount[]>([]);
