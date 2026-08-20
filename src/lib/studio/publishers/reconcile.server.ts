@@ -404,3 +404,13 @@ async function appendReconcileRow(
   });
   if (error) console.error("[reconcile] failed to append audit row", error.message);
 }
+
+/**
+ * Republish safety (Step 6): does this creative still have a submission we
+ * have never confirmed with Blotato? Publishing again in that window risks
+ * double-posting something that is already live but not yet reconciled.
+ */
+export async function hasUnconfirmedSubmission(supabase: Db, assetId: string): Promise<boolean> {
+  const pending = await listUnconfirmedSubmissions(supabase);
+  return pending.some((p) => p.assetId === assetId);
+}
