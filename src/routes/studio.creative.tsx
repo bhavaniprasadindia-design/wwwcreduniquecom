@@ -6348,7 +6348,7 @@ function CreativeStudioPage() {
                         {destinationLabel(asset, asset.creative_type ? TYPE_LABEL[asset.creative_type] : (!assetHasContent(asset) ? "Clean render" : "Image"))}
                       </Badge>
                       <ReviewBadge status={asset.review_status ?? "pending"} />
-                      <PublishBadge status={asset.publish_status} scheduledAt={asset.scheduled_at} publishedAt={asset.published_at} error={asset.publish_error} />
+                      <PublishBadge status={asset.publish_status} scheduledAt={asset.scheduled_at} publishedAt={asset.published_at} error={asset.publish_error} checkedAt={asset.publish_checked_at} publicUrl={asset.publish_public_url} />
                       {asset.created_at && (
                         <span className="text-[10px] text-muted-foreground" title={new Date(asset.created_at).toLocaleString()}>
                           Generated {batchLabel(asset.created_at)}
