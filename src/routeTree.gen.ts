@@ -71,6 +71,7 @@ import { Route as LovableEmailQueueProcessRouteImport } from './routes/lovable/e
 import { Route as ApiPublicHooksWhatsappChatRouteImport } from './routes/api/public/hooks/whatsapp-chat'
 import { Route as ApiPublicHooksResendLeadAckRouteImport } from './routes/api/public/hooks/resend-lead-ack'
 import { Route as ApiPublicHooksRefreshTokensRouteImport } from './routes/api/public/hooks/refresh-tokens'
+import { Route as ApiPublicHooksReconcilePublishesRouteImport } from './routes/api/public/hooks/reconcile-publishes'
 import { Route as ApiPublicHooksPublishDueRouteImport } from './routes/api/public/hooks/publish-due'
 import { Route as ApiPublicHooksMetaLeadSyncRouteImport } from './routes/api/public/hooks/meta-lead-sync'
 
@@ -400,6 +401,12 @@ const ApiPublicHooksRefreshTokensRoute =
     path: '/api/public/hooks/refresh-tokens',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicHooksReconcilePublishesRoute =
+  ApiPublicHooksReconcilePublishesRouteImport.update({
+    id: '/api/public/hooks/reconcile-publishes',
+    path: '/api/public/hooks/reconcile-publishes',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicHooksPublishDueRoute =
   ApiPublicHooksPublishDueRouteImport.update({
     id: '/api/public/hooks/publish-due',
@@ -472,6 +479,7 @@ export interface FileRoutesByFullPath {
   '/lovable/email/suppression': typeof LovableEmailSuppressionRoute
   '/api/public/hooks/meta-lead-sync': typeof ApiPublicHooksMetaLeadSyncRoute
   '/api/public/hooks/publish-due': typeof ApiPublicHooksPublishDueRoute
+  '/api/public/hooks/reconcile-publishes': typeof ApiPublicHooksReconcilePublishesRoute
   '/api/public/hooks/refresh-tokens': typeof ApiPublicHooksRefreshTokensRoute
   '/api/public/hooks/resend-lead-ack': typeof ApiPublicHooksResendLeadAckRoute
   '/api/public/hooks/whatsapp-chat': typeof ApiPublicHooksWhatsappChatRoute
@@ -537,6 +545,7 @@ export interface FileRoutesByTo {
   '/lovable/email/suppression': typeof LovableEmailSuppressionRoute
   '/api/public/hooks/meta-lead-sync': typeof ApiPublicHooksMetaLeadSyncRoute
   '/api/public/hooks/publish-due': typeof ApiPublicHooksPublishDueRoute
+  '/api/public/hooks/reconcile-publishes': typeof ApiPublicHooksReconcilePublishesRoute
   '/api/public/hooks/refresh-tokens': typeof ApiPublicHooksRefreshTokensRoute
   '/api/public/hooks/resend-lead-ack': typeof ApiPublicHooksResendLeadAckRoute
   '/api/public/hooks/whatsapp-chat': typeof ApiPublicHooksWhatsappChatRoute
@@ -604,6 +613,7 @@ export interface FileRoutesById {
   '/lovable/email/suppression': typeof LovableEmailSuppressionRoute
   '/api/public/hooks/meta-lead-sync': typeof ApiPublicHooksMetaLeadSyncRoute
   '/api/public/hooks/publish-due': typeof ApiPublicHooksPublishDueRoute
+  '/api/public/hooks/reconcile-publishes': typeof ApiPublicHooksReconcilePublishesRoute
   '/api/public/hooks/refresh-tokens': typeof ApiPublicHooksRefreshTokensRoute
   '/api/public/hooks/resend-lead-ack': typeof ApiPublicHooksResendLeadAckRoute
   '/api/public/hooks/whatsapp-chat': typeof ApiPublicHooksWhatsappChatRoute
@@ -672,6 +682,7 @@ export interface FileRouteTypes {
     | '/lovable/email/suppression'
     | '/api/public/hooks/meta-lead-sync'
     | '/api/public/hooks/publish-due'
+    | '/api/public/hooks/reconcile-publishes'
     | '/api/public/hooks/refresh-tokens'
     | '/api/public/hooks/resend-lead-ack'
     | '/api/public/hooks/whatsapp-chat'
@@ -737,6 +748,7 @@ export interface FileRouteTypes {
     | '/lovable/email/suppression'
     | '/api/public/hooks/meta-lead-sync'
     | '/api/public/hooks/publish-due'
+    | '/api/public/hooks/reconcile-publishes'
     | '/api/public/hooks/refresh-tokens'
     | '/api/public/hooks/resend-lead-ack'
     | '/api/public/hooks/whatsapp-chat'
@@ -803,6 +815,7 @@ export interface FileRouteTypes {
     | '/lovable/email/suppression'
     | '/api/public/hooks/meta-lead-sync'
     | '/api/public/hooks/publish-due'
+    | '/api/public/hooks/reconcile-publishes'
     | '/api/public/hooks/refresh-tokens'
     | '/api/public/hooks/resend-lead-ack'
     | '/api/public/hooks/whatsapp-chat'
@@ -851,6 +864,7 @@ export interface RootRouteChildren {
   LovableEmailSuppressionRoute: typeof LovableEmailSuppressionRoute
   ApiPublicHooksMetaLeadSyncRoute: typeof ApiPublicHooksMetaLeadSyncRoute
   ApiPublicHooksPublishDueRoute: typeof ApiPublicHooksPublishDueRoute
+  ApiPublicHooksReconcilePublishesRoute: typeof ApiPublicHooksReconcilePublishesRoute
   ApiPublicHooksRefreshTokensRoute: typeof ApiPublicHooksRefreshTokensRoute
   ApiPublicHooksResendLeadAckRoute: typeof ApiPublicHooksResendLeadAckRoute
   ApiPublicHooksWhatsappChatRoute: typeof ApiPublicHooksWhatsappChatRoute
@@ -1295,6 +1309,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicHooksRefreshTokensRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/hooks/reconcile-publishes': {
+      id: '/api/public/hooks/reconcile-publishes'
+      path: '/api/public/hooks/reconcile-publishes'
+      fullPath: '/api/public/hooks/reconcile-publishes'
+      preLoaderRoute: typeof ApiPublicHooksReconcilePublishesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/hooks/publish-due': {
       id: '/api/public/hooks/publish-due'
       path: '/api/public/hooks/publish-due'
@@ -1410,6 +1431,7 @@ const rootRouteChildren: RootRouteChildren = {
   LovableEmailSuppressionRoute: LovableEmailSuppressionRoute,
   ApiPublicHooksMetaLeadSyncRoute: ApiPublicHooksMetaLeadSyncRoute,
   ApiPublicHooksPublishDueRoute: ApiPublicHooksPublishDueRoute,
+  ApiPublicHooksReconcilePublishesRoute: ApiPublicHooksReconcilePublishesRoute,
   ApiPublicHooksRefreshTokensRoute: ApiPublicHooksRefreshTokensRoute,
   ApiPublicHooksResendLeadAckRoute: ApiPublicHooksResendLeadAckRoute,
   ApiPublicHooksWhatsappChatRoute: ApiPublicHooksWhatsappChatRoute,
