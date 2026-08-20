@@ -107,6 +107,11 @@ import { getTopicSuggestions, type TopicSuggestions } from "@/lib/studio/suggest
 import { buildBriefFromInputs } from "@/lib/studio/brief-builder.functions";
 import { ShieldCheck, ImageOff, Layers, AlertTriangle, Zap, MapPin, Archive as ArchiveIcon, Share2 } from "lucide-react";
 import { StudioPageHeader } from "@/components/studio/StudioPageHeader";
+import { StudioGlanceBar } from "@/components/studio/StudioGlanceBar";
+import {
+  getStudioGlanceCounts,
+  type StudioGlanceCounts,
+} from "@/lib/studio/glance.functions";
 import { LP_OFFERS } from "@/lib/lp/offers";
 import { setLandingHeroImage } from "@/lib/studio/landing-hero.functions";
 import {
