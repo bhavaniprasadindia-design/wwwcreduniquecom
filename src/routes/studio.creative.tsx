@@ -6678,7 +6678,7 @@ function CreativeStudioPage() {
                       {asset.source === "ai" ? "AI" : "Upload"}
                     </Badge>
                     <ReviewBadge status={asset.review_status ?? "pending"} />
-                    <PublishBadge status={asset.publish_status} scheduledAt={asset.scheduled_at} publishedAt={asset.published_at} error={asset.publish_error} />
+                    <PublishBadge status={asset.publish_status} scheduledAt={asset.scheduled_at} publishedAt={asset.published_at} error={asset.publish_error} checkedAt={asset.publish_checked_at} publicUrl={asset.publish_public_url} />
                     {galleryIds.has(asset.id) && (
                       <Badge variant="secondary" className="gap-1 text-[10px]">
                         <Images className="h-3 w-3" /> In Website Gallery
