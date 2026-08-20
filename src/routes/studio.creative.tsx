@@ -2152,6 +2152,7 @@ function CreativeStudioPage() {
           variant_group: variantGroup,
           post_id: activePostId || undefined,
           include_headline: includeHeadline,
+          grounded_angle: groundedAngle,
           include_cta: includeCTA,
           include_address: includeAddress,
         },
@@ -2620,6 +2621,7 @@ function CreativeStudioPage() {
           // reaches destination renders. For social platform posts the
           // user's toggle is honoured as before.
           include_headline: acct.destinationKind ? false : includeHeadline,
+          grounded_angle: groundedAngle,
           include_cta: acct.destinationKind ? false : includeCTA,
           include_address: acct.destinationKind ? false : includeAddress,
           // Phase 2/3 — destination tagging for synthetic website accounts.
@@ -2684,6 +2686,7 @@ function CreativeStudioPage() {
           variant_accounts: variantAccounts,
           post_id: activePostId || undefined,
           include_headline: includeHeadline,
+          grounded_angle: groundedAngle,
           include_cta: includeCTA,
           include_address: includeAddress,
           hero_copy: copyByIndex.get(indices[0]),
