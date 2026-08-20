@@ -2737,6 +2737,19 @@ function CreativeStudioPage() {
 
     setCampaignProgress({ done: 0, total: jobs.length });
 
+    // Fix 2 / Fix 5 — per-item live status, seeded before the first wave runs.
+    const jobLabel = (j: GenJob) =>
+      j.accounts.length > 1
+        ? `Shared image → ${j.accounts.map((a) => a.platform).join(", ")}`
+        : `${j.accounts[0].platform} ${j.accounts[0].accountLabel ?? j.accounts[0].variant ?? ""}`.trim();
+    const jobLabels = jobs.map(jobLabel);
+    setCampaignJobs(jobLabels.map((label) => ({ label, status: "pending" as BatchJobStatus })));
+    const setJob = (i: number, patch: Partial<BatchJobState>) =>
+      setCampaignJobs((prev) => prev.map((j, idx) => (idx === i ? { ...j, ...patch } : j)));
+
+    // Fix 9 — real batch timing, logged instead of estimated.
+    const batchStartedAt = Date.now();
+
     let ok = 0;
     let done = 0;
     // Credit guardrail: tally holds per failure category across the run. If a
@@ -2763,10 +2776,22 @@ function CreativeStudioPage() {
       );
       const results = await Promise.allSettled(
         wave.map(async (i) => {
-          const asset = await jobs[i].run();
-          done += 1;
-          setCampaignProgress({ done, total: jobs.length });
-          return asset;
+          setJob(i, { status: "running", startedAt: Date.now() });
+          try {
+            const asset = await jobs[i].run();
+            done += 1;
+            setCampaignProgress({ done, total: jobs.length });
+            setJob(i, {
+              status: asset.director_status === "held" ? "held" : "done",
+            });
+            // Fix 6 — reveal this creative in the library right away instead of
+            // waiting for the whole batch.
+            void loadAssets();
+            return asset;
+          } catch (e) {
+            setJob(i, { status: "failed", note: errorMessage(e).slice(0, 60) });
+            throw e;
+          }
         }),
       );
       for (let w = 0; w < results.length; w++) {
@@ -2787,13 +2812,29 @@ function CreativeStudioPage() {
         }
       }
       remainingAfterLoop = jobs.slice(start + wave.length).flatMap((j) => j.accounts);
-      if (haltedCategory) break;
+      if (haltedCategory) {
+        // Everything not yet run is explicitly marked, never silently dropped.
+        setCampaignJobs((prev) =>
+          prev.map((j) => (j.status === "pending" ? { ...j, status: "skipped" as BatchJobStatus } : j)),
+        );
+        break;
+      }
     }
 
+    // Fix 9 — batch duration log (start / end / count) for real before-after data.
+    const batchEndedAt = Date.now();
+    const batchSeconds = Math.round((batchEndedAt - batchStartedAt) / 100) / 10;
+    console.info(
+      `[vaikunta:batch] jobs=${jobs.length} creatives=${checkedAccounts.length} ok=${ok} ` +
+        `start=${new Date(batchStartedAt).toISOString()} end=${new Date(batchEndedAt).toISOString()} ` +
+        `duration=${batchSeconds}s avg=${jobs.length ? (batchSeconds / jobs.length).toFixed(1) : 0}s/job`,
+    );
 
     setCampaignRunning(false);
     setCampaignProgress(null);
     setCampaignStage(null);
+    setCampaignJobs([]);
+
     if (haltedCategory) {
       const label = FAILURE_CATEGORY_LABEL[haltedCategory] ?? haltedCategory;
       const skippedNames = remainingAfterLoop
