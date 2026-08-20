@@ -87,6 +87,14 @@ export interface PackageContext {
   website?: string;
   /** Brand social handles (social_links) for cross-platform follow mentions. */
   social?: Record<string, string>;
+  /**
+   * Knowledge Base grounding (optional). `faqs` = real customer questions and
+   * answers; `topPosts` = past posts that actually performed well. Both are
+   * injected as REFERENCE for language and structure — never copied verbatim.
+   */
+  faqs?: string;
+  topPosts?: string;
+
 }
 
 
