@@ -1207,6 +1207,18 @@ function CreativeStudioPage() {
   const blotatoStatusFn = useServerFn(getBlotatoStatus);
   const publishFn = useServerFn(publishAssetToBlotato);
   const reconcileStatusFn = useServerFn(getPublishReconcileStatus);
+  // Status glance bar — one shared server fn for held / failed / upcoming-24h.
+  const glanceFn = useServerFn(getStudioGlanceCounts);
+  const [glance, setGlance] = useState<StudioGlanceCounts | null>(null);
+  useEffect(() => {
+    void (async () => {
+      try {
+        setGlance(await glanceFn({}));
+      } catch {
+        /* notice layer only — never block the page */
+      }
+    })();
+  }, [glanceFn]);
   const reconcileRunFn = useServerFn(runPublishReconcile);
   // Publish reconciliation state — pending/stuck submissions whose real
   // outcome hasn't been confirmed with Blotato yet.
