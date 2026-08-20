@@ -767,12 +767,26 @@ Only include things you can actually source right now. If nothing current is gen
       }
     };
 
-    // Produce one finished (logo-composited) MASTER creative, returning the raw
-    // AI photo so the other platform variants can be rendered from it for free.
-    const generateOne = async (): Promise<{ finished: Uint8Array; photo: Uint8Array | null }> => {
+    /**
+     * Produce one finished (logo-composited) MASTER creative, returning the raw
+     * AI photo so the other platform variants can be rendered from it for free.
+     *
+     * Fix 4 — before any compositing happens, the RAW photo goes through a cheap
+     * triage screen (`reviewRawPhoto`). If the photo is clearly unusable we
+     * return `{ rejected: reason }` so the caller can go straight to a retry
+     * instead of paying for render + logo compositing + upload + a full Director
+     * review on work that was never going to ship. This is an ADDITIONAL early
+     * gate — the full Director review of the finished, branded creative below is
+     * unchanged and remains the authoritative sign-off.
+     */
+    type GenAttempt =
+      | { finished: Uint8Array; photo: Uint8Array | null; rejected?: undefined }
+      | { rejected: string; finished?: undefined; photo?: undefined };
+
+    const generateOne = async (): Promise<GenAttempt> => {
       if (useHybrid && fonts && heroCopy) {
         const photoPrompt = buildPhotoBrief(brand, {
-          brief: data.prompt,
+          brief: groundedBrief,
           loanTopic: campaignCtx.loanProduct || data.loan_topic,
           objectiveSubject: objective.photoSubject,
           conceptStyle: concept ? buildConceptDirection(concept) : undefined,
@@ -796,6 +810,18 @@ Only include things you can actually source right now. If nothing current is gen
           photoFeedback,
         });
         const photoBytes = await generatePhotoBytes(photoPrompt);
+
+        // Early screen on the raw photograph (never blocks on failure: a null
+        // verdict means "couldn't check" and generation continues as before).
+        const rawCheck = await reviewRawPhoto(photoBytes, {
+          brief: groundedBrief,
+          subject: vb?.subject ?? objective.photoSubject,
+          medium: routeMedium,
+        });
+        if (rawCheck && !rawCheck.usable) {
+          return { rejected: rawCheck.reason || "Raw photo was unusable." };
+        }
+
         const rendered = renderHeroCreative({
           format: heroFormat,
           photoBytes,
@@ -807,6 +833,7 @@ Only include things you can actually source right now. If nothing current is gen
         // Brand lock: composite the OFFICIAL CredUnique logo into the top-left.
         return { finished: await applyBrandLogo(rendered), photo: photoBytes };
       }
+
 
       // Legacy fallback — the AI renders the entire creative.
       const fullPrompt = buildCreativePrompt(brand, {
