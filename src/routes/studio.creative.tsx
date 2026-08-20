@@ -1330,6 +1330,9 @@ function CreativeStudioPage() {
   // so the visual content is identical everywhere. Website destinations always
   // keep their own dedicated clean render so per-destination naming survives.
   const [sameImageAcrossPlatforms, setSameImageAcrossPlatforms] = useState(false);
+  /** Fix 8 — optional live web-search grounding, OFF by default (cost). */
+  const [groundedAngle, setGroundedAngle] = useState(false);
+
   // Phase 1 redesign — top-level collapsible blocks. Generation starts open
   // (entry point), Managing + Library start collapsed.
   const [genBlockOpen, setGenBlockOpen] = useState(true);
