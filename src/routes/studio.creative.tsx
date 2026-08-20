@@ -6135,6 +6135,56 @@ function CreativeStudioPage() {
         </div>
       )}
 
+      {/* Publish reconciliation — the TRUE outcome of past submissions, asked
+          back from Blotato instead of assumed. Anything unconfirmed for more
+          than 48h is surfaced here rather than sitting silently forever. */}
+      {!loading && reconcileInfo && (reconcileInfo.pendingCount > 0 || reconcileInfo.stuckCount > 0) && (
+        <Card className="mb-4 border-amber-200 bg-amber-50/50 p-3">
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5">
+              <CalendarClock className="h-4 w-4 text-amber-600" />
+              <p className="text-sm font-semibold text-amber-800">
+                Publish status — {reconcileInfo.pendingCount} submission(s) awaiting confirmation
+                {reconcileInfo.stuckCount > 0
+                  ? ` · ${reconcileInfo.stuckCount} stuck over ${reconcileInfo.stuckAfterHours}h`
+                  : ""}
+              </p>
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-8 gap-1.5 text-xs"
+              disabled={reconcileBusy}
+              onClick={() => void runReconcileNow()}
+              title="Ask Blotato what actually happened to these submissions"
+            >
+              {reconcileBusy ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <RefreshCw className="h-3.5 w-3.5" />
+              )}
+              {reconcileBusy ? "Checking…" : "Check status now"}
+            </Button>
+          </div>
+          {reconcileInfo.stuckItems.length > 0 && (
+            <ul className="space-y-1">
+              {reconcileInfo.stuckItems.slice(0, 8).map((s) => (
+                <li key={s.logId} className="truncate text-xs text-amber-900">
+                  <span className="font-medium">{s.assetTitle ?? s.assetId ?? s.submissionId}</span>
+                  {s.platform ? ` · ${s.platform}` : ""} · unconfirmed for {s.hoursUnconfirmed}h
+                </li>
+              ))}
+              {reconcileInfo.stuckItems.length > 8 && (
+                <li className="text-xs text-amber-700">
+                  +{reconcileInfo.stuckItems.length - 8} more…
+                </li>
+              )}
+            </ul>
+          )}
+        </Card>
+      )}
+
+
       {!loading && scopedHeld.length > 0 && (
         <Card className="mb-4 border-red-200 bg-red-50/40 p-3">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
