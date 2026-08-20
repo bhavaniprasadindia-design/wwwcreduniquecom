@@ -84,6 +84,12 @@ export const publishAssetToBlotato = createServerFn({ method: "POST" })
         // pkg.captions_te instead of pkg.captions — everything else
         // (image, hashtags, target account, scheduling) is unchanged.
         language: z.enum(["en", "te"]).default("en"),
+        // Republish safety: when this creative still has a submission we have
+        // never confirmed with Blotato, publishing again risks double-posting
+        // something that is already live. The caller must explicitly
+        // acknowledge that risk.
+        acknowledge_unconfirmed: z.boolean().default(false),
+
       })
       .parse(data),
   )
