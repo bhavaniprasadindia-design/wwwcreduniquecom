@@ -13,6 +13,14 @@ function scrollToAnchor(id: string) {
   document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
+function scrollToAnchorAfterTabSwitch(id: string) {
+  // The tab content is conditionally rendered; give React one tick to mount
+  // the target anchor before scrolling.
+  setTimeout(() => {
+    scrollToAnchor(id);
+  }, 0);
+}
+
 function GlanceButton({
   icon: Icon,
   label,
