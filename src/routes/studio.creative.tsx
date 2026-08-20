@@ -3759,6 +3759,7 @@ function CreativeStudioPage() {
     let ok = 0;
     let fail = 0;
     let lastErr = "";
+    const blocked: PublishReviewItem[] = [];
     try {
       for (const item of eligible) {
         const asset = item.asset;
@@ -3770,6 +3771,7 @@ function CreativeStudioPage() {
               scheduled_at: scheduledAt,
               target_account_ids: targetIds,
               language: languageById[asset.id] ?? "en",
+              acknowledge_unconfirmed: acknowledgeUnconfirmed,
             },
           });
           ok += 1;
@@ -3795,8 +3797,15 @@ function CreativeStudioPage() {
             scheduled_at: scheduledAt,
           });
         } catch (e) {
+          const msg = errorMessage(e, "Blotato rejected the request");
+          // Not a real failure — the server withheld the submission because a
+          // previous one is still unconfirmed. Collect and ask the operator.
+          if (msg.includes("UNCONFIRMED_PUBLISH")) {
+            blocked.push(item);
+            continue;
+          }
           fail += 1;
-          lastErr = errorMessage(e, "Blotato rejected the request");
+          lastErr = msg;
           setAssets((prev) =>
             prev.map((a) =>
               a.id === asset.id ? { ...a, publish_status: "failed", publish_error: lastErr } : a,
@@ -3806,13 +3815,29 @@ function CreativeStudioPage() {
           toast.error(`${asset.title?.slice(0, 60) ?? asset.id}: ${lastErr}`);
         }
       }
-      if (fail === 0) toast.success(`${verb.slice(0, -3)}ed ${ok} creative(s)`, { id: t });
+      if (blocked.length && ok === 0 && fail === 0) toast.dismiss(t);
+      else if (fail === 0) toast.success(`${verb.slice(0, -3)}ed ${ok} creative(s)`, { id: t });
       else toast.error(`Done: ${ok} ok, ${fail} failed. Last error: ${lastErr}`, { id: t });
       await loadAssets();
+      if (blocked.length) {
+        setUnconfirmedRepublish({ items: blocked, scheduledAt, languageById });
+      }
     } finally {
       setPublishBusy(false);
     }
   };
+
+  // Republish-safety prompt (Step 6). Holds the creatives the server refused
+  // because an earlier submission is still unconfirmed on Blotato's side.
+  const [unconfirmedRepublish, setUnconfirmedRepublish] = useState<
+    {
+      items: PublishReviewItem[];
+      scheduledAt: string | null;
+      languageById: Record<string, "en" | "te">;
+    } | null
+  >(null);
+
+
 
   // Shared confirmation gate for every publish path (single card, bulk-
   // selected, publish-all, and batch-level). Lists the exact creatives and
