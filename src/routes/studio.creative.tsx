@@ -3738,7 +3738,12 @@ function CreativeStudioPage() {
     items: PublishReviewItem[],
     scheduledAt: string | null,
     languageById: Record<string, "en" | "te"> = {},
+    // Republish safety: the server refuses to re-submit a creative whose
+    // previous submission Blotato has never confirmed (it may already be
+    // live). Set once the operator has explicitly acknowledged that risk.
+    acknowledgeUnconfirmed = false,
   ) => {
+
     if (!blotatoConfigured) {
       toast.error("Blotato is not connected yet.");
       return;
