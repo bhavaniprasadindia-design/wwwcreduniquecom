@@ -8,8 +8,14 @@
 /** Default Director pass threshold (0–100). */
 export const DIRECTOR_PASS_THRESHOLD = 80;
 
-/** Maximum generate → review attempts before a creative is held. */
-export const DIRECTOR_MAX_ATTEMPTS = 3;
+/**
+ * Maximum generate → review attempts before a creative is held.
+ * Capped at 2 (attempt #1 + one Director-triggered retry) per the approved
+ * Phase 0 spec in ENGINE_SPEC.md — a third attempt rarely flips a verdict and
+ * costs a full extra image generation.
+ */
+export const DIRECTOR_MAX_ATTEMPTS = 2;
+
 
 /**
  * Canonical Director verdict statuses persisted on `studio_assets.director_status`.
