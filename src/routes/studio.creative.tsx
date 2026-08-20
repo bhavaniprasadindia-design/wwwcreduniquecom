@@ -6123,6 +6123,7 @@ function CreativeStudioPage() {
       </div>
 
       {/* Library filters — bulk select/download/delete act on what's shown */}
+      <div id="studio-library" aria-hidden className="h-0" />
       {!loading && scopedApproved.length > 0 && (
         <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg border border-border bg-muted/20 p-2">
           <span className="text-[11px] font-medium text-muted-foreground">Filter:</span>
