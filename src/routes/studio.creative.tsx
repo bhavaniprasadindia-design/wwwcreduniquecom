@@ -4667,6 +4667,14 @@ function CreativeStudioPage() {
             onChange={setSameImageAcrossPlatforms}
           />
 
+          <GroundedAngleToggle
+            value={groundedAngle}
+            disabled={campaignRunning || generating}
+            onChange={setGroundedAngle}
+          />
+
+
+
 
           <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-muted/20 p-3">
             <Label className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
