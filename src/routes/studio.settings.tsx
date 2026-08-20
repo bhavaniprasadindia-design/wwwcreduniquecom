@@ -445,34 +445,82 @@ function SettingsPage() {
                   </p>
                 ) : (
                   <div className="space-y-1.5">
-                    {logs.map((l) => (
-                      <div
-                        key={l.id}
-                        className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-2.5"
-                      >
-                        <div className="flex min-w-0 items-center gap-2">
-                          <Badge
-                            variant={l.status === "error" ? "destructive" : "secondary"}
-                            className="text-[10px]"
-                          >
-                            {l.action}
-                          </Badge>
-                          {l.platform && (
-                            <span className="text-xs font-medium text-foreground">
-                              {platformMeta(l.platform).label}
-                            </span>
-                          )}
-                          {l.detail?.error ? (
-                            <span className="truncate text-xs text-destructive">
-                              {String(l.detail.error)}
-                            </span>
-                          ) : null}
+                    {logs.map((l) => {
+                      const outcome =
+                        typeof l.detail?.status === "string"
+                          ? l.detail.status
+                          : l.status;
+                      const outcomeLabel: Record<string, string> = {
+                        published: "Published",
+                        failed: "Failed",
+                        still_pending: "Still queued",
+                        check_error: "Check error",
+                        error: "Failed",
+                        accepted: "Accepted",
+                      };
+                      const outcomeVariant: Record<string, "default" | "destructive" | "secondary" | "outline"> = {
+                        published: "default",
+                        failed: "destructive",
+                        still_pending: "outline",
+                        check_error: "destructive",
+                        error: "destructive",
+                        accepted: "secondary",
+                      };
+                      const publicUrl =
+                        typeof l.detail?.public_url === "string"
+                          ? l.detail.public_url
+                          : null;
+                      const errorMsg =
+                        typeof l.detail?.error === "string"
+                          ? l.detail.error
+                          : null;
+                      return (
+                        <div
+                          key={l.id}
+                          className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-2.5"
+                        >
+                          <div className="flex min-w-0 flex-1 items-center gap-2">
+                            <Badge
+                              variant={l.status === "error" ? "destructive" : "secondary"}
+                              className="text-[10px]"
+                            >
+                              {l.action}
+                            </Badge>
+                            {l.platform && (
+                              <span className="text-xs font-medium text-foreground">
+                                {platformMeta(l.platform).label}
+                              </span>
+                            )}
+                            {outcome && outcome !== "accepted" && (
+                              <Badge
+                                variant={outcomeVariant[outcome] ?? "outline"}
+                                className="text-[10px]"
+                              >
+                                {outcomeLabel[outcome] ?? outcome}
+                              </Badge>
+                            )}
+                            {publicUrl ? (
+                              <a
+                                href={publicUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="truncate text-xs text-primary hover:underline"
+                                title={publicUrl}
+                              >
+                                {publicUrl.replace(/^https?:\/\//, "").slice(0, 45)}
+                              </a>
+                            ) : errorMsg ? (
+                              <span className="truncate text-xs text-destructive" title={errorMsg}>
+                                {errorMsg}
+                              </span>
+                            ) : null}
+                          </div>
+                          <span className="shrink-0 text-[11px] text-muted-foreground">
+                            {fmt(l.created_at)}
+                          </span>
                         </div>
-                        <span className="shrink-0 text-[11px] text-muted-foreground">
-                          {fmt(l.created_at)}
-                        </span>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 )}
               </div>
