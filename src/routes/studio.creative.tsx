@@ -107,6 +107,11 @@ import { getTopicSuggestions, type TopicSuggestions } from "@/lib/studio/suggest
 import { buildBriefFromInputs } from "@/lib/studio/brief-builder.functions";
 import { ShieldCheck, ImageOff, Layers, AlertTriangle, Zap, MapPin, Archive as ArchiveIcon, Share2 } from "lucide-react";
 import { StudioPageHeader } from "@/components/studio/StudioPageHeader";
+import { StudioGlanceBar } from "@/components/studio/StudioGlanceBar";
+import {
+  getStudioGlanceCounts,
+  type StudioGlanceCounts,
+} from "@/lib/studio/glance.functions";
 import { LP_OFFERS } from "@/lib/lp/offers";
 import { setLandingHeroImage } from "@/lib/studio/landing-hero.functions";
 import {
@@ -1207,6 +1212,18 @@ function CreativeStudioPage() {
   const blotatoStatusFn = useServerFn(getBlotatoStatus);
   const publishFn = useServerFn(publishAssetToBlotato);
   const reconcileStatusFn = useServerFn(getPublishReconcileStatus);
+  // Status glance bar — one shared server fn for held / failed / upcoming-24h.
+  const glanceFn = useServerFn(getStudioGlanceCounts);
+  const [glance, setGlance] = useState<StudioGlanceCounts | null>(null);
+  useEffect(() => {
+    void (async () => {
+      try {
+        setGlance(await glanceFn({}));
+      } catch {
+        /* notice layer only — never block the page */
+      }
+    })();
+  }, [glanceFn]);
   const reconcileRunFn = useServerFn(runPublishReconcile);
   // Publish reconciliation state — pending/stuck submissions whose real
   // outcome hasn't been confirmed with Blotato yet.
@@ -3988,6 +4005,18 @@ function CreativeStudioPage() {
       />
 
 
+      {/* Status glance bar — notice layer pointing at cards further down. */}
+      <StudioGlanceBar
+        counts={glance}
+        stuckCount={reconcileInfo?.stuckCount ?? 0}
+        stuckItems={(reconcileInfo?.stuckItems ?? []).slice(0, 4).map((s: StuckSubmissionDto) => ({
+          id: s.logId,
+          title: s.assetTitle ?? s.assetId ?? s.submissionId,
+          detail: `${s.platform ? `${s.platform} · ` : ""}unconfirmed ${s.hoursUnconfirmed}h`,
+        }))}
+        campaignRunning={campaignRunning}
+      />
+
       {/* Mantra banner — single-line invocation strip tinted with the current Rasa accent. */}
       <div className="-mt-2 mb-4 overflow-hidden rounded-lg border border-[var(--accent)]/25 bg-[var(--accent)]/10 px-4 py-2">
         <p
@@ -6123,6 +6152,7 @@ function CreativeStudioPage() {
       </div>
 
       {/* Library filters — bulk select/download/delete act on what's shown */}
+      <div id="studio-library" aria-hidden className="h-0" />
       {!loading && scopedApproved.length > 0 && (
         <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg border border-border bg-muted/20 p-2">
           <span className="text-[11px] font-medium text-muted-foreground">Filter:</span>
@@ -6179,7 +6209,7 @@ function CreativeStudioPage() {
           back from Blotato instead of assumed. Anything unconfirmed for more
           than 48h is surfaced here rather than sitting silently forever. */}
       {!loading && reconcileInfo && (reconcileInfo.pendingCount > 0 || reconcileInfo.stuckCount > 0) && (
-        <Card className="mb-4 border-amber-200 bg-amber-50/50 p-3">
+        <Card id="studio-publish-status" className="mb-4 border-amber-200 bg-amber-50/50 p-3">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-1.5">
               <CalendarClock className="h-4 w-4 text-amber-600" />
@@ -6226,7 +6256,7 @@ function CreativeStudioPage() {
 
 
       {!loading && scopedHeld.length > 0 && (
-        <Card className="mb-4 border-red-200 bg-red-50/40 p-3">
+        <Card id="studio-needs-attention" className="mb-4 border-red-200 bg-red-50/40 p-3">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-1.5">
               <AlertTriangle className="h-4 w-4 text-red-600" />
