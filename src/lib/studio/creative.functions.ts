@@ -537,7 +537,7 @@ export const generateCreative = createServerFn({ method: "POST" })
 
 
     const { applyBrandLogo } = await import("./creative/overlay.server");
-    const { reviewCreative } = await import("./creative/review.server");
+    const { reviewCreative, reviewRawPhoto } = await import("./creative/review.server");
     const { aiGenerateImageBytes, aiGenerateImageBytesRouted } = await import(
       "./ai-gateway.server"
     );
