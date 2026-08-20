@@ -1201,6 +1201,41 @@ function CreativeStudioPage() {
   const manualApproveFn = useServerFn(manuallyApproveHeldAsset);
   const blotatoStatusFn = useServerFn(getBlotatoStatus);
   const publishFn = useServerFn(publishAssetToBlotato);
+  const reconcileStatusFn = useServerFn(getPublishReconcileStatus);
+  const reconcileRunFn = useServerFn(runPublishReconcile);
+  // Publish reconciliation state — pending/stuck submissions whose real
+  // outcome hasn't been confirmed with Blotato yet.
+  const [reconcileInfo, setReconcileInfo] = useState<Awaited<
+    ReturnType<typeof getPublishReconcileStatus>
+  > | null>(null);
+  const [reconcileBusy, setReconcileBusy] = useState(false);
+  const loadReconcileInfo = useCallback(async () => {
+    try {
+      setReconcileInfo(await reconcileStatusFn({}));
+    } catch {
+      /* non-critical panel — never block the library */
+    }
+  }, [reconcileStatusFn]);
+  useEffect(() => {
+    void loadReconcileInfo();
+  }, [loadReconcileInfo]);
+  const runReconcileNow = async () => {
+    setReconcileBusy(true);
+    const t = toast.loading("Checking real publish outcomes with Blotato…");
+    try {
+      const summary = await reconcileRunFn({ data: {} });
+      toast.success(
+        `Checked ${summary.checked}: ${summary.published} published, ${summary.failed} failed, ${summary.stillPending} still queued.`,
+        { id: t },
+      );
+      await Promise.all([loadReconcileInfo(), loadAssets()]);
+    } catch (e) {
+      toast.error(errorMessage(e, "Status check failed"), { id: t });
+    } finally {
+      setReconcileBusy(false);
+    }
+  };
+
   const connFn = useServerFn(listPlatformConnections);
   const planFn = useServerFn(planCampaign);
   const briefFn = useServerFn(directCampaignBriefs);
