@@ -1002,7 +1002,19 @@ Only include things you can actually source right now. If nothing current is gen
       const { error: srcErr } = await supabase.storage
         .from(STORAGE_BUCKET)
         .upload(sp, approvedPhoto, { contentType: "image/png", upsert: false });
-      if (!srcErr) sourcePhotoPath = sp;
+      if (!srcErr) {
+        sourcePhotoPath = sp;
+        // Put the bare photo on the Repurpose shelf immediately, so it stays
+        // reusable even after the branded creative is published and its file
+        // is removed. Non-fatal by design.
+        const { registerSourcePhoto } = await import("./repurpose.server");
+        await registerSourcePhoto(supabase, {
+          storage_path: sp,
+          origin: "creative",
+          title: data.prompt.slice(0, 80),
+          created_by: userId,
+        });
+      }
     }
     const masterAspect = targets[0]?.orientation ?? data.aspect;
     const conceptLabel = data.concept_label || concept?.label || null;

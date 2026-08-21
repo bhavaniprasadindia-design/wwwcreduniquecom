@@ -1,0 +1,548 @@
+/**
+ * Koshalaya — the reuse vault.
+ *
+ * Two permanent sections, no archive and no "restore" anywhere:
+ *
+ *  1. Repurpose shelf — BARE photos only (the AI photograph before any branding
+ *     was composited). Filled automatically at generation time and whenever
+ *     Darpana bumps an image out of its 10 live slots. Manual delete only.
+ *  2. Scheduled / Pending — branded creatives whose real publish outcome is not
+ *     confirmed yet. Once Blotato confirms "published" the image FILE is deleted
+ *     by reconciliation (the row, the public URL and the audit log all survive);
+ *     failures keep their file so they can be retried.
+ */
+import { useEffect, useMemo, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import {
+  AlertTriangle,
+  Clock,
+  ExternalLink,
+  ImageOff,
+  Loader2,
+  RefreshCw,
+  Repeat,
+  Trash2,
+} from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { PLATFORM_OUTPUTS } from "@/lib/studio/creative/formats";
+import {
+  cleanupLegacyArchive,
+  deleteSourcePhoto,
+  listSourcePhotos,
+  repurposeSourcePhoto,
+} from "@/lib/studio/repurpose.functions";
+import type { SourcePhotoDto } from "@/lib/studio/repurpose.server";
+import { getPendingPublishAssets } from "@/lib/studio/publishers/reconcile.functions";
+import type { PendingPublishItemDto } from "@/lib/studio/publishers/reconcile.functions";
+
+const SOCIAL_TARGETS = Object.keys(PLATFORM_OUTPUTS).filter((k) => k !== "website_hero");
+
+const ORIGIN_LABEL: Record<string, string> = {
+  creative: "From a generated creative",
+  gallery_evicted: "Bumped out of Darpana",
+  gallery_evicted_upload: "Bumped out of Darpana (upload)",
+  archive_cleanup: "Recovered from the old archive",
+};
+
+function fmtDate(value: string | null): string {
+  if (!value) return "—";
+  const d = new Date(value);
+  return Number.isFinite(d.getTime()) ? d.toLocaleString() : "—";
+}
+
+interface Props {
+  /** Called after a repurpose run so the parent can reload its asset list. */
+  onAssetsChanged?: () => void;
+}
+
+export function KoshalayaPanel({ onAssetsChanged }: Props) {
+  const listPhotosFn = useServerFn(listSourcePhotos);
+  const deletePhotoFn = useServerFn(deleteSourcePhoto);
+  const repurposeFn = useServerFn(repurposeSourcePhoto);
+  const pendingFn = useServerFn(getPendingPublishAssets);
+  const cleanupFn = useServerFn(cleanupLegacyArchive);
+
+  const [photos, setPhotos] = useState<SourcePhotoDto[]>([]);
+  const [pending, setPending] = useState<PendingPublishItemDto[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<SourcePhotoDto | null>(null);
+  const [cleanupBusy, setCleanupBusy] = useState(false);
+
+  // Repurpose dialog state
+  const [target, setTarget] = useState<SourcePhotoDto | null>(null);
+  const [brief, setBrief] = useState("");
+  const [headline, setHeadline] = useState("");
+  const [platforms, setPlatforms] = useState<string[]>(["instagram_post"]);
+  const [asHero, setAsHero] = useState(false);
+  const [suggestCopy, setSuggestCopy] = useState(true);
+  const [running, setRunning] = useState(false);
+
+  const load = async () => {
+    setLoading(true);
+    try {
+      const [p, q] = await Promise.all([listPhotosFn(), pendingFn()]);
+      setPhotos(p);
+      setPending(q);
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    void load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const stuckCount = useMemo(() => pending.filter((p) => p.stuck).length, [pending]);
+
+  const openRepurpose = (photo: SourcePhotoDto) => {
+    setTarget(photo);
+    setBrief("");
+    setHeadline("");
+    setPlatforms(["instagram_post"]);
+    setAsHero(false);
+    setSuggestCopy(true);
+  };
+
+  const togglePlatform = (key: string) =>
+    setPlatforms((prev) =>
+      prev.includes(key) ? prev.filter((p) => p !== key) : [...prev, key],
+    );
+
+  const onDelete = async () => {
+    if (!confirmDelete) return;
+    setBusyId(confirmDelete.id);
+    try {
+      await deletePhotoFn({ data: { id: confirmDelete.id } });
+      setPhotos((prev) => prev.filter((p) => p.id !== confirmDelete.id));
+      toast.success("Photo deleted from the Repurpose shelf.");
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setBusyId(null);
+      setConfirmDelete(null);
+    }
+  };
+
+  const onRun = async () => {
+    if (!target) return;
+    const chosen = asHero ? [...new Set([...platforms, "website_hero"])] : platforms;
+    if (!chosen.length) {
+      toast.error("Pick at least one destination.");
+      return;
+    }
+    if (brief.trim().length < 3) {
+      toast.error("Write a short brief for the new copy.");
+      return;
+    }
+    setRunning(true);
+    const t = toast.loading("Repurposing — no new AI photo, only new copy and branding…");
+    try {
+      const res = await repurposeFn({
+        data: {
+          source_photo_path: target.storage_path,
+          platforms: chosen,
+          brief: brief.trim(),
+          creative_type: "social_image",
+          headline: suggestCopy ? undefined : headline.trim() || undefined,
+          destination_kind: asHero ? "home_page" : null,
+        },
+      });
+      toast.success(
+        `${res.created} creative${res.created === 1 ? "" : "s"} created — Director ${
+          res.director_pass ? `approved (${res.director_score})` : `held (${res.director_score})`
+        }.${res.failed.length ? ` ${res.failed.length} size(s) failed.` : ""}`,
+        { id: t },
+      );
+      setTarget(null);
+      await load();
+      onAssetsChanged?.();
+    } catch (e) {
+      toast.error((e as Error).message, { id: t });
+    } finally {
+      setRunning(false);
+    }
+  };
+
+  const onCleanup = async () => {
+    setCleanupBusy(true);
+    const t = toast.loading("Cleaning up the old archive…");
+    try {
+      const res = await cleanupFn();
+      toast.success(
+        `Cleanup done — ${res.scanned} archived creative(s) scanned, ${res.photosShelved} photo(s) moved to the shelf, ${res.creativesDeleted} branded creative(s) deleted.`,
+        { id: t, duration: 12000 },
+      );
+      await load();
+      onAssetsChanged?.();
+    } catch (e) {
+      toast.error((e as Error).message, { id: t });
+    } finally {
+      setCleanupBusy(false);
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      {/* ---------------- Repurpose shelf ---------------- */}
+      <Card className="p-4 sm:p-5">
+        <div className="mb-3 flex flex-wrap items-center gap-2">
+          <Repeat className="h-4 w-4 text-primary" />
+          <h3 className="text-sm font-semibold text-foreground">Repurpose shelf</h3>
+          <span className="text-xs text-muted-foreground">
+            {photos.length} bare photo{photos.length === 1 ? "" : "s"} ready to reuse
+          </span>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="ml-auto h-7 gap-1 text-xs"
+            onClick={() => void load()}
+            disabled={loading}
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+            Refresh
+          </Button>
+        </div>
+        <p className="mb-3 text-xs text-muted-foreground">
+          These are the AI photographs <span className="font-medium">before</span> any branding,
+          headline or CTA was added. Repurposing one writes brand-new copy and re-brands it for the
+          destinations you pick — with <span className="font-medium">no new AI image cost</span>.
+        </p>
+
+        {loading && photos.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Loading…</p>
+        ) : photos.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            The shelf is empty. Every new generation adds its bare photo here automatically.
+          </p>
+        ) : (
+          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+            {photos.map((photo) => (
+              <li
+                key={photo.id}
+                className="overflow-hidden rounded-lg border border-border bg-muted"
+              >
+                <div className="aspect-square w-full overflow-hidden bg-muted">
+                  {photo.url ? (
+                    <img
+                      src={photo.url}
+                      alt={photo.title ?? "Source photo"}
+                      loading="lazy"
+                      decoding="async"
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <div className="grid h-full w-full place-items-center text-muted-foreground">
+                      <ImageOff className="h-5 w-5" />
+                    </div>
+                  )}
+                </div>
+                <div className="space-y-1 border-t border-border bg-background/90 px-2 py-2">
+                  <p className="truncate text-[10px] text-muted-foreground" title={photo.title ?? ""}>
+                    {photo.title ?? "Source photo"}
+                  </p>
+                  <p className="text-[10px] text-muted-foreground">{fmtDate(photo.created_at)}</p>
+                  <p className="text-[10px] text-muted-foreground">
+                    Repurposed {photo.repurpose_count} time
+                    {photo.repurpose_count === 1 ? "" : "s"}
+                  </p>
+                  <p className="truncate text-[10px] text-muted-foreground">
+                    {ORIGIN_LABEL[photo.origin] ?? photo.origin}
+                  </p>
+                  <div className="flex items-center gap-1 pt-1">
+                    <Button
+                      size="sm"
+                      className="h-6 flex-1 px-2 text-[10px]"
+                      onClick={() => openRepurpose(photo)}
+                    >
+                      <Repeat className="mr-1 h-3 w-3" />
+                      Repurpose
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-6 w-6 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                      disabled={busyId === photo.id}
+                      onClick={() => setConfirmDelete(photo)}
+                      title="Delete this photo permanently"
+                      aria-label="Delete photo"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+
+      {/* ---------------- Scheduled / Pending ---------------- */}
+      <Card className="p-4 sm:p-5">
+        <div className="mb-3 flex flex-wrap items-center gap-2">
+          <Clock className="h-4 w-4 text-primary" />
+          <h3 className="text-sm font-semibold text-foreground">Scheduled / Pending</h3>
+          <span className="text-xs text-muted-foreground">
+            {pending.length} awaiting a confirmed outcome
+          </span>
+          {stuckCount > 0 && (
+            <span className="inline-flex items-center gap-1 rounded bg-destructive/10 px-2 py-0.5 text-[10px] font-medium text-destructive">
+              <AlertTriangle className="h-3 w-3" />
+              {stuckCount} need attention
+            </span>
+          )}
+        </div>
+        <p className="mb-3 text-xs text-muted-foreground">
+          Branded creatives that have been submitted or scheduled but whose real outcome is not
+          confirmed yet. Once publication is confirmed the image file is removed to save space — the
+          post, its public link and the full audit trail stay. Failures keep their file so you can
+          retry them.
+        </p>
+
+        {pending.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            Nothing pending — every submission has a confirmed outcome.
+          </p>
+        ) : (
+          <ul className="space-y-2">
+            {pending.map((item) => (
+              <li
+                key={`${item.logId}:${item.submissionId}`}
+                className={`flex items-center gap-3 rounded-lg border p-2 ${
+                  item.stuck ? "border-destructive/40 bg-destructive/5" : "border-border"
+                }`}
+              >
+                <div className="h-12 w-12 shrink-0 overflow-hidden rounded bg-muted">
+                  {item.url ? (
+                    <img
+                      src={item.url}
+                      alt={item.assetTitle ?? "creative"}
+                      loading="lazy"
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <div
+                      className="grid h-full w-full place-items-center text-muted-foreground"
+                      title={item.fileDeleted ? "File removed after publish" : "No preview"}
+                    >
+                      <ImageOff className="h-4 w-4" />
+                    </div>
+                  )}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-xs font-medium text-foreground">
+                    {item.assetTitle ?? item.submissionId}
+                  </p>
+                  <p className="text-[10px] text-muted-foreground">
+                    {item.platform ?? "unknown platform"} ·{" "}
+                    {item.action === "blotato_schedule" ? "scheduled" : "submitted"}{" "}
+                    {fmtDate(item.scheduledAt ?? item.submittedAt)} · last checked{" "}
+                    {fmtDate(item.lastCheckedAt)}
+                  </p>
+                  {item.publishStatus === "failed" && (
+                    <p className="truncate text-[10px] text-destructive">
+                      Failed: {item.publishError ?? "see publishing logs"}
+                    </p>
+                  )}
+                  {item.fileDeleted && (
+                    <p className="text-[10px] text-muted-foreground">File removed after publish</p>
+                  )}
+                </div>
+                <div className="shrink-0 text-right">
+                  <span
+                    className={`inline-block rounded px-2 py-0.5 text-[10px] font-medium ${
+                      item.stuck
+                        ? "bg-destructive/10 text-destructive"
+                        : "bg-muted text-muted-foreground"
+                    }`}
+                  >
+                    {item.hoursUnconfirmed}h unconfirmed
+                  </span>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+
+      {/* ---------------- One-time archive cleanup ---------------- */}
+      <Card className="p-4 sm:p-5">
+        <h3 className="mb-1 text-sm font-semibold text-foreground">Old archive cleanup</h3>
+        <p className="mb-3 text-xs text-muted-foreground">
+          Koshalaya used to be an archive. Running this moves every archived creative&rsquo;s bare
+          photo onto the Repurpose shelf and permanently deletes the branded leftovers. There is no
+          restore — run it once you are happy with the shelf above.
+        </p>
+        <Button
+          variant="outline"
+          size="sm"
+          className="h-7 gap-1 border-destructive/40 text-xs text-destructive hover:bg-destructive/10 hover:text-destructive"
+          disabled={cleanupBusy}
+          onClick={() => void onCleanup()}
+        >
+          {cleanupBusy ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+          ) : (
+            <Trash2 className="h-3.5 w-3.5" />
+          )}
+          Run one-time cleanup
+        </Button>
+      </Card>
+
+      {/* ---------------- Repurpose dialog ---------------- */}
+      <Dialog open={!!target} onOpenChange={(v) => !v && !running && setTarget(null)}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Repurpose this photo</DialogTitle>
+            <DialogDescription>
+              The photo is reused exactly as it is. New copy and branding are generated, and the
+              master goes through the full Creative Director review before it reaches the library.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="grid gap-4 sm:grid-cols-[140px_1fr]">
+            <div className="overflow-hidden rounded-lg border border-border bg-muted">
+              {target?.url ? (
+                <img src={target.url} alt="Source photo" className="h-full w-full object-cover" />
+              ) : (
+                <div className="grid aspect-square place-items-center text-muted-foreground">
+                  <ImageOff className="h-5 w-5" />
+                </div>
+              )}
+            </div>
+            <div className="space-y-3">
+              <div className="space-y-1">
+                <Label htmlFor="repurpose-brief" className="text-xs">
+                  New brief
+                </Label>
+                <Textarea
+                  id="repurpose-brief"
+                  rows={3}
+                  value={brief}
+                  onChange={(e) => setBrief(e.target.value)}
+                  placeholder="What should this creative say now? e.g. Working capital for Hyderabad traders ahead of the festive season."
+                />
+              </div>
+              <label className="flex cursor-pointer items-center gap-2 text-xs text-foreground">
+                <Checkbox
+                  checked={suggestCopy}
+                  onCheckedChange={(v) => setSuggestCopy(v === true)}
+                />
+                Suggest the on-image copy for me
+              </label>
+              {!suggestCopy && (
+                <div className="space-y-1">
+                  <Label htmlFor="repurpose-headline" className="text-xs">
+                    Headline
+                  </Label>
+                  <Input
+                    id="repurpose-headline"
+                    value={headline}
+                    onChange={(e) => setHeadline(e.target.value)}
+                    placeholder="Your headline"
+                  />
+                </div>
+              )}
+              <div className="space-y-1">
+                <Label className="text-xs">Destinations</Label>
+                <div className="flex flex-wrap gap-1.5">
+                  {SOCIAL_TARGETS.map((key) => {
+                    const on = platforms.includes(key);
+                    return (
+                      <button
+                        key={key}
+                        type="button"
+                        onClick={() => togglePlatform(key)}
+                        className={`rounded border px-2 py-1 text-[11px] transition-colors ${
+                          on
+                            ? "border-primary bg-primary text-primary-foreground"
+                            : "border-border bg-background text-foreground hover:bg-muted/50"
+                        }`}
+                      >
+                        {key.replace(/_/g, " ")}
+                      </button>
+                    );
+                  })}
+                </div>
+                <label className="mt-2 flex cursor-pointer items-center gap-2 text-xs text-foreground">
+                  <Checkbox checked={asHero} onCheckedChange={(v) => setAsHero(v === true)} />
+                  Also render a website hero (1920×1080)
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setTarget(null)} disabled={running}>
+              Cancel
+            </Button>
+            <Button onClick={() => void onRun()} disabled={running}>
+              {running ? (
+                <>
+                  <Loader2 className="mr-1 h-4 w-4 animate-spin" />
+                  Repurposing…
+                </>
+              ) : (
+                <>
+                  <Repeat className="mr-1 h-4 w-4" />
+                  Repurpose
+                </>
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <AlertDialog open={!!confirmDelete} onOpenChange={(v) => !v && setConfirmDelete(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete this photo permanently?</AlertDialogTitle>
+            <AlertDialogDescription>
+              The photo file and its shelf entry are removed for good. It cannot be restored or
+              repurposed afterwards.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={!!busyId}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => {
+                e.preventDefault();
+                void onDelete();
+              }}
+              disabled={!!busyId}
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+}

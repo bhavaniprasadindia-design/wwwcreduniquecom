@@ -375,6 +375,7 @@ export type Database = {
           director_reviewed_at: string | null
           director_score: number | null
           director_status: string
+          file_deleted_at: string | null
           height: number | null
           id: string
           metadata: Json
@@ -407,6 +408,7 @@ export type Database = {
           director_reviewed_at?: string | null
           director_score?: number | null
           director_status?: string
+          file_deleted_at?: string | null
           height?: number | null
           id?: string
           metadata?: Json
@@ -439,6 +441,7 @@ export type Database = {
           director_reviewed_at?: string | null
           director_score?: number | null
           director_status?: string
+          file_deleted_at?: string | null
           height?: number | null
           id?: string
           metadata?: Json
@@ -1058,6 +1061,42 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      studio_source_photos: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          last_repurposed_at: string | null
+          origin: string
+          origin_asset_id: string | null
+          repurpose_count: number
+          storage_path: string
+          title: string | null
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          last_repurposed_at?: string | null
+          origin?: string
+          origin_asset_id?: string | null
+          repurpose_count?: number
+          storage_path: string
+          title?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          last_repurposed_at?: string | null
+          origin?: string
+          origin_asset_id?: string | null
+          repurpose_count?: number
+          storage_path?: string
+          title?: string | null
+        }
+        Relationships: []
       }
       studio_trend_reports: {
         Row: {

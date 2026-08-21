@@ -108,6 +108,9 @@ import { buildBriefFromInputs } from "@/lib/studio/brief-builder.functions";
 import { ShieldCheck, ImageOff, Layers, AlertTriangle, Zap, MapPin, Archive as ArchiveIcon, Share2 } from "lucide-react";
 import { StudioPageHeader } from "@/components/studio/StudioPageHeader";
 import { StudioGlanceBar } from "@/components/studio/StudioGlanceBar";
+import { KoshalayaPanel } from "@/components/studio/KoshalayaPanel";
+import { addToWebsiteGallery, GALLERY_SLOTS } from "@/lib/studio/gallery.functions";
+
 import {
   getStudioGlanceCounts,
   type StudioGlanceCounts,
@@ -1206,6 +1209,7 @@ function CreativeStudioPage() {
   const recordFn = useServerFn(recordUploadedAsset);
   const linkFn = useServerFn(setAssetPost);
   const deleteFn = useServerFn(deleteCreativeAsset);
+  const addGalleryFn = useServerFn(addToWebsiteGallery);
   const reviewFn = useServerFn(setAssetReviewStatus);
   const reviewBulkFn = useServerFn(setAssetReviewStatusBulk);
   const manualApproveFn = useServerFn(manuallyApproveHeldAsset);
@@ -1638,44 +1642,21 @@ function CreativeStudioPage() {
     return inc.headline === false && inc.cta === false && inc.address === false;
   };
 
+  // Darpana is capped at GALLERY_SLOTS (10) live slots. The cap and the eviction
+  // (oldest entry out, its BARE photo onto the Repurpose shelf) are enforced
+  // server-side in `addToWebsiteGallery`, so it holds no matter what the UI does.
   const onAddToGallery = async (asset: AssetWithUrl) => {
     if (galleryIds.has(asset.id)) return;
     setGalleryBusyId(asset.id);
     try {
-      const { data: userData } = await supabase.auth.getUser();
-      const { error } = await supabase.from("studio_website_gallery").insert({
-        asset_id: asset.id,
-        added_by: userData.user?.id ?? null,
-      });
-      if (error) throw error;
-
-      // Auto-retire oldest to keep the strip capped at 10 entries.
-      let retired = false;
-      const { data: rows, error: listErr } = await supabase
-        .from("studio_website_gallery")
-        .select("id, added_at")
-        .order("added_at", { ascending: true });
-      if (!listErr && rows && rows.length > 10) {
-        const toRemove = rows.slice(0, rows.length - 10).map((r) => r.id as string);
-        const { error: delErr } = await supabase
-          .from("studio_website_gallery")
-          .delete()
-          .in("id", toRemove);
-        if (!delErr) retired = true;
-      }
-
+      const res = await addGalleryFn({ data: { asset_id: asset.id } });
       await loadGallery();
-      // Fresh count for the confirmation toast (post-insert, post-retire).
-      const { count } = await supabase
-        .from("studio_website_gallery")
-        .select("id", { count: "exact", head: true });
-      const shown = typeof count === "number" ? count : null;
       toast.success(
-        retired
-          ? `Added to Website Gallery — now in the Home Page rotation${shown ? ` (${shown}/10)` : ""}. Oldest image was retired to make room.`
-          : `Added to Website Gallery — now in the Home Page rotation${shown ? ` (${shown}/10)` : ""}.`,
+        res.evicted
+          ? `Added to Darpana (${res.liveCount}/${res.slots}). The oldest image was bumped out — its bare photo is now on the Repurpose shelf.`
+          : `Added to Darpana — now in the Home Page rotation (${res.liveCount}/${res.slots}).`,
       );
-      logActivity(asset.id, "website_gallery_added", { count: shown });
+      logActivity(asset.id, "website_gallery_added", { count: res.liveCount });
     } catch (e) {
       toast.error((e as Error).message);
     } finally {
@@ -5715,17 +5696,6 @@ function CreativeStudioPage() {
                                     )}
                                     Download batch
                                   </Button>
-                                  <Button
-                                    variant="outline"
-                                    size="sm"
-                                    className="h-8 gap-1.5 text-xs"
-                                    disabled={bulkBusy || zipping || entry.rows.length === 0}
-                                    onClick={() => void archiveBatch(entry.name, entry.rows)}
-                                    title={`Archive all ${entry.rows.length} creative(s) in this batch — moves the whole batch to Koshalaya (restorable)`}
-                                  >
-                                    <ArchiveIcon className="h-3.5 w-3.5" />
-                                    Archive batch ({entry.rows.length})
-                                  </Button>
                                 </div>
                               )}
                             </div>
@@ -6925,18 +6895,6 @@ function CreativeStudioPage() {
                         </DropdownMenuContent>
                       </DropdownMenu>
                     )}
-                    {/* Archive (soft-hide; visible in Media Library) */}
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="h-8 gap-1 px-2 text-xs"
-                      disabled={busy || assetActionBusyId === asset.id}
-                      onClick={() => void onArchive(asset)}
-                      title="Hide from the main library — still visible in Media Library"
-                    >
-                      <ArchiveIcon className="h-3.5 w-3.5" />
-                      Archive
-                    </Button>
                     <Button
                       variant="ghost"
                       size="sm"
@@ -7063,9 +7021,16 @@ function CreativeStudioPage() {
               />
               <Images className="h-4 w-4" />
               <span>Darpana</span>
+              <span className="text-xs font-normal text-muted-foreground">
+                {galleryAssets.length} / {GALLERY_SLOTS} live
+              </span>
             </button>
             {galleryBlockOpen && (
               <div className="border-t border-border p-4 sm:p-5">
+                <p className="mb-3 text-xs text-muted-foreground">
+                  Darpana holds {GALLERY_SLOTS} live images. Adding an 11th bumps the oldest out —
+                  its bare photo moves to the Repurpose shelf in Koshalaya, nothing is lost.
+                </p>
                 {galleryAssets.length === 0 ? (
                   <p className="text-sm text-muted-foreground">
                     No images in the Website Gallery yet. Approve a
@@ -7185,174 +7150,11 @@ function CreativeStudioPage() {
       </AlertDialog>
 
 
-      {/* Phase-C6 — Media Library: archived creatives live here. Users can
-          restore any card back into the main Asset Library. The underlying
-          asset and its storage row are preserved — Archive is metadata-only. */}
-      {activeTab === "kosha" && (
-      <Card className="p-0">
-        <button
-          type="button"
-          onClick={() => setLibraryBlockOpen((v) => !v)}
-          className="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-semibold text-foreground transition-colors hover:bg-muted/30"
-        >
-          <ChevronDown className={`h-4 w-4 transition-transform ${libraryBlockOpen ? "rotate-180" : ""}`} />
-          <span>Koshalaya</span>
-        </button>
-        {libraryBlockOpen && (
-          <div className="border-t border-border p-4 sm:p-5">
-            {archivedAssets.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                Nothing archived yet. Use the <span className="font-medium">Archive</span>{" "}
-                button on a creative card to hide it from the main library — it stays here
-                for reference and can be restored anytime.
-              </p>
-            ) : (
-              <>
-                {(() => {
-                  const archivedSelected = archivedAssets.filter((a) => archivedSelectedIds.has(a.id));
-                  const allArchivedSelected =
-                    archivedAssets.length > 0 && archivedSelected.length === archivedAssets.length;
-                  const toggleSelectAllArchived = () =>
-                    setArchivedSelectedIds(
-                      allArchivedSelected ? new Set() : new Set(archivedAssets.map((a) => a.id)),
-                    );
-                  return (
-                    <div className="mb-3 flex flex-wrap items-center gap-2">
-                      <label className="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
-                        <input
-                          type="checkbox"
-                          className="h-3.5 w-3.5"
-                          checked={allArchivedSelected}
-                          onChange={toggleSelectAllArchived}
-                        />
-                        <span>
-                          Select all ({archivedSelected.length}/{archivedAssets.length})
-                        </span>
-                      </label>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="h-7 gap-1 text-xs"
-                        disabled={archivedSelected.length === 0 || archivedBulkBusy}
-                        onClick={() => void bulkRestoreArchived(archivedSelected)}
-                        title="Restore all selected archived creatives to the Asset Library"
-                      >
-                        Restore selected ({archivedSelected.length})
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="h-7 gap-1 border-destructive/40 text-xs text-destructive hover:bg-destructive/10 hover:text-destructive"
-                        disabled={archivedSelected.length === 0 || archivedBulkBusy}
-                        onClick={() => void bulkDeleteArchived(archivedSelected)}
-                        title="Permanently delete all selected archived creatives"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                        Delete selected ({archivedSelected.length})
-                      </Button>
-                      {archivedSelected.length > 0 && (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="h-7 gap-1 text-xs"
-                          onClick={() => setArchivedSelectedIds(new Set())}
-                        >
-                          Clear
-                        </Button>
-                      )}
-                    </div>
-                  );
-                })()}
-                <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-                  {archivedAssets.map((asset) => {
-                    const checked = archivedSelectedIds.has(asset.id);
-                    return (
-                      <li
-                        key={asset.id}
-                        className={`relative overflow-hidden rounded-lg border bg-muted ${
-                          checked ? "border-primary ring-2 ring-primary/40" : "border-border"
-                        }`}
-                      >
-                        <label className="absolute left-1.5 top-1.5 z-10 flex cursor-pointer items-center rounded bg-background/90 p-1 shadow-sm">
-                          <input
-                            type="checkbox"
-                            className="h-3.5 w-3.5"
-                            checked={checked}
-                            onChange={() => toggleArchivedSelect(asset.id)}
-                          />
-                        </label>
-                        <div className="aspect-square">
-                          {asset.url ? (
-                            asset.asset_type === "video" ? (
-                              <video src={asset.url} className="h-full w-full object-cover" />
-                            ) : (
-                              <img
-                                src={asset.url}
-                                alt={asset.title ?? "archived creative"}
-                                className="h-full w-full object-cover"
-                                loading="lazy"
-                              />
-                            )
-                          ) : (
-                            <div className="flex h-full items-center justify-center text-muted-foreground">
-                              <ImageOff className="h-6 w-6" />
-                            </div>
-                          )}
-                        </div>
-                        <div className="flex items-center justify-between gap-1 border-t border-border bg-background/90 px-2 py-1.5">
-                          <span className="truncate text-[10px] text-muted-foreground" title={asset.title ?? ""}>
-                            {asset.title ?? "creative"}
-                          </span>
-                          <div className="flex shrink-0 items-center gap-1">
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              className="h-6 shrink-0 px-2 text-[10px]"
-                              disabled={assetActionBusyId === asset.id || archivedBulkBusy}
-                              onClick={() => void onUnarchive(asset)}
-                              title="Restore to Asset Library"
-                            >
-                              Restore
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="h-6 w-6 shrink-0 text-muted-foreground"
-                              onClick={() => toggleHistory(asset.id)}
-                              title="Show activity history for this creative"
-                              aria-label="Show activity history"
-                            >
-                              <HistoryIcon className="h-3.5 w-3.5" />
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="h-6 w-6 shrink-0 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-                              disabled={busyId === asset.id || archivedBulkBusy}
-                              onClick={() => void onDelete(asset)}
-                              title="Delete permanently"
-                              aria-label="Delete permanently"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </Button>
-                          </div>
-                        </div>
-                        {historyOpen.has(asset.id) && (
-                          <div className="border-t border-border bg-background/90 px-2 py-2">
-                            <AssetHistoryPanel entries={historyByAsset[asset.id]} />
-                          </div>
-                        )}
-                      </li>
+      {/* Koshalaya — the reuse vault. Two permanent sections (Repurpose shelf of
+          bare photos + Scheduled/Pending branded creatives). No archive, no
+          restore: see KoshalayaPanel. */}
+      {activeTab === "kosha" && <KoshalayaPanel onAssetsChanged={() => void loadAssets()} />}
 
-                    );
-                  })}
-                </ul>
-              </>
-            )}
-          </div>
-        )}
-      </Card>
-      )}
 
       {/* Publish confirmation — resolves each creative to its own intended
           platform/account. Global Publish targets are informational only; the

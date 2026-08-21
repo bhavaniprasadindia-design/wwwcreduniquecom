@@ -294,6 +294,11 @@ export async function reconcilePublishStatuses(
             publish_checked_at: checkedAt,
           })
           .eq("id", item.assetId);
+        // CONFIRMED published → the branded image file has done its job and is
+        // live on the platform. Free the storage object and mark it removed.
+        // Only this branch ever deletes: "failed", "still_pending" and
+        // "check_error" leave the file untouched so the operator can retry.
+        await removePublishedFile(supabase, item.assetId);
       }
       summary.details.push({
         submissionId: item.submissionId,
@@ -371,6 +376,40 @@ export async function reconcilePublishStatuses(
     `[reconcile] checked=${summary.checked} published=${summary.published} failed=${summary.failed} pending=${summary.stillPending} errors=${summary.errors} remaining=${summary.pendingRemaining} stuck=${summary.stuckCount} in ${summary.durationMs}ms`,
   );
   return summary;
+}
+
+/**
+ * Delete the branded image file of a creative whose publication is CONFIRMED.
+ *
+ * The append-only `studio_publish_log` keeps the full history and the asset row
+ * keeps `publish_status`, `published_at` and `publish_public_url`, so nothing is
+ * lost — only the (large) PNG goes. `file_deleted_at` is stamped so the UI can
+ * say "file removed after publish" instead of showing a broken image. The BARE
+ * source photo under `sources/…` is never touched: that is what the Repurpose
+ * shelf reuses. Non-fatal on failure — reconciliation must never break.
+ */
+async function removePublishedFile(supabase: Db, assetId: string): Promise<void> {
+  try {
+    const { data: asset } = await supabase
+      .from("studio_assets")
+      .select("storage_path, file_deleted_at")
+      .eq("id", assetId)
+      .maybeSingle();
+    const path = (asset as { storage_path?: string | null } | null)?.storage_path;
+    if (!path || (asset as { file_deleted_at?: string | null } | null)?.file_deleted_at) return;
+    if (path.startsWith("sources/")) return;
+    const { error } = await supabase.storage.from("studio-assets").remove([path]);
+    if (error) {
+      console.error("[reconcile] could not remove published file", error.message);
+      return;
+    }
+    await supabase
+      .from("studio_assets")
+      .update({ file_deleted_at: new Date().toISOString() })
+      .eq("id", assetId);
+  } catch (e) {
+    console.error("[reconcile] removePublishedFile failed", (e as Error).message);
+  }
 }
 
 /** APPEND-ONLY: a reconciliation result is always a NEW audit row so the full
