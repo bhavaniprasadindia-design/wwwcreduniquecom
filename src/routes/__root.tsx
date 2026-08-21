@@ -204,6 +204,59 @@ function ZohoScripts() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const isStudioRoute = pathname.startsWith("/studio");
 
+  // Show / hide an ALREADY-mounted SalesIQ widget. Needed because this is an
+  // SPA: a visitor can load a public page (widget injected) and then
+  // client-side-navigate into /studio without a reload, so simply not adding
+  // the script is not enough — the live widget must be actively hidden.
+  useEffect(() => {
+    const STYLE_ID = "zsiq-hide-style";
+
+    const applyVisibility = () => {
+      const w = window as unknown as {
+        $zoho?: {
+          salesiq?: {
+            floatbutton?: { visible?: (mode: "show" | "hide") => void };
+            floatwindow?: { visible?: (mode: "show" | "hide") => void };
+          };
+        };
+      };
+      const siq = w.$zoho?.salesiq;
+      const mode = isStudioRoute ? "hide" : "show";
+      try {
+        siq?.floatwindow?.visible?.(mode);
+        siq?.floatbutton?.visible?.(mode);
+      } catch {
+        // SalesIQ not ready yet — the CSS fallback below still hides it.
+      }
+      return Boolean(siq?.floatbutton?.visible);
+    };
+
+    // CSS fallback so the bubble disappears instantly even if the SalesIQ API
+    // isn't ready yet (or its method name changes on Zoho's side).
+    const existingStyle = document.getElementById(STYLE_ID);
+    if (isStudioRoute) {
+      if (!existingStyle) {
+        const style = document.createElement("style");
+        style.id = STYLE_ID;
+        style.textContent =
+          "#zsiq_float,#zsiq_agtpic,.zsiq_floatmain,#siqiframe,.siqembed,#zsiqchat{display:none !important;visibility:hidden !important;}";
+        document.head.appendChild(style);
+      }
+    } else if (existingStyle) {
+      existingStyle.remove();
+    }
+
+    // Retry briefly: on a fresh load the widget script may still be loading.
+    if (!applyVisibility()) {
+      let tries = 0;
+      const timer = window.setInterval(() => {
+        tries += 1;
+        if (applyVisibility() || tries > 40) window.clearInterval(timer);
+      }, 250);
+      return () => window.clearInterval(timer);
+    }
+  }, [isStudioRoute]);
+
   useEffect(() => {
     if (isStudioRoute) return;
 
@@ -233,6 +286,7 @@ function ZohoScripts() {
 
   return null;
 }
+
 
 
 function RootComponent() {
