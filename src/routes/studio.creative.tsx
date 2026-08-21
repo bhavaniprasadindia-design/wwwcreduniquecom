@@ -109,6 +109,7 @@ import { ShieldCheck, ImageOff, Layers, AlertTriangle, Zap, MapPin, Archive as A
 import { StudioPageHeader } from "@/components/studio/StudioPageHeader";
 import { StudioGlanceBar } from "@/components/studio/StudioGlanceBar";
 import { KoshalayaPanel } from "@/components/studio/KoshalayaPanel";
+import { addToWebsiteGallery, GALLERY_SLOTS } from "@/lib/studio/gallery.functions";
 
 import {
   getStudioGlanceCounts,
@@ -1208,6 +1209,7 @@ function CreativeStudioPage() {
   const recordFn = useServerFn(recordUploadedAsset);
   const linkFn = useServerFn(setAssetPost);
   const deleteFn = useServerFn(deleteCreativeAsset);
+  const addGalleryFn = useServerFn(addToWebsiteGallery);
   const reviewFn = useServerFn(setAssetReviewStatus);
   const reviewBulkFn = useServerFn(setAssetReviewStatusBulk);
   const manualApproveFn = useServerFn(manuallyApproveHeldAsset);
@@ -1640,44 +1642,21 @@ function CreativeStudioPage() {
     return inc.headline === false && inc.cta === false && inc.address === false;
   };
 
+  // Darpana is capped at GALLERY_SLOTS (10) live slots. The cap and the eviction
+  // (oldest entry out, its BARE photo onto the Repurpose shelf) are enforced
+  // server-side in `addToWebsiteGallery`, so it holds no matter what the UI does.
   const onAddToGallery = async (asset: AssetWithUrl) => {
     if (galleryIds.has(asset.id)) return;
     setGalleryBusyId(asset.id);
     try {
-      const { data: userData } = await supabase.auth.getUser();
-      const { error } = await supabase.from("studio_website_gallery").insert({
-        asset_id: asset.id,
-        added_by: userData.user?.id ?? null,
-      });
-      if (error) throw error;
-
-      // Auto-retire oldest to keep the strip capped at 10 entries.
-      let retired = false;
-      const { data: rows, error: listErr } = await supabase
-        .from("studio_website_gallery")
-        .select("id, added_at")
-        .order("added_at", { ascending: true });
-      if (!listErr && rows && rows.length > 10) {
-        const toRemove = rows.slice(0, rows.length - 10).map((r) => r.id as string);
-        const { error: delErr } = await supabase
-          .from("studio_website_gallery")
-          .delete()
-          .in("id", toRemove);
-        if (!delErr) retired = true;
-      }
-
+      const res = await addGalleryFn({ data: { asset_id: asset.id } });
       await loadGallery();
-      // Fresh count for the confirmation toast (post-insert, post-retire).
-      const { count } = await supabase
-        .from("studio_website_gallery")
-        .select("id", { count: "exact", head: true });
-      const shown = typeof count === "number" ? count : null;
       toast.success(
-        retired
-          ? `Added to Website Gallery — now in the Home Page rotation${shown ? ` (${shown}/10)` : ""}. Oldest image was retired to make room.`
-          : `Added to Website Gallery — now in the Home Page rotation${shown ? ` (${shown}/10)` : ""}.`,
+        res.evicted
+          ? `Added to Darpana (${res.liveCount}/${res.slots}). The oldest image was bumped out — its bare photo is now on the Repurpose shelf.`
+          : `Added to Darpana — now in the Home Page rotation (${res.liveCount}/${res.slots}).`,
       );
-      logActivity(asset.id, "website_gallery_added", { count: shown });
+      logActivity(asset.id, "website_gallery_added", { count: res.liveCount });
     } catch (e) {
       toast.error((e as Error).message);
     } finally {
@@ -7042,6 +7021,9 @@ function CreativeStudioPage() {
               />
               <Images className="h-4 w-4" />
               <span>Darpana</span>
+              <span className="text-xs font-normal text-muted-foreground">
+                {galleryAssets.length} / {GALLERY_SLOTS} live
+              </span>
             </button>
             {galleryBlockOpen && (
               <div className="border-t border-border p-4 sm:p-5">
