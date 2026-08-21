@@ -542,7 +542,7 @@ export function KoshalayaPanel({ onAssetsChanged }: Props) {
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
-      </Dialog>
+      </AlertDialog>
     </div>
   );
 }
