@@ -7027,6 +7027,10 @@ function CreativeStudioPage() {
             </button>
             {galleryBlockOpen && (
               <div className="border-t border-border p-4 sm:p-5">
+                <p className="mb-3 text-xs text-muted-foreground">
+                  Darpana holds {GALLERY_SLOTS} live images. Adding an 11th bumps the oldest out —
+                  its bare photo moves to the Repurpose shelf in Koshalaya, nothing is lost.
+                </p>
                 {galleryAssets.length === 0 ? (
                   <p className="text-sm text-muted-foreground">
                     No images in the Website Gallery yet. Approve a
