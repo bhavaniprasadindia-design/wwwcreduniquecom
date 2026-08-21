@@ -77,3 +77,93 @@ export const getWebsiteGallery = createServerFn({ method: "GET" }).handler(
       .filter((x): x is GalleryImage => x !== null);
   },
 );
+
+/**
+ * Post a creative to the website gallery (Darpana), enforcing the 10-slot cap
+ * SERVER-SIDE so it holds no matter which client calls it.
+ *
+ * When the insert pushes the gallery past `GALLERY_SLOTS`, the OLDEST entries
+ * (by `added_at`) are bumped out. A bumped image is never lost: its bare source
+ * photo — or, for uploads that have none, its own file — is registered on the
+ * Repurpose shelf, and no storage object is deleted here.
+ */
+export const addToWebsiteGallery = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: unknown) => z.object({ asset_id: z.string().uuid() }).parse(data))
+  .handler(
+    async ({
+      data,
+      context,
+    }): Promise<{ liveCount: number; slots: number; evicted: number }> => {
+      const { supabase, userId } = context;
+      const { data: isAdmin, error: roleErr } = await supabase.rpc("has_role", {
+        _user_id: userId,
+        _role: "admin",
+      });
+      if (roleErr) throw new Error("Failed to verify admin role.");
+      if (!isAdmin) throw new Error("Admins only.");
+
+      const { error: insErr } = await supabase
+        .from("studio_website_gallery")
+        .insert({ asset_id: data.asset_id, added_by: userId });
+      if (insErr && !insErr.message.toLowerCase().includes("duplicate")) {
+        throw new Error(insErr.message);
+      }
+
+      const { data: rows, error: listErr } = await supabase
+        .from("studio_website_gallery")
+        .select("id, asset_id, added_at")
+        .order("added_at", { ascending: true });
+      if (listErr) throw new Error(listErr.message);
+
+      const all = rows ?? [];
+      let evicted = 0;
+      if (all.length > GALLERY_SLOTS) {
+        const overflow = all.slice(0, all.length - GALLERY_SLOTS);
+        const overflowAssetIds = overflow
+          .map((r) => r.asset_id)
+          .filter((v): v is string => !!v);
+
+        // Shelve the bumped images' reusable photos BEFORE removing the rows.
+        if (overflowAssetIds.length) {
+          const { data: assets } = await supabase
+            .from("studio_assets")
+            .select("id, title, storage_path, metadata")
+            .in("id", overflowAssetIds);
+          const { registerSourcePhoto } = await import("./repurpose.server");
+          for (const a of (assets ?? []) as Array<{
+            id: string;
+            title: string | null;
+            storage_path: string;
+            metadata: { source_photo_path?: string | null } | null;
+          }>) {
+            const bare = a.metadata?.source_photo_path;
+            await registerSourcePhoto(supabase as never, {
+              storage_path: bare || a.storage_path,
+              // Uploaded gallery images have no bare photo — record their own
+              // file instead so nothing silently vanishes from the shelf.
+              origin: bare ? "gallery_evicted" : "gallery_evicted_upload",
+              origin_asset_id: a.id,
+              title: a.title,
+              created_by: userId,
+            });
+          }
+        }
+
+        const { error: delErr } = await supabase
+          .from("studio_website_gallery")
+          .delete()
+          .in(
+            "id",
+            overflow.map((r) => r.id),
+          );
+        if (!delErr) evicted = overflow.length;
+      }
+
+      return {
+        liveCount: Math.min(all.length, GALLERY_SLOTS),
+        slots: GALLERY_SLOTS,
+        evicted,
+      };
+    },
+  );
