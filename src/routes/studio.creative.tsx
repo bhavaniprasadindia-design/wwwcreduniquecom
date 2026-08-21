@@ -7170,6 +7170,47 @@ function CreativeStudioPage() {
             </AlertDialogTitle>
             <AlertDialogDescription asChild>
               <div className="space-y-3 text-xs">
+                {(() => {
+                  const alreadyPublished = publishReviewItems.filter(
+                    (item) =>
+                      publishCheckedIds.has(item.asset.id) &&
+                      item.asset.publish_status === "published" &&
+                      item.asset.published_at,
+                  );
+                  if (alreadyPublished.length === 0) return null;
+                  return (
+                    <div className="rounded-lg border border-amber-500/30 bg-amber-50 p-3 text-amber-900 dark:bg-amber-950/30 dark:text-amber-100">
+                      <div className="flex items-start gap-2">
+                        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <p className="font-medium">
+                            {alreadyPublished.length === 1
+                              ? "This creative was already published."
+                              : `${alreadyPublished.length} of these creatives were already published.`}
+                          </p>
+                          <ul className="space-y-0.5">
+                            {alreadyPublished.map((item) => (
+                              <li key={item.asset.id} className="break-words text-amber-800/90 dark:text-amber-200/90">
+                                <span className="font-medium">
+                                  {item.asset.title ?? item.asset.id.slice(0, 8)}
+                                </span>
+                                {" "}
+                                — published{" "}
+                                {new Date(item.asset.published_at!).toLocaleString(undefined, {
+                                  dateStyle: "medium",
+                                  timeStyle: "short",
+                                })}
+                              </li>
+                            ))}
+                          </ul>
+                          <p className="text-[11px] text-amber-700/80 dark:text-amber-300/80">
+                            Publishing again will post the content a second time.
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })()}
                 <p className="text-muted-foreground">
                   Each creative is locked to its intended platform. Review the exact destination before publishing.
                 </p>
