@@ -1,4 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 export type GalleryImage = {
   id: string;
@@ -9,6 +11,9 @@ export type GalleryImage = {
 };
 
 const BUCKET = "studio-assets";
+
+/** Darpana shows exactly this many live images; the 11th bumps the oldest. */
+export const GALLERY_SLOTS = 10;
 
 /**
  * Public server function: returns the current Website Gallery images
