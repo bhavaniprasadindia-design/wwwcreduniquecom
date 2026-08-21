@@ -85,6 +85,102 @@ export const getPublishReconcileStatus = createServerFn({ method: "GET" })
     };
   });
 
+export interface PendingPublishItemDto {
+  logId: string;
+  submissionId: string;
+  assetId: string | null;
+  assetTitle: string | null;
+  /** Signed thumbnail URL, null once the file was removed after publish. */
+  url: string | null;
+  fileDeleted: boolean;
+  publishStatus: string | null;
+  publishError: string | null;
+  platform: string | null;
+  action: string;
+  submittedAt: string;
+  scheduledAt: string | null;
+  lastCheckedAt: string | null;
+  hoursUnconfirmed: number;
+  stuck: boolean;
+}
+
+/**
+ * Koshalaya → "Scheduled / Pending": the FULL unconfirmed set (not just the
+ * stuck tail), with the thumbnail and the creative's current publish state so
+ * failures stay visible for retry instead of disappearing.
+ */
+export const getPendingPublishAssets = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<PendingPublishItemDto[]> => {
+    const { supabase, userId } = context;
+    await assertAdmin(supabase as never, userId);
+    const { listUnconfirmedSubmissions, selectStuck, STUCK_AFTER_HOURS } = await import(
+      "./reconcile.server"
+    );
+    const pending = await listUnconfirmedSubmissions(supabase as never);
+    const stuckKeys = new Set(selectStuck(pending).map((s) => `${s.logId}::${s.submissionId}`));
+
+    const assetIds = [...new Set(pending.map((p) => p.assetId).filter((v): v is string => !!v))];
+    type AssetRow = {
+      id: string;
+      title: string | null;
+      storage_path: string;
+      publish_status: string | null;
+      publish_error: string | null;
+      file_deleted_at: string | null;
+    };
+    const byId = new Map<string, AssetRow>();
+    if (assetIds.length) {
+      const { data } = await supabase
+        .from("studio_assets")
+        .select("id, title, storage_path, publish_status, publish_error, file_deleted_at")
+        .in("id", assetIds);
+      for (const row of (data ?? []) as AssetRow[]) byId.set(row.id, row);
+    }
+    const livePaths = [...byId.values()]
+      .filter((r) => !r.file_deleted_at && r.storage_path)
+      .map((r) => r.storage_path);
+    const signed = livePaths.length
+      ? (await supabase.storage.from("studio-assets").createSignedUrls(livePaths, 3600)).data ?? []
+      : [];
+    const urlByPath = new Map(
+      signed
+        .filter((s) => s.path && s.signedUrl)
+        .map((s) => [s.path as string, s.signedUrl as string]),
+    );
+
+    const now = Date.now();
+    return pending
+      .map((p) => {
+        const asset = p.assetId ? byId.get(p.assetId) : undefined;
+        return {
+          logId: p.logId,
+          submissionId: p.submissionId,
+          assetId: p.assetId,
+          assetTitle: asset?.title ?? null,
+          url: asset && !asset.file_deleted_at ? urlByPath.get(asset.storage_path) ?? null : null,
+          fileDeleted: Boolean(asset?.file_deleted_at),
+          publishStatus: asset?.publish_status ?? null,
+          publishError: asset?.publish_error ?? null,
+          platform: p.platform,
+          action: p.action,
+          submittedAt: p.submittedAt,
+          scheduledAt: p.scheduledAt,
+          lastCheckedAt: p.lastCheckedAt,
+          hoursUnconfirmed: Math.max(
+            0,
+            Math.round((now - new Date(p.scheduledAt ?? p.submittedAt).getTime()) / 3_600_000),
+          ),
+          stuck: stuckKeys.has(`${p.logId}::${p.submissionId}`),
+        } satisfies PendingPublishItemDto;
+      })
+      .sort((a, b) => b.hoursUnconfirmed - a.hoursUnconfirmed)
+      .slice(0, 200)
+      .concat([])
+      .map((x) => x);
+    void STUCK_AFTER_HOURS;
+  });
+
 /** Run one throttled reconciliation pass on demand (same code path the cron
  *  job uses). */
 export const runPublishReconcile = createServerFn({ method: "POST" })
