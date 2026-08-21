@@ -114,9 +114,7 @@ export const getPendingPublishAssets = createServerFn({ method: "GET" })
   .handler(async ({ context }): Promise<PendingPublishItemDto[]> => {
     const { supabase, userId } = context;
     await assertAdmin(supabase as never, userId);
-    const { listUnconfirmedSubmissions, selectStuck, STUCK_AFTER_HOURS } = await import(
-      "./reconcile.server"
-    );
+    const { listUnconfirmedSubmissions, selectStuck } = await import("./reconcile.server");
     const pending = await listUnconfirmedSubmissions(supabase as never);
     const stuckKeys = new Set(selectStuck(pending).map((s) => `${s.logId}::${s.submissionId}`));
 
@@ -175,10 +173,7 @@ export const getPendingPublishAssets = createServerFn({ method: "GET" })
         } satisfies PendingPublishItemDto;
       })
       .sort((a, b) => b.hoursUnconfirmed - a.hoursUnconfirmed)
-      .slice(0, 200)
-      .concat([])
-      .map((x) => x);
-    void STUCK_AFTER_HOURS;
+      .slice(0, 200);
   });
 
 /** Run one throttled reconciliation pass on demand (same code path the cron
