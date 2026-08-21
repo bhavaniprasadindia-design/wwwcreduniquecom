@@ -5703,6 +5703,83 @@ function CreativeStudioPage() {
                                   </Button>
                                 </div>
                               )}
+                              {open && heldActions && (
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <label className="flex cursor-pointer items-center gap-1.5 text-xs text-muted-foreground">
+                                    <input
+                                      type="checkbox"
+                                      checked={entry.rows.every((a) => selectedIds.has(a.id))}
+                                      onChange={() =>
+                                        setSelectedIds((prev) => {
+                                          const next = new Set(prev);
+                                          const all = entry.rows.every((a) => next.has(a.id));
+                                          for (const a of entry.rows) {
+                                            if (all) next.delete(a.id);
+                                            else next.add(a.id);
+                                          }
+                                          return next;
+                                        })
+                                      }
+                                    />
+                                    Select batch
+                                  </label>
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    className="h-8 gap-1.5 border-emerald-300 text-xs text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800"
+                                    disabled={bulkBusy || zipping || regeneratingHeld || notApproved.length === 0}
+                                    onClick={() => runBulkReview(notApproved, "approved", "Approve")}
+                                    title={`Manually approve the ${notApproved.length} held creative(s) in this batch`}
+                                  >
+                                    <ThumbsUp className="h-3.5 w-3.5" />
+                                    Approve batch
+                                    {notApproved.length > 0 ? ` (${notApproved.length})` : ""}
+                                  </Button>
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    className="h-8 gap-1.5 text-xs"
+                                    disabled={bulkBusy || zipping || regeneratingHeld}
+                                    onClick={() => void regenerateHeldRows(entry.rows)}
+                                    title="Regenerate every creative in this batch with the AI"
+                                  >
+                                    {regeneratingHeld ? (
+                                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                    ) : (
+                                      <RefreshCw className="h-3.5 w-3.5" />
+                                    )}
+                                    Regenerate batch ({entry.rows.length})
+                                  </Button>
+                                  <Button
+                                    size="sm"
+                                    className="h-8 gap-1.5 text-xs"
+                                    disabled={zipping}
+                                    onClick={() =>
+                                      void downloadZip(entry.rows, `credunique_held_${entry.name}`)
+                                    }
+                                    title="Download every creative in this batch as a zip"
+                                  >
+                                    {zipping ? (
+                                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                    ) : (
+                                      <PackageOpen className="h-3.5 w-3.5" />
+                                    )}
+                                    Download batch
+                                  </Button>
+                                  <Button
+                                    variant="destructive"
+                                    size="sm"
+                                    className="h-8 gap-1.5 text-xs"
+                                    disabled={bulkBusy || zipping || regeneratingHeld}
+                                    onClick={() => void deleteHeldRows(entry.rows)}
+                                    title="Delete every creative in this batch"
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                    Delete batch
+                                  </Button>
+                                </div>
+                              )}
+
                             </div>
                             {open && (
                               <>
