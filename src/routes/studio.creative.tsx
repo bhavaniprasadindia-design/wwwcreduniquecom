@@ -6568,6 +6568,9 @@ function CreativeStudioPage() {
             renderHeldCard,
             "grid gap-3 sm:grid-cols-2 xl:grid-cols-3",
             "held",
+            false,
+            true,
+
           );
           })()}
 
