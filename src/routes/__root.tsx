@@ -217,12 +217,27 @@ function ZohoScripts() {
           salesiq?: {
             floatbutton?: { visible?: (mode: "show" | "hide") => void };
             floatwindow?: { visible?: (mode: "show" | "hide") => void };
+            chatwindow?: {
+              visible?: (mode: "show" | "hide") => void;
+              close?: () => void;
+              minimize?: () => void;
+            };
+            chat?: { close?: () => void };
           };
         };
       };
       const siq = w.$zoho?.salesiq;
       const mode = isStudioRoute ? "hide" : "show";
       try {
+        // On Studio routes the widget can already be AUTO-OPENED (Zoho-side
+        // setting), so hiding the launcher button alone is not enough — the
+        // open conversation window has to be closed/hidden as well.
+        if (isStudioRoute) {
+          siq?.chatwindow?.close?.();
+          siq?.chatwindow?.minimize?.();
+          siq?.chat?.close?.();
+        }
+        siq?.chatwindow?.visible?.(mode);
         siq?.floatwindow?.visible?.(mode);
         siq?.floatbutton?.visible?.(mode);
       } catch {
@@ -231,31 +246,39 @@ function ZohoScripts() {
       return Boolean(siq?.floatbutton?.visible);
     };
 
-    // CSS fallback so the bubble disappears instantly even if the SalesIQ API
-    // isn't ready yet (or its method name changes on Zoho's side).
+    // CSS fallback so every part of the widget disappears instantly even if the
+    // SalesIQ API isn't ready yet (or its method names change on Zoho's side).
+    // Verified against the live rendered markup: the CLOSED launcher is
+    // #zsiq_float / #zs_fl_close, and the OPEN conversation panel is
+    // #zsiq_chat_wrap wrapping the #siq_chatwindow iframe, inside a
+    // .zsiq_theme1 container. The prefix selectors cover any sibling nodes
+    // Zoho adds later.
     const existingStyle = document.getElementById(STYLE_ID);
     if (isStudioRoute) {
       if (!existingStyle) {
         const style = document.createElement("style");
         style.id = STYLE_ID;
         style.textContent =
-          "#zsiq_float,#zsiq_agtpic,.zsiq_floatmain,#siqiframe,.siqembed,#zsiqchat{display:none !important;visibility:hidden !important;}";
+          '#zsiq_float,#zs_fl_close,#zsiq_agtpic,#zsiq_chat_wrap,#siq_chatwindow,#siqiframe,#zsiqchat,.zsiq_floatmain,.siqembed,.chat-iframe-wrap,[class*="zsiq_theme"],[id^="zsiq"],[id^="siq_"],[class^="zsiq"]{display:none !important;visibility:hidden !important;opacity:0 !important;pointer-events:none !important;}';
         document.head.appendChild(style);
       }
     } else if (existingStyle) {
       existingStyle.remove();
     }
 
-    // Retry briefly: on a fresh load the widget script may still be loading.
-    if (!applyVisibility()) {
-      let tries = 0;
-      const timer = window.setInterval(() => {
-        tries += 1;
-        if (applyVisibility() || tries > 40) window.clearInterval(timer);
-      }, 250);
-      return () => window.clearInterval(timer);
-    }
+    // Retry: on a fresh load the widget script may still be loading, and Zoho's
+    // auto-open can fire seconds after the API becomes available, so keep
+    // re-applying for a while instead of stopping at the first success.
+    let tries = 0;
+    const timer = window.setInterval(() => {
+      tries += 1;
+      applyVisibility();
+      if (tries > 60) window.clearInterval(timer);
+    }, 250);
+    applyVisibility();
+    return () => window.clearInterval(timer);
   }, [isStudioRoute]);
+
 
   useEffect(() => {
     if (isStudioRoute) return;

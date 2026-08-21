@@ -5539,6 +5539,11 @@ function CreativeStudioPage() {
                   gridClass: string,
                   kind: string,
                   withActions = false,
+                  // Batch-level toolbar for HELD batches (approve / regenerate /
+                  // download / delete). Applies to every held batch regardless of
+                  // origin, so repurposed batches behave like generated ones.
+                  heldActions = false,
+
                 ) => {
                   const map = new Map<
                     string,
@@ -5698,6 +5703,83 @@ function CreativeStudioPage() {
                                   </Button>
                                 </div>
                               )}
+                              {open && heldActions && (
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <label className="flex cursor-pointer items-center gap-1.5 text-xs text-muted-foreground">
+                                    <input
+                                      type="checkbox"
+                                      checked={entry.rows.every((a) => selectedIds.has(a.id))}
+                                      onChange={() =>
+                                        setSelectedIds((prev) => {
+                                          const next = new Set(prev);
+                                          const all = entry.rows.every((a) => next.has(a.id));
+                                          for (const a of entry.rows) {
+                                            if (all) next.delete(a.id);
+                                            else next.add(a.id);
+                                          }
+                                          return next;
+                                        })
+                                      }
+                                    />
+                                    Select batch
+                                  </label>
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    className="h-8 gap-1.5 border-emerald-300 text-xs text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800"
+                                    disabled={bulkBusy || zipping || regeneratingHeld || notApproved.length === 0}
+                                    onClick={() => runBulkReview(notApproved, "approved", "Approve")}
+                                    title={`Manually approve the ${notApproved.length} held creative(s) in this batch`}
+                                  >
+                                    <ThumbsUp className="h-3.5 w-3.5" />
+                                    Approve batch
+                                    {notApproved.length > 0 ? ` (${notApproved.length})` : ""}
+                                  </Button>
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    className="h-8 gap-1.5 text-xs"
+                                    disabled={bulkBusy || zipping || regeneratingHeld}
+                                    onClick={() => void regenerateHeldRows(entry.rows)}
+                                    title="Regenerate every creative in this batch with the AI"
+                                  >
+                                    {regeneratingHeld ? (
+                                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                    ) : (
+                                      <RefreshCw className="h-3.5 w-3.5" />
+                                    )}
+                                    Regenerate batch ({entry.rows.length})
+                                  </Button>
+                                  <Button
+                                    size="sm"
+                                    className="h-8 gap-1.5 text-xs"
+                                    disabled={zipping}
+                                    onClick={() =>
+                                      void downloadZip(entry.rows, `credunique_held_${entry.name}`)
+                                    }
+                                    title="Download every creative in this batch as a zip"
+                                  >
+                                    {zipping ? (
+                                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                    ) : (
+                                      <PackageOpen className="h-3.5 w-3.5" />
+                                    )}
+                                    Download batch
+                                  </Button>
+                                  <Button
+                                    variant="destructive"
+                                    size="sm"
+                                    className="h-8 gap-1.5 text-xs"
+                                    disabled={bulkBusy || zipping || regeneratingHeld}
+                                    onClick={() => void deleteHeldRows(entry.rows)}
+                                    title="Delete every creative in this batch"
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                    Delete batch
+                                  </Button>
+                                </div>
+                              )}
+
                             </div>
                             {open && (
                               <>
@@ -5830,14 +5912,18 @@ function CreativeStudioPage() {
                   if (scopedSelectedHeld.length === 0) { toast.error("Select at least one creative first."); return; }
                   await downloadZip(scopedSelectedHeld, "credunique_held_creatives");
                 };
-                const deleteScopedSelectedHeld = async () => {
-                  if (scopedSelectedHeld.length === 0) { toast.error("Select at least one creative first."); return; }
-                  if (!confirm(`Permanently delete ${scopedSelectedHeld.length} held creative(s)? This cannot be undone.`)) return;
+                // Row-scoped bulk actions for held creatives. Kept generic so the
+                // held BATCH toolbar and the held section toolbar share exactly
+                // the same behaviour, regardless of how a creative was created
+                // (fresh generation or Repurpose).
+                const deleteHeldRows = async (rows: AssetWithUrl[]) => {
+                  if (rows.length === 0) { toast.error("Select at least one creative first."); return; }
+                  if (!confirm(`Permanently delete ${rows.length} held creative(s)? This cannot be undone.`)) return;
                   setBulkBusy(true);
-                  const t = toast.loading(`Deleting ${scopedSelectedHeld.length} creative(s)…`);
+                  const t = toast.loading(`Deleting ${rows.length} creative(s)…`);
                   let ok = 0;
                   try {
-                    for (const asset of scopedSelectedHeld) {
+                    for (const asset of rows) {
                       try { await deleteFn({ data: { asset_id: asset.id } }); ok += 1; } catch { /* keep going */ }
                     }
                     toast.success(`Deleted ${ok} held creative${ok === 1 ? "" : "s"}`, { id: t });
@@ -5846,16 +5932,16 @@ function CreativeStudioPage() {
                   } catch { toast.error("Bulk delete failed", { id: t }); }
                   finally { setBulkBusy(false); }
                 };
-                const regenerateScopedSelectedHeld = async () => {
-                  if (scopedSelectedHeld.length === 0) { toast.error("Select at least one creative first."); return; }
+                const regenerateHeldRows = async (rows: AssetWithUrl[]) => {
+                  if (rows.length === 0) { toast.error("Select at least one creative first."); return; }
                   setRegeneratingHeld(true);
                   setBulkBusy(true);
-                  const t = toast.loading(`Regenerating ${scopedSelectedHeld.length} creative(s)…`);
+                  const t = toast.loading(`Regenerating ${rows.length} creative(s)…`);
                   let ok = 0; let fail = 0;
                   try {
                     const CONCURRENCY = 3;
-                    for (let i = 0; i < scopedSelectedHeld.length; i += CONCURRENCY) {
-                      const batch = scopedSelectedHeld.slice(i, i + CONCURRENCY);
+                    for (let i = 0; i < rows.length; i += CONCURRENCY) {
+                      const batch = rows.slice(i, i + CONCURRENCY);
                       const results = await Promise.allSettled(batch.map((asset) => {
                         if (!asset.creative_type || !asset.prompt) return Promise.reject(new Error("Missing AI brief on asset; skipped."));
                         return genFn({ data: regeneratePayload(asset) });
@@ -5863,12 +5949,15 @@ function CreativeStudioPage() {
                       for (const r of results) { if (r.status === "fulfilled") ok += 1; else fail += 1; }
                     }
                     if (fail === 0) toast.success(`Regenerated ${ok} creative${ok === 1 ? "" : "s"}`, { id: t });
-                    else toast.error(`Regenerated ${ok}, failed ${fail} of ${scopedSelectedHeld.length}`, { id: t });
+                    else toast.error(`Regenerated ${ok}, failed ${fail} of ${rows.length}`, { id: t });
                     clearSelection();
                     await loadAssets();
                   } catch (e) { toast.error(errorMessage(e), { id: t }); }
                   finally { setBulkBusy(false); setRegeneratingHeld(false); }
                 };
+                const deleteScopedSelectedHeld = () => deleteHeldRows(scopedSelectedHeld);
+                const regenerateScopedSelectedHeld = () => regenerateHeldRows(scopedSelectedHeld);
+
                 return (
                   <>
       {/* Asset library */}
@@ -6479,6 +6568,9 @@ function CreativeStudioPage() {
             renderHeldCard,
             "grid gap-3 sm:grid-cols-2 xl:grid-cols-3",
             "held",
+            false,
+            true,
+
           );
           })()}
 
