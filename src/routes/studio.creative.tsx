@@ -5717,17 +5717,6 @@ function CreativeStudioPage() {
                                     )}
                                     Download batch
                                   </Button>
-                                  <Button
-                                    variant="outline"
-                                    size="sm"
-                                    className="h-8 gap-1.5 text-xs"
-                                    disabled={bulkBusy || zipping || entry.rows.length === 0}
-                                    onClick={() => void archiveBatch(entry.name, entry.rows)}
-                                    title={`Archive all ${entry.rows.length} creative(s) in this batch — moves the whole batch to Koshalaya (restorable)`}
-                                  >
-                                    <ArchiveIcon className="h-3.5 w-3.5" />
-                                    Archive batch ({entry.rows.length})
-                                  </Button>
                                 </div>
                               )}
                             </div>
@@ -6927,18 +6916,6 @@ function CreativeStudioPage() {
                         </DropdownMenuContent>
                       </DropdownMenu>
                     )}
-                    {/* Archive (soft-hide; visible in Media Library) */}
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="h-8 gap-1 px-2 text-xs"
-                      disabled={busy || assetActionBusyId === asset.id}
-                      onClick={() => void onArchive(asset)}
-                      title="Hide from the main library — still visible in Media Library"
-                    >
-                      <ArchiveIcon className="h-3.5 w-3.5" />
-                      Archive
-                    </Button>
                     <Button
                       variant="ghost"
                       size="sm"
