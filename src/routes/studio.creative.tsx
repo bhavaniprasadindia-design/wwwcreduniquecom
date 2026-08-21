@@ -5539,6 +5539,11 @@ function CreativeStudioPage() {
                   gridClass: string,
                   kind: string,
                   withActions = false,
+                  // Batch-level toolbar for HELD batches (approve / regenerate /
+                  // download / delete). Applies to every held batch regardless of
+                  // origin, so repurposed batches behave like generated ones.
+                  heldActions = false,
+
                 ) => {
                   const map = new Map<
                     string,
