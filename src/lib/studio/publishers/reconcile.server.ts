@@ -294,6 +294,11 @@ export async function reconcilePublishStatuses(
             publish_checked_at: checkedAt,
           })
           .eq("id", item.assetId);
+        // CONFIRMED published → the branded image file has done its job and is
+        // live on the platform. Free the storage object and mark it removed.
+        // Only this branch ever deletes: "failed", "still_pending" and
+        // "check_error" leave the file untouched so the operator can retry.
+        await removePublishedFile(supabase, item.assetId);
       }
       summary.details.push({
         submissionId: item.submissionId,
