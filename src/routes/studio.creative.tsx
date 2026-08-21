@@ -108,6 +108,8 @@ import { buildBriefFromInputs } from "@/lib/studio/brief-builder.functions";
 import { ShieldCheck, ImageOff, Layers, AlertTriangle, Zap, MapPin, Archive as ArchiveIcon, Share2 } from "lucide-react";
 import { StudioPageHeader } from "@/components/studio/StudioPageHeader";
 import { StudioGlanceBar } from "@/components/studio/StudioGlanceBar";
+import { KoshalayaPanel } from "@/components/studio/KoshalayaPanel";
+
 import {
   getStudioGlanceCounts,
   type StudioGlanceCounts,
