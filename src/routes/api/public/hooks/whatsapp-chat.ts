@@ -23,12 +23,10 @@ import {
   saveMessage,
   captureLeadFromConversation,
 } from "@/lib/chat/persist.server";
-import { lookupCrmByPhone, buildCrmContextNote } from "@/lib/chat/crm.server";
 import { runInBackground } from "@/lib/runtime/background";
 
 const GATEWAY_URL = "https://ai.gateway.lovable.dev/v1/chat/completions";
 const MAX_HISTORY = 24;
-const CRM_LOOKUP_TIMEOUT_MS = 1800;
 
 const FALLBACK_REPLY =
   "Sorry, I'm having a little trouble right now. Let me connect you with our team directly.";
@@ -37,7 +35,6 @@ interface PostBody {
   message?: string;
   sessionId?: string;
   secret?: string;
-  phone?: string;
 }
 
 function fallback(status: number): Response {
@@ -65,7 +62,6 @@ export const Route = createFileRoute("/api/public/hooks/whatsapp-chat")({
         const message = (qMessage ?? body.message ?? "").trim();
         const rawSession = (qSessionId ?? body.sessionId ?? "").trim();
         const secret = qSecret ?? body.secret ?? "";
-        const rawPhone = (url.searchParams.get("phone") ?? body.phone ?? "").trim();
 
         const expectedSecret = process.env["WHATSAPP_BRIDGE_SECRET"];
         if (!expectedSecret || secret !== expectedSecret) {
@@ -86,18 +82,8 @@ export const Route = createFileRoute("/api/public/hooks/whatsapp-chat")({
         if (!apiKey) return fallback(500);
 
         try {
-          // Load history and look up the visitor in CRM concurrently. They are
-          // independent, and first-message latency is the critical path we want
-          // to shorten. The CRM match is only used when history is empty, so
-          // the conditional logic stays the same — only the sequencing changes.
-          const [history, crmMatch] = await Promise.all([
-            loadHistory(sessionId),
-            lookupCrmByPhone(rawPhone || rawSession, CRM_LOOKUP_TIMEOUT_MS),
-          ]);
-
+          const history = await loadHistory(sessionId);
           const isContinuing = history.length > 0;
-          const crmNote = !isContinuing && crmMatch ? buildCrmContextNote(crmMatch) : null;
-
 
           const messages = [
             { role: "system", content: buildSystemPrompt(surface) },
@@ -110,7 +96,6 @@ export const Route = createFileRoute("/api/public/hooks/whatsapp-chat")({
                   },
                 ]
               : []),
-            ...(crmNote ? [{ role: "system", content: crmNote }] : []),
             ...history.slice(-MAX_HISTORY),
             { role: "user", content: message },
           ];
