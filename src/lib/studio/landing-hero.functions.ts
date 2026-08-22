@@ -31,11 +31,12 @@ export const getLandingHeroImage = createServerFn({ method: "GET" })
 
     const { data: asset, error: aErr } = await supabaseAdmin
       .from("studio_assets")
-      .select("storage_path, width, height")
+      .select("storage_path, width, height, file_deleted_at")
       .eq("id", row.asset_id)
       .maybeSingle();
     if (aErr) throw new Error(aErr.message);
-    if (!asset?.storage_path) return null;
+    if (!asset?.storage_path || asset.file_deleted_at) return null;
+
 
     const { data: signed, error: sErr } = await supabaseAdmin.storage
       .from(BUCKET)
