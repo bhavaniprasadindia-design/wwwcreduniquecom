@@ -38,8 +38,11 @@ export const getWebsiteGallery = createServerFn({ method: "GET" }).handler(
 
     const { data: assets, error: aErr } = await supabaseAdmin
       .from("studio_assets")
-      .select("id, storage_path, width, height, title")
-      .in("id", ids);
+      .select("id, storage_path, width, height, title, file_deleted_at")
+      .in("id", ids)
+      // Skip creatives whose file was removed after publication — signing a
+      // deleted object would render a broken image on the public home page.
+      .is("file_deleted_at", null);
     if (aErr) throw new Error(aErr.message);
 
     const rows = (assets ?? []) as Array<{
@@ -49,6 +52,7 @@ export const getWebsiteGallery = createServerFn({ method: "GET" }).handler(
       height: number | null;
       title: string | null;
     }>;
+
     const paths = rows.map((r) => r.storage_path);
     const signed = paths.length
       ? (await supabaseAdmin.storage.from(BUCKET).createSignedUrls(paths, 3600)).data ?? []

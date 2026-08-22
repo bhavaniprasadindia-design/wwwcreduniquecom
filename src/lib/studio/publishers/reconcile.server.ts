@@ -398,6 +398,20 @@ async function removePublishedFile(supabase: Db, assetId: string): Promise<void>
     const path = (asset as { storage_path?: string | null } | null)?.storage_path;
     if (!path || (asset as { file_deleted_at?: string | null } | null)?.file_deleted_at) return;
     if (path.startsWith("sources/")) return;
+
+    // Never delete a file the PUBLIC site still serves: the same creative can be
+    // in the rotating home hero (Darpana / studio_website_gallery) or set as a
+    // landing-page hero. Those consumers sign the very same storage_path, so
+    // removing the object would break the live website.
+    const [gallery, landing] = await Promise.all([
+      supabase.from("studio_website_gallery").select("id").eq("asset_id", assetId).limit(1),
+      supabase.from("studio_landing_hero").select("slug").eq("asset_id", assetId).limit(1),
+    ]);
+    if ((gallery.data?.length ?? 0) > 0 || (landing.data?.length ?? 0) > 0) {
+      console.log(`[reconcile] keeping file for ${assetId}: still used on the public site`);
+      return;
+    }
+
     const { error } = await supabase.storage.from("studio-assets").remove([path]);
     if (error) {
       console.error("[reconcile] could not remove published file", error.message);
