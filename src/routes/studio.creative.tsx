@@ -221,6 +221,12 @@ function errorMessage(err: unknown, fallback = "Generation failed — see consol
   return fallback;
 }
 
+// Fix — memory-limit crash in campaign generation. Cloudflare Workers give each
+// isolate ~128 MB; running multiple generateCreative calls concurrently blows
+// past that ceiling and kills whole waves with a 502. Keep generation strictly
+// sequential (concurrency = 1) until memory isolation improves.
+const GENERATION_CONCURRENCY = 1;
+
 const TYPE_LABEL: Record<string, string> = Object.fromEntries(
   CREATIVE_TYPES.map((c) => [c.value, c.label]),
 );
