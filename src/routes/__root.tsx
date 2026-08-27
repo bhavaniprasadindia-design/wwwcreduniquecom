@@ -192,97 +192,12 @@ function AnalyticsPageView() {
  * Zoho PageSense + SalesIQ loader.
  *
  * Injected once per page load, guarded by element ids, so the widgets can never
- * be initialised twice. Double initialisation was making Zoho's cookie-consent
- * banner and the SalesIQ "accept document terms and proceed" prompt re-appear
- * over and over during a visitor's session.
- *
- * SalesIQ is intentionally skipped on /studio/* routes — Vaikunta Studio is an
- * internal creative tool with no external visitors, so the chat bubble has no
- * place there. PageSense is also skipped on /studio/* for the same reason.
+ * be initialised twice. No custom visibility logic is applied: Zoho SalesIQ
+ * controls its own launcher, conversation panel, and proactive open/close
+ * behaviour through the dashboard configuration.
  */
 function ZohoScripts() {
-  const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const isStudioRoute = pathname.startsWith("/studio");
-
-  // Show / hide an ALREADY-mounted SalesIQ widget. Needed because this is an
-  // SPA: a visitor can load a public page (widget injected) and then
-  // client-side-navigate into /studio without a reload, so simply not adding
-  // the script is not enough — the live widget must be actively hidden.
   useEffect(() => {
-    const STYLE_ID = "zsiq-hide-style";
-
-    const applyVisibility = () => {
-      const w = window as unknown as {
-        $zoho?: {
-          salesiq?: {
-            floatbutton?: { visible?: (mode: "show" | "hide") => void };
-            floatwindow?: { visible?: (mode: "show" | "hide") => void };
-            chatwindow?: {
-              visible?: (mode: "show" | "hide") => void;
-              close?: () => void;
-              minimize?: () => void;
-            };
-            chat?: { close?: () => void };
-          };
-        };
-      };
-      const siq = w.$zoho?.salesiq;
-      const mode = isStudioRoute ? "hide" : "show";
-      try {
-        // On Studio routes the widget can already be AUTO-OPENED (Zoho-side
-        // setting), so hiding the launcher button alone is not enough — the
-        // open conversation window has to be closed/hidden as well.
-        if (isStudioRoute) {
-          siq?.chatwindow?.close?.();
-          siq?.chatwindow?.minimize?.();
-          siq?.chat?.close?.();
-        }
-        siq?.chatwindow?.visible?.(mode);
-        siq?.floatwindow?.visible?.(mode);
-        siq?.floatbutton?.visible?.(mode);
-      } catch {
-        // SalesIQ not ready yet — the CSS fallback below still hides it.
-      }
-      return Boolean(siq?.floatbutton?.visible);
-    };
-
-    // CSS fallback so every part of the widget disappears instantly even if the
-    // SalesIQ API isn't ready yet (or its method names change on Zoho's side).
-    // Verified against the live rendered markup: the CLOSED launcher is
-    // #zsiq_float / #zs_fl_close, and the OPEN conversation panel is
-    // #zsiq_chat_wrap wrapping the #siq_chatwindow iframe, inside a
-    // .zsiq_theme1 container. The prefix selectors cover any sibling nodes
-    // Zoho adds later.
-    const existingStyle = document.getElementById(STYLE_ID);
-    if (isStudioRoute) {
-      if (!existingStyle) {
-        const style = document.createElement("style");
-        style.id = STYLE_ID;
-        style.textContent =
-          '#zsiq_float,#zs_fl_close,#zsiq_agtpic,#zsiq_chat_wrap,#siq_chatwindow,#siqiframe,#zsiqchat,.zsiq_floatmain,.siqembed,.chat-iframe-wrap,[class*="zsiq_theme"],[id^="zsiq"],[id^="siq_"],[class^="zsiq"]{display:none !important;visibility:hidden !important;opacity:0 !important;pointer-events:none !important;}';
-        document.head.appendChild(style);
-      }
-    } else if (existingStyle) {
-      existingStyle.remove();
-    }
-
-    // Retry: on a fresh load the widget script may still be loading, and Zoho's
-    // auto-open can fire seconds after the API becomes available, so keep
-    // re-applying for a while instead of stopping at the first success.
-    let tries = 0;
-    const timer = window.setInterval(() => {
-      tries += 1;
-      applyVisibility();
-      if (tries > 60) window.clearInterval(timer);
-    }, 250);
-    applyVisibility();
-    return () => window.clearInterval(timer);
-  }, [isStudioRoute]);
-
-
-  useEffect(() => {
-    if (isStudioRoute) return;
-
     // Zoho Marketing Automation (PageSense) — visitor tracking + cookie consent.
     if (!document.getElementById("zps-script")) {
       const ps = document.createElement("script");
@@ -305,7 +220,7 @@ function ZohoScripts() {
       siq.defer = true;
       document.body.appendChild(siq);
     }
-  }, [isStudioRoute]);
+  }, []);
 
   return null;
 }
@@ -317,10 +232,8 @@ function RootComponent() {
   // Zoho SalesIQ is now the only floating chat/contact widget on the site, so
   // both the floating contact bar and Nithya (AdvisorChat) are hidden site-wide.
   // Components are kept intact so they can be re-enabled by flipping these flags.
-  useRouterState({ select: (s) => s.location.pathname });
   const hideContactBar = true;
   const hideNithya = true;
-
 
   return (
     <QueryClientProvider client={queryClient}>
