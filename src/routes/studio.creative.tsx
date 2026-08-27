@@ -221,6 +221,12 @@ function errorMessage(err: unknown, fallback = "Generation failed — see consol
   return fallback;
 }
 
+// Fix — memory-limit crash in campaign generation. Cloudflare Workers give each
+// isolate ~128 MB; running multiple generateCreative calls concurrently blows
+// past that ceiling and kills whole waves with a 502. Keep generation strictly
+// sequential (concurrency = 1) until memory isolation improves.
+const GENERATION_CONCURRENCY = 1;
+
 const TYPE_LABEL: Record<string, string> = Object.fromEntries(
   CREATIVE_TYPES.map((c) => [c.value, c.label]),
 );
@@ -2838,7 +2844,7 @@ function CreativeStudioPage() {
     // Credit guardrail: tally holds per failure category across the run. If a
     // single category reaches HALT_AFTER_SAME holds, stop launching further
     // waves — the same check keeps failing, so more generations just burn credits.
-    const CONCURRENCY = 3;
+    const CONCURRENCY = GENERATION_CONCURRENCY;
     const HALT_AFTER_SAME = 3;
     const holdsByCategory = new Map<string, number>();
     let haltedCategory: string | null = null;
@@ -3522,7 +3528,7 @@ function CreativeStudioPage() {
     let ok = 0;
     let fail = 0;
     try {
-      const CONCURRENCY = 3;
+      const CONCURRENCY = GENERATION_CONCURRENCY;
       for (let i = 0; i < selectedHeldAssets.length; i += CONCURRENCY) {
         const batch = selectedHeldAssets.slice(i, i + CONCURRENCY);
         const results = await Promise.allSettled(
@@ -3669,7 +3675,7 @@ function CreativeStudioPage() {
     let ok = 0;
     let fail = 0;
     try {
-      const CONCURRENCY = 3;
+      const CONCURRENCY = GENERATION_CONCURRENCY;
       for (let i = 0; i < eligible.length; i += CONCURRENCY) {
         const batch = eligible.slice(i, i + CONCURRENCY);
         const results = await Promise.allSettled(
@@ -5939,7 +5945,7 @@ function CreativeStudioPage() {
                   const t = toast.loading(`Regenerating ${rows.length} creative(s)…`);
                   let ok = 0; let fail = 0;
                   try {
-                    const CONCURRENCY = 3;
+                    const CONCURRENCY = GENERATION_CONCURRENCY;
                     for (let i = 0; i < rows.length; i += CONCURRENCY) {
                       const batch = rows.slice(i, i + CONCURRENCY);
                       const results = await Promise.allSettled(batch.map((asset) => {
