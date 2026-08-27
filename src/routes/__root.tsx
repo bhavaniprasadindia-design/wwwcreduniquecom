@@ -232,10 +232,8 @@ function RootComponent() {
   // Zoho SalesIQ is now the only floating chat/contact widget on the site, so
   // both the floating contact bar and Nithya (AdvisorChat) are hidden site-wide.
   // Components are kept intact so they can be re-enabled by flipping these flags.
-  useRouterState({ select: (s) => s.location.pathname });
   const hideContactBar = true;
   const hideNithya = true;
-
 
   return (
     <QueryClientProvider client={queryClient}>
