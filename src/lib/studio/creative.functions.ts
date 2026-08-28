@@ -878,6 +878,11 @@ Only include things you can actually source right now. If nothing current is gen
         module: "creative",
         operation: "generateImage",
       });
+      // Pre-compositing gate on the legacy full-render path too.
+      const legacyCheck = validateAiImage(rawBytes);
+      if (!legacyCheck.ok) {
+        return { rejected: `Model returned an unusable image (${legacyCheck.reason}).` };
+      }
       return { finished: await applyBrandLogo(rawBytes), photo: null };
     };
 
