@@ -2877,6 +2877,9 @@ function CreativeStudioPage() {
     let remainingAfterLoop: typeof checkedAccounts = [...checkedAccounts];
 
     for (let start = 0; start < jobs.length; start += CONCURRENCY) {
+      // Pause between sequential jobs so the warm isolate's heap can reclaim
+      // before the next heavy generation starts (see mitigation note above).
+      if (start > 0) await sleep(INTER_JOB_PAUSE_MS);
       const wave = [];
       for (let i = start; i < Math.min(start + CONCURRENCY, jobs.length); i++) {
         wave.push(i);
