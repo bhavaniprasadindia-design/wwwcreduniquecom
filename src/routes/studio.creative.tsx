@@ -227,6 +227,27 @@ function errorMessage(err: unknown, fallback = "Generation failed — see consol
 // sequential (concurrency = 1) until memory isolation improves.
 const GENERATION_CONCURRENCY = 1;
 
+// Interim isolate-recovery mitigation (pre encode-once refactor): a warm
+// isolate's heap does not fully reclaim between sequential requests, so a
+// heavy request can leave the next one starting near the 128 MB ceiling.
+// A short pause between batch items gives the isolate time to GC/recycle,
+// and one automatic retry rescues jobs killed by a transient 502 /
+// "Failed to fetch" (the browser-side symptom of an isolate dying
+// mid-response) once a fresh isolate is serving the retry.
+const INTER_JOB_PAUSE_MS = 4000;
+const AUTO_RETRY_DELAY_MS = 8000;
+const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+/** True when the failure looks like an isolate crash (502) rather than a real generation error. */
+const isTransientIsolateFailure = (e: unknown) => {
+  const msg = errorMessage(e).toLowerCase();
+  return (
+    msg.includes("failed to fetch") ||
+    msg.includes("internal server error") ||
+    msg.includes("502") ||
+    msg.includes("memory limit")
+  );
+};
+
 const TYPE_LABEL: Record<string, string> = Object.fromEntries(
   CREATIVE_TYPES.map((c) => [c.value, c.label]),
 );
@@ -2856,6 +2877,9 @@ function CreativeStudioPage() {
     let remainingAfterLoop: typeof checkedAccounts = [...checkedAccounts];
 
     for (let start = 0; start < jobs.length; start += CONCURRENCY) {
+      // Pause between sequential jobs so the warm isolate's heap can reclaim
+      // before the next heavy generation starts (see mitigation note above).
+      if (start > 0) await sleep(INTER_JOB_PAUSE_MS);
       const wave = [];
       for (let i = start; i < Math.min(start + CONCURRENCY, jobs.length); i++) {
         wave.push(i);
@@ -2867,7 +2891,17 @@ function CreativeStudioPage() {
         wave.map(async (i) => {
           setJob(i, { status: "running", startedAt: Date.now() });
           try {
-            const asset = await jobs[i].run();
+            let asset: Awaited<ReturnType<GenJob["run"]>>;
+            try {
+              asset = await jobs[i].run();
+            } catch (firstErr) {
+              // Auto-retry once when the failure looks like an isolate crash
+              // (502 / "Failed to fetch"): wait for a fresh isolate, then retry.
+              if (!isTransientIsolateFailure(firstErr)) throw firstErr;
+              setJob(i, { status: "running", note: "Retrying…" });
+              await sleep(AUTO_RETRY_DELAY_MS);
+              asset = await jobs[i].run();
+            }
             done += 1;
             setCampaignProgress({ done, total: jobs.length });
             setJob(i, {
