@@ -2888,7 +2888,17 @@ function CreativeStudioPage() {
         wave.map(async (i) => {
           setJob(i, { status: "running", startedAt: Date.now() });
           try {
-            const asset = await jobs[i].run();
+            let asset: Awaited<ReturnType<GenJob["run"]>>;
+            try {
+              asset = await jobs[i].run();
+            } catch (firstErr) {
+              // Auto-retry once when the failure looks like an isolate crash
+              // (502 / "Failed to fetch"): wait for a fresh isolate, then retry.
+              if (!isTransientIsolateFailure(firstErr)) throw firstErr;
+              setJob(i, { status: "running", note: "Retrying…" });
+              await sleep(AUTO_RETRY_DELAY_MS);
+              asset = await jobs[i].run();
+            }
             done += 1;
             setCampaignProgress({ done, total: jobs.length });
             setJob(i, {
