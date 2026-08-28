@@ -28,6 +28,7 @@ import {
   CREATIVE_CONCEPTS,
 } from "./creative/concepts";
 import { modelForMedium } from "./creative/art-director.functions";
+import { validateAiImage } from "./creative/image-validate";
 
 /** Image models permitted for medium→model routing (allowlist-guarded). */
 const ALLOWED_IMAGE_MODELS = new Set<string>([
@@ -692,60 +693,80 @@ Only include things you can actually source right now. If nothing current is gen
     // is a runtime resilience fallback only.
     const GEMINI_IMAGE_TIMEOUT_MS = 40_000;
     const isGeminiImageModel = photoModel.startsWith("google/");
-    // PNG magic number: 89 50 4E 47 0D 0A 1A 0A. Gemini image paths have been
-    // observed to return non-PNG / truncated bytes on transient failures, which
-    // later blows up in UPNG.decode as "The input is not a PNG file!". Validate
-    // early so we can retry / fall back cleanly instead of surfacing that error.
-    const isValidPng = (bytes: Uint8Array): boolean =>
-      bytes.length > 8 &&
-      bytes[0] === 0x89 &&
-      bytes[1] === 0x50 &&
-      bytes[2] === 0x4e &&
-      bytes[3] === 0x47 &&
-      bytes[4] === 0x0d &&
-      bytes[5] === 0x0a &&
-      bytes[6] === 0x1a &&
-      bytes[7] === 0x0a;
+
+    /**
+     * Pre-compositing gate. Raw model bytes are header-validated (signature,
+     * IHDR, trailer) BEFORE any render/logo/upload work happens, so a corrupt or
+     * truncated response costs nothing but the call that produced it. Applies to
+     * every path — Gemini primary, Gemini retry, gpt-image-2 fallback and the
+     * legacy full-render — not just Gemini as before.
+     */
+    const assertUsableImage = async (
+      bytes: Uint8Array,
+      ctx: { model: string; operation: string; attempt: number },
+    ): Promise<Uint8Array> => {
+      const check = validateAiImage(bytes);
+      if (check.ok) return bytes;
+      const { logStudioFailure } = await import("./ai-gateway.server");
+      logStudioFailure("creative", ctx.operation, new Error(check.reason), {
+        model: ctx.model,
+        attempt: ctx.attempt,
+        bytes: bytes?.length ?? 0,
+      });
+      throw new Error(`invalid_image_from_model:${check.reason}`);
+    };
+
     const generatePhotoBytes = async (prompt: string): Promise<Uint8Array> => {
+      const callModel = (model: string, operation: string, timeoutMs?: number) =>
+        model === "openai/gpt-image-2"
+          ? aiGenerateImageBytes({
+              apiKey,
+              model,
+              prompt,
+              size: heroFormat.aiSize,
+              quality: "low",
+              module: "creative",
+              operation,
+            })
+          : aiGenerateImageBytesRouted({
+              apiKey,
+              model,
+              prompt,
+              size: heroFormat.aiSize,
+              quality: "low",
+              module: "creative",
+              operation,
+              timeoutMs,
+            });
+
       try {
-        let bytes = await aiGenerateImageBytesRouted({
-          apiKey,
-          model: photoModel,
-          prompt,
-          size: heroFormat.aiSize,
-          quality: "low",
-          module: "creative",
-          operation: "generatePhoto",
-          timeoutMs: isGeminiImageModel ? GEMINI_IMAGE_TIMEOUT_MS : undefined,
-        });
-        // Only Gemini paths are known to return non-PNG bytes; gpt-image-2
-        // always returns a valid PNG so skip the check + retry for it.
-        if (isGeminiImageModel && !isValidPng(bytes)) {
-          const { logStudioFailure } = await import("./ai-gateway.server");
-          logStudioFailure(
-            "creative",
-            "generatePhoto",
-            new Error("invalid_png_from_gemini"),
-            { model: photoModel, attempt: 1, bytes: bytes.length },
-          );
-          // Retry the same Gemini call once — may be a transient bad response.
-          bytes = await aiGenerateImageBytesRouted({
-            apiKey,
+        const first = await callModel(
+          photoModel,
+          "generatePhoto",
+          isGeminiImageModel ? GEMINI_IMAGE_TIMEOUT_MS : undefined,
+        );
+        try {
+          return await assertUsableImage(first, {
             model: photoModel,
-            prompt,
-            size: heroFormat.aiSize,
-            quality: "low",
-            module: "creative",
             operation: "generatePhoto",
-            timeoutMs: isGeminiImageModel ? GEMINI_IMAGE_TIMEOUT_MS : undefined,
+            attempt: 1,
           });
-          if (!isValidPng(bytes)) {
-            // Throw so the existing catch below routes to the gpt-image-2
-            // fallback — one consistent "Gemini failed → gpt-image-2" path.
-            throw new Error("invalid_png_from_gemini");
-          }
+        } catch (invalid) {
+          // Non-Gemini models have no retry budget here — surface as before.
+          if (!isGeminiImageModel) throw invalid;
+          // Transient bad response: retry the same model once. The rejected
+          // buffer is unreachable from this point on.
+          const second = await callModel(
+            photoModel,
+            "generatePhoto",
+            GEMINI_IMAGE_TIMEOUT_MS,
+          );
+          return await assertUsableImage(second, {
+            model: photoModel,
+            operation: "generatePhoto",
+            attempt: 2,
+          });
         }
-        return bytes;
       } catch (err) {
         // Only the Gemini image path gets the safety net — gpt-image-2 failures
         // are surfaced as before.
@@ -755,21 +776,19 @@ Only include things you can actually source right now. If nothing current is gen
           from: photoModel,
           fallback: "openai/gpt-image-2",
           reason:
-            err instanceof Error && err.message === "invalid_png_from_gemini"
-              ? "invalid_png_from_gemini"
+            err instanceof Error && err.message.startsWith("invalid_image_from_model")
+              ? err.message
               : "gemini_call_failed",
         });
-        return aiGenerateImageBytes({
-          apiKey,
+        const fallback = await callModel("openai/gpt-image-2", "generatePhotoFallback");
+        return await assertUsableImage(fallback, {
           model: "openai/gpt-image-2",
-          prompt,
-          size: heroFormat.aiSize,
-          quality: "low",
-          module: "creative",
           operation: "generatePhotoFallback",
+          attempt: 1,
         });
       }
     };
+
 
     /**
      * Produce one finished (logo-composited) MASTER creative, returning the raw
@@ -859,6 +878,11 @@ Only include things you can actually source right now. If nothing current is gen
         module: "creative",
         operation: "generateImage",
       });
+      // Pre-compositing gate on the legacy full-render path too.
+      const legacyCheck = validateAiImage(rawBytes);
+      if (!legacyCheck.ok) {
+        return { rejected: `Model returned an unusable image (${legacyCheck.reason}).` };
+      }
       return { finished: await applyBrandLogo(rawBytes), photo: null };
     };
 
@@ -866,27 +890,47 @@ Only include things you can actually source right now. If nothing current is gen
     // corrective feedback. Both engines get the same attempt budget
     // (DIRECTOR_MAX_ATTEMPTS) — more chances to clear the SAME bar; the pass
     // threshold is never lowered.
+    //
+    // MEMORY LIFECYCLE (step-1 fix): each attempt runs inside `runAttempt`, which
+    // returns image buffers ONLY when the attempt is the one we keep. A rejected
+    // or lower-scoring attempt's master + raw photo become unreachable the moment
+    // that function returns — i.e. BEFORE the next attempt allocates anything —
+    // so retries are additive in time, not in memory. Selection logic, scores,
+    // feedback and the pass threshold are unchanged.
     const maxAttempts = DIRECTOR_MAX_ATTEMPTS;
 
-    let bytes: Uint8Array | null = null;
-    let approvedPhoto: Uint8Array | null = null;
-    let bestReview: import("./creative/review.server").CreativeReview | null = null;
-    const improvements: string[] = [];
-    let attemptsRun = 0;
-    let reviewUnavailable = false;
+    type DirectorVerdict = import("./creative/review.server").CreativeReview;
 
-    for (let attempt = 0; attempt < maxAttempts; attempt++) {
-      attemptsRun = attempt + 1;
+    /** Everything an attempt hands forward. Buffers are present only when kept. */
+    interface AttemptOutcome {
+      /** Kept master + raw photo, or null when this attempt is discarded. */
+      keep: { finished: Uint8Array; photo: Uint8Array | null } | null;
+      review: DirectorVerdict | null;
+      /** Director review could not run — keep the work, flag for manual review. */
+      reviewUnavailable: boolean;
+      /** Passed the Director gate → stop retrying. */
+      passed: boolean;
+      /** Note for improvements_made (raw-photo rejection or Director critique). */
+      improvement?: string;
+      /** Corrective feedback fed into the next attempt's prompts. */
+      nextFeedback?: string;
+    }
 
+    const runAttempt = async (bestScore: number | null): Promise<AttemptOutcome> => {
       const candidate = await generateOne();
 
-      // Fix 4 — the raw photo failed the early screen: no compositing happened,
-      // so feed the defect back and go straight to the next attempt.
+      // The raw image failed the pre-compositing gate / early screen: no render,
+      // no logo compositing, no upload, no Director review was paid for.
       if (candidate.rejected !== undefined) {
-        improvements.push(`Raw photo rejected before compositing: ${candidate.rejected}`);
-        photoFeedback = candidate.rejected.slice(0, 600);
-        feedback = photoFeedback;
-        continue;
+        const reason = candidate.rejected.slice(0, 600);
+        return {
+          keep: null,
+          review: null,
+          reviewUnavailable: false,
+          passed: false,
+          improvement: `Raw photo rejected before compositing: ${candidate.rejected}`,
+          nextFeedback: reason,
+        };
       }
 
       const review = await reviewCreative(candidate.finished, {
@@ -907,36 +951,74 @@ Only include things you can actually source right now. If nothing current is gen
       // Review could NOT run even after its own retries. Keep the candidate so
       // work isn't lost, but NEVER fake an approval — flag for manual review.
       if (!review) {
-        bytes = candidate.finished;
-        approvedPhoto = candidate.photo;
+        return {
+          keep: { finished: candidate.finished, photo: candidate.photo },
+          review: null,
+          reviewUnavailable: true,
+          passed: false,
+        };
+      }
+
+      // Keep only when this attempt is the best so far (identical rule to before).
+      const isBest = bestScore === null || review.score > bestScore;
+      const outcome: AttemptOutcome = {
+        keep: isBest || review.pass
+          ? { finished: candidate.finished, photo: candidate.photo }
+          : null,
+        review,
+        reviewUnavailable: false,
+        passed: review.pass,
+      };
+
+      if (!review.pass) {
+        const combined = [review.corrections, review.issues.join("; ")]
+          .filter(Boolean)
+          .join(" — ")
+          .slice(0, 600);
+        if (review.corrections) outcome.improvement = review.corrections;
+        outcome.nextFeedback = combined;
+      }
+
+      return outcome;
+    };
+
+    let bytes: Uint8Array | null = null;
+    let approvedPhoto: Uint8Array | null = null;
+    let bestReview: DirectorVerdict | null = null;
+    const improvements: string[] = [];
+    let attemptsRun = 0;
+    let reviewUnavailable = false;
+
+    for (let attempt = 0; attempt < maxAttempts; attempt++) {
+      attemptsRun = attempt + 1;
+
+      const outcome = await runAttempt(bestReview ? bestReview.score : null);
+
+      if (outcome.improvement) improvements.push(outcome.improvement);
+      if (outcome.nextFeedback !== undefined) {
+        photoFeedback = outcome.nextFeedback;
+        feedback = outcome.nextFeedback;
+      }
+
+      if (outcome.keep) {
+        // Release the superseded master/photo before adopting the new one.
+        bytes = null;
+        approvedPhoto = null;
+        bytes = outcome.keep.finished;
+        approvedPhoto = outcome.keep.photo;
+        bestReview = outcome.review;
+        outcome.keep = null; // drop this holder's reference too
+      }
+
+      if (outcome.reviewUnavailable) {
         bestReview = null;
         reviewUnavailable = true;
         break;
       }
 
-      if (!bestReview || review.score > bestReview.score) {
-        bestReview = review;
-        bytes = candidate.finished;
-        approvedPhoto = candidate.photo;
-      }
-
-      // Passed the Director's gate — approve and ship.
-      if (review.pass) {
-        bestReview = review;
-        bytes = candidate.finished;
-        approvedPhoto = candidate.photo;
-        break;
-      }
-
-      // Failed: record what to improve and feed the critique back.
-      if (review.corrections) improvements.push(review.corrections);
-      const combined = [review.corrections, review.issues.join("; ")]
-        .filter(Boolean)
-        .join(" — ")
-        .slice(0, 600);
-      feedback = combined;
-      photoFeedback = combined;
+      if (outcome.passed) break;
     }
+
 
 
     if (!bytes) throw new Error("The AI did not return an image. Try a clearer brief.");
