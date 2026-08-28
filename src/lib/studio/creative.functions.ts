@@ -890,27 +890,47 @@ Only include things you can actually source right now. If nothing current is gen
     // corrective feedback. Both engines get the same attempt budget
     // (DIRECTOR_MAX_ATTEMPTS) — more chances to clear the SAME bar; the pass
     // threshold is never lowered.
+    //
+    // MEMORY LIFECYCLE (step-1 fix): each attempt runs inside `runAttempt`, which
+    // returns image buffers ONLY when the attempt is the one we keep. A rejected
+    // or lower-scoring attempt's master + raw photo become unreachable the moment
+    // that function returns — i.e. BEFORE the next attempt allocates anything —
+    // so retries are additive in time, not in memory. Selection logic, scores,
+    // feedback and the pass threshold are unchanged.
     const maxAttempts = DIRECTOR_MAX_ATTEMPTS;
 
-    let bytes: Uint8Array | null = null;
-    let approvedPhoto: Uint8Array | null = null;
-    let bestReview: import("./creative/review.server").CreativeReview | null = null;
-    const improvements: string[] = [];
-    let attemptsRun = 0;
-    let reviewUnavailable = false;
+    type DirectorVerdict = import("./creative/review.server").CreativeReview;
 
-    for (let attempt = 0; attempt < maxAttempts; attempt++) {
-      attemptsRun = attempt + 1;
+    /** Everything an attempt hands forward. Buffers are present only when kept. */
+    interface AttemptOutcome {
+      /** Kept master + raw photo, or null when this attempt is discarded. */
+      keep: { finished: Uint8Array; photo: Uint8Array | null } | null;
+      review: DirectorVerdict | null;
+      /** Director review could not run — keep the work, flag for manual review. */
+      reviewUnavailable: boolean;
+      /** Passed the Director gate → stop retrying. */
+      passed: boolean;
+      /** Note for improvements_made (raw-photo rejection or Director critique). */
+      improvement?: string;
+      /** Corrective feedback fed into the next attempt's prompts. */
+      nextFeedback?: string;
+    }
 
+    const runAttempt = async (bestScore: number | null): Promise<AttemptOutcome> => {
       const candidate = await generateOne();
 
-      // Fix 4 — the raw photo failed the early screen: no compositing happened,
-      // so feed the defect back and go straight to the next attempt.
+      // The raw image failed the pre-compositing gate / early screen: no render,
+      // no logo compositing, no upload, no Director review was paid for.
       if (candidate.rejected !== undefined) {
-        improvements.push(`Raw photo rejected before compositing: ${candidate.rejected}`);
-        photoFeedback = candidate.rejected.slice(0, 600);
-        feedback = photoFeedback;
-        continue;
+        const reason = candidate.rejected.slice(0, 600);
+        return {
+          keep: null,
+          review: null,
+          reviewUnavailable: false,
+          passed: false,
+          improvement: `Raw photo rejected before compositing: ${candidate.rejected}`,
+          nextFeedback: reason,
+        };
       }
 
       const review = await reviewCreative(candidate.finished, {
@@ -931,36 +951,74 @@ Only include things you can actually source right now. If nothing current is gen
       // Review could NOT run even after its own retries. Keep the candidate so
       // work isn't lost, but NEVER fake an approval — flag for manual review.
       if (!review) {
-        bytes = candidate.finished;
-        approvedPhoto = candidate.photo;
+        return {
+          keep: { finished: candidate.finished, photo: candidate.photo },
+          review: null,
+          reviewUnavailable: true,
+          passed: false,
+        };
+      }
+
+      // Keep only when this attempt is the best so far (identical rule to before).
+      const isBest = bestScore === null || review.score > bestScore;
+      const outcome: AttemptOutcome = {
+        keep: isBest || review.pass
+          ? { finished: candidate.finished, photo: candidate.photo }
+          : null,
+        review,
+        reviewUnavailable: false,
+        passed: review.pass,
+      };
+
+      if (!review.pass) {
+        const combined = [review.corrections, review.issues.join("; ")]
+          .filter(Boolean)
+          .join(" — ")
+          .slice(0, 600);
+        if (review.corrections) outcome.improvement = review.corrections;
+        outcome.nextFeedback = combined;
+      }
+
+      return outcome;
+    };
+
+    let bytes: Uint8Array | null = null;
+    let approvedPhoto: Uint8Array | null = null;
+    let bestReview: DirectorVerdict | null = null;
+    const improvements: string[] = [];
+    let attemptsRun = 0;
+    let reviewUnavailable = false;
+
+    for (let attempt = 0; attempt < maxAttempts; attempt++) {
+      attemptsRun = attempt + 1;
+
+      const outcome = await runAttempt(bestReview ? bestReview.score : null);
+
+      if (outcome.improvement) improvements.push(outcome.improvement);
+      if (outcome.nextFeedback !== undefined) {
+        photoFeedback = outcome.nextFeedback;
+        feedback = outcome.nextFeedback;
+      }
+
+      if (outcome.keep) {
+        // Release the superseded master/photo before adopting the new one.
+        bytes = null;
+        approvedPhoto = null;
+        bytes = outcome.keep.finished;
+        approvedPhoto = outcome.keep.photo;
+        bestReview = outcome.review;
+        outcome.keep = null; // drop this holder's reference too
+      }
+
+      if (outcome.reviewUnavailable) {
         bestReview = null;
         reviewUnavailable = true;
         break;
       }
 
-      if (!bestReview || review.score > bestReview.score) {
-        bestReview = review;
-        bytes = candidate.finished;
-        approvedPhoto = candidate.photo;
-      }
-
-      // Passed the Director's gate — approve and ship.
-      if (review.pass) {
-        bestReview = review;
-        bytes = candidate.finished;
-        approvedPhoto = candidate.photo;
-        break;
-      }
-
-      // Failed: record what to improve and feed the critique back.
-      if (review.corrections) improvements.push(review.corrections);
-      const combined = [review.corrections, review.issues.join("; ")]
-        .filter(Boolean)
-        .join(" — ")
-        .slice(0, 600);
-      feedback = combined;
-      photoFeedback = combined;
+      if (outcome.passed) break;
     }
+
 
 
     if (!bytes) throw new Error("The AI did not return an image. Try a clearer brief.");
