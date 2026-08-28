@@ -109,7 +109,11 @@ import { ShieldCheck, ImageOff, Layers, AlertTriangle, Zap, MapPin, Archive as A
 import { StudioPageHeader } from "@/components/studio/StudioPageHeader";
 import { StudioGlanceBar } from "@/components/studio/StudioGlanceBar";
 import { KoshalayaPanel } from "@/components/studio/KoshalayaPanel";
-import { addToWebsiteGallery, GALLERY_SLOTS } from "@/lib/studio/gallery.functions";
+import {
+  addToWebsiteGallery,
+  findCampaignAssetOrphan,
+  GALLERY_SLOTS,
+} from "@/lib/studio/gallery.functions";
 
 import {
   getStudioGlanceCounts,
@@ -1237,6 +1241,7 @@ function CreativeStudioPage() {
   const linkFn = useServerFn(setAssetPost);
   const deleteFn = useServerFn(deleteCreativeAsset);
   const addGalleryFn = useServerFn(addToWebsiteGallery);
+  const findOrphanFn = useServerFn(findCampaignAssetOrphan);
   const reviewFn = useServerFn(setAssetReviewStatus);
   const reviewBulkFn = useServerFn(setAssetReviewStatusBulk);
   const manualApproveFn = useServerFn(manuallyApproveHeldAsset);
