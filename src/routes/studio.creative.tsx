@@ -109,7 +109,11 @@ import { ShieldCheck, ImageOff, Layers, AlertTriangle, Zap, MapPin, Archive as A
 import { StudioPageHeader } from "@/components/studio/StudioPageHeader";
 import { StudioGlanceBar } from "@/components/studio/StudioGlanceBar";
 import { KoshalayaPanel } from "@/components/studio/KoshalayaPanel";
-import { addToWebsiteGallery, GALLERY_SLOTS } from "@/lib/studio/gallery.functions";
+import {
+  addToWebsiteGallery,
+  findCampaignAssetOrphan,
+  GALLERY_SLOTS,
+} from "@/lib/studio/gallery.functions";
 
 import {
   getStudioGlanceCounts,
@@ -1237,6 +1241,7 @@ function CreativeStudioPage() {
   const linkFn = useServerFn(setAssetPost);
   const deleteFn = useServerFn(deleteCreativeAsset);
   const addGalleryFn = useServerFn(addToWebsiteGallery);
+  const findOrphanFn = useServerFn(findCampaignAssetOrphan);
   const reviewFn = useServerFn(setAssetReviewStatus);
   const reviewBulkFn = useServerFn(setAssetReviewStatusBulk);
   const manualApproveFn = useServerFn(manuallyApproveHeldAsset);
@@ -2898,6 +2903,34 @@ function CreativeStudioPage() {
               // Auto-retry once when the failure looks like an isolate crash
               // (502 / "Failed to fetch"): wait for a fresh isolate, then retry.
               if (!isTransientIsolateFailure(firstErr)) throw firstErr;
+              // Orphan recovery first: the isolate may have died AFTER the
+              // creative was already generated and saved (while sending the
+              // response). If a matching asset exists for this run's
+              // campaign_group + account_key, adopt it — no regeneration,
+              // no extra credit spent.
+              setJob(i, { status: "running", note: "Checking for a saved creative…" });
+              try {
+                const orphan = await findOrphanFn({
+                  data: {
+                    campaign_group: campaignGroup,
+                    account_key: jobs[i].accounts[0].key,
+                    created_after: new Date(batchStartedAt).toISOString(),
+                  },
+                });
+                if (orphan) {
+                  asset = orphan as unknown as Awaited<ReturnType<GenJob["run"]>>;
+                  done += 1;
+                  setCampaignProgress({ done, total: jobs.length });
+                  setJob(i, {
+                    status: orphan.director_status === "held" ? "held" : "done",
+                    note: "Recovered — already saved",
+                  });
+                  void loadAssets();
+                  return asset;
+                }
+              } catch {
+                // Lookup failed — fall through to the normal retry path.
+              }
               setJob(i, { status: "running", note: "Retrying…" });
               await sleep(AUTO_RETRY_DELAY_MS);
               asset = await jobs[i].run();

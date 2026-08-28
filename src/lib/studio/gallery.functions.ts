@@ -171,3 +171,56 @@ export const addToWebsiteGallery = createServerFn({ method: "POST" })
       };
     },
   );
+
+export type CampaignAssetOrphan = {
+  id: string;
+  director_status: string;
+  director_score: number | null;
+  director_report: { failure_category?: string } | null;
+};
+
+/**
+ * Orphan recovery for batch auto-retry. When a generation request crashes
+ * AFTER the creative was already generated and saved (isolate dies while
+ * sending the response), the client sees a failure — but the asset exists.
+ * Before spending a regeneration credit, the batch loop calls this to check
+ * for a matching saved asset in this run's campaign_group + account_key.
+ */
+export const findCampaignAssetOrphan = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: unknown) =>
+    z
+      .object({
+        campaign_group: z.string().min(1).max(64),
+        account_key: z.string().min(1).max(120),
+        created_after: z.string().min(1).max(40),
+      })
+      .parse(data),
+  )
+  .handler(async ({ data, context }): Promise<CampaignAssetOrphan | null> => {
+    const { supabase } = context;
+    const { data: rows, error } = await supabase
+      .from("studio_assets")
+      .select("id, director_status, director_score, director_report")
+      .eq("metadata->>campaign_group", data.campaign_group)
+      .eq("metadata->>account_key", data.account_key)
+      .gte("created_at", data.created_after)
+      .order("created_at", { ascending: false })
+      .limit(1);
+    if (error) throw new Error(error.message);
+    const row = (rows ?? [])[0] as
+      | {
+          id: string;
+          director_status: string;
+          director_score: number | null;
+          director_report: { failure_category?: string } | null;
+        }
+      | undefined;
+    if (!row) return null;
+    return {
+      id: row.id,
+      director_status: row.director_status,
+      director_score: row.director_score,
+      director_report: row.director_report,
+    };
+  });
