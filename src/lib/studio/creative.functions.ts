@@ -28,6 +28,7 @@ import {
   CREATIVE_CONCEPTS,
 } from "./creative/concepts";
 import { modelForMedium } from "./creative/art-director.functions";
+import { validateAiImage } from "./creative/image-validate";
 
 /** Image models permitted for medium→model routing (allowlist-guarded). */
 const ALLOWED_IMAGE_MODELS = new Set<string>([
