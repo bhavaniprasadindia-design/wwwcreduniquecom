@@ -99,7 +99,16 @@ function looksLikeFileMessage(
  * own independent webhook call, so the "did more arrive?" question can only be
  * answered through shared storage.
  *
- * Returns true if THIS request is the last one of the burst (i.e. should reply).
+ * Two distinct protections, because they cover different timings:
+ *  - debounce window: collapses files/duplicates arriving within FILE_DEBOUNCE_MS
+ *    (a newer row exists → this request stays silent).
+ *  - reply cooldown: collapses re-deliveries that land AFTER the window closed
+ *    (SalesIQ was observed re-firing the same event ~14s later, which the
+ *    debounce alone would answer twice). We stamp `replied_at` on the row that
+ *    actually answers, and stay silent if any row in this session answered
+ *    within REPLY_COOLDOWN_MS.
+ *
+ * Returns true if THIS request should send the single "Ok".
  */
 async function isLastFileOfBurst(sessionId: string): Promise<boolean> {
   try {
@@ -125,13 +134,34 @@ async function isLastFileOfBurst(sessionId: string): Promise<boolean> {
       .maybeSingle();
 
     // A newer file landed while we were holding → let that request reply.
-    return !latest || latest.id === inserted.id;
+    if (latest && latest.id !== inserted.id) return false;
+
+    // Someone already answered for this session very recently → stay silent.
+    const since = new Date(Date.now() - REPLY_COOLDOWN_MS).toISOString();
+    const { data: recentReply } = await supabaseAdmin
+      .from("whatsapp_file_events")
+      .select("id")
+      .eq("session_id", sessionId)
+      .neq("id", inserted.id)
+      .gte("replied_at", since)
+      .limit(1)
+      .maybeSingle();
+    if (recentReply) return false;
+
+    // Claim the reply for this burst before returning.
+    await supabaseAdmin
+      .from("whatsapp_file_events")
+      .update({ replied_at: new Date().toISOString() })
+      .eq("id", inserted.id);
+
+    return true;
   } catch {
     // Fail open: better one extra "Ok" than silence.
     await new Promise((r) => setTimeout(r, FILE_DEBOUNCE_MS));
     return true;
   }
 }
+
 
 function fallback(status: number): Response {
   return Response.json({ reply: FALLBACK_REPLY }, { status });
