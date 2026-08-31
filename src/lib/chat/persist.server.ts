@@ -112,6 +112,62 @@ export async function recentAssistantMessages(
 }
 
 /**
+ * Duplicate-delivery guard for the text path.
+ *
+ * SalesIQ is confirmed to re-deliver the same visitor event (observed ~10s
+ * apart), and the new retry "Question Answering" card can fire a second call
+ * while the first is still in flight. Both cases must produce ONE AI reply.
+ *
+ * Looks for a user row in this session with the exact same (trimmed) text
+ * inside `windowMs`. If found:
+ *  - returns { duplicate: true, reply } when the first request already saved an
+ *    assistant reply after it → we echo that same reply,
+ *  - returns { duplicate: true, reply: null } when the first request is still
+ *    in flight → the caller stays silent rather than starting a second AI call.
+ */
+export async function findDuplicateDelivery(
+  sessionId: string,
+  message: string,
+  windowMs: number,
+): Promise<{ duplicate: boolean; reply: string | null }> {
+  const text = message.trim();
+  if (!text) return { duplicate: false, reply: null };
+  try {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const since = new Date(Date.now() - windowMs).toISOString();
+    const { data } = await supabaseAdmin
+      .from("chat_messages")
+      .select("role, content, created_at")
+      .eq("session_id", sessionId)
+      .gte("created_at", since)
+      .order("created_at", { ascending: true })
+      .limit(50);
+    if (!data || data.length === 0) return { duplicate: false, reply: null };
+
+    let matchIndex = -1;
+    for (let i = 0; i < data.length; i++) {
+      const row = data[i]!;
+      if (row.role === "user" && ((row.content as string) ?? "").trim() === text) {
+        matchIndex = i;
+        break;
+      }
+    }
+    if (matchIndex === -1) return { duplicate: false, reply: null };
+
+    for (let i = matchIndex + 1; i < data.length; i++) {
+      const row = data[i]!;
+      if (row.role === "assistant") {
+        return { duplicate: true, reply: (row.content as string) ?? null };
+      }
+    }
+    return { duplicate: true, reply: null };
+  } catch {
+    // Fail open: better a rare duplicate than a dropped reply.
+    return { duplicate: false, reply: null };
+  }
+}
+
+/**
  * Silent, best-effort lead capture (the "note-taker"). Reads the full
  * transcript, extracts contact details via a separate low-temperature AI call,
  * validates them with the SAME validators as the public contact form,
