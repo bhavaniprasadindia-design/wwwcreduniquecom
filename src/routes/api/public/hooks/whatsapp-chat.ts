@@ -44,11 +44,31 @@ interface PostBody {
 /** How long we hold a file message, waiting to see if more files follow. */
 const FILE_DEBOUNCE_MS = 9000;
 
+/**
+ * After an "Ok" goes out for a burst, ignore further non-text messages in the
+ * same session for this long. SalesIQ is confirmed to re-deliver the same event
+ * (observed duplicates ~10-14s apart), and its payload carries nothing that
+ * distinguishes a re-delivery from a genuinely new file — so a cooldown is the
+ * only safe guard against two "Ok" replies for one file.
+ */
+const REPLY_COOLDOWN_MS = 30000;
+
 /** The one and only reply we send for a burst of files. */
 const FILE_REPLY = "Ok";
 
 const FILE_EXT_RE =
   /\.(pdf|docx?|xlsx?|csv|txt|rtf|ppt|pptx|jpe?g|png|gif|webp|heic|bmp|tiff?|zip|rar)(\?|$)/i;
+
+/**
+ * Confirmed from production logs: Zoho SalesIQ forwards the literal string
+ * "null" as the message text for ANY non-text message (file, image, audio) and
+ * sends no attachment / type / filename fields at all. So a bare "null" is a
+ * definitive non-text signal.
+ */
+function isNonTextSentinel(message: string): boolean {
+  const m = message.trim().toLowerCase();
+  return m === "null" || m === "undefined";
+}
 
 /**
  * Zoho SalesIQ signals an uploaded file in a few different shapes depending on
@@ -60,6 +80,7 @@ function looksLikeFileMessage(
   type: string | null,
   hasAttachment: boolean,
 ): boolean {
+  if (isNonTextSentinel(message)) return true;
   if (hasAttachment) return true;
   if (type && /attachment|file|media|image|document|audio|video/i.test(type)) {
     return true;
@@ -70,6 +91,7 @@ function looksLikeFileMessage(
     message,
   );
 }
+
 
 /**
  * Debounce a burst of files: record this file, wait, then only reply if no
