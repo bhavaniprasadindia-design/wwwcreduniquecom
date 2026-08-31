@@ -58,6 +58,60 @@ export async function saveMessage(
 }
 
 /**
+ * Resolve which of several candidate Zoho identifiers is the session id we are
+ * already storing history under.
+ *
+ * SalesIQ's `conversation.operator.replied` webhook carries both a conversation
+ * id and a visitor id, while the Zobot sends us only one of them as its
+ * `sessionId`. Rather than guessing, we look for the candidate that already has
+ * messages on file and use that one.
+ */
+export async function resolveWhatsappSession(
+  candidates: string[],
+): Promise<string | null> {
+  const ids = candidates
+    .map((c) => c.trim())
+    .filter(Boolean)
+    .map((c) => `whatsapp:${c}`);
+  if (ids.length === 0) return null;
+  try {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data } = await supabaseAdmin
+      .from("chat_messages")
+      .select("session_id, created_at")
+      .in("session_id", ids)
+      .order("created_at", { ascending: false })
+      .limit(1);
+    return data && data.length > 0 ? (data[0]!.session_id as string) : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Most recent assistant replies for a session — used to drop echoes of Nithya's
+ * own messages that SalesIQ also reports as "operator replied".
+ */
+export async function recentAssistantMessages(
+  sessionId: string,
+  limit = 5,
+): Promise<string[]> {
+  try {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data } = await supabaseAdmin
+      .from("chat_messages")
+      .select("content")
+      .eq("session_id", sessionId)
+      .eq("role", "assistant")
+      .order("created_at", { ascending: false })
+      .limit(limit);
+    return (data ?? []).map((r) => (r.content as string) ?? "");
+  } catch {
+    return [];
+  }
+}
+
+/**
  * Silent, best-effort lead capture (the "note-taker"). Reads the full
  * transcript, extracts contact details via a separate low-temperature AI call,
  * validates them with the SAME validators as the public contact form,

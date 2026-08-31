@@ -69,6 +69,7 @@ import { Route as LovableEmailTransactionalSendRouteImport } from './routes/lova
 import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
 import { Route as LovableEmailQueueProcessRouteImport } from './routes/lovable/email/queue/process'
 import { Route as ApiPublicHooksWhatsappChatRouteImport } from './routes/api/public/hooks/whatsapp-chat'
+import { Route as ApiPublicHooksSalesiqAgentMessageRouteImport } from './routes/api/public/hooks/salesiq-agent-message'
 import { Route as ApiPublicHooksResendLeadAckRouteImport } from './routes/api/public/hooks/resend-lead-ack'
 import { Route as ApiPublicHooksRefreshTokensRouteImport } from './routes/api/public/hooks/refresh-tokens'
 import { Route as ApiPublicHooksReconcilePublishesRouteImport } from './routes/api/public/hooks/reconcile-publishes'
@@ -389,6 +390,12 @@ const ApiPublicHooksWhatsappChatRoute =
     path: '/api/public/hooks/whatsapp-chat',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicHooksSalesiqAgentMessageRoute =
+  ApiPublicHooksSalesiqAgentMessageRouteImport.update({
+    id: '/api/public/hooks/salesiq-agent-message',
+    path: '/api/public/hooks/salesiq-agent-message',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicHooksResendLeadAckRoute =
   ApiPublicHooksResendLeadAckRouteImport.update({
     id: '/api/public/hooks/resend-lead-ack',
@@ -482,6 +489,7 @@ export interface FileRoutesByFullPath {
   '/api/public/hooks/reconcile-publishes': typeof ApiPublicHooksReconcilePublishesRoute
   '/api/public/hooks/refresh-tokens': typeof ApiPublicHooksRefreshTokensRoute
   '/api/public/hooks/resend-lead-ack': typeof ApiPublicHooksResendLeadAckRoute
+  '/api/public/hooks/salesiq-agent-message': typeof ApiPublicHooksSalesiqAgentMessageRoute
   '/api/public/hooks/whatsapp-chat': typeof ApiPublicHooksWhatsappChatRoute
   '/lovable/email/queue/process': typeof LovableEmailQueueProcessRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
@@ -548,6 +556,7 @@ export interface FileRoutesByTo {
   '/api/public/hooks/reconcile-publishes': typeof ApiPublicHooksReconcilePublishesRoute
   '/api/public/hooks/refresh-tokens': typeof ApiPublicHooksRefreshTokensRoute
   '/api/public/hooks/resend-lead-ack': typeof ApiPublicHooksResendLeadAckRoute
+  '/api/public/hooks/salesiq-agent-message': typeof ApiPublicHooksSalesiqAgentMessageRoute
   '/api/public/hooks/whatsapp-chat': typeof ApiPublicHooksWhatsappChatRoute
   '/lovable/email/queue/process': typeof LovableEmailQueueProcessRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
@@ -616,6 +625,7 @@ export interface FileRoutesById {
   '/api/public/hooks/reconcile-publishes': typeof ApiPublicHooksReconcilePublishesRoute
   '/api/public/hooks/refresh-tokens': typeof ApiPublicHooksRefreshTokensRoute
   '/api/public/hooks/resend-lead-ack': typeof ApiPublicHooksResendLeadAckRoute
+  '/api/public/hooks/salesiq-agent-message': typeof ApiPublicHooksSalesiqAgentMessageRoute
   '/api/public/hooks/whatsapp-chat': typeof ApiPublicHooksWhatsappChatRoute
   '/lovable/email/queue/process': typeof LovableEmailQueueProcessRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
@@ -685,6 +695,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/reconcile-publishes'
     | '/api/public/hooks/refresh-tokens'
     | '/api/public/hooks/resend-lead-ack'
+    | '/api/public/hooks/salesiq-agent-message'
     | '/api/public/hooks/whatsapp-chat'
     | '/lovable/email/queue/process'
     | '/lovable/email/transactional/preview'
@@ -751,6 +762,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/reconcile-publishes'
     | '/api/public/hooks/refresh-tokens'
     | '/api/public/hooks/resend-lead-ack'
+    | '/api/public/hooks/salesiq-agent-message'
     | '/api/public/hooks/whatsapp-chat'
     | '/lovable/email/queue/process'
     | '/lovable/email/transactional/preview'
@@ -818,6 +830,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/reconcile-publishes'
     | '/api/public/hooks/refresh-tokens'
     | '/api/public/hooks/resend-lead-ack'
+    | '/api/public/hooks/salesiq-agent-message'
     | '/api/public/hooks/whatsapp-chat'
     | '/lovable/email/queue/process'
     | '/lovable/email/transactional/preview'
@@ -867,6 +880,7 @@ export interface RootRouteChildren {
   ApiPublicHooksReconcilePublishesRoute: typeof ApiPublicHooksReconcilePublishesRoute
   ApiPublicHooksRefreshTokensRoute: typeof ApiPublicHooksRefreshTokensRoute
   ApiPublicHooksResendLeadAckRoute: typeof ApiPublicHooksResendLeadAckRoute
+  ApiPublicHooksSalesiqAgentMessageRoute: typeof ApiPublicHooksSalesiqAgentMessageRoute
   ApiPublicHooksWhatsappChatRoute: typeof ApiPublicHooksWhatsappChatRoute
   LovableEmailQueueProcessRoute: typeof LovableEmailQueueProcessRoute
   LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
@@ -1295,6 +1309,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicHooksWhatsappChatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/hooks/salesiq-agent-message': {
+      id: '/api/public/hooks/salesiq-agent-message'
+      path: '/api/public/hooks/salesiq-agent-message'
+      fullPath: '/api/public/hooks/salesiq-agent-message'
+      preLoaderRoute: typeof ApiPublicHooksSalesiqAgentMessageRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/hooks/resend-lead-ack': {
       id: '/api/public/hooks/resend-lead-ack'
       path: '/api/public/hooks/resend-lead-ack'
@@ -1434,6 +1455,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicHooksReconcilePublishesRoute: ApiPublicHooksReconcilePublishesRoute,
   ApiPublicHooksRefreshTokensRoute: ApiPublicHooksRefreshTokensRoute,
   ApiPublicHooksResendLeadAckRoute: ApiPublicHooksResendLeadAckRoute,
+  ApiPublicHooksSalesiqAgentMessageRoute:
+    ApiPublicHooksSalesiqAgentMessageRoute,
   ApiPublicHooksWhatsappChatRoute: ApiPublicHooksWhatsappChatRoute,
   LovableEmailQueueProcessRoute: LovableEmailQueueProcessRoute,
   LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,
