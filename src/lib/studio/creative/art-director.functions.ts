@@ -67,8 +67,12 @@ export interface VisualBrief {
  */
 export const MEDIUM_MODEL_ROUTES: Record<ConceptMedium, string> = {
   photo: "openai/gpt-image-2",
-  illustration: "google/gemini-3.1-flash-lite-image",
-  abstract: "google/gemini-3.1-flash-lite-image",
+  // gemini-3.1-flash-lite-image returns JPEG bytes, which the PNG-only
+  // compositing pipeline (UPNG) rejects on EVERY call — verified against the
+  // gateway — so it burned a retry plus a gpt-image-2 fallback each time.
+  // gemini-3.1-flash-image returns PNG and keeps the different visual prior.
+  illustration: "google/gemini-3.1-flash-image",
+  abstract: "google/gemini-3.1-flash-image",
 };
 
 export function modelForMedium(medium: ConceptMedium): string {
