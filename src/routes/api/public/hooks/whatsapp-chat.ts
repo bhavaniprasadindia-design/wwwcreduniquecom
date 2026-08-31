@@ -44,11 +44,31 @@ interface PostBody {
 /** How long we hold a file message, waiting to see if more files follow. */
 const FILE_DEBOUNCE_MS = 9000;
 
+/**
+ * After an "Ok" goes out for a burst, ignore further non-text messages in the
+ * same session for this long. SalesIQ is confirmed to re-deliver the same event
+ * (observed duplicates ~10-14s apart), and its payload carries nothing that
+ * distinguishes a re-delivery from a genuinely new file — so a cooldown is the
+ * only safe guard against two "Ok" replies for one file.
+ */
+const REPLY_COOLDOWN_MS = 30000;
+
 /** The one and only reply we send for a burst of files. */
 const FILE_REPLY = "Ok";
 
 const FILE_EXT_RE =
   /\.(pdf|docx?|xlsx?|csv|txt|rtf|ppt|pptx|jpe?g|png|gif|webp|heic|bmp|tiff?|zip|rar)(\?|$)/i;
+
+/**
+ * Confirmed from production logs: Zoho SalesIQ forwards the literal string
+ * "null" as the message text for ANY non-text message (file, image, audio) and
+ * sends no attachment / type / filename fields at all. So a bare "null" is a
+ * definitive non-text signal.
+ */
+function isNonTextSentinel(message: string): boolean {
+  const m = message.trim().toLowerCase();
+  return m === "null" || m === "undefined";
+}
 
 /**
  * Zoho SalesIQ signals an uploaded file in a few different shapes depending on
@@ -60,6 +80,7 @@ function looksLikeFileMessage(
   type: string | null,
   hasAttachment: boolean,
 ): boolean {
+  if (isNonTextSentinel(message)) return true;
   if (hasAttachment) return true;
   if (type && /attachment|file|media|image|document|audio|video/i.test(type)) {
     return true;
@@ -71,13 +92,23 @@ function looksLikeFileMessage(
   );
 }
 
+
 /**
  * Debounce a burst of files: record this file, wait, then only reply if no
  * newer file arrived for the same session in the meantime. Each file is its
  * own independent webhook call, so the "did more arrive?" question can only be
  * answered through shared storage.
  *
- * Returns true if THIS request is the last one of the burst (i.e. should reply).
+ * Two distinct protections, because they cover different timings:
+ *  - debounce window: collapses files/duplicates arriving within FILE_DEBOUNCE_MS
+ *    (a newer row exists → this request stays silent).
+ *  - reply cooldown: collapses re-deliveries that land AFTER the window closed
+ *    (SalesIQ was observed re-firing the same event ~14s later, which the
+ *    debounce alone would answer twice). We stamp `replied_at` on the row that
+ *    actually answers, and stay silent if any row in this session answered
+ *    within REPLY_COOLDOWN_MS.
+ *
+ * Returns true if THIS request should send the single "Ok".
  */
 async function isLastFileOfBurst(sessionId: string): Promise<boolean> {
   try {
@@ -103,13 +134,34 @@ async function isLastFileOfBurst(sessionId: string): Promise<boolean> {
       .maybeSingle();
 
     // A newer file landed while we were holding → let that request reply.
-    return !latest || latest.id === inserted.id;
+    if (latest && latest.id !== inserted.id) return false;
+
+    // Someone already answered for this session very recently → stay silent.
+    const since = new Date(Date.now() - REPLY_COOLDOWN_MS).toISOString();
+    const { data: recentReply } = await supabaseAdmin
+      .from("whatsapp_file_events")
+      .select("id")
+      .eq("session_id", sessionId)
+      .neq("id", inserted.id)
+      .gte("replied_at", since)
+      .limit(1)
+      .maybeSingle();
+    if (recentReply) return false;
+
+    // Claim the reply for this burst before returning.
+    await supabaseAdmin
+      .from("whatsapp_file_events")
+      .update({ replied_at: new Date().toISOString() })
+      .eq("id", inserted.id);
+
+    return true;
   } catch {
     // Fail open: better one extra "Ok" than silence.
     await new Promise((r) => setTimeout(r, FILE_DEBOUNCE_MS));
     return true;
   }
 }
+
 
 function fallback(status: number): Response {
   return Response.json({ reply: FALLBACK_REPLY }, { status });
@@ -163,7 +215,13 @@ export const Route = createFileRoute("/api/public/hooks/whatsapp-chat")({
           (Array.isArray(body.attachments) && body.attachments.length > 0);
 
         if (looksLikeFileMessage(message, qType ?? body.type ?? null, hasAttachment)) {
-          await saveMessage(sessionId, surface, "user", message, null);
+          // Store a readable placeholder instead of Zoho's literal "null", so
+          // future turns see a meaningful transcript.
+          const stored = isNonTextSentinel(message)
+            ? "[file received]"
+            : message;
+          await saveMessage(sessionId, surface, "user", stored, null);
+
           const shouldReply = await isLastFileOfBurst(sessionId);
           if (!shouldReply) {
             return Response.json(

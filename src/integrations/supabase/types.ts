@@ -1221,16 +1221,19 @@ export type Database = {
         Row: {
           created_at: string
           id: string
+          replied_at: string | null
           session_id: string
         }
         Insert: {
           created_at?: string
           id?: string
+          replied_at?: string | null
           session_id: string
         }
         Update: {
           created_at?: string
           id?: string
+          replied_at?: string | null
           session_id?: string
         }
         Relationships: []
