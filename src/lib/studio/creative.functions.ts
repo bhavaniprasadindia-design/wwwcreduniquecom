@@ -754,6 +754,12 @@ Only include things you can actually source right now. If nothing current is gen
         } catch (invalid) {
           // Non-Gemini models have no retry budget here — surface as before.
           if (!isGeminiImageModel) throw invalid;
+          // `not_a_png` is a MODEL FORMAT property, not a transient glitch: a
+          // model that answers in JPEG will answer in JPEG again, so retrying it
+          // is guaranteed waste. Go straight to the fallback for that reason.
+          if (invalid instanceof Error && invalid.message.endsWith(":not_a_png")) {
+            throw invalid;
+          }
           // Transient bad response: retry the same model once. The rejected
           // buffer is unreachable from this point on.
           const second = await callModel(
