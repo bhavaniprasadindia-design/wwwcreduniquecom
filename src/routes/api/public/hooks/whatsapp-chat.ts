@@ -215,7 +215,13 @@ export const Route = createFileRoute("/api/public/hooks/whatsapp-chat")({
           (Array.isArray(body.attachments) && body.attachments.length > 0);
 
         if (looksLikeFileMessage(message, qType ?? body.type ?? null, hasAttachment)) {
-          await saveMessage(sessionId, surface, "user", message, null);
+          // Store a readable placeholder instead of Zoho's literal "null", so
+          // future turns see a meaningful transcript.
+          const stored = isNonTextSentinel(message)
+            ? "[file received]"
+            : message;
+          await saveMessage(sessionId, surface, "user", stored, null);
+
           const shouldReply = await isLastFileOfBurst(sessionId);
           if (!shouldReply) {
             return Response.json(
