@@ -42,8 +42,12 @@ interface PostBody {
   attachments?: unknown;
 }
 
-/** How long we hold a file message, waiting to see if more files follow. */
-const FILE_DEBOUNCE_MS = 5000;
+/**
+ * How long we hold a file message, waiting to see if more files follow.
+ * Zoho support confirmed the SalesIQ webhook execution timeout is exactly 5s,
+ * so the hold must leave room for the DB writes that happen on top of it.
+ */
+const FILE_DEBOUNCE_MS = 2500;
 
 /**
  * After an "Ok" goes out for a burst, ignore further non-text messages in the
@@ -58,7 +62,7 @@ const REPLY_COOLDOWN_MS = 30000;
  * Window in which an identical (trimmed) message text from the same session is
  * treated as a re-delivery / retry-card duplicate rather than a new turn.
  */
-const DUPLICATE_WINDOW_MS = 15000;
+const DUPLICATE_WINDOW_MS = 240000; // 4 min: covers Zoho's 3 retries, 1 min apart
 
 /** The one and only reply we send for a burst of files. */
 const FILE_REPLY = "Ok";
