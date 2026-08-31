@@ -93,15 +93,18 @@ export async function buildJourneyContext(
       }
     }
 
+    // Deliberately NO count and NO "don't ask again" instruction: the rows come
+    // from Zoho's generic non-text sentinel, so they cover images, voice notes
+    // and re-deliveries of the same event alike. We only know that *something*
+    // non-text arrived — never how many, and never what it was.
     const files = filesResult.data ?? [];
     if (files.length > 0) {
       const latest = files[0]?.created_at as string | undefined;
       const day = latest ? formatDay(latest) : "";
-      const count = files.length;
       lines.push(
-        `- They have already sent ${count} document${count === 1 ? "" : "s"} in this conversation${
-          day ? `, most recently on ${day}` : ""
-        }. Don't ask for the same documents again.`,
+        `- They have sent at least one attachment in this conversation${
+          day ? ` (most recent on ${day})` : ""
+        }. The type is unknown — it may be a document, a photo or a voice note. Do not assume any specific document has been received: if you still need a particular document, ask for it by name as usual.`,
       );
     }
 
