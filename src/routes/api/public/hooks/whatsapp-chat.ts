@@ -318,24 +318,21 @@ export const Route = createFileRoute("/api/public/hooks/whatsapp-chat")({
         try {
           // Duplicate-delivery guard: SalesIQ re-delivers the same event, and
           // the retry "Question Answering" card can fire while the first call
-          // is still running. Either way: exactly one AI reply per message.
+          // is still running. If the first call already replied, echo it;
+          // otherwise let the retry run as a normal turn so Zoho never gets an
+          // empty skip response that would end the chat.
           const dup = await findDuplicateDelivery(
             sessionId,
             message,
             DUPLICATE_WINDOW_MS,
           );
-          if (dup.duplicate) {
+          if (dup.duplicate && dup.reply) {
             generatedAt = Date.now();
             return timed(
-              dup.reply
-                ? Response.json(
-                    { reply: dup.reply, duplicate: true },
-                    { headers: { "Cache-Control": "no-store" } },
-                  )
-                : Response.json(
-                    { reply: "", skip: true, duplicate: true },
-                    { headers: { "Cache-Control": "no-store" } },
-                  ),
+              Response.json(
+                { reply: dup.reply, duplicate: true },
+                { headers: { "Cache-Control": "no-store" } },
+              ),
               "duplicate",
             );
           }

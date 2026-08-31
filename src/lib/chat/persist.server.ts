@@ -114,16 +114,18 @@ export async function recentAssistantMessages(
 /**
  * Duplicate-delivery guard for the text path.
  *
- * SalesIQ is confirmed to re-deliver the same visitor event (observed ~10s
- * apart), and the new retry "Question Answering" card can fire a second call
- * while the first is still in flight. Both cases must produce ONE AI reply.
+ * SalesIQ re-delivers the same visitor event, and its retry "Question Answering"
+ * card can fire a second call while the first is still in flight. We want to
+ * echo a prior answer when the first call already finished, but we must NOT
+ * return an empty/skip response when the first call is still running — that
+ * causes Zoho's retry card to fail and end the chat.
  *
  * Looks for a user row in this session with the exact same (trimmed) text
  * inside `windowMs`. If found:
  *  - returns { duplicate: true, reply } when the first request already saved an
  *    assistant reply after it → we echo that same reply,
- *  - returns { duplicate: true, reply: null } when the first request is still
- *    in flight → the caller stays silent rather than starting a second AI call.
+ *  - returns { duplicate: false, reply: null } when the first request is still
+ *    in flight → let this retry proceed as a normal new turn.
  */
 export async function findDuplicateDelivery(
   sessionId: string,
@@ -160,7 +162,9 @@ export async function findDuplicateDelivery(
         return { duplicate: true, reply: (row.content as string) ?? null };
       }
     }
-    return { duplicate: true, reply: null };
+    // First attempt is still in flight. Treat the retry as a normal new turn so
+    // Zoho's retry card gets a real answer instead of an empty skip response.
+    return { duplicate: false, reply: null };
   } catch {
     // Fail open: better a rare duplicate than a dropped reply.
     return { duplicate: false, reply: null };
