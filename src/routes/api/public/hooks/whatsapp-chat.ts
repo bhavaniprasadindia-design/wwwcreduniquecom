@@ -43,7 +43,7 @@ interface PostBody {
 }
 
 /** How long we hold a file message, waiting to see if more files follow. */
-const FILE_DEBOUNCE_MS = 9000;
+const FILE_DEBOUNCE_MS = 5000;
 
 /**
  * After an "Ok" goes out for a burst, ignore further non-text messages in the
@@ -53,6 +53,12 @@ const FILE_DEBOUNCE_MS = 9000;
  * only safe guard against two "Ok" replies for one file.
  */
 const REPLY_COOLDOWN_MS = 30000;
+
+/**
+ * Window in which an identical (trimmed) message text from the same session is
+ * treated as a re-delivery / retry-card duplicate rather than a new turn.
+ */
+const DUPLICATE_WINDOW_MS = 15000;
 
 /** The one and only reply we send for a burst of files. */
 const FILE_REPLY = "Ok";
@@ -241,6 +247,26 @@ export const Route = createFileRoute("/api/public/hooks/whatsapp-chat")({
         if (!apiKey) return fallback(500);
 
         try {
+          // Duplicate-delivery guard: SalesIQ re-delivers the same event, and
+          // the retry "Question Answering" card can fire while the first call
+          // is still running. Either way: exactly one AI reply per message.
+          const dup = await findDuplicateDelivery(
+            sessionId,
+            message,
+            DUPLICATE_WINDOW_MS,
+          );
+          if (dup.duplicate) {
+            return dup.reply
+              ? Response.json(
+                  { reply: dup.reply, duplicate: true },
+                  { headers: { "Cache-Control": "no-store" } },
+                )
+              : Response.json(
+                  { reply: "", skip: true, duplicate: true },
+                  { headers: { "Cache-Control": "no-store" } },
+                );
+          }
+
           // Both reads hit the same database, so the journey context costs no
           // extra round-trip time on the reply path.
           const [history, journey] = await Promise.all([
