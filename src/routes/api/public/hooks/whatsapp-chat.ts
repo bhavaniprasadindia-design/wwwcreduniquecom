@@ -206,14 +206,15 @@ function logTiming(args: {
   );
   runInBackground(async () => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    await supabaseAdmin.from("whatsapp_timing_log").insert({
+    const row = {
       session_id: sessionId,
       kind,
       received_at: iso(receivedAt),
       generated_at: iso(generatedAt),
       responded_at: iso(respondedAt),
       duration_ms: respondedAt - receivedAt,
-    });
+    };
+    await supabaseAdmin.from("whatsapp_timing_log").insert(row as never);
   }, "whatsapp-chat/timing-log");
 }
 
