@@ -1,43 +1,59 @@
-# Koshalaya redesign + Reuse & Repurpose engine
+# Fix 3 — Nithya's "customer journey" memory
 
-## What I checked first (and what needs a schema change)
+Fixes 1 and 2 are already built (see chat). This plan covers only Fix 3, which needs your sign-off because of the latency trade-off.
 
-- `source_photo_path` today lives **only inside `studio_assets.metadata`** of master creatives. There is no table of bare photos, so there is nowhere to store "times repurposed", a manual delete, or a photo bumped out of Darpana whose creative may later be deleted. **Schema change required: a new `studio_source_photos` table**, backfilled from existing metadata in the same migration.
-- `studio_publish_log` is already append-only and reconciliation already writes the true outcome (`published` / `failed` / `still_pending` / `check_error`). Deleting the image file on confirmed publish is safe: the log row keeps the full history. But the asset row would then point at a missing file, so **`studio_assets` needs a `file_deleted_at` column** so the UI shows "file removed after publish" instead of a broken image.
-- `studio_website_gallery` (Darpana) has no cap today. Adding the cap needs no schema change — eviction reads the evicted asset's `metadata.source_photo_path`. Flag: gallery items created from **uploads** have no source photo; for those the eviction records the asset's own `storage_path` (marked `origin: 'gallery_evicted_upload'`) so nothing silently vanishes.
-- One conflict with the current product: Koshalaya today is the **archive** (`metadata.archived === true`) with Archive/Restore/bulk-restore actions. Per the brief, Restore is removed everywhere and Archive stops being a destination. Legacy archived creatives still exist in the DB, so they get a small collapsed "Legacy archive" list with **delete only** (no restore), and the Archive buttons on cards are removed.
+## Feasibility
 
-## Part A — Koshalaya restructured
+Buildable with data that already exists. Three sources, very different costs:
 
-### A1 Repurpose shelf (bare photos)
-- Migration: `studio_source_photos` — `id`, `storage_path` (unique), `origin` (`creative` | `gallery_evicted` | `gallery_evicted_upload`), `origin_asset_id`, `created_at`, `repurpose_count` (default 0), `last_repurposed_at`, `created_by`. GRANTs + RLS (admin-only via `has_role`), plus a backfill `INSERT ... SELECT DISTINCT metadata->>'source_photo_path' FROM studio_assets`.
-- `generateCreative` (and `retryPlatformVariants`' master path) registers the source photo row right after it uploads the bare photo.
-- New `src/lib/studio/repurpose.functions.ts`: `listSourcePhotos` (signed thumbnail URLs + counts), `deleteSourcePhoto` (removes the storage object and the row).
-- UI: shelf grid in the Koshalaya tab — thumbnail, generated date, "Repurposed N times", **Delete**, **Repurpose** button.
+| Source | Cost per reply | Verdict |
+| --- | --- | --- |
+| Documents sent (`whatsapp_file_events`) | ~30-60ms, same DB the history already loads from | Safe, include always |
+| Prior lead-capture notes (`leads` row for this session) | ~30-60ms, same DB round-trip | Safe, include always |
+| Zoho CRM lead/deal stage | up to 1.8s per lookup, external API | Not safe per reply — must be cached |
 
-### A2 Scheduled / Pending (branded creatives awaiting outcome)
-- Extend `reconcile.functions.ts` with `getPendingPublishAssets` returning the **full** unconfirmed set (reusing `listUnconfirmedSubmissions`, not a new query) with asset title, thumbnail, platform, submitted/scheduled time, last checked, and a `stuck` flag.
-- In `reconcile.server.ts`, on a **confirmed `published`** outcome only: delete the storage object and set `file_deleted_at`, keeping `publish_status`, `published_at`, `publish_public_url`. `failed`, `still_pending`, and `check_error` never delete anything (guarded explicitly, with the existing "never downgrade an already-published asset" check kept).
-- UI section lists these permanently in Koshalaya, with Failed rows kept visible for retry/investigation.
+The webhook is already timeout-sensitive: Zoho's Zobot throws `autopilot_failure` (1006) when we take too long, which is exactly why the CRM lookup was removed from the reply path earlier. Adding a live CRM call to every message would reintroduce that failure.
 
-## Part B — Reuse & Repurpose flow
+## Approach
 
-New server function `repurposeSourcePhoto` in `src/lib/studio/repurpose.functions.ts`:
-- Input: `source_photo_path`, `platforms[]` (existing `PLATFORM_OUTPUTS` keys), optional `destination_kind` (`home_page` | `landing_page`), brief/headline text, optional "suggest copy for me".
-- Downloads the existing bare photo — **no AI image call, no `reviewRawPhoto`** (it already passed once).
-- New on-image copy via the existing `generateHeroCopy` / `composeHeroCopy`; renders with `renderHeroCreative` + `applyBrandLogo` exactly as today. Old copy is never carried over.
-- Master render goes through the **full `reviewCreative` Director pipeline** (same threshold, same held/pass handling). Approved master's variants use the existing sequential zero-extra-cost multi-size render path copied from `retryPlatformVariants`' loop.
-- Deliberately excluded: campaign creation, sibling no-repeat logic, account-matrix planning, research/trend step.
-- Increments `repurpose_count` / `last_repurposed_at` on success.
+**Phase 1 — free context (no added latency, no CRM)**
 
-### B3
-Results are ordinary `studio_assets` rows (`metadata.repurposed_from = source_photo_path`), so they appear in Paripalana with the standard Approve / Publish / Schedule / Download actions — no special-casing.
+Extend the parallel load already happening at the top of the WhatsApp handler so it fetches, alongside chat history:
+- count and latest timestamp from `whatsapp_file_events` for this session
+- the `leads` row for this session (name, notes, status) if `captureLeadFromConversation` already wrote one
 
-## Part C — Darpana 10-slot cap
-- In `gallery.functions.ts`, the "Post to website" add path becomes: insert, then if the gallery exceeds 10 live entries, remove the **oldest** by `added_at` and register its bare photo into `studio_source_photos` (never deleting the file). Cap enforced server-side so it holds regardless of UI.
-- UI shows "N / 10 live" and a note that the 11th bumps the oldest into the Repurpose shelf.
+Build a short system block, capped at ~3 lines, injected immediately before the chat history:
 
-## Technical notes
-- One migration: `studio_source_photos` (+ GRANTs, RLS, backfill) and `studio_assets.file_deleted_at`.
-- All new server functions are admin-gated with `requireSupabaseAuth` + `has_role`, following the existing Studio pattern; heavy work stays in `.server.ts` modules imported inside handlers.
-- Renders stay sequential and null out buffers, matching the current memory-safe pattern in `creative.functions.ts`.
+```text
+Context (internal, never quote this to the visitor):
+- On file for this visitor: Ravi Kumar, enquiry status "contacted".
+- They have already sent 3 documents, most recently on 29 Aug.
+```
+
+Omit any line with no data. Nothing here changes tone, compliance rules, the 2-3 line cap, or the handoff logic — it is additive context only, and the block explicitly forbids reading the data out loud.
+
+**Phase 2 — CRM stage, cached**
+
+Reuse the existing timeboxed lookup in `crm.server.ts`, but call it at most once per conversation and store the result so later replies read it from the database instead of Zoho:
+- a small `whatsapp_journey_context` table keyed by `session_id`, holding the resolved CRM stage/owner text plus `refreshed_at`
+- the lookup runs in the background (`runInBackground`) on the first message of a session, so it never blocks a reply
+- replies read the cached row; on a cache miss the CRM line is simply omitted
+- refresh at most once every 24h per session
+
+Net effect: at most one CRM call per conversation per day, zero CRM latency on the reply path.
+
+## Data-access notes
+
+- Zoho CRM API has per-day call limits per org; the cached design keeps this to roughly one call per new WhatsApp conversation, versus one per message if uncached.
+- The journey block is internal-only text; no CRM field values (bank, company, city, labels) are exposed to the visitor, matching the existing rule in `crm.server.ts`.
+- Added reply latency in Phase 1: none measurable — the two extra queries run inside the existing `Promise.all`.
+
+## Suggested scoping
+
+Ship Phase 1 first and see whether the file-history + lead-note context is already enough. Phase 2 adds a table and a cache-refresh path, so it is worth keeping as a separate change.
+
+## Technical detail
+
+- `src/lib/chat/journey.server.ts` (new): `buildJourneyContext(sessionId)` returning `string | null`.
+- `src/routes/api/public/hooks/whatsapp-chat.ts`: add to the existing parallel load, inject the block as a `system` message before `history`.
+- Phase 2 only: migration for `whatsapp_journey_context` (service-role access only, RLS on, no policies — backend-only table, same as `whatsapp_file_events`).
