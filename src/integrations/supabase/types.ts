@@ -1217,6 +1217,24 @@ export type Database = {
         }
         Relationships: []
       }
+      whatsapp_file_events: {
+        Row: {
+          created_at: string
+          id: string
+          session_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          session_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          session_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       studio_website_gallery_public: {
