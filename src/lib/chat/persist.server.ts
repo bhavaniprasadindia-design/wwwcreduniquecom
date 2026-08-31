@@ -162,7 +162,9 @@ export async function findDuplicateDelivery(
         return { duplicate: true, reply: (row.content as string) ?? null };
       }
     }
-    return { duplicate: true, reply: null };
+    // First attempt is still in flight. Treat the retry as a normal new turn so
+    // Zoho's retry card gets a real answer instead of an empty skip response.
+    return { duplicate: false, reply: null };
   } catch {
     // Fail open: better a rare duplicate than a dropped reply.
     return { duplicate: false, reply: null };
