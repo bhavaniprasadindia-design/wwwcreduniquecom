@@ -63,8 +63,9 @@ const DUPLICATE_WINDOW_MS = 15000;
 /** The one and only reply we send for a burst of files. */
 const FILE_REPLY = "Ok";
 
-const FILE_EXT_RE =
-  /\.(pdf|docx?|xlsx?|csv|txt|rtf|ppt|pptx|jpe?g|png|gif|webp|heic|bmp|tiff?|zip|rar)(\?|$)/i;
+/** A Zoho/SalesIQ attachment download link — never something a human types. */
+const SALESIQ_FILE_URL_RE =
+  /^\s*https?:\/\/\S*(salesiq|zoho)\S*(download|attachment|file)/i;
 
 /**
  * Confirmed from production logs: Zoho SalesIQ forwards the literal string
@@ -81,6 +82,12 @@ function isNonTextSentinel(message: string): boolean {
  * Zoho SalesIQ signals an uploaded file in a few different shapes depending on
  * how the Zobot is wired (query params vs JSON body). Treat any of them as a
  * file message.
+ *
+ * Deliberately NO heuristics on ordinary typed text: earlier versions matched a
+ * filename-like token anywhere in the message and any message starting with
+ * "file/image/document/attachment", which sent real questions ("Documents
+ * required for a home loan?", "I sent aadhaar.pdf") into the silent "Ok" branch
+ * instead of the model. Only structural signals count now.
  */
 function looksLikeFileMessage(
   message: string,
@@ -93,10 +100,7 @@ function looksLikeFileMessage(
     return true;
   }
   if (!message) return false;
-  if (FILE_EXT_RE.test(message)) return true;
-  return /^\s*(\[?(file|image|document|attachment)\]?\b|https?:\/\/\S*(salesiq|zoho)\S*(download|attachment|file))/i.test(
-    message,
-  );
+  return SALESIQ_FILE_URL_RE.test(message);
 }
 
 
