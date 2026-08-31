@@ -35,6 +35,79 @@ interface PostBody {
   message?: string;
   sessionId?: string;
   secret?: string;
+  type?: string;
+  attachment?: unknown;
+  attachments?: unknown;
+}
+
+/** How long we hold a file message, waiting to see if more files follow. */
+const FILE_DEBOUNCE_MS = 9000;
+
+/** The one and only reply we send for a burst of files. */
+const FILE_REPLY = "Ok";
+
+const FILE_EXT_RE =
+  /\.(pdf|docx?|xlsx?|csv|txt|rtf|ppt|pptx|jpe?g|png|gif|webp|heic|bmp|tiff?|zip|rar)(\?|$)/i;
+
+/**
+ * Zoho SalesIQ signals an uploaded file in a few different shapes depending on
+ * how the Zobot is wired (query params vs JSON body). Treat any of them as a
+ * file message.
+ */
+function looksLikeFileMessage(
+  message: string,
+  type: string | null,
+  hasAttachment: boolean,
+): boolean {
+  if (hasAttachment) return true;
+  if (type && /attachment|file|media|image|document|audio|video/i.test(type)) {
+    return true;
+  }
+  if (!message) return false;
+  if (FILE_EXT_RE.test(message)) return true;
+  return /^\s*(\[?(file|image|document|attachment)\]?\b|https?:\/\/\S*(salesiq|zoho)\S*(download|attachment|file))/i.test(
+    message,
+  );
+}
+
+/**
+ * Debounce a burst of files: record this file, wait, then only reply if no
+ * newer file arrived for the same session in the meantime. Each file is its
+ * own independent webhook call, so the "did more arrive?" question can only be
+ * answered through shared storage.
+ *
+ * Returns true if THIS request is the last one of the burst (i.e. should reply).
+ */
+async function isLastFileOfBurst(sessionId: string): Promise<boolean> {
+  try {
+    const { supabaseAdmin } = await import(
+      "@/integrations/supabase/client.server"
+    );
+    const { data: inserted } = await supabaseAdmin
+      .from("whatsapp_file_events")
+      .insert({ session_id: sessionId })
+      .select("id, created_at")
+      .single();
+
+    await new Promise((r) => setTimeout(r, FILE_DEBOUNCE_MS));
+
+    if (!inserted) return true;
+
+    const { data: latest } = await supabaseAdmin
+      .from("whatsapp_file_events")
+      .select("id, created_at")
+      .eq("session_id", sessionId)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    // A newer file landed while we were holding → let that request reply.
+    return !latest || latest.id === inserted.id;
+  } catch {
+    // Fail open: better one extra "Ok" than silence.
+    await new Promise((r) => setTimeout(r, FILE_DEBOUNCE_MS));
+    return true;
+  }
 }
 
 function fallback(status: number): Response {
@@ -77,6 +150,32 @@ export const Route = createFileRoute("/api/public/hooks/whatsapp-chat")({
 
         const sessionId = `whatsapp:${rawSession}`;
         const surface = "public" as const;
+
+        // ---- File / attachment messages -------------------------------------
+        // Files never go to the model: the reply is always a bare "Ok", and a
+        // burst of files gets exactly one "Ok" once the burst settles.
+        const qType = url.searchParams.get("type");
+        const hasAttachment =
+          url.searchParams.has("attachment") ||
+          url.searchParams.has("attachments") ||
+          Boolean(body.attachment) ||
+          (Array.isArray(body.attachments) && body.attachments.length > 0);
+
+        if (looksLikeFileMessage(message, qType ?? body.type ?? null, hasAttachment)) {
+          await saveMessage(sessionId, surface, "user", message, null);
+          const shouldReply = await isLastFileOfBurst(sessionId);
+          if (!shouldReply) {
+            return Response.json(
+              { reply: "", skip: true },
+              { headers: { "Cache-Control": "no-store" } },
+            );
+          }
+          await saveMessage(sessionId, surface, "assistant", FILE_REPLY, null);
+          return Response.json(
+            { reply: FILE_REPLY },
+            { headers: { "Cache-Control": "no-store" } },
+          );
+        }
 
         const apiKey = process.env["LOVABLE_API_KEY"];
         if (!apiKey) return fallback(500);
