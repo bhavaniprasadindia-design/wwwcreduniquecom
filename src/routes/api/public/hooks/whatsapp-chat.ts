@@ -23,6 +23,7 @@ import {
   saveMessage,
   captureLeadFromConversation,
 } from "@/lib/chat/persist.server";
+import { buildJourneyContext } from "@/lib/chat/journey.server";
 import { runInBackground } from "@/lib/runtime/background";
 
 const GATEWAY_URL = "https://ai.gateway.lovable.dev/v1/chat/completions";
@@ -181,7 +182,12 @@ export const Route = createFileRoute("/api/public/hooks/whatsapp-chat")({
         if (!apiKey) return fallback(500);
 
         try {
-          const history = await loadHistory(sessionId);
+          // Both reads hit the same database, so the journey context costs no
+          // extra round-trip time on the reply path.
+          const [history, journey] = await Promise.all([
+            loadHistory(sessionId),
+            buildJourneyContext(sessionId),
+          ]);
           const isContinuing = history.length > 0;
 
           const messages = [
@@ -195,6 +201,7 @@ export const Route = createFileRoute("/api/public/hooks/whatsapp-chat")({
                   },
                 ]
               : []),
+            ...(journey ? [{ role: "system", content: journey }] : []),
             ...history.slice(-MAX_HISTORY),
             { role: "user", content: message },
           ];
