@@ -1238,6 +1238,42 @@ export type Database = {
         }
         Relationships: []
       }
+      whatsapp_timing_log: {
+        Row: {
+          created_at: string
+          duration_ms: number
+          generated_at: string | null
+          id: string
+          kind: string
+          path: string
+          received_at: string
+          responded_at: string
+          session_id: string
+        }
+        Insert: {
+          created_at?: string
+          duration_ms: number
+          generated_at?: string | null
+          id?: string
+          kind: string
+          path?: string
+          received_at: string
+          responded_at: string
+          session_id: string
+        }
+        Update: {
+          created_at?: string
+          duration_ms?: number
+          generated_at?: string | null
+          id?: string
+          kind?: string
+          path?: string
+          received_at?: string
+          responded_at?: string
+          session_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       studio_website_gallery_public: {
