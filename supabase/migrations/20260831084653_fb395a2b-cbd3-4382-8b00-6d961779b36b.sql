@@ -1,0 +1,2 @@
+ALTER TABLE public.whatsapp_file_events ADD COLUMN IF NOT EXISTS replied_at TIMESTAMP WITH TIME ZONE;
+CREATE INDEX IF NOT EXISTS whatsapp_file_events_session_replied_idx ON public.whatsapp_file_events (session_id, replied_at DESC);
