@@ -178,6 +178,45 @@ async function isLastFileOfBurst(sessionId: string): Promise<boolean> {
 }
 
 
+/**
+ * Zoho support asked us to be able to state, per conversation: when the webhook
+ * call was received, when the response was generated, and when it was sent back
+ * to SalesIQ. Worker logs only survive ~1h, so we also persist a compact row
+ * (fire-and-forget, never on the response path).
+ */
+function logTiming(args: {
+  sessionId: string;
+  kind: string;
+  receivedAt: number;
+  generatedAt: number | null;
+  respondedAt: number;
+}) {
+  const { sessionId, kind, receivedAt, generatedAt, respondedAt } = args;
+  const iso = (t: number | null) => (t === null ? null : new Date(t).toISOString());
+  console.log(
+    "[whatsapp-chat] timing",
+    JSON.stringify({
+      session_id: sessionId,
+      kind,
+      received_at: iso(receivedAt),
+      generated_at: iso(generatedAt),
+      responded_at: iso(respondedAt),
+      duration_ms: respondedAt - receivedAt,
+    }),
+  );
+  runInBackground(async () => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    await supabaseAdmin.from("whatsapp_timing_log").insert({
+      session_id: sessionId,
+      kind,
+      received_at: iso(receivedAt),
+      generated_at: iso(generatedAt),
+      responded_at: iso(respondedAt),
+      duration_ms: respondedAt - receivedAt,
+    });
+  }, "whatsapp-chat/timing-log");
+}
+
 function fallback(status: number): Response {
   return Response.json({ reply: FALLBACK_REPLY }, { status });
 }
@@ -186,6 +225,19 @@ export const Route = createFileRoute("/api/public/hooks/whatsapp-chat")({
   server: {
     handlers: {
       POST: async ({ request }) => {
+        const receivedAt = Date.now();
+        let generatedAt: number | null = null;
+        let timedSession = "unknown";
+        const timed = (res: Response, kind: string): Response => {
+          logTiming({
+            sessionId: timedSession,
+            kind,
+            receivedAt,
+            generatedAt,
+            respondedAt: Date.now(),
+          });
+          return res;
+        };
         const url = new URL(request.url);
         const qMessage = url.searchParams.get("message");
         const qSessionId = url.searchParams.get("sessionId");
@@ -217,6 +269,7 @@ export const Route = createFileRoute("/api/public/hooks/whatsapp-chat")({
         }
 
         const sessionId = `whatsapp:${rawSession}`;
+        timedSession = sessionId;
         const surface = "public" as const;
 
         // ---- File / attachment messages -------------------------------------
@@ -238,16 +291,23 @@ export const Route = createFileRoute("/api/public/hooks/whatsapp-chat")({
           await saveMessage(sessionId, surface, "user", stored, null);
 
           const shouldReply = await isLastFileOfBurst(sessionId);
+          generatedAt = Date.now();
           if (!shouldReply) {
-            return Response.json(
-              { reply: "", skip: true },
-              { headers: { "Cache-Control": "no-store" } },
+            return timed(
+              Response.json(
+                { reply: "", skip: true },
+                { headers: { "Cache-Control": "no-store" } },
+              ),
+              "file-skip",
             );
           }
           await saveMessage(sessionId, surface, "assistant", FILE_REPLY, null);
-          return Response.json(
-            { reply: FILE_REPLY },
-            { headers: { "Cache-Control": "no-store" } },
+          return timed(
+            Response.json(
+              { reply: FILE_REPLY },
+              { headers: { "Cache-Control": "no-store" } },
+            ),
+            "file-ok",
           );
         }
 
@@ -264,15 +324,19 @@ export const Route = createFileRoute("/api/public/hooks/whatsapp-chat")({
             DUPLICATE_WINDOW_MS,
           );
           if (dup.duplicate) {
-            return dup.reply
-              ? Response.json(
-                  { reply: dup.reply, duplicate: true },
-                  { headers: { "Cache-Control": "no-store" } },
-                )
-              : Response.json(
-                  { reply: "", skip: true, duplicate: true },
-                  { headers: { "Cache-Control": "no-store" } },
-                );
+            generatedAt = Date.now();
+            return timed(
+              dup.reply
+                ? Response.json(
+                    { reply: dup.reply, duplicate: true },
+                    { headers: { "Cache-Control": "no-store" } },
+                  )
+                : Response.json(
+                    { reply: "", skip: true, duplicate: true },
+                    { headers: { "Cache-Control": "no-store" } },
+                  ),
+              "duplicate",
+            );
           }
 
           // Both reads hit the same database, so the journey context costs no
@@ -317,7 +381,8 @@ export const Route = createFileRoute("/api/public/hooks/whatsapp-chat")({
             choices?: { message?: { content?: string } }[];
           };
           const reply = (json.choices?.[0]?.message?.content ?? "").trim();
-          if (!reply) return fallback(502);
+          if (!reply) return timed(fallback(502), "empty-reply");
+          generatedAt = Date.now();
 
           // Persist the turn before responding so the next request always sees
           // the latest context. These are fast DB writes and must not race with
@@ -336,14 +401,17 @@ export const Route = createFileRoute("/api/public/hooks/whatsapp-chat")({
             await captureLeadFromConversation(sessionId, apiKey);
           }, "whatsapp-chat/capture-lead");
 
-          return Response.json(
-            { reply },
-            { headers: { "Cache-Control": "no-store" } },
+          return timed(
+            Response.json(
+              { reply },
+              { headers: { "Cache-Control": "no-store" } },
+            ),
+            "reply",
           );
 
         } catch (err) {
           console.error("[whatsapp-chat] failed", err);
-          return fallback(500);
+          return timed(fallback(500), "error");
         }
       },
     },
