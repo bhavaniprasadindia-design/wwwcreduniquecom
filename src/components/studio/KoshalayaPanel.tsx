@@ -305,7 +305,7 @@ export function KoshalayaPanel({ onAssetsChanged }: Props) {
       </Card>
 
       {/* ---------------- Scheduled / Pending ---------------- */}
-      <Card className="p-4 sm:p-5">
+      <Card id="koshalaya-scheduled-pending" className="p-4 sm:p-5">
         <div className="mb-3 flex flex-wrap items-center gap-2">
           <Clock className="h-4 w-4 text-primary" />
           <h3 className="text-sm font-semibold text-foreground">Scheduled / Pending</h3>
