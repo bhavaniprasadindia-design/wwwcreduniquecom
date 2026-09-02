@@ -142,7 +142,7 @@ export function StudioGlanceBar({
         count={stuckCount}
         tone="bg-amber-100 text-amber-800"
         items={stuckItems}
-        anchorId="studio-publish-status"
+        anchorId="koshalaya-scheduled-pending"
         emptyText="Every submission is confirmed."
         onViewAll={onViewAll}
       />
