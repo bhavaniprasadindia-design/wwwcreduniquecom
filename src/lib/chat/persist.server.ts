@@ -131,6 +131,13 @@ export async function findDuplicateDelivery(
   sessionId: string,
   message: string,
   windowMs: number,
+  /**
+   * Only an echo this recent counts as a Zoho re-delivery. Zoho retries a
+   * timed-out webhook 3 times, ~1 min apart, so 150s covers the retry chain
+   * while letting a human who genuinely repeats themselves later get a fresh
+   * answer.
+   */
+  maxEchoAgeMs = 150000,
 ): Promise<{ duplicate: boolean; reply: string | null }> {
   const text = message.trim();
   if (!text) return { duplicate: false, reply: null };
@@ -146,17 +153,29 @@ export async function findDuplicateDelivery(
       .limit(50);
     if (!data || data.length === 0) return { duplicate: false, reply: null };
 
-    let matchIndex = -1;
-    for (let i = 0; i < data.length; i++) {
-      const row = data[i]!;
-      if (row.role === "user" && ((row.content as string) ?? "").trim() === text) {
-        matchIndex = i;
+    // A re-delivery is only ever a retry of the CURRENT turn, so the matching
+    // user row must be the LAST user message in the window. If the customer has
+    // said anything else since, this is a genuine repeat of a short phrase
+    // ("ok", "yes", "hi") and must get a fresh answer, never a replayed one.
+    let lastUserIndex = -1;
+    for (let i = data.length - 1; i >= 0; i--) {
+      if (data[i]!.role === "user") {
+        lastUserIndex = i;
         break;
       }
     }
-    if (matchIndex === -1) return { duplicate: false, reply: null };
+    if (lastUserIndex === -1) return { duplicate: false, reply: null };
+    const lastUser = data[lastUserIndex]!;
+    if (((lastUser.content as string) ?? "").trim() !== text) {
+      return { duplicate: false, reply: null };
+    }
+    // Age guard: an old identical turn is a human repeating themselves.
+    const at = Date.parse((lastUser.created_at as string) ?? "");
+    if (!Number.isFinite(at) || Date.now() - at > maxEchoAgeMs) {
+      return { duplicate: false, reply: null };
+    }
 
-    for (let i = matchIndex + 1; i < data.length; i++) {
+    for (let i = lastUserIndex + 1; i < data.length; i++) {
       const row = data[i]!;
       if (row.role === "assistant") {
         return { duplicate: true, reply: (row.content as string) ?? null };
@@ -170,6 +189,7 @@ export async function findDuplicateDelivery(
     return { duplicate: false, reply: null };
   }
 }
+
 
 /**
  * Silent, best-effort lead capture (the "note-taker"). Reads the full
