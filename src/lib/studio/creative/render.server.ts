@@ -473,24 +473,61 @@ const SCRIM_BASE_ALPHA = 0.55;
 const SCRIM_MAX_ALPHA = 0.72;
 /** Above this skin fraction the text block is judged to sit on a face/hands. */
 const SCRIM_SKIN_THRESHOLD = 0.06;
-/** Fade length above the text block, as a multiple of the block height. */
-const SCRIM_FADE_RATIO = 1.0;
+/**
+ * Fade length above the text block, as a multiple of the block height.
+ * Kept below 1.0 so text-heavy stacks do not double their own darkened area.
+ */
+const SCRIM_FADE_RATIO = 0.55;
+/**
+ * Hard cap on the fade length itself, as a fraction of FRAME height. Stops the
+ * fade from growing without bound as more copy is stacked.
+ */
+const SCRIM_FADE_MAX_FRAME_RATIO = 0.12;
+/**
+ * Height of the "deep zone" measured up from the bottom edge, as a fraction of
+ * frame height. Full `peakAlpha` is only ever reached inside this zone.
+ */
+const SCRIM_DEEP_ZONE_FRAME_RATIO = 0.3;
+/**
+ * Alpha ceiling ABOVE the deep zone, as a fraction of `peakAlpha`. Text-heavy
+ * stacks whose block is taller than the deep zone therefore get a light veil
+ * (not a near-black wash) over the upper rows — enough to hold contrast (the
+ * per-block white/navy text-colour picker does the rest) while keeping the
+ * photograph clearly visible. Raise for more contrast, lower for more photo.
+ */
+const SCRIM_SOFT_ALPHA_FACTOR = 0.45;
+/** Smoothing band across the deep-zone boundary, as a fraction of frame height. */
+const SCRIM_SOFT_BLEND_FRAME_RATIO = 0.12;
 
 /**
  * Paint a bottom-anchored dark gradient behind the floating text stack:
  * fully transparent at `fadeTop`, easing (smoothstep) to `peakAlpha` by
  * `solidTop`, then holding that alpha to the bottom edge of the frame.
+ *
+ * A second envelope caps the alpha above the bottom `SCRIM_DEEP_ZONE_FRAME_RATIO`
+ * of the frame to `SCRIM_SOFT_ALPHA_FACTOR * peakAlpha`, so the total *heavily*
+ * darkened area stays bounded no matter how much copy is stacked.
  * Drawn BEFORE any text, so it applies to every creative automatically.
  */
 function drawFloorFade(dst: RGBA, fadeTop: number, solidTop: number, peakAlpha: number) {
   const y0 = Math.max(0, Math.floor(fadeTop));
   const yMid = Math.max(y0 + 1, Math.floor(solidTop));
   const span = Math.max(1, yMid - y0);
+  const deepTop = dst.h * (1 - SCRIM_DEEP_ZONE_FRAME_RATIO);
+  const blend = Math.max(1, dst.h * SCRIM_SOFT_BLEND_FRAME_RATIO);
+  const smooth = (t: number) => t * t * (3 - 2 * t);
   for (let y = y0; y < dst.h; y++) {
     let a = peakAlpha;
     if (y < yMid) {
       const t = (y - y0) / span;
-      a = peakAlpha * (t * t * (3 - 2 * t)); // smoothstep — no visible banding edge
+      a = peakAlpha * smooth(t); // smoothstep — no visible banding edge
+    }
+    // Deep-zone envelope: full strength at/below deepTop, easing up to the soft
+    // ceiling across `blend` px above it.
+    if (y < deepTop) {
+      const u = Math.min(1, Math.max(0, (deepTop - y) / blend));
+      const ceil = peakAlpha * (1 - (1 - SCRIM_SOFT_ALPHA_FACTOR) * smooth(u));
+      a = Math.min(a, ceil);
     }
     const alpha = Math.round(a * 255);
     if (alpha <= 0) continue;
@@ -691,7 +728,15 @@ function renderHero(
     const blockH = Math.max(1, stackBottom - blockTop);
     const pad = Math.round(base * 0.02);
     const solidTop = Math.max(0, blockTop - pad);
-    const fadeTop = Math.max(0, solidTop - Math.round(blockH * SCRIM_FADE_RATIO));
+    // Cap the fade so the darkened zone never scales unboundedly with copy: the
+    // fade length is capped in absolute frame terms, and drawFloorFade caps the
+    // alpha above the bottom deep zone.
+    const fadeLen = Math.min(
+      Math.round(blockH * SCRIM_FADE_RATIO),
+      Math.round(c.h * SCRIM_FADE_MAX_FRAME_RATIO),
+    );
+    const fadeTop = Math.max(0, solidTop - fadeLen);
+
 
     // Face/hand awareness: reuse the logo-placement skin detector on the exact
     // band the text will occupy. The stack is bottom-anchored by design (the
