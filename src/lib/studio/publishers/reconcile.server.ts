@@ -107,29 +107,40 @@ function reconcileKey(logId: string, submissionId: string) {
  * ("published" / "failed") blotato_reconcile row yet.
  */
 export async function listUnconfirmedSubmissions(supabase: Db): Promise<PendingSubmission[]> {
-  const [{ data: accepted, error: acceptedErr }, { data: reconciled, error: reconciledErr }] =
-    await Promise.all([
-      supabase
-        .from("studio_publish_log")
-        .select("id, created_at, action, status, post_id, detail")
-        .in("action", PUBLISH_ACTIONS as unknown as string[])
-        .eq("status", "accepted")
-        .order("created_at", { ascending: true })
-        .limit(2000),
-      supabase
-        .from("studio_publish_log")
-        .select("id, created_at, action, status, post_id, detail")
-        .eq("action", RECONCILE_ACTION)
-        .order("created_at", { ascending: true })
-        .limit(5000),
-    ]);
+  const { data: accepted, error: acceptedErr } = await supabase
+    .from("studio_publish_log")
+    .select("id, created_at, action, status, post_id, detail")
+    .in("action", PUBLISH_ACTIONS as unknown as string[])
+    .eq("status", "accepted")
+    .order("created_at", { ascending: true })
+    .limit(2000);
   if (acceptedErr) throw new Error(acceptedErr.message);
-  if (reconciledErr) throw new Error(reconciledErr.message);
+
+  // The reconcile history grows by ~24 rows every 15 minutes, so a single
+  // capped page silently loses the NEWEST terminal rows once the table passes
+  // the cap — which made already-confirmed submissions look unconfirmed
+  // forever (re-checked, re-logged, and stuck in "awaiting confirmation").
+  // Page through the whole history instead.
+  const PAGE = 1000;
+  const MAX_PAGES = 60;
+  const reconciled: LogRow[] = [];
+  for (let page = 0; page < MAX_PAGES; page += 1) {
+    const { data, error } = await supabase
+      .from("studio_publish_log")
+      .select("id, created_at, action, status, post_id, detail")
+      .eq("action", RECONCILE_ACTION)
+      .order("created_at", { ascending: true })
+      .range(page * PAGE, page * PAGE + PAGE - 1);
+    if (error) throw new Error(error.message);
+    const rows = (data ?? []) as LogRow[];
+    reconciled.push(...rows);
+    if (rows.length < PAGE) break;
+  }
 
   const terminal = new Set<string>();
   const lastChecked = new Map<string, string>();
   const checkCount = new Map<string, number>();
-  for (const row of (reconciled ?? []) as LogRow[]) {
+  for (const row of reconciled) {
     const detail = asRecord(row.detail);
     const logId = str(detail.source_log_id);
     const submissionId = str(detail.blotatoPostId);
@@ -139,6 +150,7 @@ export async function listUnconfirmedSubmissions(supabase: Db): Promise<PendingS
     lastChecked.set(key, row.created_at);
     checkCount.set(key, (checkCount.get(key) ?? 0) + 1);
   }
+
 
   const pending: PendingSubmission[] = [];
   for (const row of (accepted ?? []) as LogRow[]) {
