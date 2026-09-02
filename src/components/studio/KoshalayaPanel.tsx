@@ -77,9 +77,13 @@ function fmtDate(value: string | null): string {
 interface Props {
   /** Called after a repurpose run so the parent can reload its asset list. */
   onAssetsChanged?: () => void;
+  /** Called when the user presses "Check status now" on Scheduled / Pending. */
+  onCheckStatus?: () => void;
+  /** Whether a status check is currently running. */
+  statusBusy?: boolean;
 }
 
-export function KoshalayaPanel({ onAssetsChanged }: Props) {
+export function KoshalayaPanel({ onAssetsChanged, onCheckStatus, statusBusy }: Props) {
   const listPhotosFn = useServerFn(listSourcePhotos);
   const deletePhotoFn = useServerFn(deleteSourcePhoto);
   const repurposeFn = useServerFn(repurposeSourcePhoto);
@@ -317,6 +321,18 @@ export function KoshalayaPanel({ onAssetsChanged }: Props) {
               <AlertTriangle className="h-3 w-3" />
               {stuckCount} need attention
             </span>
+          )}
+          {onCheckStatus && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="ml-auto h-7 gap-1 text-xs"
+              onClick={() => void onCheckStatus()}
+              disabled={statusBusy || loading}
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${statusBusy ? "animate-spin" : ""}`} />
+              Check status now
+            </Button>
           )}
         </div>
         <p className="mb-3 text-xs text-muted-foreground">
