@@ -473,8 +473,24 @@ const SCRIM_BASE_ALPHA = 0.55;
 const SCRIM_MAX_ALPHA = 0.72;
 /** Above this skin fraction the text block is judged to sit on a face/hands. */
 const SCRIM_SKIN_THRESHOLD = 0.06;
-/** Fade length above the text block, as a multiple of the block height. */
-const SCRIM_FADE_RATIO = 1.0;
+/**
+ * Fade length above the text block, as a multiple of the block height.
+ * Kept below 1.0 so text-heavy stacks do not double their own darkened area.
+ */
+const SCRIM_FADE_RATIO = 0.55;
+/**
+ * Hard cap on the fade length itself, as a fraction of FRAME height. Stops the
+ * fade from growing without bound as more copy is stacked.
+ */
+const SCRIM_FADE_MAX_FRAME_RATIO = 0.1;
+/**
+ * Hard cap on the TOTAL darkened zone (fadeTop → bottom edge), as a fraction of
+ * frame height. Short/CTA-only creatives stay well under this; text-heavy ones
+ * are clamped to it instead of scaling with copy length. Only exceeded when the
+ * text block itself is physically taller than this cap (legibility wins).
+ */
+const SCRIM_TOTAL_MAX_FRAME_RATIO = 0.3;
+
 
 /**
  * Paint a bottom-anchored dark gradient behind the floating text stack:
