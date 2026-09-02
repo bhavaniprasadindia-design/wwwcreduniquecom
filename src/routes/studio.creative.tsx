@@ -4070,10 +4070,10 @@ function CreativeStudioPage() {
         }))}
         campaignRunning={campaignRunning}
         onViewAll={(anchorId) => {
-          // All glance anchors live inside the Paripalana tab, which is
-          // conditionally rendered. Switch tab first, then scroll after the
-          // DOM mounts on the next tick.
-          setActiveTab("paripalana");
+          // The "Unconfirmed over 48h" anchor lives inside the Koshalaya tab;
+          // the rest of the glance anchors live inside Paripalana. Switch tab
+          // first, then scroll after the DOM mounts on the next tick.
+          setActiveTab(anchorId === "koshalaya-scheduled-pending" ? "kosha" : "paripalana");
           setTimeout(() => {
             document.getElementById(anchorId)?.scrollIntoView({ behavior: "smooth", block: "start" });
           }, 0);
@@ -7270,7 +7270,13 @@ function CreativeStudioPage() {
       {/* Koshalaya — the reuse vault. Two permanent sections (Repurpose shelf of
           bare photos + Scheduled/Pending branded creatives). No archive, no
           restore: see KoshalayaPanel. */}
-      {activeTab === "kosha" && <KoshalayaPanel onAssetsChanged={() => void loadAssets()} />}
+      {activeTab === "kosha" && (
+        <KoshalayaPanel
+          onAssetsChanged={() => void loadAssets()}
+          onCheckStatus={() => void runReconcileNow()}
+          statusBusy={reconcileBusy}
+        />
+      )}
 
 
       {/* Publish confirmation — resolves each creative to its own intended
