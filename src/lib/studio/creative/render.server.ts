@@ -728,15 +728,14 @@ function renderHero(
     const blockH = Math.max(1, stackBottom - blockTop);
     const pad = Math.round(base * 0.02);
     const solidTop = Math.max(0, blockTop - pad);
-    // Cap the fade so the darkened zone never scales unboundedly with copy:
-    // fade length is capped in absolute frame terms, and the total affected
-    // zone (fadeTop → bottom) is clamped to SCRIM_TOTAL_MAX_FRAME_RATIO.
+    // Cap the fade so the darkened zone never scales unboundedly with copy: the
+    // fade length is capped in absolute frame terms, and drawFloorFade caps the
+    // alpha above the bottom deep zone.
     const fadeLen = Math.min(
       Math.round(blockH * SCRIM_FADE_RATIO),
       Math.round(c.h * SCRIM_FADE_MAX_FRAME_RATIO),
     );
-    const totalCapTop = Math.round(c.h * (1 - SCRIM_TOTAL_MAX_FRAME_RATIO));
-    const fadeTop = Math.max(0, Math.min(solidTop, Math.max(solidTop - fadeLen, totalCapTop)));
+    const fadeTop = Math.max(0, solidTop - fadeLen);
 
 
     // Face/hand awareness: reuse the logo-placement skin detector on the exact
