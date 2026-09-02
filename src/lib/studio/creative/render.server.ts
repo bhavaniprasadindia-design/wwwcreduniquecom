@@ -482,7 +482,7 @@ const SCRIM_FADE_RATIO = 0.55;
  * Hard cap on the fade length itself, as a fraction of FRAME height. Stops the
  * fade from growing without bound as more copy is stacked.
  */
-const SCRIM_FADE_MAX_FRAME_RATIO = 0.08;
+const SCRIM_FADE_MAX_FRAME_RATIO = 0.12;
 /**
  * Height of the "deep zone" measured up from the bottom edge, as a fraction of
  * frame height. Full `peakAlpha` is only ever reached inside this zone.
@@ -497,7 +497,7 @@ const SCRIM_DEEP_ZONE_FRAME_RATIO = 0.3;
  */
 const SCRIM_SOFT_ALPHA_FACTOR = 0.45;
 /** Smoothing band across the deep-zone boundary, as a fraction of frame height. */
-const SCRIM_SOFT_BLEND_FRAME_RATIO = 0.06;
+const SCRIM_SOFT_BLEND_FRAME_RATIO = 0.12;
 
 /**
  * Paint a bottom-anchored dark gradient behind the floating text stack:
