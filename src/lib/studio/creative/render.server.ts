@@ -482,31 +482,52 @@ const SCRIM_FADE_RATIO = 0.55;
  * Hard cap on the fade length itself, as a fraction of FRAME height. Stops the
  * fade from growing without bound as more copy is stacked.
  */
-const SCRIM_FADE_MAX_FRAME_RATIO = 0.1;
+const SCRIM_FADE_MAX_FRAME_RATIO = 0.08;
 /**
- * Hard cap on the TOTAL darkened zone (fadeTop → bottom edge), as a fraction of
- * frame height. Short/CTA-only creatives stay well under this; text-heavy ones
- * are clamped to it instead of scaling with copy length. Only exceeded when the
- * text block itself is physically taller than this cap (legibility wins).
+ * Height of the "deep zone" measured up from the bottom edge, as a fraction of
+ * frame height. Full `peakAlpha` is only ever reached inside this zone.
  */
-const SCRIM_TOTAL_MAX_FRAME_RATIO = 0.3;
-
+const SCRIM_DEEP_ZONE_FRAME_RATIO = 0.3;
+/**
+ * Alpha ceiling ABOVE the deep zone, as a fraction of `peakAlpha`. Text-heavy
+ * stacks whose block is taller than the deep zone therefore get a light veil
+ * (not a near-black wash) over the upper rows — enough to hold contrast (the
+ * per-block white/navy text-colour picker does the rest) while keeping the
+ * photograph clearly visible. Raise for more contrast, lower for more photo.
+ */
+const SCRIM_SOFT_ALPHA_FACTOR = 0.45;
+/** Smoothing band across the deep-zone boundary, as a fraction of frame height. */
+const SCRIM_SOFT_BLEND_FRAME_RATIO = 0.06;
 
 /**
  * Paint a bottom-anchored dark gradient behind the floating text stack:
  * fully transparent at `fadeTop`, easing (smoothstep) to `peakAlpha` by
  * `solidTop`, then holding that alpha to the bottom edge of the frame.
+ *
+ * A second envelope caps the alpha above the bottom `SCRIM_DEEP_ZONE_FRAME_RATIO`
+ * of the frame to `SCRIM_SOFT_ALPHA_FACTOR * peakAlpha`, so the total *heavily*
+ * darkened area stays bounded no matter how much copy is stacked.
  * Drawn BEFORE any text, so it applies to every creative automatically.
  */
 function drawFloorFade(dst: RGBA, fadeTop: number, solidTop: number, peakAlpha: number) {
   const y0 = Math.max(0, Math.floor(fadeTop));
   const yMid = Math.max(y0 + 1, Math.floor(solidTop));
   const span = Math.max(1, yMid - y0);
+  const deepTop = dst.h * (1 - SCRIM_DEEP_ZONE_FRAME_RATIO);
+  const blend = Math.max(1, dst.h * SCRIM_SOFT_BLEND_FRAME_RATIO);
+  const smooth = (t: number) => t * t * (3 - 2 * t);
   for (let y = y0; y < dst.h; y++) {
     let a = peakAlpha;
     if (y < yMid) {
       const t = (y - y0) / span;
-      a = peakAlpha * (t * t * (3 - 2 * t)); // smoothstep — no visible banding edge
+      a = peakAlpha * smooth(t); // smoothstep — no visible banding edge
+    }
+    // Deep-zone envelope: full strength at/below deepTop, easing up to the soft
+    // ceiling across `blend` px above it.
+    if (y < deepTop) {
+      const u = Math.min(1, Math.max(0, (deepTop - y) / blend));
+      const ceil = peakAlpha * (1 - (1 - SCRIM_SOFT_ALPHA_FACTOR) * smooth(u));
+      a = Math.min(a, ceil);
     }
     const alpha = Math.round(a * 255);
     if (alpha <= 0) continue;
