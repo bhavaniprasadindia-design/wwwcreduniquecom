@@ -1121,6 +1121,7 @@ Only include things you can actually source right now. If nothing current is gen
     let sourcePhotoPath: string | null = null;
     if (useHybrid && approvedPhoto && !data.replace_asset_id) {
       const sp = `sources/${userId}/${variantGroup}.png`;
+      logStage("source_upload_start", { photo_bytes: approvedPhoto.byteLength });
       const { error: srcErr } = await supabase.storage
         .from(STORAGE_BUCKET)
         .upload(sp, approvedPhoto, { contentType: "image/png", upsert: false });
@@ -1137,6 +1138,7 @@ Only include things you can actually source right now. If nothing current is gen
           created_by: userId,
         });
       }
+      logStage("source_upload_done", { ok: !srcErr });
     }
     const masterAspect = targets[0]?.orientation ?? data.aspect;
     const conceptLabel = data.concept_label || concept?.label || null;
