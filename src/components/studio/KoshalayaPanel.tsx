@@ -22,6 +22,9 @@ import {
   Loader2,
   RefreshCw,
   Repeat,
+  Rocket,
+  Sparkles,
+  Globe,
   Trash2,
   X,
 } from "lucide-react";
@@ -32,6 +35,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   Dialog,
   DialogContent,
@@ -51,12 +61,15 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { PLATFORM_OUTPUTS } from "@/lib/studio/creative/formats";
+import { PLATFORM_ACCOUNTS } from "@/lib/studio/creative/handles";
+import { LP_OFFERS } from "@/lib/lp/offers";
 import {
   cleanupLegacyArchive,
   deleteSourcePhoto,
   deleteSourcePhotos,
   listSourcePhotos,
   repurposeSourcePhoto,
+  useSourcePhotoAsIs,
 } from "@/lib/studio/repurpose.functions";
 import type { SourcePhotoDto } from "@/lib/studio/repurpose.server";
 import { getPendingPublishAssets } from "@/lib/studio/publishers/reconcile.functions";
@@ -77,20 +90,98 @@ function fmtDate(value: string | null): string {
   return Number.isFinite(d.getTime()) ? d.toLocaleString() : "—";
 }
 
+/**
+ * Every website destination a bare photo can be dropped into, read from the
+ * real sources of truth: the home-page rotation (Darpana / studio_website_gallery)
+ * and every landing page defined in LP_OFFERS.
+ */
+const LANDING_DESTINATIONS: Array<{
+  kind: "home_page" | "landing_page";
+  key: string;
+  label: string;
+  href: string;
+}> = [
+  { kind: "home_page", key: "home", label: "Home page (Darpana rotation)", href: "/" },
+  ...Object.values(LP_OFFERS).map((offer) => ({
+    kind: "landing_page" as const,
+    key: offer.slug,
+    label: `${offer.eyebrow} landing page`,
+    href: `/lp/${offer.slug}`,
+  })),
+];
+
+/** Formats Blotato can publish automatically (mirrors the publisher's mapping). */
+const AUTO_PUBLISH_FORMATS = new Set([
+  "instagram_post",
+  "instagram_story",
+  "facebook_post",
+  "linkedin_post",
+  "x_post",
+  "youtube_thumbnail",
+  "pinterest_pin",
+]);
+
+/** Aspect tolerance used when deciding whether a photo fits a platform frame. */
+const ASPECT_TOLERANCE = 0.1;
+
+function ratioNote(format: string): string {
+  const out = PLATFORM_OUTPUTS[format];
+  if (!out) return "";
+  const r = out.w / out.h;
+  if (Math.abs(r - 1) < 0.05) return "needs 1:1";
+  if (Math.abs(r - 9 / 16) < 0.08) return "needs 9:16";
+  if (Math.abs(r - 16 / 9) < 0.12) return "needs 16:9";
+  if (Math.abs(r - 4 / 5) < 0.08) return "needs 4:5";
+  return `needs ${out.w}x${out.h}`;
+}
+
+/** Does a photo's real pixel ratio fit this platform's frame? */
+function fitsFormat(format: string, dims: { w: number; h: number } | undefined): boolean {
+  const out = PLATFORM_OUTPUTS[format];
+  if (!out || !dims) return false;
+  const want = out.w / out.h;
+  const have = dims.w / dims.h;
+  return Math.abs(have - want) / want <= ASPECT_TOLERANCE;
+}
+
 interface Props {
   /** Called after a repurpose run so the parent can reload its asset list. */
   onAssetsChanged?: () => void;
+  /** Whether Blotato is connected (drives the direct Publish action). */
+  blotatoConfigured?: boolean;
+  /**
+   * Publish an approved asset through the SAME Blotato path Paripalana uses.
+   * The parent owns Blotato account resolution and the audit trail.
+   */
+  onDirectPublish?: (args: {
+    assetId: string;
+    accountKey: string;
+    scheduledAt: string | null;
+  }) => Promise<void>;
+  /** Add an asset to the home-page rotation (Darpana, 10-slot cap + eviction). */
+  onPlaceInGallery?: (assetId: string) => Promise<void>;
+  /** Set an asset as the hero image of a landing page slug. */
+  onPlaceAsLandingHero?: (assetId: string, slug: string) => Promise<void>;
   /** Called when the user presses "Check status now" on Scheduled / Pending. */
   onCheckStatus?: () => void;
   /** Whether a status check is currently running. */
   statusBusy?: boolean;
 }
 
-export function KoshalayaPanel({ onAssetsChanged, onCheckStatus, statusBusy }: Props) {
+export function KoshalayaPanel({
+  onAssetsChanged,
+  onCheckStatus,
+  statusBusy,
+  blotatoConfigured,
+  onDirectPublish,
+  onPlaceInGallery,
+  onPlaceAsLandingHero,
+}: Props) {
   const listPhotosFn = useServerFn(listSourcePhotos);
   const deletePhotoFn = useServerFn(deleteSourcePhoto);
   const deletePhotosFn = useServerFn(deleteSourcePhotos);
   const repurposeFn = useServerFn(repurposeSourcePhoto);
+  const useAsIsFn = useServerFn(useSourcePhotoAsIs);
   const pendingFn = useServerFn(getPendingPublishAssets);
   const cleanupFn = useServerFn(cleanupLegacyArchive);
 
@@ -105,6 +196,14 @@ export function KoshalayaPanel({ onAssetsChanged, onCheckStatus, statusBusy }: P
   const [selected, setSelected] = useState<string[]>([]);
   const [bulkBusy, setBulkBusy] = useState(false);
   const [confirmBulkDelete, setConfirmBulkDelete] = useState<"selected" | "all" | null>(null);
+
+  /** Real pixel dimensions per photo, measured from the loaded thumbnail. */
+  const [dims, setDims] = useState<Record<string, { w: number; h: number }>>({});
+  const [publishTarget, setPublishTarget] = useState<SourcePhotoDto | null>(null);
+  const [publishAccountKey, setPublishAccountKey] = useState<string>("");
+  const [publishCaption, setPublishCaption] = useState("");
+  const [publishWhen, setPublishWhen] = useState("");
+  const [publishRunning, setPublishRunning] = useState(false);
 
   // Repurpose dialog state
   const [target, setTarget] = useState<SourcePhotoDto | null>(null);
