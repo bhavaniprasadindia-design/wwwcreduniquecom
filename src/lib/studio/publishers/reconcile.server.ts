@@ -479,3 +479,106 @@ export async function hasUnconfirmedSubmission(supabase: Db, assetId: string): P
   const pending = await listUnconfirmedSubmissions(supabase);
   return pending.some((p) => p.assetId === assetId);
 }
+
+/**
+ * Storage hygiene sweep (fixes the "published files are never deleted" gap).
+ *
+ * Reconciliation only ever deletes the file of the asset it is currently
+ * confirming, so two classes of file could linger forever:
+ *
+ *   1. BACKFILL — assets already confirmed `published` (by an older
+ *      reconciliation pass, or whose delete was skipped because the image was
+ *      still used on the public site at the time) that still hold a file.
+ *   2. ORPHANS — branded `creatives/…` objects with no `studio_assets` row at
+ *      all (process died between upload and insert, or the row was removed by
+ *      the legacy archive cleanup). Nothing references them, and no code path
+ *      could ever see them again.
+ *
+ * Bare `sources/…` photos are NEVER touched — that is the Repurpose shelf.
+ */
+export interface FileSweepSummary {
+  publishedScanned: number;
+  publishedFilesDeleted: number;
+  orphansScanned: number;
+  orphansDeleted: number;
+  skippedPublicSite: number;
+}
+
+/** Orphans younger than this are left alone (an in-flight run may still insert). */
+const ORPHAN_MIN_AGE_MS = 6 * 60 * 60 * 1000;
+
+export async function sweepPublishedFiles(supabase: Db): Promise<FileSweepSummary> {
+  const summary: FileSweepSummary = {
+    publishedScanned: 0,
+    publishedFilesDeleted: 0,
+    orphansScanned: 0,
+    orphansDeleted: 0,
+    skippedPublicSite: 0,
+  };
+
+  // 1) Backfill: confirmed-published assets that still have their file.
+  const { data: published } = await supabase
+    .from("studio_assets")
+    .select("id, storage_path")
+    .eq("publish_status", "published")
+    .is("file_deleted_at", null)
+    .not("storage_path", "is", null)
+    .limit(500);
+  for (const row of (published ?? []) as Array<{ id: string; storage_path: string }>) {
+    if (!row.storage_path || row.storage_path.startsWith("sources/")) continue;
+    summary.publishedScanned += 1;
+    await removePublishedFile(supabase, row.id);
+    const { data: after } = await supabase
+      .from("studio_assets")
+      .select("file_deleted_at")
+      .eq("id", row.id)
+      .maybeSingle();
+    if ((after as { file_deleted_at?: string | null } | null)?.file_deleted_at) {
+      summary.publishedFilesDeleted += 1;
+    } else {
+      summary.skippedPublicSite += 1;
+    }
+  }
+
+  // 2) Orphan sweep of branded creatives with no asset row.
+  try {
+    const { data: folders } = await supabase.storage
+      .from("studio-assets")
+      .list("creatives", { limit: 200 });
+    for (const folder of folders ?? []) {
+      if (!folder.name) continue;
+      const { data: objects } = await supabase.storage
+        .from("studio-assets")
+        .list(`creatives/${folder.name}`, { limit: 1000 });
+      const paths = (objects ?? [])
+        .filter((o) => o.name && !o.name.endsWith("/"))
+        .filter((o) => {
+          const created = o.created_at ? new Date(o.created_at).getTime() : 0;
+          return !created || Date.now() - created > ORPHAN_MIN_AGE_MS;
+        })
+        .map((o) => `creatives/${folder.name}/${o.name}`);
+      if (!paths.length) continue;
+      summary.orphansScanned += paths.length;
+      const { data: rows } = await supabase
+        .from("studio_assets")
+        .select("storage_path")
+        .in("storage_path", paths);
+      const known = new Set(
+        ((rows ?? []) as Array<{ storage_path: string }>).map((r) => r.storage_path),
+      );
+      const orphans = paths.filter((p) => !known.has(p));
+      for (let i = 0; i < orphans.length; i += 100) {
+        const chunk = orphans.slice(i, i + 100);
+        const { error } = await supabase.storage.from("studio-assets").remove(chunk);
+        if (!error) summary.orphansDeleted += chunk.length;
+      }
+    }
+  } catch (e) {
+    console.error("[reconcile] orphan sweep failed", (e as Error).message);
+  }
+
+  console.log(
+    `[reconcile] sweep published=${summary.publishedFilesDeleted}/${summary.publishedScanned} kept_public=${summary.skippedPublicSite} orphans=${summary.orphansDeleted}/${summary.orphansScanned}`,
+  );
+  return summary;
+}

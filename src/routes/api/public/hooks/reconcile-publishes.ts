@@ -38,11 +38,19 @@ export const Route = createFileRoute("/api/public/hooks/reconcile-publishes")({
 
         try {
           const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-          const { reconcilePublishStatuses } = await import(
+          const { reconcilePublishStatuses, sweepPublishedFiles } = await import(
             "@/lib/studio/publishers/reconcile.server"
           );
           const summary = await reconcilePublishStatuses(supabaseAdmin, { limit, actor: null });
-          return new Response(JSON.stringify({ ok: true, ...summary }), {
+          // Storage hygiene: also clear files for already-confirmed published
+          // creatives and orphaned branded files with no asset row. Never fatal.
+          let sweep: unknown = null;
+          try {
+            sweep = await sweepPublishedFiles(supabaseAdmin);
+          } catch (e) {
+            console.error("[reconcile] sweep failed", (e as Error).message);
+          }
+          return new Response(JSON.stringify({ ok: true, ...summary, sweep }), {
             headers: { "Content-Type": "application/json" },
           });
         } catch (e) {

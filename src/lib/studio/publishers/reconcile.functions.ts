@@ -189,3 +189,17 @@ export const runPublishReconcile = createServerFn({ method: "POST" })
     const { reconcilePublishStatuses } = await import("./reconcile.server");
     return reconcilePublishStatuses(supabase as never, { limit: data.limit, actor: userId });
   });
+
+/**
+ * Storage hygiene: delete files for already-confirmed published creatives
+ * (backfill) and sweep orphaned branded files with no asset row. Bare source
+ * photos are never touched. Runs on demand and after every cron reconcile.
+ */
+export const runPublishedFileCleanup = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { supabase, userId } = context;
+    await assertAdmin(supabase as never, userId);
+    const { sweepPublishedFiles } = await import("./reconcile.server");
+    return sweepPublishedFiles(supabase as never);
+  });

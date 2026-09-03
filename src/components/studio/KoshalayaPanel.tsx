@@ -22,6 +22,9 @@ import {
   Loader2,
   RefreshCw,
   Repeat,
+  Rocket,
+  Sparkles,
+  Globe,
   Trash2,
   X,
 } from "lucide-react";
@@ -32,6 +35,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   Dialog,
   DialogContent,
@@ -51,12 +61,15 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { PLATFORM_OUTPUTS } from "@/lib/studio/creative/formats";
+import { PLATFORM_ACCOUNTS } from "@/lib/studio/creative/handles";
+import { LP_OFFERS } from "@/lib/lp/offers";
 import {
   cleanupLegacyArchive,
   deleteSourcePhoto,
   deleteSourcePhotos,
   listSourcePhotos,
   repurposeSourcePhoto,
+  useSourcePhotoAsIs,
 } from "@/lib/studio/repurpose.functions";
 import type { SourcePhotoDto } from "@/lib/studio/repurpose.server";
 import { getPendingPublishAssets } from "@/lib/studio/publishers/reconcile.functions";
@@ -77,20 +90,107 @@ function fmtDate(value: string | null): string {
   return Number.isFinite(d.getTime()) ? d.toLocaleString() : "—";
 }
 
+/**
+ * Every website destination a bare photo can be dropped into, read from the
+ * real sources of truth: the home-page rotation (Darpana / studio_website_gallery)
+ * and every landing page defined in LP_OFFERS.
+ */
+const LANDING_DESTINATIONS: Array<{
+  kind: "home_page" | "landing_page";
+  key: string;
+  label: string;
+  href: string;
+}> = [
+  { kind: "home_page", key: "home", label: "Home page (Darpana rotation)", href: "/" },
+  ...Object.values(LP_OFFERS).map((offer) => ({
+    kind: "landing_page" as const,
+    key: offer.slug,
+    label: `${offer.eyebrow} landing page`,
+    href: `/lp/${offer.slug}`,
+  })),
+];
+
+/** Formats Blotato can publish automatically (mirrors the publisher's mapping). */
+const AUTO_PUBLISH_FORMATS = new Set([
+  "instagram_post",
+  "instagram_story",
+  "facebook_post",
+  "linkedin_post",
+  "x_post",
+  "youtube_thumbnail",
+  "pinterest_pin",
+]);
+
+/** Aspect tolerance used when deciding whether a photo fits a platform frame. */
+const ASPECT_TOLERANCE = 0.1;
+
+function ratioNote(format: string): string {
+  const out = PLATFORM_OUTPUTS[format];
+  if (!out) return "";
+  const r = out.w / out.h;
+  if (Math.abs(r - 1) < 0.05) return "needs 1:1";
+  if (Math.abs(r - 9 / 16) < 0.08) return "needs 9:16";
+  if (Math.abs(r - 16 / 9) < 0.12) return "needs 16:9";
+  if (Math.abs(r - 4 / 5) < 0.08) return "needs 4:5";
+  return `needs ${out.w}x${out.h}`;
+}
+
+/** Does a photo's real pixel ratio fit this platform's frame? */
+function fitsFormat(format: string, dims: { w: number; h: number } | undefined): boolean {
+  const out = PLATFORM_OUTPUTS[format];
+  if (!out || !dims) return false;
+  const want = out.w / out.h;
+  const have = dims.w / dims.h;
+  return Math.abs(have - want) / want <= ASPECT_TOLERANCE;
+}
+
+interface DirectExtra {
+  account_key?: string | null;
+  platform?: string | null;
+  caption?: string | null;
+  caption_key?: string | null;
+  destination_kind?: "home_page" | "landing_page" | null;
+  destination_key?: string | null;
+}
+
 interface Props {
   /** Called after a repurpose run so the parent can reload its asset list. */
   onAssetsChanged?: () => void;
+  /** Whether Blotato is connected (drives the direct Publish action). */
+  blotatoConfigured?: boolean;
+  /**
+   * Publish an approved asset through the SAME Blotato path Paripalana uses.
+   * The parent owns Blotato account resolution and the audit trail.
+   */
+  onDirectPublish?: (args: {
+    assetId: string;
+    accountKey: string;
+    scheduledAt: string | null;
+  }) => Promise<void>;
+  /** Add an asset to the home-page rotation (Darpana, 10-slot cap + eviction). */
+  onPlaceInGallery?: (assetId: string) => Promise<void>;
+  /** Set an asset as the hero image of a landing page slug. */
+  onPlaceAsLandingHero?: (assetId: string, slug: string) => Promise<void>;
   /** Called when the user presses "Check status now" on Scheduled / Pending. */
   onCheckStatus?: () => void;
   /** Whether a status check is currently running. */
   statusBusy?: boolean;
 }
 
-export function KoshalayaPanel({ onAssetsChanged, onCheckStatus, statusBusy }: Props) {
+export function KoshalayaPanel({
+  onAssetsChanged,
+  onCheckStatus,
+  statusBusy,
+  blotatoConfigured,
+  onDirectPublish,
+  onPlaceInGallery,
+  onPlaceAsLandingHero,
+}: Props) {
   const listPhotosFn = useServerFn(listSourcePhotos);
   const deletePhotoFn = useServerFn(deleteSourcePhoto);
   const deletePhotosFn = useServerFn(deleteSourcePhotos);
   const repurposeFn = useServerFn(repurposeSourcePhoto);
+  const useAsIsFn = useServerFn(useSourcePhotoAsIs);
   const pendingFn = useServerFn(getPendingPublishAssets);
   const cleanupFn = useServerFn(cleanupLegacyArchive);
 
@@ -105,6 +205,14 @@ export function KoshalayaPanel({ onAssetsChanged, onCheckStatus, statusBusy }: P
   const [selected, setSelected] = useState<string[]>([]);
   const [bulkBusy, setBulkBusy] = useState(false);
   const [confirmBulkDelete, setConfirmBulkDelete] = useState<"selected" | "all" | null>(null);
+
+  /** Real pixel dimensions per photo, measured from the loaded thumbnail. */
+  const [dims, setDims] = useState<Record<string, { w: number; h: number }>>({});
+  const [publishTarget, setPublishTarget] = useState<SourcePhotoDto | null>(null);
+  const [publishAccountKey, setPublishAccountKey] = useState<string>("");
+  const [publishCaption, setPublishCaption] = useState("");
+  const [publishWhen, setPublishWhen] = useState("");
+  const [publishRunning, setPublishRunning] = useState(false);
 
   // Repurpose dialog state
   const [target, setTarget] = useState<SourcePhotoDto | null>(null);
@@ -280,6 +388,111 @@ export function KoshalayaPanel({ onAssetsChanged, onCheckStatus, statusBusy }: P
     }
   };
 
+
+  /* ---------------- Use as-is / direct placement / direct publish ---------------- */
+
+  /** Register the bare photo as an approved creative — no AI, no branding. */
+  const makeDirectAsset = async (photo: SourcePhotoDto, extra: DirectExtra) => {
+    const d = dims[photo.id];
+    return useAsIsFn({
+      data: {
+        id: photo.id,
+        width: d?.w ?? null,
+        height: d?.h ?? null,
+        ...extra,
+      },
+    });
+  };
+
+  const onUseAsIs = async (photo: SourcePhotoDto) => {
+    setBusyId(photo.id);
+    const t = toast.loading("Adding this photo to the library exactly as it is…");
+    try {
+      await makeDirectAsset(photo, {});
+      toast.success("Added to the library as-is — no AI, no branding, ready to use.", { id: t });
+      onAssetsChanged?.();
+    } catch (e) {
+      toast.error((e as Error).message, { id: t });
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const onSendToPage = async (
+    photo: SourcePhotoDto,
+    dest: (typeof LANDING_DESTINATIONS)[number],
+  ) => {
+    setBusyId(photo.id);
+    const t = toast.loading(`Placing this photo on ${dest.label}…`);
+    try {
+      const created = await makeDirectAsset(photo, {
+        destination_kind: dest.kind,
+        destination_key: dest.kind === "landing_page" ? dest.key : null,
+      });
+      if (dest.kind === "home_page") {
+        if (!onPlaceInGallery) throw new Error("Home-page placement is unavailable here.");
+        await onPlaceInGallery(created.asset_id);
+      } else {
+        if (!onPlaceAsLandingHero) throw new Error("Landing-page placement is unavailable here.");
+        await onPlaceAsLandingHero(created.asset_id, dest.key);
+      }
+      toast.success(`Live on ${dest.label}.`, {
+        id: t,
+        duration: 10000,
+        action: {
+          label: "Open page",
+          onClick: () => window.open(dest.href, "_blank", "noopener"),
+        },
+      });
+      onAssetsChanged?.();
+    } catch (e) {
+      toast.error((e as Error).message, { id: t });
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const openPublish = (photo: SourcePhotoDto) => {
+    setPublishTarget(photo);
+    setPublishAccountKey("");
+    setPublishCaption("");
+    setPublishWhen("");
+  };
+
+  const onPublishDirect = async () => {
+    if (!publishTarget || !publishAccountKey) return;
+    const account = PLATFORM_ACCOUNTS.find((a) => a.key === publishAccountKey);
+    if (!account) return;
+    if (publishCaption.trim().length < 3) {
+      toast.error("Write the caption this post should go out with.");
+      return;
+    }
+    const scheduledAt = publishWhen ? new Date(publishWhen).toISOString() : null;
+    if (publishWhen && (!Number.isFinite(new Date(publishWhen).getTime()) || new Date(publishWhen).getTime() <= Date.now())) {
+      toast.error("Pick a schedule time in the future.");
+      return;
+    }
+    setPublishRunning(true);
+    const t = toast.loading(scheduledAt ? "Scheduling this photo…" : "Publishing this photo…");
+    try {
+      const created = await makeDirectAsset(publishTarget, {
+        account_key: account.key,
+        platform: account.format,
+        caption_key: account.hashtagKey,
+        caption: publishCaption.trim(),
+      });
+      if (!onDirectPublish) throw new Error("Publishing is unavailable here.");
+      await onDirectPublish({ assetId: created.asset_id, accountKey: account.key, scheduledAt });
+      toast.success(scheduledAt ? "Scheduled." : "Published.", { id: t });
+      setPublishTarget(null);
+      await load();
+      onAssetsChanged?.();
+    } catch (e) {
+      toast.error((e as Error).message, { id: t });
+    } finally {
+      setPublishRunning(false);
+    }
+  };
 
   const onRun = async () => {
     if (!target) return;
@@ -484,6 +697,15 @@ export function KoshalayaPanel({ onAssetsChanged, onCheckStatus, statusBusy }: P
                       loading="lazy"
                       decoding="async"
                       className="h-full w-full object-cover"
+                      onLoad={(e) => {
+                        const el = e.currentTarget;
+                        if (!el.naturalWidth || !el.naturalHeight) return;
+                        setDims((prev) =>
+                          prev[photo.id]
+                            ? prev
+                            : { ...prev, [photo.id]: { w: el.naturalWidth, h: el.naturalHeight } },
+                        );
+                      }}
                     />
                   ) : (
                     <div className="grid h-full w-full place-items-center text-muted-foreground">
@@ -503,14 +725,65 @@ export function KoshalayaPanel({ onAssetsChanged, onCheckStatus, statusBusy }: P
                   <p className="truncate text-[10px] text-muted-foreground">
                     {ORIGIN_LABEL[photo.origin] ?? photo.origin}
                   </p>
-                  <div className="flex items-center gap-1 pt-1">
+                  <div className="flex flex-wrap items-center gap-1 pt-1">
                     <Button
                       size="sm"
-                      className="h-9 flex-1 px-2 text-[10px] sm:h-6"
+                      className="h-9 flex-1 px-2 text-[10px] sm:h-7"
                       onClick={() => openRepurpose(photo)}
                     >
                       <Repeat className="mr-1 h-3 w-3" />
                       Repurpose
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="h-9 flex-1 px-2 text-[10px] sm:h-7"
+                      disabled={busyId === photo.id}
+                      onClick={() => void onUseAsIs(photo)}
+                      title="Add this bare photo to the library exactly as it is"
+                    >
+                      <Sparkles className="mr-1 h-3 w-3" />
+                      Use as-is
+                    </Button>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="h-9 flex-1 px-2 text-[10px] sm:h-7"
+                          disabled={busyId === photo.id}
+                        >
+                          <Globe className="mr-1 h-3 w-3" />
+                          Send to page
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="start" className="max-h-80 w-64 overflow-auto">
+                        <DropdownMenuLabel className="text-xs">Website destinations</DropdownMenuLabel>
+                        {LANDING_DESTINATIONS.map((dest) => (
+                          <DropdownMenuItem
+                            key={`${dest.kind}:${dest.key}`}
+                            className="min-h-[44px] text-xs"
+                            onSelect={() => void onSendToPage(photo, dest)}
+                          >
+                            {dest.label}
+                          </DropdownMenuItem>
+                        ))}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="h-9 flex-1 px-2 text-[10px] sm:h-7"
+                      disabled={busyId === photo.id || !blotatoConfigured}
+                      onClick={() => openPublish(photo)}
+                      title={
+                        blotatoConfigured
+                          ? "Publish or schedule this bare photo"
+                          : "Connect Blotato in Settings to publish"
+                      }
+                    >
+                      <Rocket className="mr-1 h-3 w-3" />
+                      Publish
                     </Button>
                     <Button
                       variant="ghost"
@@ -669,6 +942,123 @@ export function KoshalayaPanel({ onAssetsChanged, onCheckStatus, statusBusy }: P
           Run one-time cleanup
         </Button>
       </Card>
+
+      {/* ---------------- Direct publish dialog ---------------- */}
+      <Dialog
+        open={!!publishTarget}
+        onOpenChange={(v) => !v && !publishRunning && setPublishTarget(null)}
+      >
+        <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Publish this photo as it is</DialogTitle>
+            <DialogDescription>
+              The bare photo goes out untouched through the same publisher Paripalana uses, so the
+              audit trail, status reconciliation and Scheduled / Pending all keep working. Only the
+              platforms this photo&rsquo;s real shape fits are selectable.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="grid gap-4 sm:grid-cols-[140px_1fr]">
+            <div className="overflow-hidden rounded-lg border border-border bg-muted">
+              {publishTarget?.url ? (
+                <img src={publishTarget.url} alt="Photo" className="h-full w-full object-cover" />
+              ) : (
+                <div className="grid aspect-square place-items-center text-muted-foreground">
+                  <ImageOff className="h-5 w-5" />
+                </div>
+              )}
+            </div>
+            <div className="space-y-3">
+              <div className="space-y-1">
+                <Label className="text-xs">Where should it go?</Label>
+                <div className="flex flex-wrap gap-1.5">
+                  {PLATFORM_ACCOUNTS.map((acct) => {
+                    const d = publishTarget ? dims[publishTarget.id] : undefined;
+                    const autoOk = AUTO_PUBLISH_FORMATS.has(acct.format);
+                    const manualOnly = acct.key === "facebook_personal";
+                    const fits = fitsFormat(acct.format, d);
+                    const disabled = !autoOk || manualOnly || !fits;
+                    const on = publishAccountKey === acct.key;
+                    const why = !autoOk
+                      ? "manual only"
+                      : manualOnly
+                        ? "manual only (Meta restriction)"
+                        : !d
+                          ? "size unknown"
+                          : ratioNote(acct.format);
+                    return (
+                      <button
+                        key={acct.key}
+                        type="button"
+                        disabled={disabled}
+                        onClick={() => setPublishAccountKey(acct.key)}
+                        title={disabled ? why : `${acct.platform} · ${acct.accountLabel}`}
+                        className={`min-h-[44px] rounded border px-2 py-1 text-[11px] transition-colors sm:min-h-0 ${
+                          on
+                            ? "border-primary bg-primary text-primary-foreground"
+                            : disabled
+                              ? "cursor-not-allowed border-border bg-muted/40 text-muted-foreground opacity-50"
+                              : "border-border bg-background text-foreground hover:bg-muted/50"
+                        }`}
+                      >
+                        {acct.platform} · {acct.accountLabel}
+                        {disabled && <span className="ml-1 text-[9px]">({why})</span>}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="koshalaya-caption" className="text-xs">
+                  Caption
+                </Label>
+                <Textarea
+                  id="koshalaya-caption"
+                  rows={4}
+                  value={publishCaption}
+                  onChange={(e) => setPublishCaption(e.target.value)}
+                  placeholder="The exact words this post should go out with."
+                />
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="koshalaya-when" className="text-xs">
+                  Schedule for later (leave empty to publish now)
+                </Label>
+                <Input
+                  id="koshalaya-when"
+                  type="datetime-local"
+                  className="h-11 sm:h-9"
+                  value={publishWhen}
+                  onChange={(e) => setPublishWhen(e.target.value)}
+                />
+              </div>
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button
+              variant="ghost"
+              className="min-h-[44px] sm:min-h-0"
+              disabled={publishRunning}
+              onClick={() => setPublishTarget(null)}
+            >
+              Cancel
+            </Button>
+            <Button
+              className="min-h-[44px] gap-1 sm:min-h-0"
+              disabled={publishRunning || !publishAccountKey}
+              onClick={() => void onPublishDirect()}
+            >
+              {publishRunning ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Rocket className="h-4 w-4" />
+              )}
+              {publishWhen ? "Schedule" : "Publish now"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* ---------------- Repurpose dialog ---------------- */}
       <Dialog open={!!target} onOpenChange={(v) => !v && !running && setTarget(null)}>
