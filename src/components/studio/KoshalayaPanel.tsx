@@ -796,6 +796,40 @@ export function KoshalayaPanel({ onAssetsChanged, onCheckStatus, statusBusy }: P
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <AlertDialog
+        open={!!confirmBulkDelete}
+        onOpenChange={(v) => !v && !bulkBusy && setConfirmBulkDelete(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              Delete{" "}
+              {confirmBulkDelete === "all" ? photos.length : selected.length} photo
+              {(confirmBulkDelete === "all" ? photos.length : selected.length) === 1
+                ? ""
+                : "s"}{" "}
+              permanently?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              Every selected photo file and its shelf entry are removed for good. There is no
+              restore and they cannot be repurposed afterwards.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={bulkBusy}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => {
+                e.preventDefault();
+                void onBulkDelete();
+              }}
+              disabled={bulkBusy}
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
