@@ -2954,7 +2954,13 @@ function CreativeStudioPage() {
         const r = results[w];
         const acct = jobs[wave[w]].accounts[0];
         if (r.status === "rejected") {
-          toast.error(`${acct.platform} ${acct.accountLabel}: ${errorMessage(r.reason)}`);
+          // Be honest about the isolate crash class instead of showing a raw
+          // 502 / "Failed to fetch" that looks like nothing happened.
+          toast.error(
+            isTransientIsolateFailure(r.reason)
+              ? `${acct.platform} ${acct.accountLabel}: generation failed — the server ran out of memory. Please retry one at a time.`
+              : `${acct.platform} ${acct.accountLabel}: ${errorMessage(r.reason)}`,
+          );
           continue;
         }
         const asset = r.value;
