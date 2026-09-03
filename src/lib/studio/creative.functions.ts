@@ -947,6 +947,12 @@ Only include things you can actually source right now. If nothing current is gen
 
     const runAttempt = async (bestScore: number | null): Promise<AttemptOutcome> => {
       const candidate = await generateOne();
+      logStage("candidate_ready", {
+        rejected: candidate.rejected !== undefined,
+        photo_bytes: candidate.photo?.byteLength ?? 0,
+        master_bytes: candidate.finished?.byteLength ?? 0,
+      });
+
 
       // The raw image failed the pre-compositing gate / early screen: no render,
       // no logo compositing, no upload, no Director review was paid for.
