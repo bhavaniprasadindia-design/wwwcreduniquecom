@@ -89,6 +89,7 @@ interface Props {
 export function KoshalayaPanel({ onAssetsChanged, onCheckStatus, statusBusy }: Props) {
   const listPhotosFn = useServerFn(listSourcePhotos);
   const deletePhotoFn = useServerFn(deleteSourcePhoto);
+  const deletePhotosFn = useServerFn(deleteSourcePhotos);
   const repurposeFn = useServerFn(repurposeSourcePhoto);
   const pendingFn = useServerFn(getPendingPublishAssets);
   const cleanupFn = useServerFn(cleanupLegacyArchive);
@@ -99,6 +100,11 @@ export function KoshalayaPanel({ onAssetsChanged, onCheckStatus, statusBusy }: P
   const [busyId, setBusyId] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<SourcePhotoDto | null>(null);
   const [cleanupBusy, setCleanupBusy] = useState(false);
+
+  // Bulk management state
+  const [selected, setSelected] = useState<string[]>([]);
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const [confirmBulkDelete, setConfirmBulkDelete] = useState<"selected" | "all" | null>(null);
 
   // Repurpose dialog state
   const [target, setTarget] = useState<SourcePhotoDto | null>(null);
