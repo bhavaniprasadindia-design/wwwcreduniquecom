@@ -1775,7 +1775,10 @@ function CreativeStudioPage() {
     const pseudo = {
       id: assetId,
       review_status: "approved",
-      metadata: { account_key: accountKey, platform: accountKey },
+      metadata: {
+        account_key: accountKey,
+        platform: PLATFORM_ACCOUNTS.find((a) => a.key === accountKey)?.format ?? null,
+      },
     } as unknown as AssetWithUrl;
     const destination = resolvePublishDestination(pseudo, blotatoAccounts);
     if (destination.error || !destination.account) {
