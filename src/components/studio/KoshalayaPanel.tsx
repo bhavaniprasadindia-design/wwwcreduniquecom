@@ -725,14 +725,65 @@ export function KoshalayaPanel({
                   <p className="truncate text-[10px] text-muted-foreground">
                     {ORIGIN_LABEL[photo.origin] ?? photo.origin}
                   </p>
-                  <div className="flex items-center gap-1 pt-1">
+                  <div className="flex flex-wrap items-center gap-1 pt-1">
                     <Button
                       size="sm"
-                      className="h-9 flex-1 px-2 text-[10px] sm:h-6"
+                      className="h-9 flex-1 px-2 text-[10px] sm:h-7"
                       onClick={() => openRepurpose(photo)}
                     >
                       <Repeat className="mr-1 h-3 w-3" />
                       Repurpose
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="h-9 flex-1 px-2 text-[10px] sm:h-7"
+                      disabled={busyId === photo.id}
+                      onClick={() => void onUseAsIs(photo)}
+                      title="Add this bare photo to the library exactly as it is"
+                    >
+                      <Sparkles className="mr-1 h-3 w-3" />
+                      Use as-is
+                    </Button>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="h-9 flex-1 px-2 text-[10px] sm:h-7"
+                          disabled={busyId === photo.id}
+                        >
+                          <Globe className="mr-1 h-3 w-3" />
+                          Send to page
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="start" className="max-h-80 w-64 overflow-auto">
+                        <DropdownMenuLabel className="text-xs">Website destinations</DropdownMenuLabel>
+                        {LANDING_DESTINATIONS.map((dest) => (
+                          <DropdownMenuItem
+                            key={`${dest.kind}:${dest.key}`}
+                            className="min-h-[44px] text-xs"
+                            onSelect={() => void onSendToPage(photo, dest)}
+                          >
+                            {dest.label}
+                          </DropdownMenuItem>
+                        ))}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="h-9 flex-1 px-2 text-[10px] sm:h-7"
+                      disabled={busyId === photo.id || !blotatoConfigured}
+                      onClick={() => openPublish(photo)}
+                      title={
+                        blotatoConfigured
+                          ? "Publish or schedule this bare photo"
+                          : "Connect Blotato in Settings to publish"
+                      }
+                    >
+                      <Rocket className="mr-1 h-3 w-3" />
+                      Publish
                     </Button>
                     <Button
                       variant="ghost"
@@ -891,6 +942,123 @@ export function KoshalayaPanel({
           Run one-time cleanup
         </Button>
       </Card>
+
+      {/* ---------------- Direct publish dialog ---------------- */}
+      <Dialog
+        open={!!publishTarget}
+        onOpenChange={(v) => !v && !publishRunning && setPublishTarget(null)}
+      >
+        <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Publish this photo as it is</DialogTitle>
+            <DialogDescription>
+              The bare photo goes out untouched through the same publisher Paripalana uses, so the
+              audit trail, status reconciliation and Scheduled / Pending all keep working. Only the
+              platforms this photo&rsquo;s real shape fits are selectable.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="grid gap-4 sm:grid-cols-[140px_1fr]">
+            <div className="overflow-hidden rounded-lg border border-border bg-muted">
+              {publishTarget?.url ? (
+                <img src={publishTarget.url} alt="Photo" className="h-full w-full object-cover" />
+              ) : (
+                <div className="grid aspect-square place-items-center text-muted-foreground">
+                  <ImageOff className="h-5 w-5" />
+                </div>
+              )}
+            </div>
+            <div className="space-y-3">
+              <div className="space-y-1">
+                <Label className="text-xs">Where should it go?</Label>
+                <div className="flex flex-wrap gap-1.5">
+                  {PLATFORM_ACCOUNTS.map((acct) => {
+                    const d = publishTarget ? dims[publishTarget.id] : undefined;
+                    const autoOk = AUTO_PUBLISH_FORMATS.has(acct.format);
+                    const manualOnly = acct.key === "facebook_personal";
+                    const fits = fitsFormat(acct.format, d);
+                    const disabled = !autoOk || manualOnly || !fits;
+                    const on = publishAccountKey === acct.key;
+                    const why = !autoOk
+                      ? "manual only"
+                      : manualOnly
+                        ? "manual only (Meta restriction)"
+                        : !d
+                          ? "size unknown"
+                          : ratioNote(acct.format);
+                    return (
+                      <button
+                        key={acct.key}
+                        type="button"
+                        disabled={disabled}
+                        onClick={() => setPublishAccountKey(acct.key)}
+                        title={disabled ? why : `${acct.platform} · ${acct.accountLabel}`}
+                        className={`min-h-[44px] rounded border px-2 py-1 text-[11px] transition-colors sm:min-h-0 ${
+                          on
+                            ? "border-primary bg-primary text-primary-foreground"
+                            : disabled
+                              ? "cursor-not-allowed border-border bg-muted/40 text-muted-foreground opacity-50"
+                              : "border-border bg-background text-foreground hover:bg-muted/50"
+                        }`}
+                      >
+                        {acct.platform} · {acct.accountLabel}
+                        {disabled && <span className="ml-1 text-[9px]">({why})</span>}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="koshalaya-caption" className="text-xs">
+                  Caption
+                </Label>
+                <Textarea
+                  id="koshalaya-caption"
+                  rows={4}
+                  value={publishCaption}
+                  onChange={(e) => setPublishCaption(e.target.value)}
+                  placeholder="The exact words this post should go out with."
+                />
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="koshalaya-when" className="text-xs">
+                  Schedule for later (leave empty to publish now)
+                </Label>
+                <Input
+                  id="koshalaya-when"
+                  type="datetime-local"
+                  className="h-11 sm:h-9"
+                  value={publishWhen}
+                  onChange={(e) => setPublishWhen(e.target.value)}
+                />
+              </div>
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button
+              variant="ghost"
+              className="min-h-[44px] sm:min-h-0"
+              disabled={publishRunning}
+              onClick={() => setPublishTarget(null)}
+            >
+              Cancel
+            </Button>
+            <Button
+              className="min-h-[44px] gap-1 sm:min-h-0"
+              disabled={publishRunning || !publishAccountKey}
+              onClick={() => void onPublishDirect()}
+            >
+              {publishRunning ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Rocket className="h-4 w-4" />
+              )}
+              {publishWhen ? "Schedule" : "Publish now"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* ---------------- Repurpose dialog ---------------- */}
       <Dialog open={!!target} onOpenChange={(v) => !v && !running && setTarget(null)}>
