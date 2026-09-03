@@ -1096,10 +1096,15 @@ Only include things you can actually source right now. If nothing current is gen
 
     const path = `creatives/${userId}/${crypto.randomUUID()}.png`;
 
+    logStage("master_upload_start", {
+      master_bytes: bytes.byteLength,
+      photo_bytes: approvedPhoto?.byteLength ?? 0,
+    });
     const { error: upErr } = await supabase.storage
       .from(STORAGE_BUCKET)
       .upload(path, bytes, { contentType: "image/png", upsert: false });
     if (upErr) throw new Error(`Upload failed: ${upErr.message}`);
+    logStage("master_upload_done");
 
     const directorFields = {
       director_score: report.score,
