@@ -905,6 +905,29 @@ Only include things you can actually source right now. If nothing current is gen
     // feedback and the pass threshold are unchanged.
     const maxAttempts = DIRECTOR_MAX_ATTEMPTS;
 
+    // Memory-crash plan, point 1 — stage-by-stage byte instrumentation. Every
+    // heavy allocation stage logs its buffer sizes so a real "Worker exceeded
+    // memory limit" 502 can be attributed to a concrete stage from the server
+    // logs instead of inferred. Cheap: one structured console line per stage.
+    const runStartedAt = Date.now();
+    const logStage = (stage: string, extra: Record<string, unknown> = {}) => {
+      try {
+        console.info(
+          JSON.stringify({
+            evt: "studio.creative.stage",
+            stage,
+            ms: Date.now() - runStartedAt,
+            user: userId,
+            platforms: targets.length,
+            ...extra,
+          }),
+        );
+      } catch {
+        /* logging must never break a generation run */
+      }
+    };
+    logStage("run_start", { hybrid: useHybrid, creative_type: data.creative_type });
+
     type DirectorVerdict = import("./creative/review.server").CreativeReview;
 
     /** Everything an attempt hands forward. Buffers are present only when kept. */
