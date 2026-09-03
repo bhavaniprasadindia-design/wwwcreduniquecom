@@ -10,6 +10,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { PLATFORM_OUTPUT_VALUES } from "./creative/formats";
 import type {
   ArchiveCleanupSummary,
+  DirectAssetResult,
   RepurposeResult,
   SourcePhotoDto,
 } from "./repurpose.server";
@@ -124,4 +125,34 @@ export const cleanupLegacyArchive = createServerFn({ method: "POST" })
     await assertAdmin(supabase as never, userId);
     const { cleanupArchivedCreatives } = await import("./repurpose.server");
     return cleanupArchivedCreatives(supabase as never, userId);
+  });
+
+/**
+ * "Use as-is" / direct placement / direct publish — turn a bare shelf photo
+ * into an approved `studio_assets` row with NO AI call, no overlay and no
+ * Director pass. Everything downstream (Darpana, landing heroes, the Blotato
+ * publisher, reconciliation) then works through its existing code path.
+ */
+export const useSourcePhotoAsIs = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: unknown) =>
+    z
+      .object({
+        id: z.string().uuid(),
+        account_key: z.string().trim().max(60).nullish(),
+        platform: z.string().trim().max(60).nullish(),
+        caption: z.string().trim().max(3000).nullish(),
+        caption_key: z.string().trim().max(60).nullish(),
+        width: z.number().int().positive().max(20000).nullish(),
+        height: z.number().int().positive().max(20000).nullish(),
+        destination_kind: z.enum(["home_page", "landing_page"]).nullish(),
+        destination_key: z.string().trim().max(120).nullish(),
+      })
+      .parse(data),
+  )
+  .handler(async ({ data, context }): Promise<DirectAssetResult> => {
+    const { supabase, userId } = context;
+    await assertAdmin(supabase as never, userId);
+    const { createDirectAssetFromSourcePhoto } = await import("./repurpose.server");
+    return createDirectAssetFromSourcePhoto(supabase as never, userId, data);
   });

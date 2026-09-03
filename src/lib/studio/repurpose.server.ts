@@ -543,3 +543,116 @@ export async function cleanupArchivedCreatives(
 
   return summary;
 }
+
+/**
+ * "Use as-is" — register a BARE shelf photo as a real (approved) creative
+ * WITHOUT any AI call, copy generation, overlay or Director pass.
+ *
+ * The new `studio_assets` row points at the very same `sources/…` object, so no
+ * pixel is re-encoded and no storage is duplicated. `source = "koshalaya_direct"`
+ * makes these rows obvious in logs and audits, and because the photo carries no
+ * on-image text the row is marked `include: {headline:false, cta:false,
+ * address:false}` — exactly what Darpana / landing-hero placement requires.
+ *
+ * The row is what lets a bare photo travel through the EXISTING pipelines
+ * (website gallery, landing hero, Blotato publisher) with no second pipeline.
+ */
+export interface DirectAssetInput {
+  /** studio_source_photos.id */
+  id: string;
+  /** PLATFORM_ACCOUNTS.key when the photo is destined for a social account. */
+  account_key?: string | null;
+  /** PLATFORM_OUTPUTS key the account renders at (drives publish routing). */
+  platform?: string | null;
+  /** Operator-written caption used verbatim by the publisher. */
+  caption?: string | null;
+  width?: number | null;
+  height?: number | null;
+  destination_kind?: "home_page" | "landing_page" | null;
+  destination_key?: string | null;
+  /** Which publishing_package.hashtags/captions key the caption is stored under. */
+  caption_key?: string | null;
+}
+
+export interface DirectAssetResult {
+  asset_id: string;
+  storage_path: string;
+  width: number | null;
+  height: number | null;
+  account_key: string | null;
+  platform: string | null;
+  reused: boolean;
+}
+
+export async function createDirectAssetFromSourcePhoto(
+  supabase: Db,
+  userId: string,
+  input: DirectAssetInput,
+): Promise<DirectAssetResult> {
+  const { data: photo, error } = await supabase
+    .from("studio_source_photos")
+    .select("id, storage_path, title")
+    .eq("id", input.id)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!photo) throw new Error("That photo is no longer on the Repurpose shelf.");
+
+  const w = input.width && input.width > 0 ? Math.round(input.width) : null;
+  const h = input.height && input.height > 0 ? Math.round(input.height) : null;
+  const aspect =
+    w && h ? (Math.abs(w - h) / Math.max(w, h) < 0.05 ? "square" : w > h ? "landscape" : "portrait") : null;
+  const ext = (photo.storage_path.split(".").pop() ?? "png").toLowerCase();
+  const mime = ext === "jpg" || ext === "jpeg" ? "image/jpeg" : ext === "webp" ? "image/webp" : "image/png";
+  const captionKey = input.caption_key ?? input.platform ?? null;
+  const caption = (input.caption ?? "").trim();
+
+  const metadata: Record<string, unknown> = {
+    is_master: true,
+    source_photo_path: photo.storage_path,
+    koshalaya_direct: true,
+    account_key: input.account_key ?? null,
+    platform: input.platform ?? null,
+    destination_kind: input.destination_kind ?? null,
+    destination_key: input.destination_key ?? null,
+    // A bare photo carries no composited text.
+    include: { headline: false, cta: false, address: false },
+  };
+  if (caption && captionKey) {
+    metadata.publishing_package = { captions: { [captionKey]: caption }, hashtags: {} };
+  }
+
+  const { data: inserted, error: insErr } = await supabase
+    .from("studio_assets")
+    .insert({
+      asset_type: "image",
+      creative_type: "social_image",
+      source: "koshalaya_direct",
+      storage_path: photo.storage_path,
+      mime_type: mime,
+      width: w,
+      height: h,
+      aspect,
+      title: photo.title ?? "Bare photo (used as-is)",
+      review_status: "approved",
+      publish_status: "not_connected",
+      // No Director pass is run: the photo is used untouched, exactly as the
+      // operator sees it, so there is nothing composited to review.
+      director_status: DIRECTOR_STATUS.APPROVED,
+      director_pass: true,
+      created_by: userId,
+      metadata: metadata as never,
+    })
+    .select("id, storage_path, width, height")
+    .single();
+  if (insErr) throw new Error(insErr.message);
+
+  return {
+    asset_id: inserted.id,
+    storage_path: inserted.storage_path,
+    width: inserted.width,
+    height: inserted.height,
+    account_key: input.account_key ?? null,
+    platform: input.platform ?? null,
+    reused: true,
+  };
+}
