@@ -461,9 +461,21 @@ export function KoshalayaPanel({ onAssetsChanged, onCheckStatus, statusBusy }: P
             {photos.map((photo) => (
               <li
                 key={photo.id}
-                className="overflow-hidden rounded-lg border border-border bg-muted"
+                className={`overflow-hidden rounded-lg border bg-muted ${
+                  selected.includes(photo.id) ? "border-primary ring-2 ring-primary/40" : "border-border"
+                }`}
               >
-                <div className="aspect-square w-full overflow-hidden bg-muted">
+                <div className="relative aspect-square w-full overflow-hidden bg-muted">
+                  <label
+                    className="absolute left-1 top-1 z-10 grid h-11 w-11 cursor-pointer place-items-center rounded-md bg-background/80 backdrop-blur"
+                    aria-label="Select photo"
+                  >
+                    <Checkbox
+                      className="h-5 w-5"
+                      checked={selected.includes(photo.id)}
+                      onCheckedChange={() => toggleOne(photo.id)}
+                    />
+                  </label>
                   {photo.url ? (
                     <img
                       src={photo.url}
@@ -493,7 +505,7 @@ export function KoshalayaPanel({ onAssetsChanged, onCheckStatus, statusBusy }: P
                   <div className="flex items-center gap-1 pt-1">
                     <Button
                       size="sm"
-                      className="h-6 flex-1 px-2 text-[10px]"
+                      className="h-9 flex-1 px-2 text-[10px] sm:h-6"
                       onClick={() => openRepurpose(photo)}
                     >
                       <Repeat className="mr-1 h-3 w-3" />
@@ -502,7 +514,22 @@ export function KoshalayaPanel({ onAssetsChanged, onCheckStatus, statusBusy }: P
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="h-6 w-6 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                      className="h-9 w-9 text-muted-foreground sm:h-6 sm:w-6"
+                      disabled={busyId === photo.id}
+                      onClick={() => void downloadOne(photo)}
+                      title="Download this photo"
+                      aria-label="Download photo"
+                    >
+                      {busyId === photo.id ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <Download className="h-3.5 w-3.5" />
+                      )}
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-9 w-9 text-muted-foreground hover:bg-destructive/10 hover:text-destructive sm:h-6 sm:w-6"
                       disabled={busyId === photo.id}
                       onClick={() => setConfirmDelete(photo)}
                       title="Delete this photo permanently"
