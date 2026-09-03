@@ -380,6 +380,114 @@ export function KoshalayaPanel({
   };
 
 
+  /* ---------------- Use as-is / direct placement / direct publish ---------------- */
+
+  /** Register the bare photo as an approved creative — no AI, no branding. */
+  const makeDirectAsset = async (
+    photo: SourcePhotoDto,
+    extra: Parameters<typeof useAsIsFn>[0] extends { data: infer D } ? Partial<D> : never,
+  ) => {
+    const d = dims[photo.id];
+    return useAsIsFn({
+      data: {
+        id: photo.id,
+        width: d?.w ?? null,
+        height: d?.h ?? null,
+        ...extra,
+      },
+    });
+  };
+
+  const onUseAsIs = async (photo: SourcePhotoDto) => {
+    setBusyId(photo.id);
+    const t = toast.loading("Adding this photo to the library exactly as it is…");
+    try {
+      await makeDirectAsset(photo, {});
+      toast.success("Added to the library as-is — no AI, no branding, ready to use.", { id: t });
+      onAssetsChanged?.();
+    } catch (e) {
+      toast.error((e as Error).message, { id: t });
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const onSendToPage = async (
+    photo: SourcePhotoDto,
+    dest: (typeof LANDING_DESTINATIONS)[number],
+  ) => {
+    setBusyId(photo.id);
+    const t = toast.loading(`Placing this photo on ${dest.label}…`);
+    try {
+      const created = await makeDirectAsset(photo, {
+        destination_kind: dest.kind,
+        destination_key: dest.kind === "landing_page" ? dest.key : null,
+      });
+      if (dest.kind === "home_page") {
+        if (!onPlaceInGallery) throw new Error("Home-page placement is unavailable here.");
+        await onPlaceInGallery(created.asset_id);
+      } else {
+        if (!onPlaceAsLandingHero) throw new Error("Landing-page placement is unavailable here.");
+        await onPlaceAsLandingHero(created.asset_id, dest.key);
+      }
+      toast.success(`Live on ${dest.label}.`, {
+        id: t,
+        duration: 10000,
+        action: {
+          label: "Open page",
+          onClick: () => window.open(dest.href, "_blank", "noopener"),
+        },
+      });
+      onAssetsChanged?.();
+    } catch (e) {
+      toast.error((e as Error).message, { id: t });
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const openPublish = (photo: SourcePhotoDto) => {
+    setPublishTarget(photo);
+    setPublishAccountKey("");
+    setPublishCaption("");
+    setPublishWhen("");
+  };
+
+  const onPublishDirect = async () => {
+    if (!publishTarget || !publishAccountKey) return;
+    const account = PLATFORM_ACCOUNTS.find((a) => a.key === publishAccountKey);
+    if (!account) return;
+    if (publishCaption.trim().length < 3) {
+      toast.error("Write the caption this post should go out with.");
+      return;
+    }
+    const scheduledAt = publishWhen ? new Date(publishWhen).toISOString() : null;
+    if (publishWhen && (!Number.isFinite(new Date(publishWhen).getTime()) || new Date(publishWhen).getTime() <= Date.now())) {
+      toast.error("Pick a schedule time in the future.");
+      return;
+    }
+    setPublishRunning(true);
+    const t = toast.loading(scheduledAt ? "Scheduling this photo…" : "Publishing this photo…");
+    try {
+      const created = await makeDirectAsset(publishTarget, {
+        account_key: account.key,
+        platform: account.format,
+        caption_key: account.hashtagKey,
+        caption: publishCaption.trim(),
+      });
+      if (!onDirectPublish) throw new Error("Publishing is unavailable here.");
+      await onDirectPublish({ assetId: created.asset_id, accountKey: account.key, scheduledAt });
+      toast.success(scheduledAt ? "Scheduled." : "Published.", { id: t });
+      setPublishTarget(null);
+      await load();
+      onAssetsChanged?.();
+    } catch (e) {
+      toast.error((e as Error).message, { id: t });
+    } finally {
+      setPublishRunning(false);
+    }
+  };
+
   const onRun = async () => {
     if (!target) return;
     const chosen = asHero ? [...new Set([...platforms, "website_hero"])] : platforms;
@@ -583,6 +691,15 @@ export function KoshalayaPanel({
                       loading="lazy"
                       decoding="async"
                       className="h-full w-full object-cover"
+                      onLoad={(e) => {
+                        const el = e.currentTarget;
+                        if (!el.naturalWidth || !el.naturalHeight) return;
+                        setDims((prev) =>
+                          prev[photo.id]
+                            ? prev
+                            : { ...prev, [photo.id]: { w: el.naturalWidth, h: el.naturalHeight } },
+                        );
+                      }}
                     />
                   ) : (
                     <div className="grid h-full w-full place-items-center text-muted-foreground">
