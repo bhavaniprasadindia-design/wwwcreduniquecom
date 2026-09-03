@@ -1230,6 +1230,7 @@ Only include things you can actually source right now. If nothing current is gen
       .select(ASSET_SELECT)
       .single();
     if (insErr) throw new Error(insErr.message);
+    logStage("master_row_inserted", { asset_id: inserted.id });
 
     if (data.post_id) await addAssetToPost(supabase, data.post_id, inserted.id);
 
