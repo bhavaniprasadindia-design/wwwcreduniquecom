@@ -1263,6 +1263,13 @@ Only include things you can actually source right now. If nothing current is gen
       for (const pf of targets.slice(1)) {
 
         try {
+          logStage("variant_render_start", {
+            platform: pf.platform,
+            w: pf.w,
+            h: pf.h,
+            photo_bytes: photoForVariants.byteLength,
+            canvas_bytes_est: pf.w * pf.h * 4,
+          });
           let rendered: Uint8Array | null = renderHeroCreative({
             format: pf,
             photoBytes: photoForVariants,
@@ -1271,12 +1278,14 @@ Only include things you can actually source right now. If nothing current is gen
             scrimAccent: concept?.scrimAccent,
             include: { headline: includeHeadline, cta: includeCTA, address: includeAddress },
           });
+          logStage("variant_rendered", { platform: pf.platform, png_bytes: rendered.byteLength });
           let withLogo: Uint8Array | null = await applyBrandLogo(rendered);
           // Free the pre-logo RGBA/PNG buffer immediately — logo compositing
           // has already copied what it needs.
           rendered = null;
           const vpath = `creatives/${userId}/${crypto.randomUUID()}.png`;
           const withLogoSize = withLogo.byteLength;
+          logStage("variant_logo_done", { platform: pf.platform, png_bytes: withLogoSize });
           const { error: vUpErr } = await supabase.storage
             .from(STORAGE_BUCKET)
             .upload(vpath, withLogo, { contentType: "image/png", upsert: false });
