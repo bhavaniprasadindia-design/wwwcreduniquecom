@@ -164,6 +164,122 @@ export function KoshalayaPanel({ onAssetsChanged, onCheckStatus, statusBusy }: P
     }
   };
 
+  /* ---------------- Selection helpers ---------------- */
+
+  const allSelected = photos.length > 0 && selected.length === photos.length;
+  const someSelected = selected.length > 0 && !allSelected;
+
+  const toggleOne = (id: string) =>
+    setSelected((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  const selectAll = () => setSelected(photos.map((p) => p.id));
+  const clearSelection = () => setSelected([]);
+
+  const fileNameFor = (photo: SourcePhotoDto) => {
+    const ext = photo.storage_path.split(".").pop() || "png";
+    const base = (photo.title || photo.id)
+      .replace(/[^a-z0-9]+/gi, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 60);
+    return `${base || photo.id}.${ext}`;
+  };
+
+  /** Fresh signed URLs — the listed ones expire, so re-list before downloading. */
+  const freshPhotos = async (ids: string[]): Promise<SourcePhotoDto[]> => {
+    const rows = await listPhotosFn();
+    const wanted = new Set(ids);
+    return rows.filter((r) => wanted.has(r.id));
+  };
+
+  const triggerDownload = (blob: Blob, filename: string) => {
+    const href = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = href;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(href);
+  };
+
+  const downloadOne = async (photo: SourcePhotoDto) => {
+    setBusyId(photo.id);
+    try {
+      const [fresh] = await freshPhotos([photo.id]);
+      const url = fresh?.url ?? photo.url;
+      if (!url) throw new Error("This photo has no downloadable file.");
+      const res = await fetch(url);
+      if (!res.ok) throw new Error("Download failed.");
+      triggerDownload(await res.blob(), fileNameFor(fresh ?? photo));
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const downloadMany = async (ids: string[], label: string) => {
+    if (!ids.length) return;
+    setBulkBusy(true);
+    const t = toast.loading(`Preparing ${ids.length} photo${ids.length === 1 ? "" : "s"}…`);
+    try {
+      const rows = await freshPhotos(ids);
+      const { default: JSZip } = await import("jszip");
+      const zip = new JSZip();
+      let done = 0;
+      let skipped = 0;
+      for (const photo of rows) {
+        if (!photo.url) {
+          skipped += 1;
+          continue;
+        }
+        const res = await fetch(photo.url);
+        if (!res.ok) {
+          skipped += 1;
+          continue;
+        }
+        zip.file(fileNameFor(photo), await res.blob());
+        done += 1;
+        toast.loading(`Zipping ${done} of ${rows.length}…`, { id: t });
+      }
+      if (!done) throw new Error("No photos could be downloaded.");
+      const blob = await zip.generateAsync({ type: "blob" });
+      triggerDownload(blob, `koshalaya-${label}-${new Date().toISOString().slice(0, 10)}.zip`);
+      toast.success(
+        `${done} photo${done === 1 ? "" : "s"} downloaded${skipped ? ` — ${skipped} skipped` : ""}.`,
+        { id: t },
+      );
+    } catch (e) {
+      toast.error((e as Error).message, { id: t });
+    } finally {
+      setBulkBusy(false);
+    }
+  };
+
+  const onBulkDelete = async () => {
+    const ids = confirmBulkDelete === "all" ? photos.map((p) => p.id) : selected;
+    if (!ids.length) return;
+    setBulkBusy(true);
+    const t = toast.loading(`Deleting ${ids.length} photo${ids.length === 1 ? "" : "s"}…`);
+    try {
+      const res = await deletePhotosFn({ data: { ids } });
+      toast.success(
+        `${res.deleted.length} photo${res.deleted.length === 1 ? "" : "s"} deleted permanently${
+          res.failed.length ? ` — ${res.failed.length} failed` : ""
+        }.`,
+        { id: t },
+      );
+      clearSelection();
+      await load();
+      onAssetsChanged?.();
+    } catch (e) {
+      toast.error((e as Error).message, { id: t });
+    } finally {
+      setBulkBusy(false);
+      setConfirmBulkDelete(null);
+    }
+  };
+
+
   const onRun = async () => {
     if (!target) return;
     const chosen = asHero ? [...new Set([...platforms, "website_hero"])] : platforms;
