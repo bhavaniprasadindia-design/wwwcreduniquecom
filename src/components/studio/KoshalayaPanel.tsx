@@ -144,6 +144,15 @@ function fitsFormat(format: string, dims: { w: number; h: number } | undefined):
   return Math.abs(have - want) / want <= ASPECT_TOLERANCE;
 }
 
+interface DirectExtra {
+  account_key?: string | null;
+  platform?: string | null;
+  caption?: string | null;
+  caption_key?: string | null;
+  destination_kind?: "home_page" | "landing_page" | null;
+  destination_key?: string | null;
+}
+
 interface Props {
   /** Called after a repurpose run so the parent can reload its asset list. */
   onAssetsChanged?: () => void;
@@ -383,10 +392,7 @@ export function KoshalayaPanel({
   /* ---------------- Use as-is / direct placement / direct publish ---------------- */
 
   /** Register the bare photo as an approved creative — no AI, no branding. */
-  const makeDirectAsset = async (
-    photo: SourcePhotoDto,
-    extra: Parameters<typeof useAsIsFn>[0] extends { data: infer D } ? Partial<D> : never,
-  ) => {
+  const makeDirectAsset = async (photo: SourcePhotoDto, extra: DirectExtra) => {
     const d = dims[photo.id];
     return useAsIsFn({
       data: {
