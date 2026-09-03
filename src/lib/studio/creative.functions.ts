@@ -905,6 +905,29 @@ Only include things you can actually source right now. If nothing current is gen
     // feedback and the pass threshold are unchanged.
     const maxAttempts = DIRECTOR_MAX_ATTEMPTS;
 
+    // Memory-crash plan, point 1 — stage-by-stage byte instrumentation. Every
+    // heavy allocation stage logs its buffer sizes so a real "Worker exceeded
+    // memory limit" 502 can be attributed to a concrete stage from the server
+    // logs instead of inferred. Cheap: one structured console line per stage.
+    const runStartedAt = Date.now();
+    const logStage = (stage: string, extra: Record<string, unknown> = {}) => {
+      try {
+        console.info(
+          JSON.stringify({
+            evt: "studio.creative.stage",
+            stage,
+            ms: Date.now() - runStartedAt,
+            user: userId,
+            platforms: targets.length,
+            ...extra,
+          }),
+        );
+      } catch {
+        /* logging must never break a generation run */
+      }
+    };
+    logStage("run_start", { hybrid: useHybrid, creative_type: data.creative_type });
+
     type DirectorVerdict = import("./creative/review.server").CreativeReview;
 
     /** Everything an attempt hands forward. Buffers are present only when kept. */
@@ -924,6 +947,12 @@ Only include things you can actually source right now. If nothing current is gen
 
     const runAttempt = async (bestScore: number | null): Promise<AttemptOutcome> => {
       const candidate = await generateOne();
+      logStage("candidate_ready", {
+        rejected: candidate.rejected !== undefined,
+        photo_bytes: candidate.photo?.byteLength ?? 0,
+        master_bytes: candidate.finished?.byteLength ?? 0,
+      });
+
 
       // The raw image failed the pre-compositing gate / early screen: no render,
       // no logo compositing, no upload, no Director review was paid for.
@@ -1067,10 +1096,15 @@ Only include things you can actually source right now. If nothing current is gen
 
     const path = `creatives/${userId}/${crypto.randomUUID()}.png`;
 
+    logStage("master_upload_start", {
+      master_bytes: bytes.byteLength,
+      photo_bytes: approvedPhoto?.byteLength ?? 0,
+    });
     const { error: upErr } = await supabase.storage
       .from(STORAGE_BUCKET)
       .upload(path, bytes, { contentType: "image/png", upsert: false });
     if (upErr) throw new Error(`Upload failed: ${upErr.message}`);
+    logStage("master_upload_done");
 
     const directorFields = {
       director_score: report.score,
@@ -1087,6 +1121,7 @@ Only include things you can actually source right now. If nothing current is gen
     let sourcePhotoPath: string | null = null;
     if (useHybrid && approvedPhoto && !data.replace_asset_id) {
       const sp = `sources/${userId}/${variantGroup}.png`;
+      logStage("source_upload_start", { photo_bytes: approvedPhoto.byteLength });
       const { error: srcErr } = await supabase.storage
         .from(STORAGE_BUCKET)
         .upload(sp, approvedPhoto, { contentType: "image/png", upsert: false });
@@ -1103,6 +1138,7 @@ Only include things you can actually source right now. If nothing current is gen
           created_by: userId,
         });
       }
+      logStage("source_upload_done", { ok: !srcErr });
     }
     const masterAspect = targets[0]?.orientation ?? data.aspect;
     const conceptLabel = data.concept_label || concept?.label || null;
@@ -1194,6 +1230,7 @@ Only include things you can actually source right now. If nothing current is gen
       .select(ASSET_SELECT)
       .single();
     if (insErr) throw new Error(insErr.message);
+    logStage("master_row_inserted", { asset_id: inserted.id });
 
     if (data.post_id) await addAssetToPost(supabase, data.post_id, inserted.id);
 
@@ -1226,6 +1263,13 @@ Only include things you can actually source right now. If nothing current is gen
       for (const pf of targets.slice(1)) {
 
         try {
+          logStage("variant_render_start", {
+            platform: pf.platform,
+            w: pf.w,
+            h: pf.h,
+            photo_bytes: photoForVariants.byteLength,
+            canvas_bytes_est: pf.w * pf.h * 4,
+          });
           let rendered: Uint8Array | null = renderHeroCreative({
             format: pf,
             photoBytes: photoForVariants,
@@ -1234,12 +1278,14 @@ Only include things you can actually source right now. If nothing current is gen
             scrimAccent: concept?.scrimAccent,
             include: { headline: includeHeadline, cta: includeCTA, address: includeAddress },
           });
+          logStage("variant_rendered", { platform: pf.platform, png_bytes: rendered.byteLength });
           let withLogo: Uint8Array | null = await applyBrandLogo(rendered);
           // Free the pre-logo RGBA/PNG buffer immediately — logo compositing
           // has already copied what it needs.
           rendered = null;
           const vpath = `creatives/${userId}/${crypto.randomUUID()}.png`;
           const withLogoSize = withLogo.byteLength;
+          logStage("variant_logo_done", { platform: pf.platform, png_bytes: withLogoSize });
           const { error: vUpErr } = await supabase.storage
             .from(STORAGE_BUCKET)
             .upload(vpath, withLogo, { contentType: "image/png", upsert: false });

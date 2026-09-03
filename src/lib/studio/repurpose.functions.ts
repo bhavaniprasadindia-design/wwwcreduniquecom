@@ -47,6 +47,38 @@ export const deleteSourcePhoto = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+/**
+ * Bulk delete — one round-trip for many photos. Each id is deleted
+ * independently so one failure never blocks the rest; the caller gets a
+ * per-id result. Permanent, no restore (same contract as the single delete).
+ */
+export const deleteSourcePhotos = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: unknown) =>
+    z.object({ ids: z.array(z.string().uuid()).min(1).max(200) }).parse(data),
+  )
+  .handler(
+    async ({
+      data,
+      context,
+    }): Promise<{ deleted: string[]; failed: { id: string; error: string }[] }> => {
+      const { supabase, userId } = context;
+      await assertAdmin(supabase as never, userId);
+      const { deleteSourcePhotoRow } = await import("./repurpose.server");
+      const deleted: string[] = [];
+      const failed: { id: string; error: string }[] = [];
+      for (const id of data.ids) {
+        try {
+          await deleteSourcePhotoRow(supabase as never, id);
+          deleted.push(id);
+        } catch (e) {
+          failed.push({ id, error: (e as Error).message });
+        }
+      }
+      return { deleted, failed };
+    },
+  );
+
 const RepurposeInputSchema = z.object({
   source_photo_path: z.string().trim().min(1).max(500),
   platforms: z

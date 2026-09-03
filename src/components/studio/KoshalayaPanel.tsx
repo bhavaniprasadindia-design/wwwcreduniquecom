@@ -16,12 +16,14 @@ import { useServerFn } from "@tanstack/react-start";
 import {
   AlertTriangle,
   Clock,
+  Download,
   ExternalLink,
   ImageOff,
   Loader2,
   RefreshCw,
   Repeat,
   Trash2,
+  X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -52,6 +54,7 @@ import { PLATFORM_OUTPUTS } from "@/lib/studio/creative/formats";
 import {
   cleanupLegacyArchive,
   deleteSourcePhoto,
+  deleteSourcePhotos,
   listSourcePhotos,
   repurposeSourcePhoto,
 } from "@/lib/studio/repurpose.functions";
@@ -86,6 +89,7 @@ interface Props {
 export function KoshalayaPanel({ onAssetsChanged, onCheckStatus, statusBusy }: Props) {
   const listPhotosFn = useServerFn(listSourcePhotos);
   const deletePhotoFn = useServerFn(deleteSourcePhoto);
+  const deletePhotosFn = useServerFn(deleteSourcePhotos);
   const repurposeFn = useServerFn(repurposeSourcePhoto);
   const pendingFn = useServerFn(getPendingPublishAssets);
   const cleanupFn = useServerFn(cleanupLegacyArchive);
@@ -96,6 +100,11 @@ export function KoshalayaPanel({ onAssetsChanged, onCheckStatus, statusBusy }: P
   const [busyId, setBusyId] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<SourcePhotoDto | null>(null);
   const [cleanupBusy, setCleanupBusy] = useState(false);
+
+  // Bulk management state
+  const [selected, setSelected] = useState<string[]>([]);
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const [confirmBulkDelete, setConfirmBulkDelete] = useState<"selected" | "all" | null>(null);
 
   // Repurpose dialog state
   const [target, setTarget] = useState<SourcePhotoDto | null>(null);
@@ -146,6 +155,7 @@ export function KoshalayaPanel({ onAssetsChanged, onCheckStatus, statusBusy }: P
     try {
       await deletePhotoFn({ data: { id: confirmDelete.id } });
       setPhotos((prev) => prev.filter((p) => p.id !== confirmDelete.id));
+      setSelected((prev) => prev.filter((x) => x !== confirmDelete.id));
       toast.success("Photo deleted from the Repurpose shelf.");
     } catch (e) {
       toast.error((e as Error).message);
@@ -154,6 +164,122 @@ export function KoshalayaPanel({ onAssetsChanged, onCheckStatus, statusBusy }: P
       setConfirmDelete(null);
     }
   };
+
+  /* ---------------- Selection helpers ---------------- */
+
+  const allSelected = photos.length > 0 && selected.length === photos.length;
+  const someSelected = selected.length > 0 && !allSelected;
+
+  const toggleOne = (id: string) =>
+    setSelected((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  const selectAll = () => setSelected(photos.map((p) => p.id));
+  const clearSelection = () => setSelected([]);
+
+  const fileNameFor = (photo: SourcePhotoDto) => {
+    const ext = photo.storage_path.split(".").pop() || "png";
+    const base = (photo.title || photo.id)
+      .replace(/[^a-z0-9]+/gi, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 60);
+    return `${base || photo.id}.${ext}`;
+  };
+
+  /** Fresh signed URLs — the listed ones expire, so re-list before downloading. */
+  const freshPhotos = async (ids: string[]): Promise<SourcePhotoDto[]> => {
+    const rows = await listPhotosFn();
+    const wanted = new Set(ids);
+    return rows.filter((r) => wanted.has(r.id));
+  };
+
+  const triggerDownload = (blob: Blob, filename: string) => {
+    const href = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = href;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(href);
+  };
+
+  const downloadOne = async (photo: SourcePhotoDto) => {
+    setBusyId(photo.id);
+    try {
+      const [fresh] = await freshPhotos([photo.id]);
+      const url = fresh?.url ?? photo.url;
+      if (!url) throw new Error("This photo has no downloadable file.");
+      const res = await fetch(url);
+      if (!res.ok) throw new Error("Download failed.");
+      triggerDownload(await res.blob(), fileNameFor(fresh ?? photo));
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const downloadMany = async (ids: string[], label: string) => {
+    if (!ids.length) return;
+    setBulkBusy(true);
+    const t = toast.loading(`Preparing ${ids.length} photo${ids.length === 1 ? "" : "s"}…`);
+    try {
+      const rows = await freshPhotos(ids);
+      const { default: JSZip } = await import("jszip");
+      const zip = new JSZip();
+      let done = 0;
+      let skipped = 0;
+      for (const photo of rows) {
+        if (!photo.url) {
+          skipped += 1;
+          continue;
+        }
+        const res = await fetch(photo.url);
+        if (!res.ok) {
+          skipped += 1;
+          continue;
+        }
+        zip.file(fileNameFor(photo), await res.blob());
+        done += 1;
+        toast.loading(`Zipping ${done} of ${rows.length}…`, { id: t });
+      }
+      if (!done) throw new Error("No photos could be downloaded.");
+      const blob = await zip.generateAsync({ type: "blob" });
+      triggerDownload(blob, `koshalaya-${label}-${new Date().toISOString().slice(0, 10)}.zip`);
+      toast.success(
+        `${done} photo${done === 1 ? "" : "s"} downloaded${skipped ? ` — ${skipped} skipped` : ""}.`,
+        { id: t },
+      );
+    } catch (e) {
+      toast.error((e as Error).message, { id: t });
+    } finally {
+      setBulkBusy(false);
+    }
+  };
+
+  const onBulkDelete = async () => {
+    const ids = confirmBulkDelete === "all" ? photos.map((p) => p.id) : selected;
+    if (!ids.length) return;
+    setBulkBusy(true);
+    const t = toast.loading(`Deleting ${ids.length} photo${ids.length === 1 ? "" : "s"}…`);
+    try {
+      const res = await deletePhotosFn({ data: { ids } });
+      toast.success(
+        `${res.deleted.length} photo${res.deleted.length === 1 ? "" : "s"} deleted permanently${
+          res.failed.length ? ` — ${res.failed.length} failed` : ""
+        }.`,
+        { id: t },
+      );
+      clearSelection();
+      await load();
+      onAssetsChanged?.();
+    } catch (e) {
+      toast.error((e as Error).message, { id: t });
+    } finally {
+      setBulkBusy(false);
+      setConfirmBulkDelete(null);
+    }
+  };
+
 
   const onRun = async () => {
     if (!target) return;
@@ -226,7 +352,7 @@ export function KoshalayaPanel({ onAssetsChanged, onCheckStatus, statusBusy }: P
           <Button
             variant="ghost"
             size="sm"
-            className="ml-auto h-7 gap-1 text-xs"
+            className="ml-auto h-9 gap-1 text-xs sm:h-7"
             onClick={() => void load()}
             disabled={loading}
           >
@@ -234,6 +360,91 @@ export function KoshalayaPanel({ onAssetsChanged, onCheckStatus, statusBusy }: P
             Refresh
           </Button>
         </div>
+
+        {/* Select-all + bulk / whole-shelf actions */}
+        {photos.length > 0 && (
+          <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg border border-border bg-muted/40 p-2">
+            <label className="flex min-h-[44px] cursor-pointer items-center gap-2 px-1 text-xs text-foreground sm:min-h-0">
+              <Checkbox
+                className="h-5 w-5"
+                checked={allSelected ? true : someSelected ? "indeterminate" : false}
+                onCheckedChange={(v) => (v ? selectAll() : clearSelection())}
+                aria-label="Select all photos"
+              />
+              Select all
+            </label>
+            {selected.length > 0 ? (
+              <>
+                <span className="text-xs font-medium text-foreground">
+                  {selected.length} selected
+                </span>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-9 gap-1 text-xs sm:h-7"
+                  onClick={clearSelection}
+                  disabled={bulkBusy}
+                >
+                  <X className="h-3.5 w-3.5" />
+                  Clear selection
+                </Button>
+                <div className="ml-auto flex flex-wrap items-center gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-9 gap-1 text-xs sm:h-7"
+                    disabled={bulkBusy}
+                    onClick={() => void downloadMany(selected, "selected")}
+                  >
+                    {bulkBusy ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Download className="h-3.5 w-3.5" />
+                    )}
+                    Download selected
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-9 gap-1 border-destructive/40 text-xs text-destructive hover:bg-destructive/10 hover:text-destructive sm:h-7"
+                    disabled={bulkBusy}
+                    onClick={() => setConfirmBulkDelete("selected")}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    Delete selected
+                  </Button>
+                </div>
+              </>
+            ) : (
+              <div className="ml-auto flex flex-wrap items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-9 gap-1 text-xs sm:h-7"
+                  disabled={bulkBusy}
+                  onClick={() => void downloadMany(photos.map((p) => p.id), "all")}
+                >
+                  {bulkBusy ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Download className="h-3.5 w-3.5" />
+                  )}
+                  Download all
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-9 gap-1 border-destructive/40 text-xs text-destructive hover:bg-destructive/10 hover:text-destructive sm:h-7"
+                  disabled={bulkBusy}
+                  onClick={() => setConfirmBulkDelete("all")}
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  Delete all
+                </Button>
+              </div>
+            )}
+          </div>
+        )}
         <p className="mb-3 text-xs text-muted-foreground">
           These are the AI photographs <span className="font-medium">before</span> any branding,
           headline or CTA was added. Repurposing one writes brand-new copy and re-brands it for the
@@ -251,9 +462,21 @@ export function KoshalayaPanel({ onAssetsChanged, onCheckStatus, statusBusy }: P
             {photos.map((photo) => (
               <li
                 key={photo.id}
-                className="overflow-hidden rounded-lg border border-border bg-muted"
+                className={`overflow-hidden rounded-lg border bg-muted ${
+                  selected.includes(photo.id) ? "border-primary ring-2 ring-primary/40" : "border-border"
+                }`}
               >
-                <div className="aspect-square w-full overflow-hidden bg-muted">
+                <div className="relative aspect-square w-full overflow-hidden bg-muted">
+                  <label
+                    className="absolute left-1 top-1 z-10 grid h-11 w-11 cursor-pointer place-items-center rounded-md bg-background/80 backdrop-blur"
+                    aria-label="Select photo"
+                  >
+                    <Checkbox
+                      className="h-5 w-5"
+                      checked={selected.includes(photo.id)}
+                      onCheckedChange={() => toggleOne(photo.id)}
+                    />
+                  </label>
                   {photo.url ? (
                     <img
                       src={photo.url}
@@ -283,7 +506,7 @@ export function KoshalayaPanel({ onAssetsChanged, onCheckStatus, statusBusy }: P
                   <div className="flex items-center gap-1 pt-1">
                     <Button
                       size="sm"
-                      className="h-6 flex-1 px-2 text-[10px]"
+                      className="h-9 flex-1 px-2 text-[10px] sm:h-6"
                       onClick={() => openRepurpose(photo)}
                     >
                       <Repeat className="mr-1 h-3 w-3" />
@@ -292,7 +515,22 @@ export function KoshalayaPanel({ onAssetsChanged, onCheckStatus, statusBusy }: P
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="h-6 w-6 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                      className="h-9 w-9 text-muted-foreground sm:h-6 sm:w-6"
+                      disabled={busyId === photo.id}
+                      onClick={() => void downloadOne(photo)}
+                      title="Download this photo"
+                      aria-label="Download photo"
+                    >
+                      {busyId === photo.id ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <Download className="h-3.5 w-3.5" />
+                      )}
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-9 w-9 text-muted-foreground hover:bg-destructive/10 hover:text-destructive sm:h-6 sm:w-6"
                       disabled={busyId === photo.id}
                       onClick={() => setConfirmDelete(photo)}
                       title="Delete this photo permanently"
@@ -553,6 +791,40 @@ export function KoshalayaPanel({ onAssetsChanged, onCheckStatus, statusBusy }: P
                 void onDelete();
               }}
               disabled={!!busyId}
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog
+        open={!!confirmBulkDelete}
+        onOpenChange={(v) => !v && !bulkBusy && setConfirmBulkDelete(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              Delete{" "}
+              {confirmBulkDelete === "all" ? photos.length : selected.length} photo
+              {(confirmBulkDelete === "all" ? photos.length : selected.length) === 1
+                ? ""
+                : "s"}{" "}
+              permanently?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              Every selected photo file and its shelf entry are removed for good. There is no
+              restore and they cannot be repurposed afterwards.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={bulkBusy}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => {
+                e.preventDefault();
+                void onBulkDelete();
+              }}
+              disabled={bulkBusy}
             >
               Delete
             </AlertDialogAction>
