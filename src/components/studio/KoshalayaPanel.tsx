@@ -155,6 +155,7 @@ export function KoshalayaPanel({ onAssetsChanged, onCheckStatus, statusBusy }: P
     try {
       await deletePhotoFn({ data: { id: confirmDelete.id } });
       setPhotos((prev) => prev.filter((p) => p.id !== confirmDelete.id));
+      setSelected((prev) => prev.filter((x) => x !== confirmDelete.id));
       toast.success("Photo deleted from the Repurpose shelf.");
     } catch (e) {
       toast.error((e as Error).message);
