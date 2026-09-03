@@ -54,6 +54,7 @@ import { PLATFORM_OUTPUTS } from "@/lib/studio/creative/formats";
 import {
   cleanupLegacyArchive,
   deleteSourcePhoto,
+  deleteSourcePhotos,
   listSourcePhotos,
   repurposeSourcePhoto,
 } from "@/lib/studio/repurpose.functions";
