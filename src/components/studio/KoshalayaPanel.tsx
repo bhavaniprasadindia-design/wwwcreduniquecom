@@ -351,7 +351,7 @@ export function KoshalayaPanel({ onAssetsChanged, onCheckStatus, statusBusy }: P
           <Button
             variant="ghost"
             size="sm"
-            className="ml-auto h-7 gap-1 text-xs"
+            className="ml-auto h-9 gap-1 text-xs sm:h-7"
             onClick={() => void load()}
             disabled={loading}
           >
@@ -359,6 +359,91 @@ export function KoshalayaPanel({ onAssetsChanged, onCheckStatus, statusBusy }: P
             Refresh
           </Button>
         </div>
+
+        {/* Select-all + bulk / whole-shelf actions */}
+        {photos.length > 0 && (
+          <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg border border-border bg-muted/40 p-2">
+            <label className="flex min-h-[44px] cursor-pointer items-center gap-2 px-1 text-xs text-foreground sm:min-h-0">
+              <Checkbox
+                className="h-5 w-5"
+                checked={allSelected ? true : someSelected ? "indeterminate" : false}
+                onCheckedChange={(v) => (v ? selectAll() : clearSelection())}
+                aria-label="Select all photos"
+              />
+              Select all
+            </label>
+            {selected.length > 0 ? (
+              <>
+                <span className="text-xs font-medium text-foreground">
+                  {selected.length} selected
+                </span>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-9 gap-1 text-xs sm:h-7"
+                  onClick={clearSelection}
+                  disabled={bulkBusy}
+                >
+                  <X className="h-3.5 w-3.5" />
+                  Clear selection
+                </Button>
+                <div className="ml-auto flex flex-wrap items-center gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-9 gap-1 text-xs sm:h-7"
+                    disabled={bulkBusy}
+                    onClick={() => void downloadMany(selected, "selected")}
+                  >
+                    {bulkBusy ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Download className="h-3.5 w-3.5" />
+                    )}
+                    Download selected
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-9 gap-1 border-destructive/40 text-xs text-destructive hover:bg-destructive/10 hover:text-destructive sm:h-7"
+                    disabled={bulkBusy}
+                    onClick={() => setConfirmBulkDelete("selected")}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    Delete selected
+                  </Button>
+                </div>
+              </>
+            ) : (
+              <div className="ml-auto flex flex-wrap items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-9 gap-1 text-xs sm:h-7"
+                  disabled={bulkBusy}
+                  onClick={() => void downloadMany(photos.map((p) => p.id), "all")}
+                >
+                  {bulkBusy ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Download className="h-3.5 w-3.5" />
+                  )}
+                  Download all
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-9 gap-1 border-destructive/40 text-xs text-destructive hover:bg-destructive/10 hover:text-destructive sm:h-7"
+                  disabled={bulkBusy}
+                  onClick={() => setConfirmBulkDelete("all")}
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  Delete all
+                </Button>
+              </div>
+            )}
+          </div>
+        )}
         <p className="mb-3 text-xs text-muted-foreground">
           These are the AI photographs <span className="font-medium">before</span> any branding,
           headline or CTA was added. Repurposing one writes brand-new copy and re-brands it for the
