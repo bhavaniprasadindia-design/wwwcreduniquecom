@@ -1744,6 +1744,59 @@ function CreativeStudioPage() {
     }
   };
 
+  /* ---------------- Koshalaya direct actions (bare photos) ------------------
+   * A bare photo used as-is already has an approved `studio_assets` row by the
+   * time these run (created by `useSourcePhotoAsIs`), so each one simply reuses
+   * the EXISTING pipeline: Darpana's capped gallery, the landing-hero upsert,
+   * and the very same Blotato publisher + audit log Paripalana uses. */
+  const placeAssetInGallery = async (assetId: string) => {
+    const res = await addGalleryFn({ data: { asset_id: assetId } });
+    await loadGallery();
+    logActivity(assetId, "website_gallery_added", { count: res.liveCount });
+  };
+
+  const placeAssetAsLandingHero = async (assetId: string, slug: string) => {
+    await setLandingHeroFn({ data: { slug, assetId } });
+    logActivity(assetId, "landing_hero_set", { slug, label: LP_OFFERS[slug]?.eyebrow ?? slug });
+  };
+
+  const publishDirectAsset = async ({
+    assetId,
+    accountKey,
+    scheduledAt,
+  }: {
+    assetId: string;
+    accountKey: string;
+    scheduledAt: string | null;
+  }) => {
+    if (!blotatoConfigured) throw new Error("Blotato is not connected yet.");
+    // Resolve the destination with the same rules the library cards use, so the
+    // account matching, Facebook-Personal guard and safety checks are identical.
+    const pseudo = {
+      id: assetId,
+      review_status: "approved",
+      metadata: { account_key: accountKey, platform: accountKey },
+    } as unknown as AssetWithUrl;
+    const destination = resolvePublishDestination(pseudo, blotatoAccounts);
+    if (destination.error || !destination.account) {
+      throw new Error(destination.error ?? "No connected account matches this platform.");
+    }
+    await publishFn({
+      data: {
+        asset_id: assetId,
+        scheduled_at: scheduledAt,
+        target_account_ids: [destination.account.id],
+        language: "en",
+        acknowledge_unconfirmed: false,
+      },
+    });
+    logActivity(assetId, scheduledAt ? "publish_scheduled" : "published", {
+      target_account_ids: [destination.account.id],
+      scheduled_at: scheduledAt,
+    });
+    await loadAssets();
+  };
+
   // Soft-archive: metadata-only flag; underlying storage row is preserved.
   const [assetActionBusyId, setAssetActionBusyId] = useState<string | null>(null);
   const patchAssetMetadata = async (
@@ -7281,6 +7334,10 @@ function CreativeStudioPage() {
           onAssetsChanged={() => void loadAssets()}
           onCheckStatus={() => void runReconcileNow()}
           statusBusy={reconcileBusy}
+          blotatoConfigured={blotatoConfigured}
+          onDirectPublish={publishDirectAsset}
+          onPlaceInGallery={placeAssetInGallery}
+          onPlaceAsLandingHero={placeAssetAsLandingHero}
         />
       )}
 
