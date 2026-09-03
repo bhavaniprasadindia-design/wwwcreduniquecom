@@ -16,12 +16,14 @@ import { useServerFn } from "@tanstack/react-start";
 import {
   AlertTriangle,
   Clock,
+  Download,
   ExternalLink,
   ImageOff,
   Loader2,
   RefreshCw,
   Repeat,
   Trash2,
+  X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
