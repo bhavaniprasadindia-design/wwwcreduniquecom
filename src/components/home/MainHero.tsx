@@ -61,7 +61,7 @@ export function MainHero() {
             return (
               <div
                 key={img.id}
-                className="absolute inset-0 bg-cover bg-[position:70%_20%] transition-transform duration-1000 ease-in-out md:bg-center"
+                className="absolute inset-0 bg-cover bg-[position:70%_12%] transition-transform duration-1000 ease-in-out md:bg-center"
                 style={{
                   backgroundImage: `url('${img.url}')`,
                   transform: `translateX(${translate})`,
@@ -72,7 +72,7 @@ export function MainHero() {
         </div>
       ) : (
         <div
-          className="absolute inset-0 -z-20 bg-cover bg-[position:70%_20%] md:bg-center"
+          className="absolute inset-0 -z-20 bg-cover bg-[position:70%_12%] md:bg-center"
           style={{ backgroundImage: "url('/images/main-hero.jpg')" }}
           aria-hidden
         />
@@ -103,7 +103,7 @@ export function MainHero() {
         aria-hidden
       />
 
-      <div className="relative mx-auto grid max-w-6xl px-4 pt-44 pb-10 sm:px-6 sm:py-28 lg:grid-cols-12 lg:py-36">
+      <div className="relative mx-auto grid max-w-6xl px-4 pt-48 pb-6 sm:px-6 sm:py-28 lg:grid-cols-12 lg:py-36">
         <div className="lg:col-span-7">
           <span className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.28em] text-[var(--gold)]">
             <span className="h-px w-8 bg-[var(--gold)]" />

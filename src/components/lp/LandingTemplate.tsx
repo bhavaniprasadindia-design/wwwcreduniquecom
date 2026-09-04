@@ -77,7 +77,7 @@ export function LandingTemplate({ offer }: { offer: LpOffer }) {
           aria-label={`${offer.eyebrow} — hero`}
         >
           <div
-            className="absolute inset-0 -z-20 bg-cover bg-[position:70%_20%] md:bg-center"
+            className="absolute inset-0 -z-20 bg-cover bg-[position:70%_12%] md:bg-center"
             style={{ backgroundImage: `url('${heroUrl}')` }}
             aria-hidden
           />
