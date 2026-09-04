@@ -77,19 +77,28 @@ export function LandingTemplate({ offer }: { offer: LpOffer }) {
           aria-label={`${offer.eyebrow} — hero`}
         >
           <div
-            className="absolute inset-0 -z-20 bg-cover bg-center"
+            className="absolute inset-0 -z-20 bg-cover bg-[position:70%_20%] md:bg-center"
             style={{ backgroundImage: `url('${heroUrl}')` }}
             aria-hidden
           />
+          {/* Mobile: gradient limited to the lower ~55% so the subject stays visible */}
           <div
-            className="absolute inset-0 -z-10"
+            className="absolute inset-0 -z-10 md:hidden"
+            style={{
+              background:
+                "linear-gradient(180deg, rgba(7,20,42,0) 45%, rgba(7,20,42,0.55) 60%, rgba(7,20,42,0.88) 100%)",
+            }}
+            aria-hidden
+          />
+          <div
+            className="absolute inset-0 -z-10 hidden md:block"
             style={{
               background:
                 "linear-gradient(90deg, rgba(7,20,42,0.90) 0%, rgba(11,27,52,0.75) 40%, rgba(11,27,52,0.35) 75%, rgba(11,27,52,0.10) 100%)",
             }}
             aria-hidden
           />
-          <div className="relative mx-auto grid max-w-6xl px-4 py-20 sm:px-6 sm:py-24 lg:grid-cols-12 lg:py-28">
+          <div className="relative mx-auto grid max-w-6xl px-4 pt-40 pb-8 sm:px-6 sm:py-24 lg:grid-cols-12 lg:py-28">
             <div className="lg:col-span-7">
               <span className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.28em] text-[var(--gold)]">
                 <span className="h-px w-8 bg-[var(--gold)]" />
