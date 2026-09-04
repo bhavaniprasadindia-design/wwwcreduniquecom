@@ -119,7 +119,13 @@ export async function listSourcePhotoRows(supabase: Db): Promise<SourcePhotoDto[
   }));
 }
 
-/** Manual delete: removes the storage object AND the shelf row. */
+/**
+ * Manual delete: removes the shelf row, and the storage object ONLY when no
+ * other record still points at that same file. "Use as-is" / "Send to page"
+ * create `studio_assets` rows that reuse the very same `sources/…` object (no
+ * re-encode), and Darpana / landing heroes sign that same path — deleting the
+ * file would break the live website and the creative library.
+ */
 export async function deleteSourcePhotoRow(supabase: Db, id: string): Promise<void> {
   const { data: row, error } = await supabase
     .from("studio_source_photos")
@@ -128,10 +134,25 @@ export async function deleteSourcePhotoRow(supabase: Db, id: string): Promise<vo
     .maybeSingle();
   if (error) throw new Error(error.message);
   if (!row) return;
-  await supabase.storage.from(STORAGE_BUCKET).remove([row.storage_path]);
+
+  const { data: refs } = await supabase
+    .from("studio_assets")
+    .select("id")
+    .eq("storage_path", row.storage_path)
+    .is("file_deleted_at", null)
+    .limit(1);
+  const stillUsed = (refs?.length ?? 0) > 0;
+
+  if (!stillUsed) {
+    await supabase.storage.from(STORAGE_BUCKET).remove([row.storage_path]);
+  } else {
+    console.log(`[repurpose] keeping file ${row.storage_path}: still referenced by a creative`);
+  }
+
   const { error: delErr } = await supabase.from("studio_source_photos").delete().eq("id", id);
   if (delErr) throw new Error(delErr.message);
 }
+
 
 export interface RepurposeInput {
   source_photo_path: string;
