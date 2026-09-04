@@ -61,7 +61,7 @@ export function MainHero() {
             return (
               <div
                 key={img.id}
-                className="absolute inset-0 bg-cover bg-center transition-transform duration-1000 ease-in-out"
+                className="absolute inset-0 bg-cover bg-[position:70%_12%] transition-transform duration-1000 ease-in-out md:bg-center"
                 style={{
                   backgroundImage: `url('${img.url}')`,
                   transform: `translateX(${translate})`,
@@ -72,15 +72,24 @@ export function MainHero() {
         </div>
       ) : (
         <div
-          className="absolute inset-0 -z-20 bg-cover bg-center"
+          className="absolute inset-0 -z-20 bg-cover bg-[position:70%_12%] md:bg-center"
           style={{ backgroundImage: "url('/images/main-hero.jpg')" }}
           aria-hidden
         />
       )}
 
-      {/* Navy gradient overlay — darker on the left for text legibility, fades right */}
+      {/* Mobile: gradient limited to the lower ~55% so the subject's face stays clear */}
       <div
-        className="absolute inset-0 -z-10"
+        className="absolute inset-0 -z-10 md:hidden"
+        style={{
+          background:
+            "linear-gradient(180deg, rgba(7,20,42,0) 45%, rgba(7,20,42,0.55) 60%, rgba(7,20,42,0.88) 100%)",
+        }}
+        aria-hidden
+      />
+      {/* Desktop: navy gradient overlay — darker on the left for text legibility, fades right */}
+      <div
+        className="absolute inset-0 -z-10 hidden md:block"
         style={{
           background:
             "linear-gradient(90deg, rgba(7,20,42,0.92) 0%, rgba(11,27,52,0.78) 35%, rgba(11,27,52,0.35) 65%, rgba(11,27,52,0.10) 100%)",
@@ -94,24 +103,30 @@ export function MainHero() {
         aria-hidden
       />
 
-      <div className="relative mx-auto grid max-w-6xl px-4 py-24 sm:px-6 sm:py-28 lg:grid-cols-12 lg:py-36">
+      <div className="relative mx-auto grid max-w-6xl px-4 pt-48 pb-6 sm:px-6 sm:py-28 lg:grid-cols-12 lg:py-36">
         <div className="lg:col-span-7">
           <span className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.28em] text-[var(--gold)]">
             <span className="h-px w-8 bg-[var(--gold)]" />
             CredUnique
           </span>
 
-          <h1 className="mt-6 text-balance font-bold leading-[1.05] tracking-tight text-white text-[2.5rem] sm:text-6xl md:text-[4rem]">
+          <h1 className="mt-4 text-balance font-bold leading-[1.05] tracking-tight text-white text-[2.5rem] sm:mt-6 sm:text-6xl md:text-[4rem]">
             Clarity before
             <span className="block text-[var(--gold)]">Capital.</span>
           </h1>
 
-          <p className="mt-6 max-w-lg text-pretty text-[15px] leading-relaxed text-white/80 sm:text-[17px]">
-            Independent advisory for Indian businesses and professionals — we guide the decision
-            first, connect you to the right lender second.
+          <p className="mt-4 max-w-lg text-pretty text-[15px] leading-relaxed text-white/85 sm:mt-6 sm:text-[17px]">
+            <span className="md:hidden">
+              Independent advisory for Indian businesses — we guide the decision first, connect you
+              to the right lender second.
+            </span>
+            <span className="hidden md:inline">
+              Independent advisory for Indian businesses and professionals — we guide the decision
+              first, connect you to the right lender second.
+            </span>
           </p>
 
-          <div className="mt-10">
+          <div className="mt-6 sm:mt-10">
             <a
               href={waLink()}
               target="_blank"
