@@ -2387,6 +2387,7 @@ function CreativeStudioPage() {
   // --- Creative-Director campaign flow ---------------------------------------
 
   const onAnalyze = async () => {
+    if (CREATIVE_GENERATION_PAUSED) { generationPausedToast(); return; }
     if (brief.trim().length < 3) {
       toast.error("Describe the campaign you want to create.");
       return;
