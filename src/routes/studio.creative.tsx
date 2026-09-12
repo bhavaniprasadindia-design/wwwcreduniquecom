@@ -231,6 +231,12 @@ function errorMessage(err: unknown, fallback = "Generation failed — see consol
 // sequential (concurrency = 1) until memory isolation improves.
 const GENERATION_CONCURRENCY = 1;
 
+import { CREATIVE_GENERATION_PAUSED, GENERATION_PAUSED_NOTE } from "@/lib/studio/feature-flags";
+
+/** Toast shown when a generation action is attempted while paused. */
+const generationPausedToast = () =>
+  toast.info(`${GENERATION_PAUSED_NOTE} — new image generation is temporarily disabled.`);
+
 // Interim isolate-recovery mitigation (pre encode-once refactor): a warm
 // isolate's heap does not fully reclaim between sequential requests, so a
 // heavy request can leave the next one starting near the 128 MB ceiling.
