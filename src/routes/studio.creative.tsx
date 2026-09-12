@@ -4551,10 +4551,14 @@ function CreativeStudioPage() {
 
 
         <div className="flex items-center justify-end gap-3">
+          {CREATIVE_GENERATION_PAUSED && (
+            <span className="text-xs text-muted-foreground">{GENERATION_PAUSED_NOTE}</span>
+          )}
           <Button
             onClick={() => void onAnalyze()}
-            disabled={planning || campaignRunning || logoReady === false || brief.trim().length < 3}
+            disabled={CREATIVE_GENERATION_PAUSED || planning || campaignRunning || logoReady === false || brief.trim().length < 3}
             className="shrink-0"
+            title={CREATIVE_GENERATION_PAUSED ? GENERATION_PAUSED_NOTE : undefined}
           >
             {planning ? (
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -5147,7 +5151,8 @@ function CreativeStudioPage() {
                   size="sm"
                   variant="outline"
                   className="h-7"
-                  disabled={retryingVariants}
+                  disabled={CREATIVE_GENERATION_PAUSED || retryingVariants}
+                  title={CREATIVE_GENERATION_PAUSED ? GENERATION_PAUSED_NOTE : undefined}
                   onClick={() => void retryFailedVariants()}
                 >
                   {retryingVariants ? "Retrying…" : "Retry missing platforms"}
@@ -5157,14 +5162,19 @@ function CreativeStudioPage() {
 
 
 
+            {CREATIVE_GENERATION_PAUSED && (
+              <span className="text-xs text-muted-foreground">{GENERATION_PAUSED_NOTE}</span>
+            )}
             <Button
               onClick={() => void runCampaign()}
               disabled={
+                CREATIVE_GENERATION_PAUSED ||
                 campaignRunning ||
                 logoReady === false ||
                 combinedGenList.length === 0
               }
               className="shrink-0"
+              title={CREATIVE_GENERATION_PAUSED ? GENERATION_PAUSED_NOTE : undefined}
             >
               {campaignRunning ? (
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
