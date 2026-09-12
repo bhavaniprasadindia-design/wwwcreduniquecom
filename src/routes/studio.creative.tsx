@@ -2237,6 +2237,7 @@ function CreativeStudioPage() {
     id ? (posts.find((p) => p.id === id)?.title ?? "Linked post") : null;
 
   const onGenerate = async () => {
+    if (CREATIVE_GENERATION_PAUSED) { generationPausedToast(); return; }
     if (prompt.trim().length < 3) {
       toast.error("Describe the creative you want.");
       return;
@@ -2284,6 +2285,7 @@ function CreativeStudioPage() {
   };
 
   const runBatch = async () => {
+    if (CREATIVE_GENERATION_PAUSED) { setConfirmOpen(false); generationPausedToast(); return; }
     setConfirmOpen(false);
     if (prompt.trim().length < 3) {
       toast.error("Describe the creative you want.");
