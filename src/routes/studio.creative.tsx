@@ -3219,6 +3219,7 @@ function CreativeStudioPage() {
   };
 
   const onRegenerate = async (asset: AssetWithUrl) => {
+    if (CREATIVE_GENERATION_PAUSED) { generationPausedToast(); return; }
     if (!asset.creative_type || !asset.prompt) {
       toast.error("This asset has no AI brief to regenerate from.");
       return;
