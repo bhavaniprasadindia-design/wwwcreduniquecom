@@ -6079,6 +6079,7 @@ function CreativeStudioPage() {
                   finally { setBulkBusy(false); }
                 };
                 const regenerateHeldRows = async (rows: AssetWithUrl[]) => {
+                  if (CREATIVE_GENERATION_PAUSED) { generationPausedToast(); return; }
                   if (rows.length === 0) { toast.error("Select at least one creative first."); return; }
                   setRegeneratingHeld(true);
                   setBulkBusy(true);
