@@ -5895,9 +5895,9 @@ function CreativeStudioPage() {
                                     variant="outline"
                                     size="sm"
                                     className="h-8 gap-1.5 text-xs"
-                                    disabled={bulkBusy || zipping || regeneratingHeld}
+                                    disabled={CREATIVE_GENERATION_PAUSED || bulkBusy || zipping || regeneratingHeld}
                                     onClick={() => void regenerateHeldRows(entry.rows)}
-                                    title="Regenerate every creative in this batch with the AI"
+                                    title={CREATIVE_GENERATION_PAUSED ? GENERATION_PAUSED_NOTE : "Regenerate every creative in this batch with the AI"}
                                   >
                                     {regeneratingHeld ? (
                                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -6184,9 +6184,9 @@ function CreativeStudioPage() {
                 variant="outline"
                 size="sm"
                 className="h-8 gap-1.5 text-xs"
-                disabled={bulkBusy || zipping || regeneratingBulk}
+                disabled={CREATIVE_GENERATION_PAUSED || bulkBusy || zipping || regeneratingBulk}
                 onClick={() => void regenerateScopedSelected()}
-                title="Regenerate the selected AI creatives"
+                title={CREATIVE_GENERATION_PAUSED ? GENERATION_PAUSED_NOTE : "Regenerate the selected AI creatives"}
               >
                 {regeneratingBulk ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -6309,7 +6309,7 @@ function CreativeStudioPage() {
                 variant="outline"
                 size="sm"
                 className="h-8 gap-1.5 text-xs"
-                disabled={bulkBusy || zipping || regeneratingBulk}
+                disabled={CREATIVE_GENERATION_PAUSED || bulkBusy || zipping || regeneratingBulk}
                 onClick={() => {
                   if (
                     confirm(
@@ -6318,7 +6318,7 @@ function CreativeStudioPage() {
                   )
                     void regenerateScopedAll();
                 }}
-                title="Regenerate every AI creative in the filtered set"
+                title={CREATIVE_GENERATION_PAUSED ? GENERATION_PAUSED_NOTE : "Regenerate every AI creative in the filtered set"}
               >
                 {regeneratingBulk ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -6471,9 +6471,9 @@ function CreativeStudioPage() {
                     variant="outline"
                     size="sm"
                     className="h-8 gap-1.5 text-xs"
-                    disabled={bulkBusy || zipping || regeneratingHeld}
+                    disabled={CREATIVE_GENERATION_PAUSED || bulkBusy || zipping || regeneratingHeld}
                     onClick={() => void regenerateScopedSelectedHeld()}
-                    title="Regenerate the selected held creatives with the AI"
+                    title={CREATIVE_GENERATION_PAUSED ? GENERATION_PAUSED_NOTE : "Regenerate the selected held creatives with the AI"}
                   >
                     {regeneratingHeld ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -6630,7 +6630,8 @@ function CreativeStudioPage() {
                         variant="outline"
                         size="sm"
                         className="h-8 px-2 text-xs"
-                        disabled={busy}
+                        disabled={CREATIVE_GENERATION_PAUSED || busy}
+                        title={CREATIVE_GENERATION_PAUSED ? GENERATION_PAUSED_NOTE : undefined}
                         onClick={() => void onRegenerate(asset)}
                       >
                         <RefreshCw className="mr-1 h-3.5 w-3.5" />
@@ -7045,7 +7046,8 @@ function CreativeStudioPage() {
                         variant="outline"
                         size="sm"
                         className="h-8 px-2 text-xs"
-                        disabled={busy}
+                        disabled={CREATIVE_GENERATION_PAUSED || busy}
+                        title={CREATIVE_GENERATION_PAUSED ? GENERATION_PAUSED_NOTE : undefined}
                         onClick={() => void onRegenerate(asset)}
                       >
                         <RefreshCw className="mr-1 h-3.5 w-3.5" />
