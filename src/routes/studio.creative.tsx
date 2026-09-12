@@ -231,6 +231,12 @@ function errorMessage(err: unknown, fallback = "Generation failed — see consol
 // sequential (concurrency = 1) until memory isolation improves.
 const GENERATION_CONCURRENCY = 1;
 
+import { CREATIVE_GENERATION_PAUSED, GENERATION_PAUSED_NOTE } from "@/lib/studio/feature-flags";
+
+/** Toast shown when a generation action is attempted while paused. */
+const generationPausedToast = () =>
+  toast.info(`${GENERATION_PAUSED_NOTE} — new image generation is temporarily disabled.`);
+
 // Interim isolate-recovery mitigation (pre encode-once refactor): a warm
 // isolate's heap does not fully reclaim between sequential requests, so a
 // heavy request can leave the next one starting near the 128 MB ceiling.
@@ -2231,6 +2237,7 @@ function CreativeStudioPage() {
     id ? (posts.find((p) => p.id === id)?.title ?? "Linked post") : null;
 
   const onGenerate = async () => {
+    if (CREATIVE_GENERATION_PAUSED) { generationPausedToast(); return; }
     if (prompt.trim().length < 3) {
       toast.error("Describe the creative you want.");
       return;
@@ -2278,6 +2285,7 @@ function CreativeStudioPage() {
   };
 
   const runBatch = async () => {
+    if (CREATIVE_GENERATION_PAUSED) { setConfirmOpen(false); generationPausedToast(); return; }
     setConfirmOpen(false);
     if (prompt.trim().length < 3) {
       toast.error("Describe the creative you want.");
@@ -2354,6 +2362,7 @@ function CreativeStudioPage() {
 
   /** Re-render only the platforms that failed, from the approved source photo. */
   const retryFailedVariants = async () => {
+    if (CREATIVE_GENERATION_PAUSED) { generationPausedToast(); return; }
     if (!failedVariants) return;
     setRetryingVariants(true);
     try {
@@ -2381,6 +2390,7 @@ function CreativeStudioPage() {
   // --- Creative-Director campaign flow ---------------------------------------
 
   const onAnalyze = async () => {
+    if (CREATIVE_GENERATION_PAUSED) { generationPausedToast(); return; }
     if (brief.trim().length < 3) {
       toast.error("Describe the campaign you want to create.");
       return;
@@ -2677,6 +2687,7 @@ function CreativeStudioPage() {
       .slice(0, 800);
 
   const runCampaign = async (accountsOverride?: PlatformAccount[]) => {
+    if (CREATIVE_GENERATION_PAUSED) { generationPausedToast(); return; }
     if (!plan) return;
     const checkedAccounts =
       accountsOverride && accountsOverride.length > 0
@@ -3211,6 +3222,7 @@ function CreativeStudioPage() {
   };
 
   const onRegenerate = async (asset: AssetWithUrl) => {
+    if (CREATIVE_GENERATION_PAUSED) { generationPausedToast(); return; }
     if (!asset.creative_type || !asset.prompt) {
       toast.error("This asset has no AI brief to regenerate from.");
       return;
@@ -3791,6 +3803,7 @@ function CreativeStudioPage() {
   // Regenerate helper: reused by "Regenerate selected" and "Regenerate all".
   const [regeneratingBulk, setRegeneratingBulk] = useState(false);
   const runBulkRegenerate = async (rows: AssetWithUrl[]) => {
+    if (CREATIVE_GENERATION_PAUSED) { generationPausedToast(); return; }
     const eligible = rows.filter(
       (a) => a.source === "ai" && a.creative_type && a.prompt,
     );
@@ -4540,10 +4553,14 @@ function CreativeStudioPage() {
 
 
         <div className="flex items-center justify-end gap-3">
+          {CREATIVE_GENERATION_PAUSED && (
+            <span className="text-xs text-muted-foreground">{GENERATION_PAUSED_NOTE}</span>
+          )}
           <Button
             onClick={() => void onAnalyze()}
-            disabled={planning || campaignRunning || logoReady === false || brief.trim().length < 3}
+            disabled={CREATIVE_GENERATION_PAUSED || planning || campaignRunning || logoReady === false || brief.trim().length < 3}
             className="shrink-0"
+            title={CREATIVE_GENERATION_PAUSED ? GENERATION_PAUSED_NOTE : undefined}
           >
             {planning ? (
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -5136,7 +5153,8 @@ function CreativeStudioPage() {
                   size="sm"
                   variant="outline"
                   className="h-7"
-                  disabled={retryingVariants}
+                  disabled={CREATIVE_GENERATION_PAUSED || retryingVariants}
+                  title={CREATIVE_GENERATION_PAUSED ? GENERATION_PAUSED_NOTE : undefined}
                   onClick={() => void retryFailedVariants()}
                 >
                   {retryingVariants ? "Retrying…" : "Retry missing platforms"}
@@ -5146,14 +5164,19 @@ function CreativeStudioPage() {
 
 
 
+            {CREATIVE_GENERATION_PAUSED && (
+              <span className="text-xs text-muted-foreground">{GENERATION_PAUSED_NOTE}</span>
+            )}
             <Button
               onClick={() => void runCampaign()}
               disabled={
+                CREATIVE_GENERATION_PAUSED ||
                 campaignRunning ||
                 logoReady === false ||
                 combinedGenList.length === 0
               }
               className="shrink-0"
+              title={CREATIVE_GENERATION_PAUSED ? GENERATION_PAUSED_NOTE : undefined}
             >
               {campaignRunning ? (
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -5874,9 +5897,9 @@ function CreativeStudioPage() {
                                     variant="outline"
                                     size="sm"
                                     className="h-8 gap-1.5 text-xs"
-                                    disabled={bulkBusy || zipping || regeneratingHeld}
+                                    disabled={CREATIVE_GENERATION_PAUSED || bulkBusy || zipping || regeneratingHeld}
                                     onClick={() => void regenerateHeldRows(entry.rows)}
-                                    title="Regenerate every creative in this batch with the AI"
+                                    title={CREATIVE_GENERATION_PAUSED ? GENERATION_PAUSED_NOTE : "Regenerate every creative in this batch with the AI"}
                                   >
                                     {regeneratingHeld ? (
                                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -6068,6 +6091,7 @@ function CreativeStudioPage() {
                   finally { setBulkBusy(false); }
                 };
                 const regenerateHeldRows = async (rows: AssetWithUrl[]) => {
+                  if (CREATIVE_GENERATION_PAUSED) { generationPausedToast(); return; }
                   if (rows.length === 0) { toast.error("Select at least one creative first."); return; }
                   setRegeneratingHeld(true);
                   setBulkBusy(true);
@@ -6162,9 +6186,9 @@ function CreativeStudioPage() {
                 variant="outline"
                 size="sm"
                 className="h-8 gap-1.5 text-xs"
-                disabled={bulkBusy || zipping || regeneratingBulk}
+                disabled={CREATIVE_GENERATION_PAUSED || bulkBusy || zipping || regeneratingBulk}
                 onClick={() => void regenerateScopedSelected()}
-                title="Regenerate the selected AI creatives"
+                title={CREATIVE_GENERATION_PAUSED ? GENERATION_PAUSED_NOTE : "Regenerate the selected AI creatives"}
               >
                 {regeneratingBulk ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -6287,7 +6311,7 @@ function CreativeStudioPage() {
                 variant="outline"
                 size="sm"
                 className="h-8 gap-1.5 text-xs"
-                disabled={bulkBusy || zipping || regeneratingBulk}
+                disabled={CREATIVE_GENERATION_PAUSED || bulkBusy || zipping || regeneratingBulk}
                 onClick={() => {
                   if (
                     confirm(
@@ -6296,7 +6320,7 @@ function CreativeStudioPage() {
                   )
                     void regenerateScopedAll();
                 }}
-                title="Regenerate every AI creative in the filtered set"
+                title={CREATIVE_GENERATION_PAUSED ? GENERATION_PAUSED_NOTE : "Regenerate every AI creative in the filtered set"}
               >
                 {regeneratingBulk ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -6449,9 +6473,9 @@ function CreativeStudioPage() {
                     variant="outline"
                     size="sm"
                     className="h-8 gap-1.5 text-xs"
-                    disabled={bulkBusy || zipping || regeneratingHeld}
+                    disabled={CREATIVE_GENERATION_PAUSED || bulkBusy || zipping || regeneratingHeld}
                     onClick={() => void regenerateScopedSelectedHeld()}
-                    title="Regenerate the selected held creatives with the AI"
+                    title={CREATIVE_GENERATION_PAUSED ? GENERATION_PAUSED_NOTE : "Regenerate the selected held creatives with the AI"}
                   >
                     {regeneratingHeld ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -6608,7 +6632,8 @@ function CreativeStudioPage() {
                         variant="outline"
                         size="sm"
                         className="h-8 px-2 text-xs"
-                        disabled={busy}
+                        disabled={CREATIVE_GENERATION_PAUSED || busy}
+                        title={CREATIVE_GENERATION_PAUSED ? GENERATION_PAUSED_NOTE : undefined}
                         onClick={() => void onRegenerate(asset)}
                       >
                         <RefreshCw className="mr-1 h-3.5 w-3.5" />
@@ -7023,7 +7048,8 @@ function CreativeStudioPage() {
                         variant="outline"
                         size="sm"
                         className="h-8 px-2 text-xs"
-                        disabled={busy}
+                        disabled={CREATIVE_GENERATION_PAUSED || busy}
+                        title={CREATIVE_GENERATION_PAUSED ? GENERATION_PAUSED_NOTE : undefined}
                         onClick={() => void onRegenerate(asset)}
                       >
                         <RefreshCw className="mr-1 h-3.5 w-3.5" />
