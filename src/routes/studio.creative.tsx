@@ -2360,6 +2360,7 @@ function CreativeStudioPage() {
 
   /** Re-render only the platforms that failed, from the approved source photo. */
   const retryFailedVariants = async () => {
+    if (CREATIVE_GENERATION_PAUSED) { generationPausedToast(); return; }
     if (!failedVariants) return;
     setRetryingVariants(true);
     try {
@@ -3800,6 +3801,7 @@ function CreativeStudioPage() {
   // Regenerate helper: reused by "Regenerate selected" and "Regenerate all".
   const [regeneratingBulk, setRegeneratingBulk] = useState(false);
   const runBulkRegenerate = async (rows: AssetWithUrl[]) => {
+    if (CREATIVE_GENERATION_PAUSED) { generationPausedToast(); return; }
     const eligible = rows.filter(
       (a) => a.source === "ai" && a.creative_type && a.prompt,
     );
