@@ -2684,6 +2684,7 @@ function CreativeStudioPage() {
       .slice(0, 800);
 
   const runCampaign = async (accountsOverride?: PlatformAccount[]) => {
+    if (CREATIVE_GENERATION_PAUSED) { generationPausedToast(); return; }
     if (!plan) return;
     const checkedAccounts =
       accountsOverride && accountsOverride.length > 0
