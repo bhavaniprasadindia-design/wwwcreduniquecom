@@ -9,6 +9,7 @@ import {
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
+import type { ErrorComponentProps } from "@tanstack/react-router";
 
 import appCss from "../styles.css?url";
 import { META_PIXEL_BASE_SNIPPET, trackPageView } from "@/lib/meta-pixel";
@@ -43,7 +44,7 @@ function NotFoundComponent() {
   );
 }
 
-function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
+function ErrorComponent({ error, reset }: ErrorComponentProps) {
   console.error(error);
   const router = useRouter();
 
@@ -91,8 +92,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:type", content: "website" },
       { property: "og:locale", content: "en_IN" },
       { property: "og:url", content: "https://www.credunique.com/" },
-      { property: "og:image", content: "https://www.credunique.com/og-image.jpg?v=3" },
-      { property: "og:image:secure_url", content: "https://www.credunique.com/og-image.jpg?v=3" },
+      { property: "og:image", content: "https://www.credunique.com/og-image.jpg?v=4" },
+      { property: "og:image:secure_url", content: "https://www.credunique.com/og-image.jpg?v=4" },
       { property: "og:image:type", content: "image/jpeg" },
       { property: "og:image:width", content: "1200" },
       { property: "og:image:height", content: "630" },
@@ -100,7 +101,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:title", content: "CredUnique — Independent Loan & Banking Advisory" },
       { name: "twitter:description", content: "Independent loan and banking advisory for Indian businesses and professionals — we advise before we connect you to a lender, not after." },
-      { name: "twitter:image", content: "https://www.credunique.com/og-image.jpg?v=3" },
+      { name: "twitter:image", content: "https://www.credunique.com/og-image.jpg?v=4" },
       { name: "twitter:image:alt", content: "CredUnique — Strategic Loan Guidance" },
       { name: "theme-color", content: "#0f1b3d" },
       { name: "google-site-verification", content: "5JvEQrwCR_cFsVk_s-RKOCL1ORGLCupy4-oXjDTHis8" },
