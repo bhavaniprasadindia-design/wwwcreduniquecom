@@ -9,143 +9,103 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as WorkingCapitalFundingHyderabadRouteImport } from './routes/working-capital-funding-hyderabad'
-import { Route as TermsRouteImport } from './routes/terms'
-import { Route as StudioRouteImport } from './routes/studio'
-import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
-import { Route as ServicesRouteImport } from './routes/services'
-import { Route as ReviewRouteImport } from './routes/review'
-import { Route as PrivacyRouteImport } from './routes/privacy'
-import { Route as PartnersRouteImport } from './routes/partners'
-import { Route as McpDevRouteImport } from './routes/mcp-dev'
-import { Route as McpRouteImport } from './routes/mcp'
-import { Route as LoginRouteImport } from './routes/login'
-import { Route as LoanAgainstPropertyHyderabadRouteImport } from './routes/loan-against-property-hyderabad'
-import { Route as IndustriesWeServeRouteImport } from './routes/industries-we-serve'
-import { Route as DisclaimerRouteImport } from './routes/disclaimer'
-import { Route as CreditResolutionFundingReadinessRouteImport } from './routes/credit-resolution-funding-readiness'
-import { Route as ContactRouteImport } from './routes/contact'
-import { Route as BusinessLoanConsultantHyderabadRouteImport } from './routes/business-loan-consultant-hyderabad'
-import { Route as BusinessBankingSolutionsRouteImport } from './routes/business-banking-solutions'
-import { Route as BalanceTransferTopupRouteImport } from './routes/balance-transfer-topup'
-import { Route as AboutRouteImport } from './routes/about'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as StudioIndexRouteImport } from './routes/studio.index'
-import { Route as StudioSettingsRouteImport } from './routes/studio.settings'
-import { Route as StudioReviewRouteImport } from './routes/studio.review'
-import { Route as StudioResearchRouteImport } from './routes/studio.research'
-import { Route as StudioRepurposeRouteImport } from './routes/studio.repurpose'
-import { Route as StudioPublishingRouteImport } from './routes/studio.publishing'
-import { Route as StudioLearningRouteImport } from './routes/studio.learning'
-import { Route as StudioLeadsRouteImport } from './routes/studio.leads'
-import { Route as StudioKnowledgeRouteImport } from './routes/studio.knowledge'
-import { Route as StudioDraftsRouteImport } from './routes/studio.drafts'
-import { Route as StudioDirectorRouteImport } from './routes/studio.director'
-import { Route as StudioDashboardRouteImport } from './routes/studio.dashboard'
-import { Route as StudioCreativeRouteImport } from './routes/studio.creative'
-import { Route as StudioContentRouteImport } from './routes/studio.content'
-import { Route as StudioCalendarRouteImport } from './routes/studio.calendar'
-import { Route as StudioBrandRouteImport } from './routes/studio.brand'
-import { Route as StudioAssetsRouteImport } from './routes/studio.assets'
-import { Route as LpWorkingCapitalRouteImport } from './routes/lp.working-capital'
-import { Route as LpPersonalLoanRouteImport } from './routes/lp.personal-loan'
-import { Route as LpLapHyderabadRouteImport } from './routes/lp.lap-hyderabad'
-import { Route as LpHomeLoanRouteImport } from './routes/lp.home-loan'
-import { Route as LpBusinessLoanHyderabadRouteImport } from './routes/lp.business-loan-hyderabad'
-import { Route as EmailUnsubscribeRouteImport } from './routes/email/unsubscribe'
-import { Route as ApiChatRouteImport } from './routes/api/chat'
-import { Route as Char91DotwellKnownChar93OauthProtectedResourceDevRouteImport } from './routes/[.well-known]/oauth-protected-resource-dev'
-import { Route as Char91DotwellKnownChar93OauthProtectedResourceRouteImport } from './routes/[.well-known]/oauth-protected-resource'
+import { Route as AboutRouteImport } from './routes/about'
+import { Route as BalanceTransferTopupRouteImport } from './routes/balance-transfer-topup'
+import { Route as BusinessBankingSolutionsRouteImport } from './routes/business-banking-solutions'
+import { Route as BusinessLoanConsultantHyderabadRouteImport } from './routes/business-loan-consultant-hyderabad'
+import { Route as ContactRouteImport } from './routes/contact'
+import { Route as CreditResolutionFundingReadinessRouteImport } from './routes/credit-resolution-funding-readiness'
+import { Route as DisclaimerRouteImport } from './routes/disclaimer'
+import { Route as IndustriesWeServeRouteImport } from './routes/industries-we-serve'
+import { Route as LoanAgainstPropertyHyderabadRouteImport } from './routes/loan-against-property-hyderabad'
+import { Route as LoginRouteImport } from './routes/login'
+import { Route as McpRouteImport } from './routes/mcp'
+import { Route as McpDevRouteImport } from './routes/mcp-dev'
+import { Route as PartnersRouteImport } from './routes/partners'
+import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as ReviewRouteImport } from './routes/review'
+import { Route as ServicesRouteImport } from './routes/services'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
+import { Route as StudioRouteImport } from './routes/studio'
+import { Route as TermsRouteImport } from './routes/terms'
+import { Route as WorkingCapitalFundingHyderabadRouteImport } from './routes/working-capital-funding-hyderabad'
 import { Route as Char91DotmcpChar93ListToolsRouteImport } from './routes/[.mcp]/list-tools'
-import { Route as LovableEmailSuppressionRouteImport } from './routes/lovable/email/suppression'
-import { Route as ApiPublicMetaCapiRouteImport } from './routes/api/public/meta-capi'
-import { Route as ApiPublicLeadsRouteImport } from './routes/api/public/leads'
-import { Route as ApiPublicCreditResolutionRouteImport } from './routes/api/public/credit-resolution'
-import { Route as ApiChatLeadStatusRouteImport } from './routes/api/chat/lead-status'
-import { Route as ApiChatFinalizeRouteImport } from './routes/api/chat/finalize'
-import { Route as Char91DotmcpChar93InvokeToolToolRouteImport } from './routes/[.mcp]/invoke-tool/$tool'
+import { Route as Char91DotwellKnownChar93OauthProtectedResourceRouteImport } from './routes/[.well-known]/oauth-protected-resource'
+import { Route as Char91DotwellKnownChar93OauthProtectedResourceDevRouteImport } from './routes/[.well-known]/oauth-protected-resource-dev'
+import { Route as ApiChatRouteImport } from './routes/api/chat'
+import { Route as EmailUnsubscribeRouteImport } from './routes/email/unsubscribe'
+import { Route as LpBusinessLoanHyderabadRouteImport } from './routes/lp.business-loan-hyderabad'
+import { Route as LpHomeLoanRouteImport } from './routes/lp.home-loan'
+import { Route as LpLapHyderabadRouteImport } from './routes/lp.lap-hyderabad'
+import { Route as LpPersonalLoanRouteImport } from './routes/lp.personal-loan'
+import { Route as LpWorkingCapitalRouteImport } from './routes/lp.working-capital'
+import { Route as StudioIndexRouteImport } from './routes/studio.index'
+import { Route as StudioAssetsRouteImport } from './routes/studio.assets'
+import { Route as StudioBrandRouteImport } from './routes/studio.brand'
+import { Route as StudioCalendarRouteImport } from './routes/studio.calendar'
+import { Route as StudioContentRouteImport } from './routes/studio.content'
+import { Route as StudioCreativeRouteImport } from './routes/studio.creative'
+import { Route as StudioDashboardRouteImport } from './routes/studio.dashboard'
+import { Route as StudioDirectorRouteImport } from './routes/studio.director'
+import { Route as StudioDraftsRouteImport } from './routes/studio.drafts'
+import { Route as StudioKnowledgeRouteImport } from './routes/studio.knowledge'
+import { Route as StudioLeadsRouteImport } from './routes/studio.leads'
+import { Route as StudioLearningRouteImport } from './routes/studio.learning'
+import { Route as StudioPublishingRouteImport } from './routes/studio.publishing'
+import { Route as StudioRepurposeRouteImport } from './routes/studio.repurpose'
+import { Route as StudioResearchRouteImport } from './routes/studio.research'
+import { Route as StudioReviewRouteImport } from './routes/studio.review'
+import { Route as StudioSettingsRouteImport } from './routes/studio.settings'
 import { Route as DotlovableOauthConsentRouteImport } from './routes/[.]lovable.oauth.consent'
-import { Route as LovableEmailTransactionalSendRouteImport } from './routes/lovable/email/transactional/send'
-import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
-import { Route as LovableEmailQueueProcessRouteImport } from './routes/lovable/email/queue/process'
-import { Route as ApiPublicHooksWhatsappChatRouteImport } from './routes/api/public/hooks/whatsapp-chat'
-import { Route as ApiPublicHooksSalesiqAgentMessageRouteImport } from './routes/api/public/hooks/salesiq-agent-message'
-import { Route as ApiPublicHooksResendLeadAckRouteImport } from './routes/api/public/hooks/resend-lead-ack'
-import { Route as ApiPublicHooksRefreshTokensRouteImport } from './routes/api/public/hooks/refresh-tokens'
-import { Route as ApiPublicHooksReconcilePublishesRouteImport } from './routes/api/public/hooks/reconcile-publishes'
-import { Route as ApiPublicHooksPublishDueRouteImport } from './routes/api/public/hooks/publish-due'
+import { Route as Char91DotmcpChar93InvokeToolToolRouteImport } from './routes/[.mcp]/invoke-tool/$tool'
+import { Route as ApiChatFinalizeRouteImport } from './routes/api/chat/finalize'
+import { Route as ApiChatLeadStatusRouteImport } from './routes/api/chat/lead-status'
+import { Route as ApiPublicCreditResolutionRouteImport } from './routes/api/public/credit-resolution'
+import { Route as ApiPublicLeadsRouteImport } from './routes/api/public/leads'
+import { Route as ApiPublicMetaCapiRouteImport } from './routes/api/public/meta-capi'
+import { Route as LovableEmailSuppressionRouteImport } from './routes/lovable/email/suppression'
 import { Route as ApiPublicHooksMetaLeadSyncRouteImport } from './routes/api/public/hooks/meta-lead-sync'
+import { Route as ApiPublicHooksPublishDueRouteImport } from './routes/api/public/hooks/publish-due'
+import { Route as ApiPublicHooksReconcilePublishesRouteImport } from './routes/api/public/hooks/reconcile-publishes'
+import { Route as ApiPublicHooksRefreshTokensRouteImport } from './routes/api/public/hooks/refresh-tokens'
+import { Route as ApiPublicHooksResendLeadAckRouteImport } from './routes/api/public/hooks/resend-lead-ack'
+import { Route as ApiPublicHooksSalesiqAgentMessageRouteImport } from './routes/api/public/hooks/salesiq-agent-message'
+import { Route as ApiPublicHooksWhatsappChatRouteImport } from './routes/api/public/hooks/whatsapp-chat'
+import { Route as LovableEmailQueueProcessRouteImport } from './routes/lovable/email/queue/process'
+import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
+import { Route as LovableEmailTransactionalSendRouteImport } from './routes/lovable/email/transactional/send'
 
-const WorkingCapitalFundingHyderabadRoute =
-  WorkingCapitalFundingHyderabadRouteImport.update({
-    id: '/working-capital-funding-hyderabad',
-    path: '/working-capital-funding-hyderabad',
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AboutRoute = AboutRouteImport.update({
+  id: '/about',
+  path: '/about',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BalanceTransferTopupRoute = BalanceTransferTopupRouteImport.update({
+  id: '/balance-transfer-topup',
+  path: '/balance-transfer-topup',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BusinessBankingSolutionsRoute =
+  BusinessBankingSolutionsRouteImport.update({
+    id: '/business-banking-solutions',
+    path: '/business-banking-solutions',
     getParentRoute: () => rootRouteImport,
   } as any)
-const TermsRoute = TermsRouteImport.update({
-  id: '/terms',
-  path: '/terms',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const StudioRoute = StudioRouteImport.update({
-  id: '/studio',
-  path: '/studio',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
-  id: '/sitemap.xml',
-  path: '/sitemap.xml',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ServicesRoute = ServicesRouteImport.update({
-  id: '/services',
-  path: '/services',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ReviewRoute = ReviewRouteImport.update({
-  id: '/review',
-  path: '/review',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const PrivacyRoute = PrivacyRouteImport.update({
-  id: '/privacy',
-  path: '/privacy',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const PartnersRoute = PartnersRouteImport.update({
-  id: '/partners',
-  path: '/partners',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const McpDevRoute = McpDevRouteImport.update({
-  id: '/mcp-dev',
-  path: '/mcp-dev',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const McpRoute = McpRouteImport.update({
-  id: '/mcp',
-  path: '/mcp',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const LoginRoute = LoginRouteImport.update({
-  id: '/login',
-  path: '/login',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const LoanAgainstPropertyHyderabadRoute =
-  LoanAgainstPropertyHyderabadRouteImport.update({
-    id: '/loan-against-property-hyderabad',
-    path: '/loan-against-property-hyderabad',
+const BusinessLoanConsultantHyderabadRoute =
+  BusinessLoanConsultantHyderabadRouteImport.update({
+    id: '/business-loan-consultant-hyderabad',
+    path: '/business-loan-consultant-hyderabad',
     getParentRoute: () => rootRouteImport,
   } as any)
-const IndustriesWeServeRoute = IndustriesWeServeRouteImport.update({
-  id: '/industries-we-serve',
-  path: '/industries-we-serve',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const DisclaimerRoute = DisclaimerRouteImport.update({
-  id: '/disclaimer',
-  path: '/disclaimer',
+const ContactRoute = ContactRouteImport.update({
+  id: '/contact',
+  path: '/contact',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CreditResolutionFundingReadinessRoute =
@@ -154,168 +114,76 @@ const CreditResolutionFundingReadinessRoute =
     path: '/credit-resolution-funding-readiness',
     getParentRoute: () => rootRouteImport,
   } as any)
-const ContactRoute = ContactRouteImport.update({
-  id: '/contact',
-  path: '/contact',
+const DisclaimerRoute = DisclaimerRouteImport.update({
+  id: '/disclaimer',
+  path: '/disclaimer',
   getParentRoute: () => rootRouteImport,
 } as any)
-const BusinessLoanConsultantHyderabadRoute =
-  BusinessLoanConsultantHyderabadRouteImport.update({
-    id: '/business-loan-consultant-hyderabad',
-    path: '/business-loan-consultant-hyderabad',
+const IndustriesWeServeRoute = IndustriesWeServeRouteImport.update({
+  id: '/industries-we-serve',
+  path: '/industries-we-serve',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoanAgainstPropertyHyderabadRoute =
+  LoanAgainstPropertyHyderabadRouteImport.update({
+    id: '/loan-against-property-hyderabad',
+    path: '/loan-against-property-hyderabad',
     getParentRoute: () => rootRouteImport,
   } as any)
-const BusinessBankingSolutionsRoute =
-  BusinessBankingSolutionsRouteImport.update({
-    id: '/business-banking-solutions',
-    path: '/business-banking-solutions',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const BalanceTransferTopupRoute = BalanceTransferTopupRouteImport.update({
-  id: '/balance-transfer-topup',
-  path: '/balance-transfer-topup',
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AboutRoute = AboutRouteImport.update({
-  id: '/about',
-  path: '/about',
+const McpRoute = McpRouteImport.update({
+  id: '/mcp',
+  path: '/mcp',
   getParentRoute: () => rootRouteImport,
 } as any)
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
+const McpDevRoute = McpDevRouteImport.update({
+  id: '/mcp-dev',
+  path: '/mcp-dev',
   getParentRoute: () => rootRouteImport,
 } as any)
-const StudioIndexRoute = StudioIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => StudioRoute,
+const PartnersRoute = PartnersRouteImport.update({
+  id: '/partners',
+  path: '/partners',
+  getParentRoute: () => rootRouteImport,
 } as any)
-const StudioSettingsRoute = StudioSettingsRouteImport.update({
-  id: '/settings',
-  path: '/settings',
-  getParentRoute: () => StudioRoute,
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => rootRouteImport,
 } as any)
-const StudioReviewRoute = StudioReviewRouteImport.update({
+const ReviewRoute = ReviewRouteImport.update({
   id: '/review',
   path: '/review',
-  getParentRoute: () => StudioRoute,
-} as any)
-const StudioResearchRoute = StudioResearchRouteImport.update({
-  id: '/research',
-  path: '/research',
-  getParentRoute: () => StudioRoute,
-} as any)
-const StudioRepurposeRoute = StudioRepurposeRouteImport.update({
-  id: '/repurpose',
-  path: '/repurpose',
-  getParentRoute: () => StudioRoute,
-} as any)
-const StudioPublishingRoute = StudioPublishingRouteImport.update({
-  id: '/publishing',
-  path: '/publishing',
-  getParentRoute: () => StudioRoute,
-} as any)
-const StudioLearningRoute = StudioLearningRouteImport.update({
-  id: '/learning',
-  path: '/learning',
-  getParentRoute: () => StudioRoute,
-} as any)
-const StudioLeadsRoute = StudioLeadsRouteImport.update({
-  id: '/leads',
-  path: '/leads',
-  getParentRoute: () => StudioRoute,
-} as any)
-const StudioKnowledgeRoute = StudioKnowledgeRouteImport.update({
-  id: '/knowledge',
-  path: '/knowledge',
-  getParentRoute: () => StudioRoute,
-} as any)
-const StudioDraftsRoute = StudioDraftsRouteImport.update({
-  id: '/drafts',
-  path: '/drafts',
-  getParentRoute: () => StudioRoute,
-} as any)
-const StudioDirectorRoute = StudioDirectorRouteImport.update({
-  id: '/director',
-  path: '/director',
-  getParentRoute: () => StudioRoute,
-} as any)
-const StudioDashboardRoute = StudioDashboardRouteImport.update({
-  id: '/dashboard',
-  path: '/dashboard',
-  getParentRoute: () => StudioRoute,
-} as any)
-const StudioCreativeRoute = StudioCreativeRouteImport.update({
-  id: '/creative',
-  path: '/creative',
-  getParentRoute: () => StudioRoute,
-} as any)
-const StudioContentRoute = StudioContentRouteImport.update({
-  id: '/content',
-  path: '/content',
-  getParentRoute: () => StudioRoute,
-} as any)
-const StudioCalendarRoute = StudioCalendarRouteImport.update({
-  id: '/calendar',
-  path: '/calendar',
-  getParentRoute: () => StudioRoute,
-} as any)
-const StudioBrandRoute = StudioBrandRouteImport.update({
-  id: '/brand',
-  path: '/brand',
-  getParentRoute: () => StudioRoute,
-} as any)
-const StudioAssetsRoute = StudioAssetsRouteImport.update({
-  id: '/assets',
-  path: '/assets',
-  getParentRoute: () => StudioRoute,
-} as any)
-const LpWorkingCapitalRoute = LpWorkingCapitalRouteImport.update({
-  id: '/lp/working-capital',
-  path: '/lp/working-capital',
   getParentRoute: () => rootRouteImport,
 } as any)
-const LpPersonalLoanRoute = LpPersonalLoanRouteImport.update({
-  id: '/lp/personal-loan',
-  path: '/lp/personal-loan',
+const ServicesRoute = ServicesRouteImport.update({
+  id: '/services',
+  path: '/services',
   getParentRoute: () => rootRouteImport,
 } as any)
-const LpLapHyderabadRoute = LpLapHyderabadRouteImport.update({
-  id: '/lp/lap-hyderabad',
-  path: '/lp/lap-hyderabad',
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
-const LpHomeLoanRoute = LpHomeLoanRouteImport.update({
-  id: '/lp/home-loan',
-  path: '/lp/home-loan',
+const StudioRoute = StudioRouteImport.update({
+  id: '/studio',
+  path: '/studio',
   getParentRoute: () => rootRouteImport,
 } as any)
-const LpBusinessLoanHyderabadRoute = LpBusinessLoanHyderabadRouteImport.update({
-  id: '/lp/business-loan-hyderabad',
-  path: '/lp/business-loan-hyderabad',
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
-const EmailUnsubscribeRoute = EmailUnsubscribeRouteImport.update({
-  id: '/email/unsubscribe',
-  path: '/email/unsubscribe',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiChatRoute = ApiChatRouteImport.update({
-  id: '/api/chat',
-  path: '/api/chat',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const Char91DotwellKnownChar93OauthProtectedResourceDevRoute =
-  Char91DotwellKnownChar93OauthProtectedResourceDevRouteImport.update({
-    id: '/.well-known/oauth-protected-resource-dev',
-    path: '/.well-known/oauth-protected-resource-dev',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const Char91DotwellKnownChar93OauthProtectedResourceRoute =
-  Char91DotwellKnownChar93OauthProtectedResourceRouteImport.update({
-    id: '/.well-known/oauth-protected-resource',
-    path: '/.well-known/oauth-protected-resource',
+const WorkingCapitalFundingHyderabadRoute =
+  WorkingCapitalFundingHyderabadRouteImport.update({
+    id: '/working-capital-funding-hyderabad',
+    path: '/working-capital-funding-hyderabad',
     getParentRoute: () => rootRouteImport,
   } as any)
 const Char91DotmcpChar93ListToolsRoute =
@@ -324,36 +192,142 @@ const Char91DotmcpChar93ListToolsRoute =
     path: '/.mcp/list-tools',
     getParentRoute: () => rootRouteImport,
   } as any)
-const LovableEmailSuppressionRoute = LovableEmailSuppressionRouteImport.update({
-  id: '/lovable/email/suppression',
-  path: '/lovable/email/suppression',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiPublicMetaCapiRoute = ApiPublicMetaCapiRouteImport.update({
-  id: '/api/public/meta-capi',
-  path: '/api/public/meta-capi',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiPublicLeadsRoute = ApiPublicLeadsRouteImport.update({
-  id: '/api/public/leads',
-  path: '/api/public/leads',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiPublicCreditResolutionRoute =
-  ApiPublicCreditResolutionRouteImport.update({
-    id: '/api/public/credit-resolution',
-    path: '/api/public/credit-resolution',
+const Char91DotwellKnownChar93OauthProtectedResourceRoute =
+  Char91DotwellKnownChar93OauthProtectedResourceRouteImport.update({
+    id: '/.well-known/oauth-protected-resource',
+    path: '/.well-known/oauth-protected-resource',
     getParentRoute: () => rootRouteImport,
   } as any)
-const ApiChatLeadStatusRoute = ApiChatLeadStatusRouteImport.update({
-  id: '/lead-status',
-  path: '/lead-status',
-  getParentRoute: () => ApiChatRoute,
+const Char91DotwellKnownChar93OauthProtectedResourceDevRoute =
+  Char91DotwellKnownChar93OauthProtectedResourceDevRouteImport.update({
+    id: '/.well-known/oauth-protected-resource-dev',
+    path: '/.well-known/oauth-protected-resource-dev',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiChatRoute = ApiChatRouteImport.update({
+  id: '/api/chat',
+  path: '/api/chat',
+  getParentRoute: () => rootRouteImport,
 } as any)
-const ApiChatFinalizeRoute = ApiChatFinalizeRouteImport.update({
-  id: '/finalize',
-  path: '/finalize',
-  getParentRoute: () => ApiChatRoute,
+const EmailUnsubscribeRoute = EmailUnsubscribeRouteImport.update({
+  id: '/email/unsubscribe',
+  path: '/email/unsubscribe',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LpBusinessLoanHyderabadRoute = LpBusinessLoanHyderabadRouteImport.update({
+  id: '/lp/business-loan-hyderabad',
+  path: '/lp/business-loan-hyderabad',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LpHomeLoanRoute = LpHomeLoanRouteImport.update({
+  id: '/lp/home-loan',
+  path: '/lp/home-loan',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LpLapHyderabadRoute = LpLapHyderabadRouteImport.update({
+  id: '/lp/lap-hyderabad',
+  path: '/lp/lap-hyderabad',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LpPersonalLoanRoute = LpPersonalLoanRouteImport.update({
+  id: '/lp/personal-loan',
+  path: '/lp/personal-loan',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LpWorkingCapitalRoute = LpWorkingCapitalRouteImport.update({
+  id: '/lp/working-capital',
+  path: '/lp/working-capital',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const StudioIndexRoute = StudioIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => StudioRoute,
+} as any)
+const StudioAssetsRoute = StudioAssetsRouteImport.update({
+  id: '/assets',
+  path: '/assets',
+  getParentRoute: () => StudioRoute,
+} as any)
+const StudioBrandRoute = StudioBrandRouteImport.update({
+  id: '/brand',
+  path: '/brand',
+  getParentRoute: () => StudioRoute,
+} as any)
+const StudioCalendarRoute = StudioCalendarRouteImport.update({
+  id: '/calendar',
+  path: '/calendar',
+  getParentRoute: () => StudioRoute,
+} as any)
+const StudioContentRoute = StudioContentRouteImport.update({
+  id: '/content',
+  path: '/content',
+  getParentRoute: () => StudioRoute,
+} as any)
+const StudioCreativeRoute = StudioCreativeRouteImport.update({
+  id: '/creative',
+  path: '/creative',
+  getParentRoute: () => StudioRoute,
+} as any)
+const StudioDashboardRoute = StudioDashboardRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
+  getParentRoute: () => StudioRoute,
+} as any)
+const StudioDirectorRoute = StudioDirectorRouteImport.update({
+  id: '/director',
+  path: '/director',
+  getParentRoute: () => StudioRoute,
+} as any)
+const StudioDraftsRoute = StudioDraftsRouteImport.update({
+  id: '/drafts',
+  path: '/drafts',
+  getParentRoute: () => StudioRoute,
+} as any)
+const StudioKnowledgeRoute = StudioKnowledgeRouteImport.update({
+  id: '/knowledge',
+  path: '/knowledge',
+  getParentRoute: () => StudioRoute,
+} as any)
+const StudioLeadsRoute = StudioLeadsRouteImport.update({
+  id: '/leads',
+  path: '/leads',
+  getParentRoute: () => StudioRoute,
+} as any)
+const StudioLearningRoute = StudioLearningRouteImport.update({
+  id: '/learning',
+  path: '/learning',
+  getParentRoute: () => StudioRoute,
+} as any)
+const StudioPublishingRoute = StudioPublishingRouteImport.update({
+  id: '/publishing',
+  path: '/publishing',
+  getParentRoute: () => StudioRoute,
+} as any)
+const StudioRepurposeRoute = StudioRepurposeRouteImport.update({
+  id: '/repurpose',
+  path: '/repurpose',
+  getParentRoute: () => StudioRoute,
+} as any)
+const StudioResearchRoute = StudioResearchRouteImport.update({
+  id: '/research',
+  path: '/research',
+  getParentRoute: () => StudioRoute,
+} as any)
+const StudioReviewRoute = StudioReviewRouteImport.update({
+  id: '/review',
+  path: '/review',
+  getParentRoute: () => StudioRoute,
+} as any)
+const StudioSettingsRoute = StudioSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => StudioRoute,
+} as any)
+const DotlovableOauthConsentRoute = DotlovableOauthConsentRouteImport.update({
+  id: '/.lovable/oauth/consent',
+  path: '/.lovable/oauth/consent',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const Char91DotmcpChar93InvokeToolToolRoute =
   Char91DotmcpChar93InvokeToolToolRouteImport.update({
@@ -361,57 +335,41 @@ const Char91DotmcpChar93InvokeToolToolRoute =
     path: '/.mcp/invoke-tool/$tool',
     getParentRoute: () => rootRouteImport,
   } as any)
-const DotlovableOauthConsentRoute = DotlovableOauthConsentRouteImport.update({
-  id: '/.lovable/oauth/consent',
-  path: '/.lovable/oauth/consent',
+const ApiChatFinalizeRoute = ApiChatFinalizeRouteImport.update({
+  id: '/finalize',
+  path: '/finalize',
+  getParentRoute: () => ApiChatRoute,
+} as any)
+const ApiChatLeadStatusRoute = ApiChatLeadStatusRouteImport.update({
+  id: '/lead-status',
+  path: '/lead-status',
+  getParentRoute: () => ApiChatRoute,
+} as any)
+const ApiPublicCreditResolutionRoute =
+  ApiPublicCreditResolutionRouteImport.update({
+    id: '/api/public/credit-resolution',
+    path: '/api/public/credit-resolution',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicLeadsRoute = ApiPublicLeadsRouteImport.update({
+  id: '/api/public/leads',
+  path: '/api/public/leads',
   getParentRoute: () => rootRouteImport,
 } as any)
-const LovableEmailTransactionalSendRoute =
-  LovableEmailTransactionalSendRouteImport.update({
-    id: '/lovable/email/transactional/send',
-    path: '/lovable/email/transactional/send',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const LovableEmailTransactionalPreviewRoute =
-  LovableEmailTransactionalPreviewRouteImport.update({
-    id: '/lovable/email/transactional/preview',
-    path: '/lovable/email/transactional/preview',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const LovableEmailQueueProcessRoute =
-  LovableEmailQueueProcessRouteImport.update({
-    id: '/lovable/email/queue/process',
-    path: '/lovable/email/queue/process',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const ApiPublicHooksWhatsappChatRoute =
-  ApiPublicHooksWhatsappChatRouteImport.update({
-    id: '/api/public/hooks/whatsapp-chat',
-    path: '/api/public/hooks/whatsapp-chat',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const ApiPublicHooksSalesiqAgentMessageRoute =
-  ApiPublicHooksSalesiqAgentMessageRouteImport.update({
-    id: '/api/public/hooks/salesiq-agent-message',
-    path: '/api/public/hooks/salesiq-agent-message',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const ApiPublicHooksResendLeadAckRoute =
-  ApiPublicHooksResendLeadAckRouteImport.update({
-    id: '/api/public/hooks/resend-lead-ack',
-    path: '/api/public/hooks/resend-lead-ack',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const ApiPublicHooksRefreshTokensRoute =
-  ApiPublicHooksRefreshTokensRouteImport.update({
-    id: '/api/public/hooks/refresh-tokens',
-    path: '/api/public/hooks/refresh-tokens',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const ApiPublicHooksReconcilePublishesRoute =
-  ApiPublicHooksReconcilePublishesRouteImport.update({
-    id: '/api/public/hooks/reconcile-publishes',
-    path: '/api/public/hooks/reconcile-publishes',
+const ApiPublicMetaCapiRoute = ApiPublicMetaCapiRouteImport.update({
+  id: '/api/public/meta-capi',
+  path: '/api/public/meta-capi',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LovableEmailSuppressionRoute = LovableEmailSuppressionRouteImport.update({
+  id: '/lovable/email/suppression',
+  path: '/lovable/email/suppression',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicHooksMetaLeadSyncRoute =
+  ApiPublicHooksMetaLeadSyncRouteImport.update({
+    id: '/api/public/hooks/meta-lead-sync',
+    path: '/api/public/hooks/meta-lead-sync',
     getParentRoute: () => rootRouteImport,
   } as any)
 const ApiPublicHooksPublishDueRoute =
@@ -420,10 +378,52 @@ const ApiPublicHooksPublishDueRoute =
     path: '/api/public/hooks/publish-due',
     getParentRoute: () => rootRouteImport,
   } as any)
-const ApiPublicHooksMetaLeadSyncRoute =
-  ApiPublicHooksMetaLeadSyncRouteImport.update({
-    id: '/api/public/hooks/meta-lead-sync',
-    path: '/api/public/hooks/meta-lead-sync',
+const ApiPublicHooksReconcilePublishesRoute =
+  ApiPublicHooksReconcilePublishesRouteImport.update({
+    id: '/api/public/hooks/reconcile-publishes',
+    path: '/api/public/hooks/reconcile-publishes',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicHooksRefreshTokensRoute =
+  ApiPublicHooksRefreshTokensRouteImport.update({
+    id: '/api/public/hooks/refresh-tokens',
+    path: '/api/public/hooks/refresh-tokens',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicHooksResendLeadAckRoute =
+  ApiPublicHooksResendLeadAckRouteImport.update({
+    id: '/api/public/hooks/resend-lead-ack',
+    path: '/api/public/hooks/resend-lead-ack',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicHooksSalesiqAgentMessageRoute =
+  ApiPublicHooksSalesiqAgentMessageRouteImport.update({
+    id: '/api/public/hooks/salesiq-agent-message',
+    path: '/api/public/hooks/salesiq-agent-message',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicHooksWhatsappChatRoute =
+  ApiPublicHooksWhatsappChatRouteImport.update({
+    id: '/api/public/hooks/whatsapp-chat',
+    path: '/api/public/hooks/whatsapp-chat',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const LovableEmailQueueProcessRoute =
+  LovableEmailQueueProcessRouteImport.update({
+    id: '/lovable/email/queue/process',
+    path: '/lovable/email/queue/process',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const LovableEmailTransactionalPreviewRoute =
+  LovableEmailTransactionalPreviewRouteImport.update({
+    id: '/lovable/email/transactional/preview',
+    path: '/lovable/email/transactional/preview',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const LovableEmailTransactionalSendRoute =
+  LovableEmailTransactionalSendRouteImport.update({
+    id: '/lovable/email/transactional/send',
+    path: '/lovable/email/transactional/send',
     getParentRoute: () => rootRouteImport,
   } as any)
 
@@ -889,137 +889,11 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/working-capital-funding-hyderabad': {
-      id: '/working-capital-funding-hyderabad'
-      path: '/working-capital-funding-hyderabad'
-      fullPath: '/working-capital-funding-hyderabad'
-      preLoaderRoute: typeof WorkingCapitalFundingHyderabadRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/terms': {
-      id: '/terms'
-      path: '/terms'
-      fullPath: '/terms'
-      preLoaderRoute: typeof TermsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/studio': {
-      id: '/studio'
-      path: '/studio'
-      fullPath: '/studio'
-      preLoaderRoute: typeof StudioRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/sitemap.xml': {
-      id: '/sitemap.xml'
-      path: '/sitemap.xml'
-      fullPath: '/sitemap.xml'
-      preLoaderRoute: typeof SitemapDotxmlRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/services': {
-      id: '/services'
-      path: '/services'
-      fullPath: '/services'
-      preLoaderRoute: typeof ServicesRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/review': {
-      id: '/review'
-      path: '/review'
-      fullPath: '/review'
-      preLoaderRoute: typeof ReviewRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/privacy': {
-      id: '/privacy'
-      path: '/privacy'
-      fullPath: '/privacy'
-      preLoaderRoute: typeof PrivacyRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/partners': {
-      id: '/partners'
-      path: '/partners'
-      fullPath: '/partners'
-      preLoaderRoute: typeof PartnersRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/mcp-dev': {
-      id: '/mcp-dev'
-      path: '/mcp-dev'
-      fullPath: '/mcp-dev'
-      preLoaderRoute: typeof McpDevRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/mcp': {
-      id: '/mcp'
-      path: '/mcp'
-      fullPath: '/mcp'
-      preLoaderRoute: typeof McpRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/login': {
-      id: '/login'
-      path: '/login'
-      fullPath: '/login'
-      preLoaderRoute: typeof LoginRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/loan-against-property-hyderabad': {
-      id: '/loan-against-property-hyderabad'
-      path: '/loan-against-property-hyderabad'
-      fullPath: '/loan-against-property-hyderabad'
-      preLoaderRoute: typeof LoanAgainstPropertyHyderabadRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/industries-we-serve': {
-      id: '/industries-we-serve'
-      path: '/industries-we-serve'
-      fullPath: '/industries-we-serve'
-      preLoaderRoute: typeof IndustriesWeServeRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/disclaimer': {
-      id: '/disclaimer'
-      path: '/disclaimer'
-      fullPath: '/disclaimer'
-      preLoaderRoute: typeof DisclaimerRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/credit-resolution-funding-readiness': {
-      id: '/credit-resolution-funding-readiness'
-      path: '/credit-resolution-funding-readiness'
-      fullPath: '/credit-resolution-funding-readiness'
-      preLoaderRoute: typeof CreditResolutionFundingReadinessRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/contact': {
-      id: '/contact'
-      path: '/contact'
-      fullPath: '/contact'
-      preLoaderRoute: typeof ContactRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/business-loan-consultant-hyderabad': {
-      id: '/business-loan-consultant-hyderabad'
-      path: '/business-loan-consultant-hyderabad'
-      fullPath: '/business-loan-consultant-hyderabad'
-      preLoaderRoute: typeof BusinessLoanConsultantHyderabadRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/business-banking-solutions': {
-      id: '/business-banking-solutions'
-      path: '/business-banking-solutions'
-      fullPath: '/business-banking-solutions'
-      preLoaderRoute: typeof BusinessBankingSolutionsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/balance-transfer-topup': {
-      id: '/balance-transfer-topup'
-      path: '/balance-transfer-topup'
-      fullPath: '/balance-transfer-topup'
-      preLoaderRoute: typeof BalanceTransferTopupRouteImport
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/about': {
@@ -1029,193 +903,137 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AboutRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/': {
-      id: '/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
+    '/balance-transfer-topup': {
+      id: '/balance-transfer-topup'
+      path: '/balance-transfer-topup'
+      fullPath: '/balance-transfer-topup'
+      preLoaderRoute: typeof BalanceTransferTopupRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/studio/': {
-      id: '/studio/'
-      path: '/'
-      fullPath: '/studio/'
-      preLoaderRoute: typeof StudioIndexRouteImport
-      parentRoute: typeof StudioRoute
+    '/business-banking-solutions': {
+      id: '/business-banking-solutions'
+      path: '/business-banking-solutions'
+      fullPath: '/business-banking-solutions'
+      preLoaderRoute: typeof BusinessBankingSolutionsRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/studio/settings': {
-      id: '/studio/settings'
-      path: '/settings'
-      fullPath: '/studio/settings'
-      preLoaderRoute: typeof StudioSettingsRouteImport
-      parentRoute: typeof StudioRoute
+    '/business-loan-consultant-hyderabad': {
+      id: '/business-loan-consultant-hyderabad'
+      path: '/business-loan-consultant-hyderabad'
+      fullPath: '/business-loan-consultant-hyderabad'
+      preLoaderRoute: typeof BusinessLoanConsultantHyderabadRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/studio/review': {
-      id: '/studio/review'
+    '/contact': {
+      id: '/contact'
+      path: '/contact'
+      fullPath: '/contact'
+      preLoaderRoute: typeof ContactRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/credit-resolution-funding-readiness': {
+      id: '/credit-resolution-funding-readiness'
+      path: '/credit-resolution-funding-readiness'
+      fullPath: '/credit-resolution-funding-readiness'
+      preLoaderRoute: typeof CreditResolutionFundingReadinessRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/disclaimer': {
+      id: '/disclaimer'
+      path: '/disclaimer'
+      fullPath: '/disclaimer'
+      preLoaderRoute: typeof DisclaimerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/industries-we-serve': {
+      id: '/industries-we-serve'
+      path: '/industries-we-serve'
+      fullPath: '/industries-we-serve'
+      preLoaderRoute: typeof IndustriesWeServeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/loan-against-property-hyderabad': {
+      id: '/loan-against-property-hyderabad'
+      path: '/loan-against-property-hyderabad'
+      fullPath: '/loan-against-property-hyderabad'
+      preLoaderRoute: typeof LoanAgainstPropertyHyderabadRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/mcp': {
+      id: '/mcp'
+      path: '/mcp'
+      fullPath: '/mcp'
+      preLoaderRoute: typeof McpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/mcp-dev': {
+      id: '/mcp-dev'
+      path: '/mcp-dev'
+      fullPath: '/mcp-dev'
+      preLoaderRoute: typeof McpDevRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/partners': {
+      id: '/partners'
+      path: '/partners'
+      fullPath: '/partners'
+      preLoaderRoute: typeof PartnersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/review': {
+      id: '/review'
       path: '/review'
-      fullPath: '/studio/review'
-      preLoaderRoute: typeof StudioReviewRouteImport
-      parentRoute: typeof StudioRoute
-    }
-    '/studio/research': {
-      id: '/studio/research'
-      path: '/research'
-      fullPath: '/studio/research'
-      preLoaderRoute: typeof StudioResearchRouteImport
-      parentRoute: typeof StudioRoute
-    }
-    '/studio/repurpose': {
-      id: '/studio/repurpose'
-      path: '/repurpose'
-      fullPath: '/studio/repurpose'
-      preLoaderRoute: typeof StudioRepurposeRouteImport
-      parentRoute: typeof StudioRoute
-    }
-    '/studio/publishing': {
-      id: '/studio/publishing'
-      path: '/publishing'
-      fullPath: '/studio/publishing'
-      preLoaderRoute: typeof StudioPublishingRouteImport
-      parentRoute: typeof StudioRoute
-    }
-    '/studio/learning': {
-      id: '/studio/learning'
-      path: '/learning'
-      fullPath: '/studio/learning'
-      preLoaderRoute: typeof StudioLearningRouteImport
-      parentRoute: typeof StudioRoute
-    }
-    '/studio/leads': {
-      id: '/studio/leads'
-      path: '/leads'
-      fullPath: '/studio/leads'
-      preLoaderRoute: typeof StudioLeadsRouteImport
-      parentRoute: typeof StudioRoute
-    }
-    '/studio/knowledge': {
-      id: '/studio/knowledge'
-      path: '/knowledge'
-      fullPath: '/studio/knowledge'
-      preLoaderRoute: typeof StudioKnowledgeRouteImport
-      parentRoute: typeof StudioRoute
-    }
-    '/studio/drafts': {
-      id: '/studio/drafts'
-      path: '/drafts'
-      fullPath: '/studio/drafts'
-      preLoaderRoute: typeof StudioDraftsRouteImport
-      parentRoute: typeof StudioRoute
-    }
-    '/studio/director': {
-      id: '/studio/director'
-      path: '/director'
-      fullPath: '/studio/director'
-      preLoaderRoute: typeof StudioDirectorRouteImport
-      parentRoute: typeof StudioRoute
-    }
-    '/studio/dashboard': {
-      id: '/studio/dashboard'
-      path: '/dashboard'
-      fullPath: '/studio/dashboard'
-      preLoaderRoute: typeof StudioDashboardRouteImport
-      parentRoute: typeof StudioRoute
-    }
-    '/studio/creative': {
-      id: '/studio/creative'
-      path: '/creative'
-      fullPath: '/studio/creative'
-      preLoaderRoute: typeof StudioCreativeRouteImport
-      parentRoute: typeof StudioRoute
-    }
-    '/studio/content': {
-      id: '/studio/content'
-      path: '/content'
-      fullPath: '/studio/content'
-      preLoaderRoute: typeof StudioContentRouteImport
-      parentRoute: typeof StudioRoute
-    }
-    '/studio/calendar': {
-      id: '/studio/calendar'
-      path: '/calendar'
-      fullPath: '/studio/calendar'
-      preLoaderRoute: typeof StudioCalendarRouteImport
-      parentRoute: typeof StudioRoute
-    }
-    '/studio/brand': {
-      id: '/studio/brand'
-      path: '/brand'
-      fullPath: '/studio/brand'
-      preLoaderRoute: typeof StudioBrandRouteImport
-      parentRoute: typeof StudioRoute
-    }
-    '/studio/assets': {
-      id: '/studio/assets'
-      path: '/assets'
-      fullPath: '/studio/assets'
-      preLoaderRoute: typeof StudioAssetsRouteImport
-      parentRoute: typeof StudioRoute
-    }
-    '/lp/working-capital': {
-      id: '/lp/working-capital'
-      path: '/lp/working-capital'
-      fullPath: '/lp/working-capital'
-      preLoaderRoute: typeof LpWorkingCapitalRouteImport
+      fullPath: '/review'
+      preLoaderRoute: typeof ReviewRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/lp/personal-loan': {
-      id: '/lp/personal-loan'
-      path: '/lp/personal-loan'
-      fullPath: '/lp/personal-loan'
-      preLoaderRoute: typeof LpPersonalLoanRouteImport
+    '/services': {
+      id: '/services'
+      path: '/services'
+      fullPath: '/services'
+      preLoaderRoute: typeof ServicesRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/lp/lap-hyderabad': {
-      id: '/lp/lap-hyderabad'
-      path: '/lp/lap-hyderabad'
-      fullPath: '/lp/lap-hyderabad'
-      preLoaderRoute: typeof LpLapHyderabadRouteImport
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/lp/home-loan': {
-      id: '/lp/home-loan'
-      path: '/lp/home-loan'
-      fullPath: '/lp/home-loan'
-      preLoaderRoute: typeof LpHomeLoanRouteImport
+    '/studio': {
+      id: '/studio'
+      path: '/studio'
+      fullPath: '/studio'
+      preLoaderRoute: typeof StudioRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/lp/business-loan-hyderabad': {
-      id: '/lp/business-loan-hyderabad'
-      path: '/lp/business-loan-hyderabad'
-      fullPath: '/lp/business-loan-hyderabad'
-      preLoaderRoute: typeof LpBusinessLoanHyderabadRouteImport
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/email/unsubscribe': {
-      id: '/email/unsubscribe'
-      path: '/email/unsubscribe'
-      fullPath: '/email/unsubscribe'
-      preLoaderRoute: typeof EmailUnsubscribeRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/chat': {
-      id: '/api/chat'
-      path: '/api/chat'
-      fullPath: '/api/chat'
-      preLoaderRoute: typeof ApiChatRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/.well-known/oauth-protected-resource-dev': {
-      id: '/.well-known/oauth-protected-resource-dev'
-      path: '/.well-known/oauth-protected-resource-dev'
-      fullPath: '/.well-known/oauth-protected-resource-dev'
-      preLoaderRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceDevRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/.well-known/oauth-protected-resource': {
-      id: '/.well-known/oauth-protected-resource'
-      path: '/.well-known/oauth-protected-resource'
-      fullPath: '/.well-known/oauth-protected-resource'
-      preLoaderRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRouteImport
+    '/working-capital-funding-hyderabad': {
+      id: '/working-capital-funding-hyderabad'
+      path: '/working-capital-funding-hyderabad'
+      fullPath: '/working-capital-funding-hyderabad'
+      preLoaderRoute: typeof WorkingCapitalFundingHyderabadRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/.mcp/list-tools': {
@@ -1225,18 +1043,221 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof Char91DotmcpChar93ListToolsRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/lovable/email/suppression': {
-      id: '/lovable/email/suppression'
-      path: '/lovable/email/suppression'
-      fullPath: '/lovable/email/suppression'
-      preLoaderRoute: typeof LovableEmailSuppressionRouteImport
+    '/.well-known/oauth-protected-resource': {
+      id: '/.well-known/oauth-protected-resource'
+      path: '/.well-known/oauth-protected-resource'
+      fullPath: '/.well-known/oauth-protected-resource'
+      preLoaderRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/public/meta-capi': {
-      id: '/api/public/meta-capi'
-      path: '/api/public/meta-capi'
-      fullPath: '/api/public/meta-capi'
-      preLoaderRoute: typeof ApiPublicMetaCapiRouteImport
+    '/.well-known/oauth-protected-resource-dev': {
+      id: '/.well-known/oauth-protected-resource-dev'
+      path: '/.well-known/oauth-protected-resource-dev'
+      fullPath: '/.well-known/oauth-protected-resource-dev'
+      preLoaderRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceDevRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/chat': {
+      id: '/api/chat'
+      path: '/api/chat'
+      fullPath: '/api/chat'
+      preLoaderRoute: typeof ApiChatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/email/unsubscribe': {
+      id: '/email/unsubscribe'
+      path: '/email/unsubscribe'
+      fullPath: '/email/unsubscribe'
+      preLoaderRoute: typeof EmailUnsubscribeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/lp/business-loan-hyderabad': {
+      id: '/lp/business-loan-hyderabad'
+      path: '/lp/business-loan-hyderabad'
+      fullPath: '/lp/business-loan-hyderabad'
+      preLoaderRoute: typeof LpBusinessLoanHyderabadRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/lp/home-loan': {
+      id: '/lp/home-loan'
+      path: '/lp/home-loan'
+      fullPath: '/lp/home-loan'
+      preLoaderRoute: typeof LpHomeLoanRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/lp/lap-hyderabad': {
+      id: '/lp/lap-hyderabad'
+      path: '/lp/lap-hyderabad'
+      fullPath: '/lp/lap-hyderabad'
+      preLoaderRoute: typeof LpLapHyderabadRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/lp/personal-loan': {
+      id: '/lp/personal-loan'
+      path: '/lp/personal-loan'
+      fullPath: '/lp/personal-loan'
+      preLoaderRoute: typeof LpPersonalLoanRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/lp/working-capital': {
+      id: '/lp/working-capital'
+      path: '/lp/working-capital'
+      fullPath: '/lp/working-capital'
+      preLoaderRoute: typeof LpWorkingCapitalRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/studio/': {
+      id: '/studio/'
+      path: '/'
+      fullPath: '/studio/'
+      preLoaderRoute: typeof StudioIndexRouteImport
+      parentRoute: typeof StudioRoute
+    }
+    '/studio/assets': {
+      id: '/studio/assets'
+      path: '/assets'
+      fullPath: '/studio/assets'
+      preLoaderRoute: typeof StudioAssetsRouteImport
+      parentRoute: typeof StudioRoute
+    }
+    '/studio/brand': {
+      id: '/studio/brand'
+      path: '/brand'
+      fullPath: '/studio/brand'
+      preLoaderRoute: typeof StudioBrandRouteImport
+      parentRoute: typeof StudioRoute
+    }
+    '/studio/calendar': {
+      id: '/studio/calendar'
+      path: '/calendar'
+      fullPath: '/studio/calendar'
+      preLoaderRoute: typeof StudioCalendarRouteImport
+      parentRoute: typeof StudioRoute
+    }
+    '/studio/content': {
+      id: '/studio/content'
+      path: '/content'
+      fullPath: '/studio/content'
+      preLoaderRoute: typeof StudioContentRouteImport
+      parentRoute: typeof StudioRoute
+    }
+    '/studio/creative': {
+      id: '/studio/creative'
+      path: '/creative'
+      fullPath: '/studio/creative'
+      preLoaderRoute: typeof StudioCreativeRouteImport
+      parentRoute: typeof StudioRoute
+    }
+    '/studio/dashboard': {
+      id: '/studio/dashboard'
+      path: '/dashboard'
+      fullPath: '/studio/dashboard'
+      preLoaderRoute: typeof StudioDashboardRouteImport
+      parentRoute: typeof StudioRoute
+    }
+    '/studio/director': {
+      id: '/studio/director'
+      path: '/director'
+      fullPath: '/studio/director'
+      preLoaderRoute: typeof StudioDirectorRouteImport
+      parentRoute: typeof StudioRoute
+    }
+    '/studio/drafts': {
+      id: '/studio/drafts'
+      path: '/drafts'
+      fullPath: '/studio/drafts'
+      preLoaderRoute: typeof StudioDraftsRouteImport
+      parentRoute: typeof StudioRoute
+    }
+    '/studio/knowledge': {
+      id: '/studio/knowledge'
+      path: '/knowledge'
+      fullPath: '/studio/knowledge'
+      preLoaderRoute: typeof StudioKnowledgeRouteImport
+      parentRoute: typeof StudioRoute
+    }
+    '/studio/leads': {
+      id: '/studio/leads'
+      path: '/leads'
+      fullPath: '/studio/leads'
+      preLoaderRoute: typeof StudioLeadsRouteImport
+      parentRoute: typeof StudioRoute
+    }
+    '/studio/learning': {
+      id: '/studio/learning'
+      path: '/learning'
+      fullPath: '/studio/learning'
+      preLoaderRoute: typeof StudioLearningRouteImport
+      parentRoute: typeof StudioRoute
+    }
+    '/studio/publishing': {
+      id: '/studio/publishing'
+      path: '/publishing'
+      fullPath: '/studio/publishing'
+      preLoaderRoute: typeof StudioPublishingRouteImport
+      parentRoute: typeof StudioRoute
+    }
+    '/studio/repurpose': {
+      id: '/studio/repurpose'
+      path: '/repurpose'
+      fullPath: '/studio/repurpose'
+      preLoaderRoute: typeof StudioRepurposeRouteImport
+      parentRoute: typeof StudioRoute
+    }
+    '/studio/research': {
+      id: '/studio/research'
+      path: '/research'
+      fullPath: '/studio/research'
+      preLoaderRoute: typeof StudioResearchRouteImport
+      parentRoute: typeof StudioRoute
+    }
+    '/studio/review': {
+      id: '/studio/review'
+      path: '/review'
+      fullPath: '/studio/review'
+      preLoaderRoute: typeof StudioReviewRouteImport
+      parentRoute: typeof StudioRoute
+    }
+    '/studio/settings': {
+      id: '/studio/settings'
+      path: '/settings'
+      fullPath: '/studio/settings'
+      preLoaderRoute: typeof StudioSettingsRouteImport
+      parentRoute: typeof StudioRoute
+    }
+    '/.lovable/oauth/consent': {
+      id: '/.lovable/oauth/consent'
+      path: '/.lovable/oauth/consent'
+      fullPath: '/.lovable/oauth/consent'
+      preLoaderRoute: typeof DotlovableOauthConsentRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/.mcp/invoke-tool/$tool': {
+      id: '/.mcp/invoke-tool/$tool'
+      path: '/.mcp/invoke-tool/$tool'
+      fullPath: '/.mcp/invoke-tool/$tool'
+      preLoaderRoute: typeof Char91DotmcpChar93InvokeToolToolRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/chat/finalize': {
+      id: '/api/chat/finalize'
+      path: '/finalize'
+      fullPath: '/api/chat/finalize'
+      preLoaderRoute: typeof ApiChatFinalizeRouteImport
+      parentRoute: typeof ApiChatRoute
+    }
+    '/api/chat/lead-status': {
+      id: '/api/chat/lead-status'
+      path: '/lead-status'
+      fullPath: '/api/chat/lead-status'
+      preLoaderRoute: typeof ApiChatLeadStatusRouteImport
+      parentRoute: typeof ApiChatRoute
+    }
+    '/api/public/credit-resolution': {
+      id: '/api/public/credit-resolution'
+      path: '/api/public/credit-resolution'
+      fullPath: '/api/public/credit-resolution'
+      preLoaderRoute: typeof ApiPublicCreditResolutionRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/leads': {
@@ -1246,95 +1267,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicLeadsRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/public/credit-resolution': {
-      id: '/api/public/credit-resolution'
-      path: '/api/public/credit-resolution'
-      fullPath: '/api/public/credit-resolution'
-      preLoaderRoute: typeof ApiPublicCreditResolutionRouteImport
+    '/api/public/meta-capi': {
+      id: '/api/public/meta-capi'
+      path: '/api/public/meta-capi'
+      fullPath: '/api/public/meta-capi'
+      preLoaderRoute: typeof ApiPublicMetaCapiRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/chat/lead-status': {
-      id: '/api/chat/lead-status'
-      path: '/lead-status'
-      fullPath: '/api/chat/lead-status'
-      preLoaderRoute: typeof ApiChatLeadStatusRouteImport
-      parentRoute: typeof ApiChatRoute
-    }
-    '/api/chat/finalize': {
-      id: '/api/chat/finalize'
-      path: '/finalize'
-      fullPath: '/api/chat/finalize'
-      preLoaderRoute: typeof ApiChatFinalizeRouteImport
-      parentRoute: typeof ApiChatRoute
-    }
-    '/.mcp/invoke-tool/$tool': {
-      id: '/.mcp/invoke-tool/$tool'
-      path: '/.mcp/invoke-tool/$tool'
-      fullPath: '/.mcp/invoke-tool/$tool'
-      preLoaderRoute: typeof Char91DotmcpChar93InvokeToolToolRouteImport
+    '/lovable/email/suppression': {
+      id: '/lovable/email/suppression'
+      path: '/lovable/email/suppression'
+      fullPath: '/lovable/email/suppression'
+      preLoaderRoute: typeof LovableEmailSuppressionRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/.lovable/oauth/consent': {
-      id: '/.lovable/oauth/consent'
-      path: '/.lovable/oauth/consent'
-      fullPath: '/.lovable/oauth/consent'
-      preLoaderRoute: typeof DotlovableOauthConsentRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/lovable/email/transactional/send': {
-      id: '/lovable/email/transactional/send'
-      path: '/lovable/email/transactional/send'
-      fullPath: '/lovable/email/transactional/send'
-      preLoaderRoute: typeof LovableEmailTransactionalSendRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/lovable/email/transactional/preview': {
-      id: '/lovable/email/transactional/preview'
-      path: '/lovable/email/transactional/preview'
-      fullPath: '/lovable/email/transactional/preview'
-      preLoaderRoute: typeof LovableEmailTransactionalPreviewRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/lovable/email/queue/process': {
-      id: '/lovable/email/queue/process'
-      path: '/lovable/email/queue/process'
-      fullPath: '/lovable/email/queue/process'
-      preLoaderRoute: typeof LovableEmailQueueProcessRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/public/hooks/whatsapp-chat': {
-      id: '/api/public/hooks/whatsapp-chat'
-      path: '/api/public/hooks/whatsapp-chat'
-      fullPath: '/api/public/hooks/whatsapp-chat'
-      preLoaderRoute: typeof ApiPublicHooksWhatsappChatRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/public/hooks/salesiq-agent-message': {
-      id: '/api/public/hooks/salesiq-agent-message'
-      path: '/api/public/hooks/salesiq-agent-message'
-      fullPath: '/api/public/hooks/salesiq-agent-message'
-      preLoaderRoute: typeof ApiPublicHooksSalesiqAgentMessageRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/public/hooks/resend-lead-ack': {
-      id: '/api/public/hooks/resend-lead-ack'
-      path: '/api/public/hooks/resend-lead-ack'
-      fullPath: '/api/public/hooks/resend-lead-ack'
-      preLoaderRoute: typeof ApiPublicHooksResendLeadAckRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/public/hooks/refresh-tokens': {
-      id: '/api/public/hooks/refresh-tokens'
-      path: '/api/public/hooks/refresh-tokens'
-      fullPath: '/api/public/hooks/refresh-tokens'
-      preLoaderRoute: typeof ApiPublicHooksRefreshTokensRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/public/hooks/reconcile-publishes': {
-      id: '/api/public/hooks/reconcile-publishes'
-      path: '/api/public/hooks/reconcile-publishes'
-      fullPath: '/api/public/hooks/reconcile-publishes'
-      preLoaderRoute: typeof ApiPublicHooksReconcilePublishesRouteImport
+    '/api/public/hooks/meta-lead-sync': {
+      id: '/api/public/hooks/meta-lead-sync'
+      path: '/api/public/hooks/meta-lead-sync'
+      fullPath: '/api/public/hooks/meta-lead-sync'
+      preLoaderRoute: typeof ApiPublicHooksMetaLeadSyncRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/hooks/publish-due': {
@@ -1344,11 +1295,60 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicHooksPublishDueRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/public/hooks/meta-lead-sync': {
-      id: '/api/public/hooks/meta-lead-sync'
-      path: '/api/public/hooks/meta-lead-sync'
-      fullPath: '/api/public/hooks/meta-lead-sync'
-      preLoaderRoute: typeof ApiPublicHooksMetaLeadSyncRouteImport
+    '/api/public/hooks/reconcile-publishes': {
+      id: '/api/public/hooks/reconcile-publishes'
+      path: '/api/public/hooks/reconcile-publishes'
+      fullPath: '/api/public/hooks/reconcile-publishes'
+      preLoaderRoute: typeof ApiPublicHooksReconcilePublishesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/hooks/refresh-tokens': {
+      id: '/api/public/hooks/refresh-tokens'
+      path: '/api/public/hooks/refresh-tokens'
+      fullPath: '/api/public/hooks/refresh-tokens'
+      preLoaderRoute: typeof ApiPublicHooksRefreshTokensRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/hooks/resend-lead-ack': {
+      id: '/api/public/hooks/resend-lead-ack'
+      path: '/api/public/hooks/resend-lead-ack'
+      fullPath: '/api/public/hooks/resend-lead-ack'
+      preLoaderRoute: typeof ApiPublicHooksResendLeadAckRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/hooks/salesiq-agent-message': {
+      id: '/api/public/hooks/salesiq-agent-message'
+      path: '/api/public/hooks/salesiq-agent-message'
+      fullPath: '/api/public/hooks/salesiq-agent-message'
+      preLoaderRoute: typeof ApiPublicHooksSalesiqAgentMessageRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/hooks/whatsapp-chat': {
+      id: '/api/public/hooks/whatsapp-chat'
+      path: '/api/public/hooks/whatsapp-chat'
+      fullPath: '/api/public/hooks/whatsapp-chat'
+      preLoaderRoute: typeof ApiPublicHooksWhatsappChatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/lovable/email/queue/process': {
+      id: '/lovable/email/queue/process'
+      path: '/lovable/email/queue/process'
+      fullPath: '/lovable/email/queue/process'
+      preLoaderRoute: typeof LovableEmailQueueProcessRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/lovable/email/transactional/preview': {
+      id: '/lovable/email/transactional/preview'
+      path: '/lovable/email/transactional/preview'
+      fullPath: '/lovable/email/transactional/preview'
+      preLoaderRoute: typeof LovableEmailTransactionalPreviewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/lovable/email/transactional/send': {
+      id: '/lovable/email/transactional/send'
+      path: '/lovable/email/transactional/send'
+      fullPath: '/lovable/email/transactional/send'
+      preLoaderRoute: typeof LovableEmailTransactionalSendRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
