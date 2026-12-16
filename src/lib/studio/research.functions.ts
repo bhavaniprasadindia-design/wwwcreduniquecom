@@ -427,13 +427,13 @@ Return ONLY minified JSON with EXACTLY these four keys, each an array of 4-6 sho
         title,
         source: "ai_synthesis",
         status: "ready",
-        recommendations: recommendations as unknown as Json,
-        report: report as unknown as Json,
-        params: data as unknown as Json,
+        recommendations: recommendations as unknown as NonNullable<Json>,
+        report: report as unknown as NonNullable<Json>,
+        params: data as unknown as NonNullable<Json>,
         raw_signals: {
           grounded_entries: entries.length,
           note: "Combined structured research via Lovable AI (Gemini Flash). Current-affairs fields grounded in live web search.",
-        } as unknown as Json,
+        } as unknown as NonNullable<Json>,
         created_by: userId,
       })
       .select("id, title, source, status, is_favorite, created_at")

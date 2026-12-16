@@ -465,7 +465,7 @@ async function appendReconcileRow(
         check_count: item.checkCount + 1,
         ...extra,
       }),
-    ) as Json,
+    ) as NonNullable<Json>,
   });
   if (error) console.error("[reconcile] failed to append audit row", error.message);
 }

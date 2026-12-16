@@ -231,7 +231,7 @@ Return JSON with this exact shape:
       .insert({
         title,
         status: "draft",
-        variants: variants as unknown as Json,
+        variants: variants as unknown as NonNullable<Json>,
         platforms,
         language: primaryLanguage,
         destination_url: data.destination_url || null,
@@ -288,7 +288,7 @@ export const updatePostVariants = createServerFn({ method: "POST" })
     const { error } = await supabase
       .from("studio_posts")
       .update({
-        variants: data.variants as unknown as Json,
+        variants: data.variants as unknown as NonNullable<Json>,
         platforms,
         updated_at: new Date().toISOString(),
         ...(data.title ? { title: data.title } : {}),

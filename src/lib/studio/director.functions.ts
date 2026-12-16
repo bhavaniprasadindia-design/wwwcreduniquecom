@@ -305,10 +305,10 @@ export const generateDirectorBrief = createServerFn({ method: "POST" })
         name: name.slice(0, 140),
         objective: data.objective,
         priority: data.priority,
-        inputs: data.inputs as unknown as Json,
-        brief: brief as unknown as Json,
-        stages: stages as unknown as Json,
-        health: health as unknown as Json,
+        inputs: data.inputs as unknown as NonNullable<Json>,
+        brief: brief as unknown as NonNullable<Json>,
+        stages: stages as unknown as NonNullable<Json>,
+        health: health as unknown as NonNullable<Json>,
         recommendation: brief.recommended_next_step,
         status: "brief",
         created_by: userId,
@@ -412,8 +412,8 @@ export const updateCampaignStages = createServerFn({ method: "POST" })
     const { error: upErr } = await supabase
       .from("studio_campaigns")
       .update({
-        stages: stages as unknown as Json,
-        health: health as unknown as Json,
+        stages: stages as unknown as NonNullable<Json>,
+        health: health as unknown as NonNullable<Json>,
       })
       .eq("id", data.id);
     if (upErr) throw new Error(upErr.message);

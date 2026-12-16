@@ -61,8 +61,8 @@ async function assertAdmin(supabase: {
   if (!data) throw new Error("Admins only.");
 }
 
-function asJson(value: unknown): Json {
-  return JSON.parse(JSON.stringify(value)) as Json;
+function asJson(value: Record<string, unknown>): { [key: string]: Json | undefined } {
+  return JSON.parse(JSON.stringify(value)) as { [key: string]: Json | undefined };
 }
 
 /**
