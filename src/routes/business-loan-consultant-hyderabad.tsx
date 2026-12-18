@@ -17,6 +17,14 @@ const faqs = [
     a: "No. Approval, sanction amount, interest rate and timelines depend on lender evaluation, your business profile, documentation and applicable policies.",
   },
   {
+    q: "Who can enquire about a business loan in Hyderabad?",
+    a: "Business owners, MSMEs, traders, manufacturers, service businesses, self-employed professionals and established startups can enquire. Each lender assesses eligibility using the business profile, financial records, existing obligations and documentation.",
+  },
+  {
+    q: "How does CredUnique help with lender coordination?",
+    a: "We help you clarify the funding requirement, understand eligibility, organise documents and coordinate with suitable lenders. The lender alone decides approval, sanction amount, interest rate and timelines.",
+  },
+  {
     q: "Can I meet a business loan consultant in Hyderabad?",
     a: "Yes. In-person discussions are available at our Ameerpet, Hyderabad office by prior appointment. You can also begin through WhatsApp or phone, with PAN India guidance where applicable.",
   },
@@ -35,21 +43,22 @@ const content: ServiceLandingContent = {
   eyebrow: "Business Loan Guidance",
   heroTitle: (
     <>
-      Business Loan Consultant
-      <span className="block text-white/95">in Hyderabad</span>
+      Business Loan in Hyderabad
+      <span className="block text-white/95">Advisor-led Guidance</span>
     </>
   ),
   heroDescription:
-    "Advisor-first guidance on business loans, working capital and MSME funding — eligibility understanding, documentation support and lender coordination for growing businesses.",
+    "Advisor-first guidance on business loan eligibility, funding use, documentation and lender coordination for growing businesses in Hyderabad and across India.",
   heroBadges: [
     "Business Expansion",
     "Working Capital",
     "MSME Funding",
     "Cash Flow Support",
   ],
-  introHeading: "Structured business funding guidance",
+  introHeading: "Business loan guidance for Hyderabad businesses",
   introParagraphs: [
     "CredUnique supports business owners and entrepreneurs in Hyderabad and across India with structured guidance on business loans and growth funding. Every engagement begins with understanding your requirement, turnover profile and timelines.",
+    "Eligibility is assessed by each lender using your business profile, financial records, existing obligations and documentation. We help you understand these factors, clarify the funding use and organise your file before approaching suitable lenders.",
     "We focus on eligibility understanding, documentation guidance and lender coordination — not instant decisions or guaranteed outcomes. Final approval and terms always rest with the lender.",
   ],
   whoWeHelp: [
@@ -105,17 +114,17 @@ const content: ServiceLandingContent = {
 export const Route = createFileRoute("/business-loan-consultant-hyderabad")({
   head: () => ({
     meta: [
-      { title: "Business Loan Consultant in Hyderabad | CredUnique" },
+      { title: "Business Loan Hyderabad | Eligibility & Documentation | CredUnique" },
       {
         name: "description",
         content:
-          "Business loan consultant in Hyderabad. Advisor-first guidance on business expansion, working capital and MSME funding — eligibility, documentation and lender coordination.",
+          "Looking for a business loan in Hyderabad? Get advisor-first guidance on eligibility, funding use, documentation and lender coordination. Approval depends on lender policy.",
       },
-      { property: "og:title", content: "Business Loan Consultant in Hyderabad | CredUnique" },
+      { property: "og:title", content: "Business Loan Hyderabad | Eligibility & Documentation | CredUnique" },
       {
         property: "og:description",
         content:
-          "Structured guidance on business loans, working capital and MSME funding in Hyderabad. Advisor-first, no instant or guaranteed approval claims.",
+          "Business loan guidance in Hyderabad covering eligibility, funding use, documents and lender coordination. Advisor-first; approval and terms depend on the lender.",
       },
       { property: "og:type", content: "website" },
       { property: "og:url", content: URL },

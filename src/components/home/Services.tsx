@@ -21,7 +21,7 @@ const services = [
     icon: Building2,
     title: "Business Funding Solutions",
     desc: "Business loans, MSME funding, machinery finance and working capital support.",
-    to: "/services",
+    to: "/business-loan-consultant-hyderabad",
   },
   {
     icon: Landmark,

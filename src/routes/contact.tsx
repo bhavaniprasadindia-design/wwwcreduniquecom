@@ -70,18 +70,19 @@ export const Route = createFileRoute("/contact")({
   }),
   head: () => ({
     meta: [
-      { title: "Contact CredUnique — Talk to a Loan Advisor" },
+      { title: "Contact CredUnique — Loan Advisors in Ameerpet, Hyderabad" },
       {
         name: "description",
         content:
-          "Get in touch with CredUnique for professional loan guidance. Reach us on WhatsApp, phone, email, or visit our Ameerpet, Hyderabad office.",
+          "Speak with a CredUnique loan advisor on WhatsApp, phone or email, or book an in-person consultation at our Ameerpet, Hyderabad office.",
       },
-      { property: "og:title", content: "Contact CredUnique" },
+      { property: "og:title", content: "Contact CredUnique — Loan Advisors in Hyderabad" },
       {
         property: "og:description",
         content:
-          "Professional financial guidance and consultation support for businesses and individuals.",
+          "Contact CredUnique for advisor-first loan and banking guidance by WhatsApp, phone, email or an appointment at our Ameerpet, Hyderabad office.",
       },
+      { property: "og:type", content: "website" },
       { property: "og:url", content: "https://www.credunique.com/contact" },
     ],
     links: [{ rel: "canonical", href: "https://www.credunique.com/contact" }],

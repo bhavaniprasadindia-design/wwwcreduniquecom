@@ -48,7 +48,7 @@ export function MainHero() {
   return (
     <section
       className="relative isolate overflow-hidden border-b border-white/5 text-white"
-      aria-label="CredUnique — Clarity before Capital"
+      aria-label="CredUnique — Independent Loan and Banking Advisory"
     >
       {/* Rotating background layer — falls back to static image if empty. */}
       {hasGallery ? (
@@ -107,12 +107,12 @@ export function MainHero() {
         <div className="lg:col-span-7">
           <span className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.28em] text-[var(--gold)]">
             <span className="h-px w-8 bg-[var(--gold)]" />
-            CredUnique
+            CredUnique · Clarity before Capital
           </span>
 
-          <h1 className="mt-4 text-balance font-bold leading-[1.05] tracking-tight text-white text-[2.5rem] sm:mt-6 sm:text-6xl md:text-[4rem]">
-            Clarity before
-            <span className="block text-[var(--gold)]">Capital.</span>
+          <h1 className="mt-4 text-balance font-bold leading-[1.05] tracking-tight text-white text-[2.25rem] sm:mt-6 sm:text-5xl md:text-[3.5rem]">
+            Independent Loan &amp; Banking Advisory
+            <span className="block text-[var(--gold)]">for Indian Businesses.</span>
           </h1>
 
           <p className="mt-4 max-w-lg text-pretty text-[15px] leading-relaxed text-white/85 sm:mt-6 sm:text-[17px]">

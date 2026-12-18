@@ -28,18 +28,19 @@ import founderPhoto from "@/assets/founder.jpg";
 export const Route = createFileRoute("/about")({
   head: () => ({
     meta: [
-      { title: "About CredUnique — Strategic Loan Guidance" },
+      { title: "About CredUnique — Independent Loan Advisory in Hyderabad" },
       {
         name: "description",
         content:
-          "CredUnique is a professional financial consultancy offering structured loan guidance, clear communication and long-term client support across India.",
+          "Learn about CredUnique’s advisor-first loan and banking guidance, structured documentation support and consultations from Ameerpet, Hyderabad for clients across India.",
       },
-      { property: "og:title", content: "About CredUnique" },
+      { property: "og:title", content: "About CredUnique — Advisor-First Loan & Banking Guidance" },
       {
         property: "og:description",
         content:
-          "Structured financial guidance focused on clarity, communication and professional client support.",
+          "Learn how CredUnique approaches funding decisions, documentation and lender coordination through advisor-first consultations from Hyderabad across India.",
       },
+      { property: "og:type", content: "website" },
       { property: "og:url", content: "https://www.credunique.com/about" },
     ],
     links: [{ rel: "canonical", href: "https://www.credunique.com/about" }],
