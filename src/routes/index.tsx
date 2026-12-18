@@ -16,17 +16,17 @@ import { LenderLogos } from "@/components/home/LenderLogos";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "CredUnique — Independent Loan & Banking Advisory" },
+      { title: "Independent Loan & Banking Advisors, Hyderabad | CredUnique" },
       {
         name: "description",
         content:
-          "Independent loan and banking advisory for Indian businesses and professionals — we advise before we connect you to a lender, not after.",
+          "Independent loan and banking advisory for Indian businesses and professionals. We review your profile first, then connect you to the right lender.",
       },
-      { property: "og:title", content: "CredUnique — Independent Loan & Banking Advisory" },
+      { property: "og:title", content: "Independent Loan & Banking Advisors, Hyderabad | CredUnique" },
       {
         property: "og:description",
         content:
-          "Independent loan and banking advisory for Indian businesses and professionals — we advise before we connect you to a lender, not after.",
+          "Independent loan and banking advisory for Indian businesses and professionals. We review your profile first, then connect you to the right lender.",
       },
       { property: "og:type", content: "website" },
       { property: "og:url", content: "https://www.credunique.com/" },
