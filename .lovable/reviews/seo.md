@@ -1,14 +1,14 @@
 # SEO review
 
-4 findings are failing.
+1 finding is failing.
 
 | Finding | Level | State |
 | --- | --- | --- |
-| The homepage heading is vague | mid | failing |
-| Add a focused Hyderabad business loan page | low | failing |
-| Some pages rely on shared or missing metadata | mid | failing |
-| Some pages share generic link previews | low | failing |
-| Structured data matches the visible services | low | passing |
+| Improve the homepage search snippet | low | failing |
+| Public page content is clear and descriptive | mid | passing |
+| Search titles and descriptions are relevant | low | passing |
+| Share previews describe the pages | low | passing |
+| Structured data reflects the site | low | passing |
 | Google Search Console is set up | low | passing |
 | Home page is reachable | low | passing |
 | AI assistants can see your site as markdown | low | passing |
@@ -16,3 +16,6 @@
 | Crawler rules look good | low | passing |
 | Sitemap looks good | low | passing |
 | Page basics are set | low | passing |
+| Site icon is set up for search | low | passing |
+| Home page search metadata is set | low | passing |
+| Social preview basics are set | low | passing |
